@@ -207,6 +207,20 @@ ok(/title: match\.title \|\| 'The World Championship'/.test(bsrc) && !/title:[^\
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+/* ⭐ his 11-29: "only the vertical short" */
+{
+  const wsrc = fs.readFileSync(path.join(__dirname, 'gen-broadcast.js'), 'utf8').replace(/\r\n/g, '\n');
+  const refuses = (v) => { try { W.args(v); return false; } catch (e) { return /--layouts takes square, vertical, wide/.test(e.message); } };
+  ok(W.args(['--render']).layouts === null && W.args(['--render', '--layouts', 'vertical']).layouts.join() === 'vertical'
+     && W.args(['--layouts', 'wide, vertical']).layouts.join() === 'wide,vertical'
+     && /for \(const layout of o\.layouts \|\| LAYOUTS\) \{/.test(wsrc) && W.LAYOUTS.join() === 'square,vertical,wide',
+    '⭐ --layouts renders only the cuts it names; without it, all three');
+  ok(refuses(['--layouts', 'verticle']) && refuses(['--layouts', 'vertical,']) && refuses(['--layouts']),
+    '⚠ …and a name that is no cut, or none at all, stops the render: the board would draw it square under the wrong name');
+  ok(/WCS\.youtube\(game, data, dir, \(times\.wide_frames \|\| times\.vertical_frames \|\| times\.square_frames \|\| 0\) \/ FPS\);/.test(wsrc),
+    '⚠ …the title\'s seconds come from a cut that was rendered, never "in 0 seconds"');
+}
+
 /* the board side — read out of the mirror, which is what a rebuild restores */
 const TB = path.join(__dirname, '..', 'private', 'docs', 'godot', 'tournament_board');
 if (fs.existsSync(path.join(TB, 'booth.gd'))) {

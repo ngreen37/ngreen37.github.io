@@ -12,6 +12,7 @@
        npm run wc -- --rehearse [--render]                         every game, timed
        npm run wc -- --pgn file.pgn                                offline: a saved PGN instead
        npm run wc -- --point                                       light the pieces the desk names, before Round 3
+       npm run wc -- --render --layouts vertical                    render only these cuts (comma list; default all three)
        npm run wc -- --site                                        chesswild.com/wc's match data, and results to the leaderboard
 
    Fetch → grade → the board's data/game.json → (with --render) Godot records the square, the
@@ -40,8 +41,9 @@ const FPS = 30;
 // from this game on; --point shows it early (a preview).
 const POINT_FROM = 3;
 
-function args() {
-  const a = process.argv.slice(2), o = { url: null, game: null, render: false, rehearse: false, pgn: null, out: null, point: false };
+const LAYOUTS = ['square', 'vertical', 'wide'];
+function args(a = process.argv.slice(2)) {
+  const o = { url: null, game: null, render: false, rehearse: false, pgn: null, out: null, point: false, layouts: null };
   for (let i = 0; i < a.length; i++) {
     if (a[i] === '--game') o.game = +a[++i];
     else if (a[i] === '--render') o.render = true;
@@ -50,8 +52,12 @@ function args() {
     else if (a[i] === '--rehearse') o.rehearse = true;
     else if (a[i] === '--pgn') o.pgn = a[++i];
     else if (a[i] === '--out') o.out = a[++i];
+    else if (a[i] === '--layouts') o.layouts = String(a[++i] || '').split(',').map((s) => s.trim());
     else if (/^https?:\/\//.test(a[i]) || /^[A-Za-z0-9]{8}$/.test(a[i])) o.url = a[i];
   }
+  // ⚠ main.gd draws a layout it does not know as the square one, so a typo would render the wrong cut under its own name
+  const odd = (o.layouts || []).filter((l) => !LAYOUTS.includes(l));
+  if (odd.length) throw new Error('--layouts takes ' + LAYOUTS.join(', ') + ' (not "' + odd.join('", "') + '")');
   return o;
 }
 
@@ -302,7 +308,7 @@ async function one(games, pgn, match, o, log) {
   const times = { prepare: seconds };
   if (o.render) {
     const voice = voiceIn(dir);
-    for (const layout of ['square', 'vertical', 'wide']) {
+    for (const layout of o.layouts || LAYOUTS) {
       const r = record(layout, path.join(dir, layout), log);
       times[layout] = r.seconds;
       times[layout + '_frames'] = r.frames;
@@ -319,7 +325,7 @@ async function one(games, pgn, match, o, log) {
       finishedByNumber(games), G.engine(), log, G, { [m.game]: puzzle });
     await WCS.settle(match, m.game, WCS.resultKey(game), log);
     if (o.render) {
-      WCS.youtube(game, data, dir, (times.wide_frames || 0) / FPS);
+      WCS.youtube(game, data, dir, (times.wide_frames || times.vertical_frames || times.square_frames || 0) / FPS);
       await WCS.thumbnail(game, dir, log);
     }
   }
@@ -374,4 +380,4 @@ async function main() {
 
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
 if (require.main === module) main().then(() => process.exit(0), (e) => { console.error('FAILED — ' + e.message); process.exit(1); });
-module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD };
+module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS };
