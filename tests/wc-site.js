@@ -109,6 +109,9 @@ function youtube(game, data, dir, secs) {
   const next = nextGame(m);
   const pz = data && (data.games || []).filter((g) => g.game === m.game)[0];
   const score = W + ' ' + half(m.after[0]) + '–' + half(m.after[1]) + ' ' + B;
+  // ⭐ Dominic is credited only in a video he speaks in (his 11-28)
+  const desk = game.desk || {}, FIELD = require('./gen-broadcast.js').FIELD;
+  const field = [desk.new].concat(desk.lines || [], desk.end || []).filter((l) => l && FIELD.includes(l.who)).map((l) => l.who);
   const lines = [
     'TITLE (the wide video)',
     W + ' vs ' + B + ' · Game ' + m.game + (hook ? ' · ' + hook : '') + ' · ' + champ(m).trim(),
@@ -123,7 +126,8 @@ function youtube(game, data, dir, secs) {
   ];
   if (next) lines.push('Predict Game ' + next + ' (free): ' + PAGE);
   if (pz && pz.puzzle) lines.push('Try a puzzle from this game\'s position: ' + PAGE + '#game-' + m.game);
-  lines.push('Play chess free: ' + SITE, '', 'Commentary by Garrett and Jacob in the ChessWild booth. Pieces modeled in Blender for ChessWild.',
+  lines.push('Play chess free: ' + SITE, '', 'Commentary by Garrett and Jacob in the ChessWild booth' + (field.length ? ', and ' + field[0] + ' on the field' : '')
+    + '. Pieces modeled in Blender for ChessWild.',
     '', '#chess #WorldChessChampionship #' + W.replace(/\s+/g, '') + ' #' + B.replace(/\s+/g, ''), '',
     'PINNED COMMENT (the wide video)',
     (next ? 'Who wins Game ' + next + '? Predict it free at chesswild.com/wc' : 'Thanks for watching the whole match')

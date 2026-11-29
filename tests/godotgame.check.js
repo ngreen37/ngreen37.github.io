@@ -181,6 +181,9 @@ ok(/title: match\.title \|\| 'The World Championship'/.test(bsrc) && !/title:[^\
     { ply: 18, who: 'Jacob', text: 'An answer.' }], new: { text: 'New on our board.', who: 'Garrett' } }),
     '⭐ his lines land on the moves they name ("9." is ply 17, "9..." ply 18); "new:" is what changed on our board; '
     + 'a commentator\'s name after the colon says who speaks (his 11-26)');
+  write('9. ' + w9.san + ': Dominic: From down here.\n9...' + b9.san + ': dominic: Again.\n');
+  eq(JSON.stringify(tryDesk().lines), JSON.stringify([{ ply: 17, who: 'Dominic', text: 'From down here.' },
+    { ply: 18, who: 'Dominic', text: 'Again.' }]), '⭐ "Dominic:" says Dominic speaks, down on the field (his 11-28)');
   write('9. ' + g1.moves[0].san + ': on a move the game did not play\n');
   ok(/would land wrong/.test(tryDesk().error || ''), '⚠⚠ a line naming a move the game did not play stops the render: one ply off, it questions the wrong player');
   write('9. ' + w9.san + ': [BREAKING] a box from before the commentators\n');
@@ -270,6 +273,12 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /if not who in VOICES:\n\t\t\twho = VOICES\[\(VOICES\.find\(last\) \+ 1\) % VOICES\.size\(\)\]\n\t\ts\["who"\] = who\n\t\tlast = who/.test(boothN),
     '⭐ his two commentators (' + voices.join(', ') + '), each in his own color, the clip machine\'s list the desk\'s: '
     + 'a line naming nobody goes to whoever did not speak last, so they talk to each other');
+  const field = ((/const FIELD := \[([^\]]*)\]/.exec(boothN) || [])[1] || '').split(',').map((v) => v.trim().replace(/"/g, '')).filter(Boolean);
+  ok(field.length > 0 && field.join() === (W.FIELD || []).join() && !field.some((v) => voices.includes(v))
+     && field.every((v) => new RegExp('"' + v.toLowerCase() + '": Color\\("[0-9a-f]{6}"\\)').test(castN0))
+     && /var who := str\(s\.get\("who", ""\)\)\n\t\tif who in FIELD:\n\t\t\tcontinue\n\t\tif not who in VOICES:/.test(boothN),
+    '⭐ Dominic, on the field (his 11-28), in his own color, the clip machine\'s list the desk\'s: he speaks only when '
+    + 'desk.txt names him, and the booth\'s conversation carries on around him');
   ok(/\t_talk\(f, talk_rect\(vp\)\)\n/.test(castN0) && /var y := board_rect\.position\.y - _talk_room\(\)/.test(castN0)
      && !/_line/.test(fnGd(castN0, '_ticker')) && /_who = str\(said\.get\("who", ""\)\)/.test(castN0)
      && ['square', 'vertical', 'wide'].every((l) => new RegExp('"' + l + '": \\[[\\d.]+, \\d+\\]').test((/const TALK := \{[^}]*\}/.exec(castN0) || [''])[0]))

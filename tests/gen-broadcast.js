@@ -209,13 +209,15 @@ function voiceIn(dir) {
        end: Garrett: That's Game 4 in the books.     a closing line after the last move, before the end card
        hook: He never castled                         the thumbnail's big words, and the title's (else the result) */
 const VOICES = ['Garrett', 'Jacob'];   // booth.gd's VOICES: the board gate holds the two equal
+const FIELD = ['Dominic'];             // booth.gd's FIELD: on the field, speaks only when named (his 11-28)
 function deskIn(dir, game, log) {
   const f = path.join(dir, 'desk.txt');
   if (!fs.existsSync(f)) { log('  (no desk.txt — his lines for this video go in ' + f + ')'); return {}; }
   const out = { lines: [] }, bad = [], taken = {};
   const voiced = (t) => {
-    const m = new RegExp('^(' + VOICES.join('|') + ')\\s*:\\s*(.+)$', 'i').exec(t);
-    return m ? { who: VOICES.find((v) => v.toLowerCase() === m[1].toLowerCase()), text: m[2].trim() } : { text: t };
+    const all = VOICES.concat(FIELD);
+    const m = new RegExp('^(' + all.join('|') + ')\\s*:\\s*(.+)$', 'i').exec(t);
+    return m ? { who: all.find((v) => v.toLowerCase() === m[1].toLowerCase()), text: m[2].trim() } : { text: t };
   };
   const plain = (san) => String(san).replace(/0/g, 'O').replace(/[+#!?]+$/, '');
   const plyOf = (n, dots, san, at) => {
@@ -372,4 +374,4 @@ async function main() {
 
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
 if (require.main === module) main().then(() => process.exit(0), (e) => { console.error('FAILED — ' + e.message); process.exit(1); });
-module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES };
+module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD };
