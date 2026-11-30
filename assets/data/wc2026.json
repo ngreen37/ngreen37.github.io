@@ -89,7 +89,22 @@
   },
   {
    "game": 6,
-   "starts": "2026-11-30T14:00:00.000Z"
+   "starts": "2026-11-30T14:00:00.000Z",
+   "white": "gukesh",
+   "black": "sindarov",
+   "result": "sindarov",
+   "plies": 50,
+   "puzzle": {
+    "ply": 28,
+    "move": 14,
+    "side": "b",
+    "fen": "r1bq2k1/pp2p1bp/1nn3p1/3p4/8/2N1BQ2/PPP2PPP/2KR1B1R b - - 0 14",
+    "uci": "d5d4",
+    "san": "d4",
+    "played": "d4",
+    "found": true,
+    "gap": 229
+   }
   },
   {
    "game": 7,
