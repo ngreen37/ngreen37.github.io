@@ -1999,12 +1999,17 @@ const ENDED = "document.getElementById('endcard').classList.contains('on')";
         await wait(90);
       }
       await page.waitForFunction(() => document.querySelector('.phasebar span[data-p="attack"].on') !== null, { timeout: 9000 });
-      await page.evaluate(() => {
+      const kept = await page.evaluate(() => {
         const k = Object.keys(localStorage).find((x) => x.indexOf('pjcc.campaign.save') === 0);
         const o = JSON.parse(localStorage.getItem(k));
         o.own[7] = 't'; o.ranks[7] = 2; o.ranks[5] = 9;
-        localStorage.setItem(k, JSON.stringify(o));
+        return [k, JSON.stringify(o)];
       });
+      /* ⚠ A REAL BATTLE, AND THE ENGINE'S MOVES ARE ITS OWN: about one in eight mates or checks the robot before it can drop.
+         Fought again then, up to four times (12-01); what is checked is what a drop does, not that one was possible */
+      let drop = {}, took = '', after = [];
+      for (let go = 0; go < 4 && !drop.on; go++) {
+      await page.evaluate((x) => localStorage.setItem(x[0], x[1]), kept);
       await page.reload({ waitUntil: 'load' });
       await page.click('#resume');
       await page.waitForFunction(isOn('screen-map'));
@@ -2013,14 +2018,14 @@ const ENDED = "document.getElementById('endcard').classList.contains('on')";
       await page.evaluate(() => document.querySelector('.node[data-id="7"]').click());
       await page.waitForFunction(isOn('screen-roll'), { timeout: 9000 });
       const chip = await page.$eval('#def-label', (e) => e.textContent);
-      check('⭐ marching on Shogi Island, the roll screen says its rule', /drops · takes come back/.test(chip), chip);
+      if (!go) check('⭐ marching on Shogi Island, the roll screen says its rule', /drops · takes come back/.test(chip), chip);
       await page.click('#screen-roll');
       await page.waitForFunction(() => !document.getElementById('tobattle').disabled, { timeout: 9000 });
       await page.click('#tobattle');
       await page.waitForFunction(isOn('screen-battle'), { timeout: 9000 });
       const rows = await page.evaluate(() => [!document.getElementById('hand-me').hidden, !document.getElementById('hand-opp').hidden,
         document.getElementById('hand-me').textContent, document.getElementById('say').textContent]);
-      check('⭐ a battle for the Island has your hand under the board and theirs over it, and its first line says the rule',
+      if (!go) check('⭐ a battle for the Island has your hand under the board and theirs over it, and its first line says the rule',
             rows[0] && rows[1] && /Your hand/.test(rows[2]) && /Shogi Island: A piece you take is yours to drop/.test(rows[3]), JSON.stringify(rows));
       const board = () => page.evaluate(() => {
         const T = { '♚': 'k', '♛': 'q', '♜': 'r', '♝': 'b', '♞': 'n', '♟': 'p' }, b = new Array(64).fill('');
@@ -2034,8 +2039,9 @@ const ENDED = "document.getElementById('endcard').classList.contains('on')";
       const press = (i) => page.evaluate((n) => document.querySelector('#sqs [data-i="' + n + '"]').click(), i);
       const mine = () => page.evaluate(() => { const s = document.querySelector('#clock span'); return !!s && s.className === 'run'; });
       await press(0);                                             // a tap skips the reveal
-      let took = '', over = false;
-      for (let k = 0; k < 14 && !took && !over; k++) {
+      let over = false;
+      took = '';
+      for (let k = 0; k < 40 && !took && !over; k++) {
         for (let w = 0; w < 120 && !(await mine()); w++) {
           if (await page.evaluate(ENDED)) { over = true; break; }
           await wait(100);
@@ -2048,13 +2054,15 @@ const ENDED = "document.getElementById('endcard').classList.contains('on')";
            moves without a take. A capture first, else the move that ends nearest one of theirs. */
         const foes = []; b.forEach((c, i) => { if (c && c === c.toLowerCase()) foes.push(i); });
         const near = (s) => Math.min(...foes.map((e) => Math.max(Math.abs((s >> 3) - (e >> 3)), Math.abs((s & 7) - (e & 7)))));
-        const m = ms.find((x) => b[x.to]) || ms.slice().sort((x, y) => near(x.to) - near(y.to) || x.to - y.to)[0];
+        // ...and after six, one of the nearest four: the one nearest move went back and forth beside a guarded pawn (12-01)
+        const by = ms.slice().sort((x, y) => near(x.to) - near(y.to) || x.to - y.to);
+        const m = ms.find((x) => b[x.to]) || by[k < 6 ? 0 : Math.floor(Math.random() * Math.min(4, by.length))];
         if (!m) break;
         await press(m.from); await press(m.to);
         if (b[m.to]) took = b[m.to].toLowerCase();
         await wait(200);
       }
-      let drop = { why: over ? 'the battle ended before a take' : 'no take in fourteen moves' };
+      drop = { why: over ? 'the battle ended before a take' : took ? 'no free turn after the take' : 'no take in forty moves' };
       for (let tries = 0; took && !over && tries < 10; tries++) {
         for (let w = 0; w < 120 && !(await mine()); w++) {
           if (await page.evaluate(ENDED)) { over = true; break; }
@@ -2085,7 +2093,8 @@ const ENDED = "document.getElementById('endcard').classList.contains('on')";
         break;
       }
       await wait(300);
-      const after = await board();
+      after = await board();
+      }
       check('⭐⭐ ON THE REAL PAGE: a piece you took goes into your hand, pressed it lights the empty squares, and a click drops it there',
             !!drop.on && drop.lit && drop.lit.every((i) => !after[i] || i === drop.at) && after[drop.at] === took.toUpperCase() &&
             (took !== 'p' || drop.lit.every((i) => i >= 8 && i < 56)), JSON.stringify(drop) + ' took ' + took);
