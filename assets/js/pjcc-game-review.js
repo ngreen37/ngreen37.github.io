@@ -442,14 +442,16 @@
     var S = C().parseFEN(fen), b = S.b, i, x, y;
     // ⚠ PAINTED ONCE A MOVE: if his board's picture comes after this, the same position is painted again
     var mark = host.pgrMark = {};
-    PJCCPieces.board(ctx, 0, 0, REVIEW_PX, { lt: LT, dk: DK, again: function () { if (host.pgrMark === mark) drawBoard(host, fen, hi, arrow, flip); } });
+    var again = function () { if (host.pgrMark === mark) drawBoard(host, fen, hi, arrow, flip); };
+    PJCCPieces.board(ctx, 0, 0, REVIEW_PX, { lt: LT, dk: DK, again: again });
+    PJCCPieces.ready(again, true);
     for (i = 0; i < 64; i++) {
       x = fileOf(i, flip); y = rankOf(i, flip);
       if (hi && (i === hi.from || i === hi.to)) { ctx.fillStyle = 'rgba(245,197,24,0.42)'; ctx.fillRect(x * tile, y * tile, tile, tile); }
     }
     for (i = 0; i < 64; i++) {
       var p = b[i]; if (!p) continue; x = fileOf(i, flip); y = rankOf(i, flip);
-      PJCCPieces.draw(ctx, x * tile + tile / 2, y * tile + tile / 2, tile * 0.82, p.toUpperCase(), p === p.toUpperCase() ? 'w' : 'b', PAL);
+      PJCCPieces.draw(ctx, x * tile + tile / 2, y * tile + tile / 2, tile * PJCCPieces.FIT, p.toUpperCase(), p === p.toUpperCase() ? 'w' : 'b', PAL);
     }
     if (arrow && arrow.from != null && arrow.to != null && arrow.from !== arrow.to) {
       var x1 = fileOf(arrow.from, flip) * tile + tile / 2, y1 = rankOf(arrow.from, flip) * tile + tile / 2;

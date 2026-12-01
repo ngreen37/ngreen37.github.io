@@ -37,6 +37,7 @@
 <!-- the VS rails + the cut-scene, from the same _sass partial the site compiles — see
      assets/css/vs-aura.scss, which exists for exactly the reason the door sheet above does. -->
 <link rel="stylesheet" href="/assets/css/vs-aura.css">
+<link rel="stylesheet" href="/assets/css/men.css">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body { user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
@@ -176,7 +177,8 @@
   .promo-box { background:#1a1040; border:2px solid #F5C518; border-radius:14px; padding:16px 18px; text-align:center; }
   .promo-box .pt { color:#cdbcf2; font-size:13px; margin-bottom:10px; }
   .promo-choices { display:flex; gap:10px; }
-  .promo-choices button { width:54px; height:54px; font-size:30px; border-radius:10px; border:1px solid #6b5fa0; background:#2a1a5e; color:#fff; cursor:pointer; }
+  .promo-choices button { position:relative; width:54px; height:54px; font-size:30px; border-radius:10px; border:1px solid #6b5fa0; background:#2a1a5e; color:#fff; cursor:pointer; }
+  .promo-choices .cm { position:absolute; inset:2px; display:flex; align-items:center; justify-content:center; font-style:normal; }
   .promo-choices button:hover { border-color:#F5C518; background:#3d2a7a; }
 
   /* ---- Visible opponent (portrait + mood + speech bubble) ---- */
@@ -630,6 +632,7 @@ function mixHex(a, b, t){
   }
   return o;
 }
+// ⚑ THE PIECES ARE HIS ON EVERY FLOOR (12-01): what climbs is their outline (wEdge, bEdge), to gold. The fills are the letters'.
 var SET_CACHE = {};
 function setFor(idx){
   if (SET_CACHE[idx]) return SET_CACHE[idx];
@@ -1222,7 +1225,8 @@ function openPromo(from, to){
   ['q','r','b','n'].forEach(function(pp){
     var letter = G.pc==='w' ? pp.toUpperCase() : pp;
     var b = document.createElement('button');
-    b.textContent = { q:'♛', r:'♜', b:'♝', n:'♞' }[pp];
+    b.setAttribute('aria-label', { q:'Queen', r:'Rook', b:'Bishop', n:'Knight' }[pp]);
+    b.innerHTML = '<i class="cm" data-pc="' + letter + '">' + { q:'♛', r:'♜', b:'♝', n:'♞' }[pp] + '</i>';
     b.onclick = function(){
       var m = C.findMove(G.S, from, to, letter);
       document.getElementById('promo-screen').classList.add('hidden'); G.promo = null;
@@ -1970,7 +1974,7 @@ function render(){
     // live position, so exempting it would make the replay bar a reveal button.
     if (G.mod === 'blind' && C.colorOf(p) !== G.pc) continue;
     var c=cellXY(j);
-    PJCCPieces.draw(ctx, c.x, c.y, TILE*0.84, p.toUpperCase(), C.colorOf(p), SET.pal); }
+    PJCCPieces.draw(ctx, c.x, c.y, TILE*PJCCPieces.FIT, p.toUpperCase(), C.colorOf(p), SET.pal); }
   }
   if (on3 && VW) { ctx.fillStyle = 'rgba(12,8,32,0.28)'; ctx.fillRect(BX, BY, BOARD, BOARD); }
   // two faint spots on the opposition's e-pawn — visually unremarkable, never explained

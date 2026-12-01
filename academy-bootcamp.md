@@ -108,6 +108,8 @@ body_class: theme-academy
       ctx.fillText(GLYPH[pc.toUpperCase()], mid, PC_PX * 0.547);
     }
   }
+  // a board painted before his pieces came is painted again when they have (render has a board by then, or does nothing)
+  if (window.PJCCPieces && PJCCPieces.ready) PJCCPieces.ready(function () { if (current) render(); });
   var boardEl = document.getElementById('bc-board');
   var pickerEl = document.getElementById('bc-picker');
   var sayEl = document.getElementById('bc-say');

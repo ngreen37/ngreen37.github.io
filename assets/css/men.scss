@@ -1,0 +1,6 @@
+---
+# Jekyll compiles this to /assets/css/men.css: HIS FLAT PIECES, for the standalone game shells
+# (assets/games/*.html do not load the site stylesheet). The same partial style.scss pulls, as
+# gauntlet-door.scss and vs-aura.scss beside it: one rule, one place to change it.
+---
+@import "pjcc-33-men";

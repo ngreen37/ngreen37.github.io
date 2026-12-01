@@ -919,23 +919,9 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
   background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); }
 .mcb-sq.d { background-color: transparent;
   background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); }
-/* ── THE PIECES, matched to PJCCPieces.draw() number for number ────────────────────
-   Park Tables paints each piece onto a <canvas> with the shared renderer
-   (assets/js/pjcc-pieces.js). This page can't call it without loading script before the
-   board is usable — the one thing the front door refuses to do — but it doesn't have to,
-   because that renderer draws THE SAME FILLED GLYPHS. So every number below is lifted
-   straight out of it and re-expressed in CSS, and the two boards land on the same piece:
-
-     ctx.font = '900 ' + size + 'px "Segoe UI Symbol",…'   → font: 900 …, same stack
-     size = 104 on a 128 canvas = 81% of the square         → 10.5cqw (a square is 12.5cqw)
-     ctx.lineWidth = size * 0.085, strokeText then fillText  → -webkit-text-stroke: .085em
-                                                               + paint-order: stroke fill
-     fillText offset by (size*.035, size*.06) at 40% black   → the first text-shadow
-     ellipse(cx, cy + size*.40, size*.33, size*.11) at 32%   → ::before, in % of the square
-
-   cqw, not vw: the old clamp(24px, 5.8vw, 33px) sized the pieces off the WINDOW, so at
-   any width where the board had stopped growing the pieces kept going — they only looked
-   right at one viewport. A piece should be a fraction of its square and nothing else. */
+/* ── THE PIECES ── his six (12-01), as on every flat board: `.cm` (_pjcc-33-men.scss) lays the sheet over the square.
+   Below is the LETTER, which shows only when the sheet never came (`no-men`).
+   ⚠ cqw, not vw: sized off the window it kept growing after the board had stopped. */
 .mcb-p { position: relative; display: flex; align-items: center; justify-content: center;
   font: 900 10.5cqw/1 "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols2", serif;
   z-index: 2; cursor: default; user-select: none; paint-order: stroke fill;
@@ -988,7 +974,7 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
 /* the two marks, and they are the only feedback the board gives */
 .mcb-sq.bad  { box-shadow: inset 0 0 0 3px rgba(255,110,110,0.8); }
 .mcb-sq.good { box-shadow: inset 0 0 0 3px rgba(107,255,184,0.85); }
-.mcb-p.mated { color: #ff6e6e; }
+.mcb-p.mated { color: #ff6e6e; filter: drop-shadow(0 0 2px #ff4d4d) drop-shadow(0 0 6px #ff4d4d); }
 .mcb-say { margin: 14px 0 0; text-align: center; color: var(--fd-ink-2); font-size: 0.9rem;
   min-height: 2.6em; }
 /* the prompt's emphasis is MAPLE, not gold - gold on this page means "the button", and a
@@ -1864,6 +1850,7 @@ html.reduce-flourish .mc-bench-seat > a:focus-visible { transform: none; }
      to the outline code points — .mcb-p.w would then be an outline glyph with an outline
      stroke painted on it. */
   var GLYPH = { K: 9818, Q: 9819, R: 9820, B: 9821, N: 9822, P: 9823 };
+  (function () { if (typeof Image === 'undefined') return; var i = new Image(); i.onerror = function () { document.documentElement.classList.add('no-men'); }; i.src = '/assets/images/pieces/flat.webp'; })();
 
   /* ⚠ POSITIONAL, AND IT MUST MATCH tests/gen-front-puzzles.js CHARACTER FOR CHARACTER —
      SQ64[i] IS square i. Two copies of an alphabet in two files is exactly the kind of pair
@@ -1919,7 +1906,7 @@ html.reduce-flourish .mc-bench-seat > a:focus-visible { transform: none; }
         var ch = row.charAt(c);
         if (ch >= '1' && ch <= '8') { f += +ch; continue; }
         var up = ch.toUpperCase(), white = (ch === up);
-        h += '<b class="mcb-p ' + (white ? 'w' : 'b') + '" data-sq="' + (r * 8 + f) + '"' +
+        h += '<b class="mcb-p cm ' + (white ? 'w' : 'b') + '" data-sq="' + (r * 8 + f) + '"' +
              ' data-pc="' + ch + '"' + (white ? ' data-mine="1"' : '') +
              ' style="grid-area:' + (r + 1) + '/' + (f + 1) + '">&#' + GLYPH[up] + ';</b>';
         f++;

@@ -263,8 +263,9 @@
     var i, p, q;
     // ⚠ PAINTED ONCE A CHANGE: if his board's picture comes after this, the same position is painted again
     var mark = cv._mark = {};
-    var his = root.PJCCPieces && PJCCPieces.board &&
-      (PJCCPieces.board(ctx, 0, 0, size, { lt: LT, dk: DK, again: function () { if (cv._mark === mark) paint(cv, S, o); } }), true);
+    var again = function () { if (cv._mark === mark) paint(cv, S, o); };
+    var his = root.PJCCPieces && PJCCPieces.board && (PJCCPieces.board(ctx, 0, 0, size, { lt: LT, dk: DK, again: again }), true);
+    if (his) PJCCPieces.ready(again, true);
     for (i = 0; i < 64; i++) {
       q = xyOf(i, size, o.flip);
       var r0 = (i / 8) | 0, f0 = i % 8;
@@ -283,7 +284,7 @@
       p = S.b[i]; if (!p) continue;
       q = xyOf(i, size, o.flip);
       if (root.PJCCPieces) {
-        PJCCPieces.draw(ctx, q.x + t / 2, q.y + t / 2, t * 0.82,
+        PJCCPieces.draw(ctx, q.x + t / 2, q.y + t / 2, t * PJCCPieces.FIT,
                         p.toUpperCase(), p === p.toUpperCase() ? 'w' : 'b', PAL);
       } else {
         ctx.fillStyle = p === p.toUpperCase() ? PAL.wFill : PAL.bFill;

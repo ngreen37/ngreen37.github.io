@@ -62,7 +62,9 @@
     g.fillRect(0, 0, side, side);
     var P = root.PJCCPieces, mark = canvas._mark = {};
     // ⭐ his own board, the one every other board here is; painted again when its picture has come
-    if (P && P.board) P.board(g, pad, pad, cell * 8, { again: function () { if (canvas._mark === mark) draw(canvas, board, opts); } });
+    var again = function () { if (canvas._mark === mark) draw(canvas, board, opts); };
+    if (P && P.ready) P.ready(again, true);
+    if (P && P.board) P.board(g, pad, pad, cell * 8, { again: again });
     else for (var r = 0; r < 8; r++) {
       for (var f = 0; f < 8; f++) {
         g.fillStyle = ((f + r) % 2 === 0) ? LIGHT : DARK;
@@ -75,7 +77,7 @@
       var cy = pad + (+m.r + 0.5) * cell;
       var t = String(m.p || 'p').toUpperCase();
       if (P && P.draw) {
-        P.draw(g, cx, cy, cell * 0.82, t, 'b', { bFill: FILL, bEdge: EDGE });
+        P.draw(g, cx, cy, cell * P.FIT, t, 'b', { bFill: FILL, bEdge: EDGE });
       } else {
         /* ⚠ NO DEPENDENCY IS FATAL. pjcc-pieces.js is one <script> among several and a
            profile page that throws is worse than one with plain discs on it.

@@ -49,6 +49,7 @@
 <script src="/assets/js/pjcc-profile.js"></script>
 <script src="/assets/js/pjcc-vs.js"></script>
 <link rel="stylesheet" href="/assets/css/vs-aura.css">
+<link rel="stylesheet" href="/assets/css/men.css">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -258,6 +259,7 @@ var TRAPS = [], FOES = [];
   'use strict';
   var C = window.PJCCChess;
   var GLYPH = { K:9818, Q:9819, R:9820, B:9821, N:9822, P:9823 };
+  (function () { if (typeof Image === 'undefined') return; var i = new Image(); i.onerror = function () { document.documentElement.classList.add('no-men'); }; i.src = '/assets/images/pieces/flat.webp'; })();
   var KEY = 'pjcc.duel.v1';
   var WIN = 3;                        /* first to three exchanges, like the original */
   /* Derived from the table, so they are FILLED IN BY boot() rather than computed here —
@@ -314,7 +316,7 @@ var TRAPS = [], FOES = [];
       var p = S.b[i];
       if (!p) continue;
       var v = 63 - i, up = p.toUpperCase(), white = (p === up);
-      h += '<b class="pc ' + (white ? 'w' : 'b') + '" style="grid-area:' +
+      h += '<b class="pc cm ' + (white ? 'w' : 'b') + '" data-pc="' + p + '" style="grid-area:' +
            (((v / 8) | 0) + 1) + '/' + ((v % 8) + 1) + '">&#' + GLYPH[up] + ';</b>';
     }
     men.innerHTML = h;

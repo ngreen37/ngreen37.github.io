@@ -5,8 +5,9 @@
  * ONE source of truth for how chess looks anywhere on the site.
  *
  *  1. THE TOKENS (:root custom properties) — his own board's picture and its woods
- *     (Chessboard5: npm run gen:board, test:board), and the two piece liveries. Every
- *     board draws from these:
+ *     (Chessboard5: npm run gen:board, test:board). His pieces are _pjcc-33-men.scss
+ *     (npm run gen:pieces2d, test:men); the piece liveries here color the LETTERS, seen
+ *     only if his pieces never come. Every board draws from these:
  *       · Park Tables gameplay board   (games/park-tables/index.html — .pt-sq/.pt-pc)
  *       · Academy drill board          (academy-bootcamp.md — .bc-sq/.bc-pc)
  *       · Opening Trainer board        (academy-opening-trainer.html — .ot-sq/.ot-pc)

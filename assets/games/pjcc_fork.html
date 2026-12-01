@@ -340,14 +340,12 @@ const TILE = 47, BOARD = TILE * 8, BX = (W - BOARD) / 2, BY = 68;
    The board is now PARK TABLE STANDARD, read value-for-value off
    _sass/_pjcc-22-chess-canon.scss, because that is the one board this site has:
      --chess-lt #b78241 · --chess-dk #5c371d · --chess-frame #5c351c   (his own board's, 12-01)
-     --piece-w-fill #ffffff / line #2f2440 · --piece-b-fill #4a3585 / line #f2e9ff
+     the pieces his own too: PJCCPieces draws them
    ⚠ These are a COPY, not an import — a canvas cannot read a CSS custom property, and this
    file loads no stylesheet. If the canon ever moves, it moves here too. That is the whole
    cost of the board being drawn rather than laid out, and it is worth knowing about. */
 const C = { light: '#b78241', dark: '#5c371d', frame: '#5c351c', gold: '#F5C518', good: '#6bffb8',
   bad: '#ff5b8a', pink: '#ff8fd0', ink: '#1e232c', muted: '#404650', dot: 'rgba(107,255,184,0.85)' };
-// The canon livery: filled pieces, fat outline in the opposite line color.
-const FORK_PAL = { wFill: '#ffffff', wEdge: '#2f2440', bFill: '#4a3585', bEdge: '#f2e9ff' };
 const GLYPH = { K:'♚', Q:'♛', R:'♜', B:'♝', N:'♞', P:'♟' };
 
 function F(a){ return a.charCodeAt(0) - 97; }
@@ -2294,7 +2292,7 @@ function drawPieces(){
   if (anim){ if (anim.capC && anim.cap){ ctx.globalAlpha=Math.max(0,1-anim.t*1.6); drawPiece(anim.capC.x,anim.capC.y,anim.cap,1-anim.t*0.3,false); ctx.globalAlpha=1; } const e=1-Math.pow(1-anim.t,3); const px=anim.fromC.x+(anim.toC.x-anim.fromC.x)*e, py=anim.fromC.y+(anim.toC.y-anim.fromC.y)*e-Math.sin(anim.t*Math.PI)*12; drawPiece(px,py,anim.piece,1.07,true); }
 }
 function drawPiece(cx, cy, p, scale, lifted){
-  PJCCPieces.draw(ctx, cx, cy + (lifted ? -3 : 0), TILE * 0.84 * scale, p.t, p.c, FORK_PAL);
+  PJCCPieces.draw(ctx, cx, cy + (lifted ? -3 : 0), TILE * PJCCPieces.FIT * scale, p.t, p.c);
 }
 function paintArrow(a, b, col, w){
   ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round';

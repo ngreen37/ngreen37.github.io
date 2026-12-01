@@ -97,25 +97,19 @@ function bottomSide(page, sel) {
   return page.evaluate((sel) => {
     const cv = document.querySelector(sel);
     if (!cv || !cv.width) return { side: '?', why: 'no canvas at ' + sel };
-    const rgb = (token, fallback) => {
-      const probe = document.createElement('i');
-      probe.style.color = 'var(' + token + ', ' + fallback + ')';
-      document.body.appendChild(probe);
-      const m = getComputedStyle(probe).color.match(/[\d.]+/g).map(Number);
-      probe.remove();
-      return m;
-    };
-    const W = rgb('--piece-w-fill', '#fff'), B = rgb('--piece-b-fill', '#4a3585');
-    const near = (d, i, c, tol) => Math.abs(d[i] - c[0]) < tol && Math.abs(d[i + 1] - c[1]) < tol && Math.abs(d[i + 2] - c[2]) < tol;
+    /* his ivory (about 215,214,168) and his ebony (about 43,36,36). ⚠ NEITHER OUTLINE COUNTS: White's is a dark that is
+       bluer than it is red, Black's a pale one bluer than the ivory. The dark wood is far redder than the ebony. */
+    const white = (d, i) => d[i] > 165 && d[i + 1] > 160 && d[i + 2] < 225 && d[i] - d[i + 2] > 14 && Math.abs(d[i] - d[i + 1]) < 16;
+    const black = (d, i) => Math.max(d[i], d[i + 1], d[i + 2]) < 78 && d[i] >= d[i + 2] - 2 && d[i] - d[i + 2] < 26;
     const count = (y0, y1) => {
       const d = cv.getContext('2d').getImageData(0, y0, cv.width, y1 - y0).data;
       let w = 0, b = 0;
-      for (let i = 0; i < d.length; i += 4) { if (near(d, i, W, 12)) w++; else if (near(d, i, B, 24)) b++; }
+      for (let i = 0; i < d.length; i += 4) { if (white(d, i)) w++; else if (black(d, i)) b++; }
       return { w, b };
     };
     const q = Math.floor(cv.height / 4), top = count(0, q), bot = count(cv.height - q, cv.height);
-    const side = (bot.w > 4 * top.w && top.b > 4 * bot.b) ? 'w'
-               : (top.w > 4 * bot.w && bot.b > 4 * top.b) ? 'b' : '?';
+    const side = (bot.w > 4 * top.w && top.b > 2 * bot.b) ? 'w'
+               : (top.w > 4 * bot.w && bot.b > 2 * top.b) ? 'b' : '?';
     return { side, top, bot };
   }, sel);
 }
@@ -127,20 +121,14 @@ function inkAt(page, sel, file, row) {
   return page.evaluate((sel, file, row) => {
     const cv = document.querySelector(sel);
     if (!cv || !cv.width) return { w: -1, b: -1 };
-    const rgb = (token, fallback) => {
-      const probe = document.createElement('i');
-      probe.style.color = 'var(' + token + ', ' + fallback + ')';
-      document.body.appendChild(probe);
-      const m = getComputedStyle(probe).color.match(/[\d.]+/g).map(Number);
-      probe.remove();
-      return m;
-    };
-    const W = rgb('--piece-w-fill', '#fff'), B = rgb('--piece-b-fill', '#4a3585');
-    const near = (d, i, c, tol) => Math.abs(d[i] - c[0]) < tol && Math.abs(d[i + 1] - c[1]) < tol && Math.abs(d[i + 2] - c[2]) < tol;
+    /* his ivory (about 215,214,168) and his ebony (about 43,36,36). ⚠ NEITHER OUTLINE COUNTS: White's is a dark that is
+       bluer than it is red, Black's a pale one bluer than the ivory. The dark wood is far redder than the ebony. */
+    const white = (d, i) => d[i] > 165 && d[i + 1] > 160 && d[i + 2] < 225 && d[i] - d[i + 2] > 14 && Math.abs(d[i] - d[i + 1]) < 16;
+    const black = (d, i) => Math.max(d[i], d[i + 1], d[i + 2]) < 78 && d[i] >= d[i + 2] - 2 && d[i] - d[i + 2] < 26;
     const t = cv.width / 8;
     const d = cv.getContext('2d').getImageData(Math.round(file * t), Math.round(row * t), Math.round(t), Math.round(t)).data;
     let w = 0, b = 0;
-    for (let i = 0; i < d.length; i += 4) { if (near(d, i, W, 12)) w++; else if (near(d, i, B, 24)) b++; }
+    for (let i = 0; i < d.length; i += 4) { if (white(d, i)) w++; else if (black(d, i)) b++; }
     return { w, b };
   }, sel, file, row);
 }

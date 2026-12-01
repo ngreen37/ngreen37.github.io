@@ -14,6 +14,7 @@
 <script src="/assets/js/pjcc-chess.js"></script>
 <script src="/assets/js/pjcc-chess-ai.js"></script>
 <script src="/assets/js/pjcc-gauntlet-engine.js"></script>
+<link rel="stylesheet" href="/assets/css/men.css">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   :root { --chess-lt: #b78241; --chess-dk: #5c371d;
@@ -93,6 +94,7 @@
   .sq.from { box-shadow: inset 0 0 0 3px #6bffb8; }
   .sq.target { box-shadow: inset 0 0 0 3px var(--gold); }
   .sq.bad { box-shadow: inset 0 0 0 3px #ff6b6b; }
+  .sq .pc, .me-sq .pc { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   .sq .pc.you { color: var(--gold); text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 2px #000; }
   .sq .pc.them { color: var(--pink); text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 2px #000; }
   .lab { display: flex; align-items: center; justify-content: center; font-size: 9px; color: #9a7fd4; background: #140c2d; }
@@ -181,6 +183,7 @@
   .me-promo { display:flex; gap:6px; justify-content:center; align-items:center; margin:6px 0; color:var(--gold); font-weight:bold; font-size:13px; }
   .me-promo[hidden] { display:none; }
   .me-promo button { font-size:22px; padding:2px 12px; line-height:1.2; }
+  .me-promo .cm { display:inline-block; width:30px; height:30px; font-style:normal; vertical-align:middle; }
   .me-status { min-height:22px; font-weight:bold; font-size:14px; }
   .me-status.good{ color:var(--good);} .me-status.bad{ color:var(--bad);} .me-status.think{ color:#9a7fd4;}
   .confetti { position:fixed; inset:0; pointer-events:none; z-index:25; }
@@ -277,7 +280,7 @@
       <label><input type="checkbox" id="me-narrate"> 🔊 Narrate moves</label>
     </div>
     <div id="me-board"></div>
-    <div class="me-promo" id="me-promo" hidden>Promote to <button data-p="Q" aria-label="Queen">♕</button><button data-p="R" aria-label="Rook">♖</button><button data-p="B" aria-label="Bishop">♗</button><button data-p="N" aria-label="Knight">♘</button></div>
+    <div class="me-promo" id="me-promo" hidden>Promote to <button data-p="Q" aria-label="Queen"><i class="cm" data-pc="Q">♕</i></button><button data-p="R" aria-label="Rook"><i class="cm" data-pc="R">♖</i></button><button data-p="B" aria-label="Bishop"><i class="cm" data-pc="B">♗</i></button><button data-p="N" aria-label="Knight"><i class="cm" data-pc="N">♘</i></button></div>
     <div class="me-clock" id="me-clock" hidden><span class="cw">You <b id="clk-w">3:00</b></span><span class="cb">CEO <b id="clk-b">3:00</b></span></div>
     <div class="me-status think" id="me-status">You are White. Make your move.</div>
     <div class="me-log" id="me-log"></div>
@@ -745,6 +748,7 @@ var RUN_UI = (typeof document!=='undefined') && !!document.getElementById && !!d
 if (RUN_UI) (function(){
   var FILES=['a','b','c','d','e','f','g','h'];
   var GLYPH={ w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'}, b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} };
+  (function () { if (typeof Image === 'undefined') return; var i = new Image(); i.onerror = function () { document.documentElement.classList.add('no-men'); }; i.src = '/assets/images/pieces/flat.webp'; })();
   var KEY='pjcc.blindfold.v2', UNLOCK_AT=20;
   var st = load();
   function load(){ try{ var s=JSON.parse(localStorage.getItem(KEY)); if(s&&typeof s.solved==='number') return s; }catch(e){} return {solved:0, diff:2, best:0, streak:0, eye:false, trophy:false}; }
@@ -891,7 +895,7 @@ if (RUN_UI) (function(){
   }
   function clearMarks(){ for(var k in sqEls) sqEls[k].classList.remove('from','target','bad'); }
   function clearPieces(){ for(var k in sqEls) sqEls[k].innerHTML=''; }
-  function place(sq, p){ var side=isW(p)?'you':'them'; sqEls[sq].innerHTML='<span class="pc '+side+'">'+GLYPH[isW(p)?'w':'b'][p.toLowerCase()]+'</span>'; }
+  function place(sq, p){ var side=isW(p)?'you':'them'; sqEls[sq].innerHTML='<span class="pc cm '+side+'" data-pc="'+p+'">'+GLYPH[isW(p)?'w':'b'][p.toLowerCase()]+'</span>'; }
 
   function effDiff(){ var e=Math.round(st.diff + (Math.random()*2-1)*1.6); return Math.max(1, Math.min(10, e)); }
   /* ⚠⚠ A WEIGHT IS NOT A PROMISE. genMate2 and genDiscovered search and can come back empty, and
@@ -1708,7 +1712,7 @@ if (RUN_UI) (function(){
     function step(){
       // draw S with pieces visible
       for(var k in meSq){ meSq[k].className='me-sq '+(((FILES.indexOf(k[0])+ +k[1])%2===0)?'dark':'light'); meSq[k].innerHTML=''; }
-      for(var q=0;q<64;q++){ var p=S.b[q]; if(p){ var nm=nameFromSq(q); meSq[nm].innerHTML='<span class="pc '+(isW(p)?'w':'b')+'">'+GLYPH[isW(p)?'w':'b'][p.toLowerCase()]+'</span>'; } }
+      for(var q=0;q<64;q++){ var p=S.b[q]; if(p){ var nm=nameFromSq(q); meSq[nm].innerHTML='<span class="pc cm '+(isW(p)?'w':'b')+'" data-pc="'+p+'">'+GLYPH[isW(p)?'w':'b'][p.toLowerCase()]+'</span>'; } }
       if(i>=meMoves.length){ replaying=false; setMeStatus('Replay complete. Leave or play again.','good'); return; }
       var mv=uciToMove(S, meMoves[i]); if(!mv){ replaying=false; return; }
       if(meSq[nameFromSq(mv.from)]) meSq[nameFromSq(mv.from)].classList.add('lastf');
@@ -1719,7 +1723,7 @@ if (RUN_UI) (function(){
   }
   function drawMe(){
     for(var k in meSq){ meSq[k].className='me-sq '+(((FILES.indexOf(k[0])+ +k[1])%2===0)?'dark':'light'); meSq[k].innerHTML=''; }
-    if(mePeekT>0){ for(var i=0;i<64;i++){ var p=ME.b[i]; if(p){ var nm=nameFromSq(i); meSq[nm].innerHTML='<span class="pc '+(isW(p)?'w':'b')+'">'+GLYPH[isW(p)?'w':'b'][p.toLowerCase()]+'</span>'; } } }
+    if(mePeekT>0){ for(var i=0;i<64;i++){ var p=ME.b[i]; if(p){ var nm=nameFromSq(i); meSq[nm].innerHTML='<span class="pc cm '+(isW(p)?'w':'b')+'" data-pc="'+p+'">'+GLYPH[isW(p)?'w':'b'][p.toLowerCase()]+'</span>'; } } }
     if(meLast){ if(meSq[nameFromSq(meLast.from)]) meSq[nameFromSq(meLast.from)].classList.add('lastf'); if(meSq[nameFromSq(meLast.to)]) meSq[nameFromSq(meLast.to)].classList.add('lastt'); }
     if(meSel && meSq[meSel]) meSq[meSel].classList.add('sel');
     if(inCheck(ME, ME.turn)){ var ks=nameFromSq(kingSq(ME.b, ME.turn)); if(meSq[ks]) meSq[ks].classList.add('chk'); }

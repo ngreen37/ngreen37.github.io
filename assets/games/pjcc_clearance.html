@@ -11,6 +11,7 @@
 <script src="/assets/js/pjcc-game-sky.js"></script>
 <script src="/assets/js/pjcc-config.js"></script>
 <script src="/assets/js/pjcc-profile.js"></script>
+<link rel="stylesheet" href="/assets/css/men.css">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { user-select: none; -webkit-user-select: none; -moz-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -168,6 +169,8 @@
     .has-diag #diagram { width: min(178px, 56%); margin: 2px auto 8px; }
   }
   .dsq.light, .dsq.dark { background: transparent; }
+  #diagram { --chess-men: url(/assets/images/pieces/small.webp); }
+  .dsq span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   .dsq .wp { color: #fff; text-shadow: 0 1px 1px #000, 0 0 2px #000; } .dsq .bp { color: #241a3c; text-shadow: 0 0 1px #efe4ff, 0 0 2px #efe4ff, 0 0 3px #efe4ff; }
   .sel-grp { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
   .selb { font-family: 'Trebuchet MS', sans-serif; font-weight: bold; font-size: 10.5px; letter-spacing: 0.5px; cursor: pointer;
@@ -419,6 +422,7 @@ let mode = 'standard', catFilter = 'all';
 let timer = null, timeLeft = 0, timeMax = 0;
 
 // ---- Diagram board renderer (piece placement from FEN) ----
+(function () { if (typeof Image === 'undefined') return; var i = new Image(); i.onerror = function () { document.documentElement.classList.add('no-men'); }; i.src = '/assets/images/pieces/flat.webp'; })();
 const DGLYPH = { p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚' };   // both sides solid: an outlined white one is wood inside
 function renderDiagram(fen){
   const host = document.getElementById('diagram'); if (!host) return;
@@ -431,12 +435,12 @@ function renderDiagram(fen){
     let c = 0;
     for (const ch of rows[r]){
       if (/[0-9]/.test(ch)){ for (let k = 0; k < +ch; k++){ host.appendChild(dsq(r, c, '')); c++; } }
-      else { host.appendChild(dsq(r, c, DGLYPH[ch.toLowerCase()] || '', ch <= 'Z')); c++; }
+      else { host.appendChild(dsq(r, c, DGLYPH[ch.toLowerCase()] || '', ch)); c++; }
     }
   }
-  function dsq(r, c, g, w){
+  function dsq(r, c, g, pc){
     const d = document.createElement('div'); d.className = 'dsq ' + ((r + c) % 2 ? 'dark' : 'light');
-    if (g){ d.innerHTML = '<span class="' + (w ? 'wp' : 'bp') + '">' + g + '&#xFE0E;</span>'; }
+    if (g){ d.innerHTML = '<span class="cm ' + (pc <= 'Z' ? 'wp' : 'bp') + '" data-pc="' + pc + '">' + g + '&#xFE0E;</span>'; }
     return d;
   }
 }

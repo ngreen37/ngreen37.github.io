@@ -106,15 +106,15 @@ for (const f of ['assets/games/pjcc_duel.html', 'assets/games/pjcc_marchland.htm
 for (const f of ['assets/games/pjcc_duel.html', 'assets/games/pjcc_marchland.html']) ok(/\n  \.pc \{[^}]*paint-order: stroke fill/.test(text(f)), '⚠ ' + f + ': a piece is its own color, not its outline\'s (the Duel\'s two sides were swapped, 12-01)');
 const own = (b) => new RegExp(b + "::before \\{ content: ''; position: absolute; inset: 0; background: " + (PIC + ',\n      repeating-conic-gradient(' + DK + ' 0 25%, ' + LT + ' 0 50%) 0 0 / 25% 25%').replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '; pointer-events: none; \\}');
 const CL = text('assets/games/pjcc_clearance.html'), PR = text('assets/games/pjcc_pirc.html');
-ok(own('#diagram').test(CL) && /#diagram \{ position: relative;/.test(CL) && /\n  \.dsq \{ position: relative;/.test(CL) && /\.dsq\.light, \.dsq\.dark \{ background: transparent; \}/.test(CL) && /dsq\(r, c, DGLYPH\[ch\.toLowerCase\(\)\] \|\| '', ch <= 'Z'\)/.test(CL) && /&#xFE0E;<\/span>/.test(CL),
+ok(own('#diagram').test(CL) && /#diagram \{ position: relative;/.test(CL) && /\n  \.dsq \{ position: relative;/.test(CL) && /\.dsq\.light, \.dsq\.dark \{ background: transparent; \}/.test(CL) && /dsq\(r, c, DGLYPH\[ch\.toLowerCase\(\)\] \|\| '', ch\)/.test(CL) && /&#xFE0E;<\/span>/.test(CL),
   'the Clearance exam\'s diagrams are on it, both sides drawn solid');
-ok(own('\\.nm-board').test(PR) && /\n  \.nm-board \{ position: relative;/.test(PR) && /\.nm-board \.cell \{ position: relative;/.test(PR) && /\.nm-board \.cell\.lt, \.nm-board \.cell\.dk \{ background: transparent; \}/.test(PR) && /String\.fromCharCode\(0xFE0E\)/.test(PR), 'and the Pirc\'s name quiz');
+ok(own('\\.nm-board').test(PR) && /\n  \.nm-board \{ position: relative;/.test(PR) && /\.nm-board \.cell \{ position: relative;/.test(PR) && /\.nm-board \.cell\.lt, \.nm-board \.cell\.dk \{ background: transparent; \}/.test(PR) && /&#xFE0E;<\/i>/.test(PR), 'and the Pirc\'s name quiz');
 const BF = text('assets/games/pjcc_blindfold.html');
 ok(BF.includes('--chess-board: ' + PIC) && /#board::before, #me-board::before \{ content: ''; position: absolute; inset: 0 0 18px 18px; background: var\(--chess-board\);/.test(BF) && !/\.(?:me-)?sq\.(?:light|dark) ?\{ ?background: ?var\(--(?:light|dark)\)/.test(BF),
   'Blindfold: both its boards are his');
 
 /* ── 4 · the canvases ── */
-ok(/window\.PJCCPieces = \{ draw: draw, board: board,/.test(art) && /images\/board\/squares\.webp/.test(art) && /if \(!up \|\| !same\) for/.test(art), 'one painter draws it on a canvas, and checks stand in until it has come');
+ok(/root\.PJCCPieces = \{ draw: draw, board: board,/.test(art) && /art = pic\(IMG \+ 'board\/squares\.webp'\)/.test(art) && /if \(!up \|\| !same\) for/.test(art), 'one painter draws it on a canvas, and checks stand in until it has come');
 const CANVAS = [['assets/games/pjcc_gauntlet.html', /PJCCPieces\.board\(ctx, BX, BY, BOARD, \{ lt:LIGHT, dk:DARK \}\);/], ['assets/games/pjcc_fork.html', /PJCCPieces\.board\(ctx, BX, BY, BOARD, \{ lt: C\.light, dk: C\.dark \}\);/],
   ['assets/games/pjcc_pirc.html', /PJCCPieces\.board\(ctx, BX, BY, BOARD, \{ lt: C\.light, dk: C\.dark \}\);/], ['assets/js/pjcc-game-review.js', /PJCCPieces\.board\(ctx, 0, 0, REVIEW_PX, \{ lt: LT, dk: DK, again: /],
   ['assets/js/pjcc-analysis.js', /PJCCPieces\.board\(ctx, 0, 0, size, \{ lt: LT, dk: DK, again: /], ['assets/js/pjcc-banner.js', /P\.board\(g, pad, pad, cell \* 8, \{ again: /]];

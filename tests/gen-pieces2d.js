@@ -1,49 +1,88 @@
-/* gen-pieces2d.js — the site's own flat pieces (PJCCPieces) as the Tournament Board's 2D set.  Run:  npm run gen:pieces2d
-   desk.txt's "flat 2... g6" dresses the board in them from that move on (his 11-30). Always the site's own art, never
-   another site's. ⚠ One square crop for all twelve, around the tallest: each cut to its own size, a pawn stands as tall
-   as a king. After a run: Godot's --import on the board, or it draws the old ones. Override: BOARD_PROJECT=… */
+/* gen-pieces2d.js — HIS SIX PIECES, FLAT, for everything that draws a board from above (his 12-01 "let's use my pieces").
+   Run:  npm run gen:pieces2d      (npm run gen:pieces runs it after a new render)
+   Out of the renders gen-pieces.js made from the saves he approved (Checker Town's pieces/wP.png … bK.png):
+     the site            assets/images/pieces/flat.webp (with the thin outline), small.webp (thumbnails), raw.webp (no outline),
+                         from.json (which renders)
+     the Tournament Board and its mirror   pieces2d/wP.png … bK.png, cut from flat.webp: desk.txt's "flat 2... g6"
+   ⭐ A CELL IS A SQUARE: the piece is in it where it stands on the board, so whatever draws a cell draws it at the one size.
+   ⚠ K AND TOP: 1.09 is as big as they go with the king and his outline whole in the square. At the 1.167 he first saw, the frame cut his head off.
+   After a run: Godot's --import on the board. Overrides: CHECKERTOWN_PROJECT=…  BOARD_PROJECT=… */
 'use strict';
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
 const pp = require('puppeteer-core');
 const { findChrome } = require('./harness');
 
 const ROOT = path.join(__dirname, '..');
+const TOWN = process.env.CHECKERTOWN_PROJECT || 'C:/Users/Nate/Documents/checker-town';
 const BOARD = process.env.BOARD_PROJECT || path.join(os.homedir(), 'Documents', 'chesswild-board');
 const MIRROR = path.join(ROOT, 'private', 'docs', 'godot', 'tournament_board');
+const OUT = path.join(ROOT, 'assets', 'images', 'pieces');
+const K = 1.09, TOP = -0.0880;     // the 512 px render, in squares: how wide it is drawn, and where its top edge is
+const SMALL = { k: 1.02, top: -0.0560, w: 0.026, b: 0.030 };      // a thumbnail's: room for an outline twice as wide
 
 (async () => {
+  const src = {}, from = {};
+  for (const c of 'wb') for (const t of 'PNBRQK') {
+    const f = path.join(TOWN, 'pieces', c + t + '.png');
+    if (!fs.existsSync(f)) throw new Error('no ' + f + ': npm run gen:pieces first');
+    const b = fs.readFileSync(f);
+    src[c + t] = b.toString('base64');
+    from[c + t] = crypto.createHash('sha1').update(b).digest('hex');
+  }
   const browser = await pp.launch({ executablePath: findChrome(), headless: 'new', args: ['--no-sandbox'] });
   const page = await browser.newPage();
-  await page.setContent('<canvas id=c></canvas>');
+  await page.setContent('<p>');
   await page.evaluate(fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-pieces.js'), 'utf8'));
-  const set = await page.evaluate(() => {
-    const N = 480, sheet = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
-    const all = {};
-    let x0 = N, y0 = N, x1 = 0, y1 = 0;
-    for (const side of 'wb') for (const piece of 'KQRBNP') {
-      const c = sheet(N), x = c.getContext('2d');
-      window.PJCCPieces.draw(x, N / 2, N / 2, 176, piece, side, {});
-      const d = x.getImageData(0, 0, N, N).data;
-      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) {
-        const q = (i - 3) / 4, px = q % N, py = (q / N) | 0;
-        x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
-      }
-      all[side + piece] = c;
+  const made = await page.evaluate(async (src, K, TOP, SM) => {
+    const P = window.PJCCPieces, N = P.CELL, sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    const raw = sheet(N * 6, N * 2), rx = raw.getContext('2d'), flat = sheet(N * 6, N * 2), fx = flat.getContext('2d'), one = {};
+    rx.imageSmoothingQuality = 'high';
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) {
+      const im = new Image();
+      im.src = 'data:image/png;base64,' + src['wb'[r] + P.ORDER[i]];
+      await im.decode();
+      const w = K * N;
+      rx.save(); rx.beginPath(); rx.rect(i * N, r * N, N, N); rx.clip();
+      rx.drawImage(im, i * N + (N - w) / 2, r * N + TOP * N, w, w);
+      rx.restore();
     }
-    const n = Math.max(x1 - x0, y1 - y0) + 9, sx = Math.round((x0 + x1) / 2 - n / 2), sy = Math.round((y0 + y1) / 2 - n / 2), out = {};
-    for (const k in all) {
-      const c = sheet(n);
-      c.getContext('2d').drawImage(all[k], sx, sy, n, n, 0, 0, n, n);
-      out[k] = c.toDataURL('image/png').split(',')[1];
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) {
+      const c = P.rim(raw, i * N, r * N, N, P.EDGE['wb'[r]], r ? 0.0135 : 0.0125);
+      fx.drawImage(c, i * N, r * N);
+      one['wb'[r] + P.ORDER[i]] = c.toDataURL('image/png').split(',')[1];
     }
-    return { n, out };
-  });
+    // ⚠ drawn at four times its size and brought down: 512 px straight to 72 loses the crowns
+    const T = P.TINY, big = sheet(T * 24, T * 8), bx = big.getContext('2d'), tiny = sheet(T * 6, T * 2), tx = tiny.getContext('2d');
+    bx.imageSmoothingQuality = tx.imageSmoothingQuality = 'high';
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 6; i++) {
+      const im = new Image(), n = T * 4, w = SM.k * n;
+      im.src = 'data:image/png;base64,' + src['wb'[r] + P.ORDER[i]];
+      await im.decode();
+      bx.save(); bx.beginPath(); bx.rect(i * n, r * n, n, n); bx.clip();
+      bx.drawImage(im, i * n + (n - w) / 2, r * n + SM.top * n, w, w);
+      bx.restore();
+      tx.drawImage(P.rim(big, i * n, r * n, n, P.EDGE['wb'[r]], r ? SM.b : SM.w), i * T, r * T, T, T);
+    }
+    const png = (c) => c.toDataURL('image/png').split(',')[1];
+    return { raw: png(raw), flat: png(flat), small: png(tiny), one };
+  }, src, K, TOP, SMALL);
   await browser.close();
+  fs.mkdirSync(OUT, { recursive: true });
+  const at = fs.mkdtempSync(path.join(os.tmpdir(), 'men-'));
+  for (const k of ['flat', 'small', 'raw']) {
+    fs.writeFileSync(path.join(at, k + '.png'), Buffer.from(made[k], 'base64'));
+    execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', path.join(at, k + '.png'), '-c:v', 'libwebp', '-quality', '86', '-compression_level', '6', path.join(OUT, k + '.webp')]);
+    console.log('→ ' + path.join('assets/images/pieces', k + '.webp') + ': ' + (fs.statSync(path.join(OUT, k + '.webp')).size / 1024).toFixed(0) + ' KB');
+  }
+  fs.rmSync(at, { recursive: true, force: true });
+  fs.writeFileSync(path.join(OUT, 'from.json'), JSON.stringify({ k: K, top: TOP, renders: from }, null, 1) + '\n');
   for (const dir of [BOARD, MIRROR].filter((d) => fs.existsSync(d))) {
     fs.mkdirSync(path.join(dir, 'pieces2d'), { recursive: true });
-    for (const k in set.out) fs.writeFileSync(path.join(dir, 'pieces2d', k + '.png'), Buffer.from(set.out[k], 'base64'));
-    console.log('→ ' + path.join(dir, 'pieces2d') + ': ' + Object.keys(set.out).length + ' pieces, ' + set.n + 'px');
+    for (const k in made.one) fs.writeFileSync(path.join(dir, 'pieces2d', k + '.png'), Buffer.from(made.one[k], 'base64'));
+    console.log('→ ' + path.join(dir, 'pieces2d') + ': 12 pieces');
   }
 })().catch((e) => { console.error('FAILED — ' + e.message); process.exit(1); });

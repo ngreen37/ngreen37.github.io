@@ -923,7 +923,7 @@ White comes at you, pick who you are playing, and go.</p>
     var pcs = [['q', '♛', 'Queen'], ['r', '♜', 'Rook'], ['b', '♝', 'Bishop'], ['n', '♞', 'Knight']];
     elPromoRow.innerHTML = pcs.map(function (p) {
       return '<button class="ot-promo-btn" type="button" data-p="' + p[0] + '" aria-label="' + p[2] + '">' +
-             '<span aria-hidden="true">' + p[1] + '</span><small>' + p[2] + '</small></button>';
+             '<span class="cm" data-pc="' + p[0] + '" aria-hidden="true">' + p[1] + '</span><small>' + p[2] + '</small></button>';
     }).join('');
     elPromo.hidden = false;
   }
@@ -1042,6 +1042,7 @@ White comes at you, pick who you are playing, and go.</p>
       }
     }
   }
+  if (window.PJCCPieces && PJCCPieces.ready) PJCCPieces.ready(paintPieces);
   /* A file letter on each bottom-visual square and a rank number on each left-visual one,
      from the square's TRUE coordinates — same helper as the Park Tables, minus the
      orientation argument this room does not have (you are always Black, at the bottom). */
@@ -1493,6 +1494,7 @@ White comes at you, pick who you are playing, and go.</p>
 .ot-promo-btn { display: flex; flex-direction: column; align-items: center; gap: 2px;
   background: rgba(23,42,30,0.9); border: 1px solid #2c4636; border-radius: 8px;
   padding: 8px 10px; cursor: pointer; color: #f2eddd; font-size: 26px; min-width: 56px; min-height: 56px; }
+.ot-promo-btn .cm { width: 44px; height: 44px; line-height: 44px; }
 .ot-promo-btn:hover { border-color: #e08a3c; }
 .ot-promo-btn small { font-size: 0.62rem; color: #8fae94; }
 

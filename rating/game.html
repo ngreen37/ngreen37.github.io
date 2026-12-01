@@ -183,9 +183,10 @@ description: "Play one game of chess against an opponent that finds your level, 
   /* The canon draws white and black from the SAME filled glyph set and separates them by
      fill and stroke — never the outline code points. [[chess-visual-canon]] */
   var GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+  (function () { if (typeof Image === 'undefined') return; var i = new Image(); i.onerror = function () { document.documentElement.classList.add('no-men'); }; i.src = '/assets/images/pieces/flat.webp'; })();
   function pieceNode(p) {
     var white = p === p.toUpperCase();
-    return '<i class="rg-p ' + (white ? 'w' : 'b') + '">' + GLYPH[p.toLowerCase()] + '</i>';
+    return '<i class="rg-p cm ' + (white ? 'w' : 'b') + '" data-pc="' + p + '">' + GLYPH[p.toLowerCase()] + '</i>';
   }
 
   function tell(t) { say.textContent = t; }
@@ -293,7 +294,7 @@ description: "Play one game of chess against an opponent that finds your level, 
       '<p>Promote to…</p><div class="rg-promo-row">' +
       ['q', 'r', 'b', 'n'].map(function (p) {
         return '<button type="button" data-p="' + p + '" aria-label="' +
-          { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[p] + '">' + GLYPH[p] + '</button>';
+          { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[p] + '"><i class="cm" data-pc="' + p.toUpperCase() + '">' + GLYPH[p] + '</i></button>';
       }).join('') + '</div></div>';
     document.body.appendChild(ov);
     ov.addEventListener('click', function (e) {
@@ -366,7 +367,8 @@ description: "Play one game of chess against an opponent that finds your level, 
    piece visible under the dot. */
 .rg-sq.hint::after { content: ''; position: absolute; width: 26%; height: 26%; border-radius: 50%;
   background: rgba(63, 156, 106, 0.55); pointer-events: none; }
-.rg-p { font-size: clamp(24px, 7vw, 40px); line-height: 1; font-style: normal;
+.rg-p { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: clamp(24px, 7vw, 40px); line-height: 1; font-style: normal;
   paint-order: stroke fill; -webkit-text-stroke: 1.4px var(--piece-w-line, #2f2440); }
 .rg-p.w { color: var(--piece-w-fill, #ffffff); }
 .rg-p.b { color: var(--piece-b-fill, #4a3585); -webkit-text-stroke-color: var(--piece-b-line, #f2e9ff); }
@@ -412,7 +414,8 @@ description: "Play one game of chess against an opponent that finds your level, 
 .rg-promo { background: #f3e7cd; border-radius: 14px; padding: 16px 18px; text-align: center; }
 .rg-promo p { margin: 0 0 12px; font-weight: 700; color: #4a3320; }
 .rg-promo-row { display: flex; gap: 8px; }
-.rg-promo-row button { width: 56px; height: 56px; font-size: 34px; cursor: pointer;
+.rg-promo-row .cm { position: absolute; inset: 2px; display: flex; align-items: center; justify-content: center; font-style: normal; }
+.rg-promo-row button { position: relative; width: 56px; height: 56px; font-size: 34px; cursor: pointer;
   background: var(--chess-lt, #b78241); border: 2px solid #5c351c; border-radius: 10px;
   color: var(--piece-w-fill, #fff); paint-order: stroke fill;
   -webkit-text-stroke: 1.4px var(--piece-w-line, #2f2440); }

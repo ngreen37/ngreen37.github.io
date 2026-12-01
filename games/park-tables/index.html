@@ -261,6 +261,7 @@ body_class: theme-hall
              ctx.fillText(GLYPH[p.toLowerCase()], mid, PC_PX * 0.547); }
     }
   }
+  if (window.PJCCPieces && PJCCPieces.ready) PJCCPieces.ready(function () { paintPieces(); });
   var timer = null, creatorId = null, myRate = null, lobbyTries = 0;
 
   /* ══ SITTING DOWN IS A DEPARTURE, NOT A PANEL SWAP (2026-08-04) ═══════════════════
@@ -677,20 +678,20 @@ body_class: theme-hall
   function queuedBoard(){
     if (_qboard) return _qboard;
     var back = ['r','n','b','q','k','b','n','r'];
-    var GL = { p:'♟', r:'♜', n:'♞', b:'♝', q:'♛', k:'♚' };
+    var COL = { p: 0, n: 1, b: 2, r: 3, q: 4, k: 5 };       // the sheet's columns
     var sq = '', pc = '';
     for (var y = 0; y < 8; y++){
       for (var x = 0; x < 8; x++){
         var dark = (x + y) % 2 === 1;
         // inline SVG reads the page's chess-canon tokens; fallbacks match the partial
         sq += '<rect x="' + (x*10) + '" y="' + (y*10) + '" width="10" height="10" fill="' + (dark ? 'var(--chess-dk, #5c371d)' : 'var(--chess-lt, #b78241)') + '"/>';
-        var g = y === 0 ? GL[back[x]] : y === 1 ? GL.p : y === 6 ? GL.p : y === 7 ? GL[back[x]] : null;
-        if (g) pc += '<text x="' + (x*10 + 5) + '" y="' + (y*10 + 7.9) + '" text-anchor="middle" font-size="8.6" ' +
-          'fill="#2e2b33" stroke="rgba(255,255,255,0.28)" stroke-width="0.35">' + g + '</text>';
+        var g = y === 0 || y === 7 ? back[x] : y === 1 || y === 6 ? 'p' : '';
+        if (g) pc += '<svg x="' + (x*10) + '" y="' + (y*10) + '" width="10" height="10" viewBox="0 0 72 72">' +
+          '<image href="/assets/images/pieces/small.webp" x="' + (-72 * COL[g]) + '" y="-72" width="432" height="144"/></svg>';
       }
     }
     _qboard = '<svg class="pt-qboard" viewBox="0 0 80 80" width="66" height="66" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">' +
-      '<rect x="0" y="0" width="80" height="80" rx="3" fill="#0d0824"/>' + sq + pc + '</svg>';
+      '<rect x="0" y="0" width="80" height="80" rx="3" fill="#0d0824"/>' + sq + '<g opacity="0.72">' + pc + '</g></svg>';
     return _qboard;
   }
   function fmtLeft(ms){
@@ -2612,7 +2613,7 @@ body_class: theme-hall
       '<p class="pt-promo-h">Promote to…</p><div class="pt-promo-row">' +
       ['q','r','b','n'].map(function(p){
         var nm = { q:'Queen', r:'Rook', b:'Bishop', n:'Knight' }[p];
-        return '<button class="pt-promo-b" data-p="' + p + '" aria-label="' + nm + '">' + PROMO_G[p] + '</button>';
+        return '<button class="pt-promo-b" data-p="' + p + '" aria-label="' + nm + '"><i class="cm" data-pc="' + (white ? p.toUpperCase() : p) + '">' + PROMO_G[p] + '</i></button>';
       }).join('') + '</div></div>';
     document.body.appendChild(ov);
     function finish(p){ if (done) return; done = true; try { ov.remove(); } catch (e) {} cb(p); }
@@ -4631,7 +4632,8 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
   box-shadow: 0 24px 60px -18px rgba(0,0,0,0.7); text-align: center; }
 .pt-promo-h { margin: 0 0 12px; color: #F5C518; font-weight: 700; font-size: 0.95rem; }
 .pt-promo-row { display: flex; gap: 8px; }
-.pt-promo-b { width: 58px; height: 58px; font-size: 36px; line-height: 1; cursor: pointer;
+.pt-promo-b .cm { position: absolute; inset: 2px; display: flex; align-items: center; justify-content: center; font-style: normal; }
+.pt-promo-b { position: relative; width: 58px; height: 58px; font-size: 36px; line-height: 1; cursor: pointer;
   background: var(--chess-lt, #b78241); border: 2px solid #3a3f47; border-radius: 10px;
   display: flex; align-items: center; justify-content: center;
   paint-order: stroke fill; -webkit-text-stroke: 1.4px var(--piece-w-line, #2f2440);

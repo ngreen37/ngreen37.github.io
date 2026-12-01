@@ -1,0 +1,23 @@
+/* =============================================================================
+ * 33 — HIS PIECES, FLAT (his 12-01 "let's use my pieces")
+ * -----------------------------------------------------------------------------
+ * For a board made of page elements: an element the size of its square, class `cm`, and data-pc the piece as a FEN
+ * writes it ("N" White's knight, "n" Black's). The sheet is `npm run gen:pieces2d`'s, six across and White over Black;
+ * a canvas draws the same one (PJCCPieces). The stand-alone game pages get this file as /assets/css/men.css.
+ * A thumbnail (squares under 40 px) sets --chess-men to small.webp, whose outline is twice as wide.
+ * ⚠ THE LETTER STAYS IN THE ELEMENT, hidden. `no-men` on <html> shows it again: a page sets it if the sheet never comes.
+ * ⚠ !important: every board already dresses its letter, each at a weight of its own.
+ * ⚠ NO QUOTES in the url (a Sass custom property: test:style).
+ * ========================================================================== */
+:root { --chess-men: url(/assets/images/pieces/flat.webp); }
+html:not(.no-men) .cm {
+  font-size: 0 !important; color: transparent !important; -webkit-text-stroke: 0 !important; text-shadow: none !important;
+  background-image: var(--chess-men) !important; background-repeat: no-repeat; background-size: 600% 200%;
+  background-position: calc(var(--m, 0) * 20%) calc(var(--s, 0) * 100%); }
+html:not(.no-men) .cm::before { content: none; }
+.cm[data-pc="N"], .cm[data-pc="n"] { --m: 1; }
+.cm[data-pc="B"], .cm[data-pc="b"] { --m: 2; }
+.cm[data-pc="R"], .cm[data-pc="r"] { --m: 3; }
+.cm[data-pc="Q"], .cm[data-pc="q"] { --m: 4; }
+.cm[data-pc="K"], .cm[data-pc="k"] { --m: 5; }
+.cm[data-pc="p"], .cm[data-pc="n"], .cm[data-pc="b"], .cm[data-pc="r"], .cm[data-pc="q"], .cm[data-pc="k"] { --s: 1; }

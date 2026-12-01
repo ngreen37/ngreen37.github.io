@@ -65,6 +65,7 @@ permalink: /games/free-play/
   document.getElementById('fp-reset').onclick = reset;
   document.getElementById('fp-clear').onclick = function () { board = new Array(64).fill(''); sel = -1; draw(); };
   reset();
+  if (window.PJCCPieces && PJCCPieces.ready) PJCCPieces.ready(draw);
 })();
 </script>
 

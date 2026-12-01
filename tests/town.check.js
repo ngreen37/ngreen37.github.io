@@ -3300,7 +3300,7 @@ const server = http.createServer((req, res) => {
         ok(/PJCCBanner\.mount/.test(dsr) && /pjcc-banner\.js/.test(dsr) && /pjcc-pieces\.js/.test(dsr),
           '…and the Dossier draws it, with the glyphs loaded before it');
         /* ⚠⚠ AND IT IS RUN, NOT JUST READ. */
-        const shot = await page.evaluate((srcs) => {
+        const shot = await page.evaluate(async (srcs) => {
           srcs.forEach((src) => {
             const el = document.createElement('script');
             el.textContent = src;
@@ -3320,7 +3320,9 @@ const server = http.createServer((req, res) => {
             return { drew: drew, colors: Object.keys(seen).length, w: c.width, h: c.height };
           }
           const bare = paint([]);
-          const full = paint(board);
+          let full = paint(board);
+          /* ⚠ HIS PIECES ARE A PICTURE, AND A PICTURE COMES LATER (or, off a page with no server, never: then the letters) */
+          for (let i = 0; i < 80 && full.colors <= bare.colors; i++) { await new Promise((r) => setTimeout(r, 50)); full = paint(board); }
           return { bare: bare, full: full, glyphs: !!window.PJCCPieces,
                    label: window.PJCCBanner.label(board) };
         }, [fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-pieces.js'), 'utf8'),

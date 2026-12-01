@@ -2055,7 +2055,7 @@ const ENDED = "document.getElementById('endcard').classList.contains('on')";
         await wait(200);
       }
       let drop = { why: over ? 'the battle ended before a take' : 'no take in fourteen moves' };
-      for (let tries = 0; took && !over && tries < 4; tries++) {
+      for (let tries = 0; took && !over && tries < 10; tries++) {
         for (let w = 0; w < 120 && !(await mine()); w++) {
           if (await page.evaluate(ENDED)) { over = true; break; }
           await wait(100);

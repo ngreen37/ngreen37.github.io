@@ -142,7 +142,9 @@
           + '</button>';
       }
       board.innerHTML = html;
-      Array.prototype.forEach.call(board.querySelectorAll('canvas.wc-pc'), function (cv) { paint(cv, cv.getAttribute('data-pc')); });
+      function men() { Array.prototype.forEach.call(board.querySelectorAll('canvas.wc-pc'), function (cv) { paint(cv, cv.getAttribute('data-pc')); }); }
+      men();
+      if (window.PJCCPieces && PJCCPieces.ready) PJCCPieces.ready(men);
     }
     function answer() {
       var u = pz.uci;

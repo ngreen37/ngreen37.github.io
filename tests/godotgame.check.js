@@ -660,8 +660,8 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /if _flat > 1 and cast\.desk\(\)\.has\(_flat - 1\):\n\t\t_holds\[_flat - 2\] = maxf\(/.test(mainN),
     '⭐ "flat" changes every piece standing on the board as its move starts, the line before it read first, and a scrub or a replay wears the right set');
   ok('wb'.split('').every((s) => 'KQRBNP'.split('').every((p) => fs.existsSync(path.join(TB, 'pieces2d', s + p + '.png'))))
-     && /window\.PJCCPieces\.draw\(/.test(fs.readFileSync(path.join(__dirname, 'gen-pieces2d.js'), 'utf8')),
-    '…all twelve of them the site\'s own PJCCPieces (npm run gen:pieces2d)');
+     && /one\['wb'\[r\] \+ P\.ORDER\[i\]\] = c\.toDataURL\('image\/png'\)/.test(fs.readFileSync(path.join(__dirname, 'gen-pieces2d.js'), 'utf8')),
+    '…all twelve of them his own pieces, cut from the sheet the site\'s flat boards draw (npm run gen:pieces2d)');
   /* ⭐ his 11-30: "confirm you are scaling the lightning effect based on how dramatically it changes by the move. Make it a
      black effect if black gets better and a white effect if white gets better" */
   const bolt3 = castN0.slice(castN0.indexOf('func _strike_at('), castN0.indexOf('func _strike_at(') + 420);

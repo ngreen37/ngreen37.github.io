@@ -15,6 +15,7 @@
      PJCC.auraColor() and keeps no palette of its own. -->
 <script src="/assets/js/pjcc-vs.js"></script>
 <link rel="stylesheet" href="/assets/css/vs-aura.css">
+<link rel="stylesheet" href="/assets/css/men.css">
 <script src="/assets/js/pjcc-pieces.js"></script>
 <script src="/assets/js/pjcc-chess.js"></script>
 <script src="/assets/js/pjcc-board3d.js"></script>
@@ -192,8 +193,10 @@
     border: 3px solid #caa24a; border-radius: 6px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.5); margin: 2px auto 0; }
   .nm-board .cell { position: relative; display: flex; align-items: center; justify-content: center; font-size: min(5.4vw, 21px); }
   .nm-board .cell.lt, .nm-board .cell.dk { background: transparent; }
-  .nm-board .cell.wp { color: #fffbe9; text-shadow: 0 1px 1px #000, 0 0 3px #000; }
-  .nm-board .cell.bp { color: #241a3c; text-shadow: 0 0 1px #efe4ff, 0 0 2px #efe4ff, 0 0 3px #efe4ff; }
+  .nm-board { --chess-men: url(/assets/images/pieces/small.webp); }
+  .nm-board .cm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; }
+  .nm-board .wp { color: #fffbe9; text-shadow: 0 1px 1px #000, 0 0 3px #000; }
+  .nm-board .bp { color: #241a3c; text-shadow: 0 0 1px #efe4ff, 0 0 2px #efe4ff, 0 0 3px #efe4ff; }
   .nm-choices { display: flex; flex-direction: column; gap: 7px; width: 100%; max-width: 340px; }
   .nm-choice { font-family: 'Trebuchet MS', sans-serif; font-weight: bold; font-size: 12.5px; cursor: pointer; text-align: left;
     background: #3a2812; color: #ead9b8; border: 2px solid #6a4a22; border-radius: 10px; padding: 9px 12px; transition: border-color 0.12s, background 0.12s; }
@@ -332,7 +335,7 @@ const C = {
   ink: '#f0e6ff', muted: '#c9a36a',
 };
 // Shared "carved" piece palette tinted for the library: ivory vs ebony.
-const LIBPAL = { wFill: '#f7edcf', wEdge: '#6a4a1e', bFill: '#2c1d12', bEdge: '#f0e2c4' };
+(function () { if (typeof Image === 'undefined') return; var i = new Image(); i.onerror = function () { document.documentElement.classList.add('no-men'); }; i.src = '/assets/images/pieces/flat.webp'; })();
 
 // ---- Pieces ----
 const GLYPH = { K:'♚', Q:'♛', R:'♜', B:'♝', N:'♞', P:'♟' };
@@ -1014,8 +1017,7 @@ function drawPieces() {
 }
 
 function drawPiece(cx, cy, p, scale, lifted) {
-  // Shared carved-glyph look (recognizable & themeable), tinted for the library.
-  PJCCPieces.draw(ctx, cx, cy + (lifted ? -3 : 0), TILE * 0.84 * scale, p.t, p.c, LIBPAL);
+  PJCCPieces.draw(ctx, cx, cy + (lifted ? -3 : 0), TILE * PJCCPieces.FIT * scale, p.t, p.c);
 }
 
 function drawArrow() {
@@ -1400,7 +1402,7 @@ function renderMiniBoard(b) {
     const cell = document.createElement('div');
     cell.className = 'cell ' + (((x + y) % 2 === 0) ? 'lt' : 'dk');
     const p = b[y][x];
-    if (p) { cell.classList.add(p.c === 'w' ? 'wp' : 'bp'); cell.textContent = GLYPH[p.t] + String.fromCharCode(0xFE0E); }   // the text selector: no emoji pawn
+    if (p) cell.innerHTML = '<i class="cm ' + (p.c === 'w' ? 'wp' : 'bp') + '" data-pc="' + (p.c === 'w' ? p.t : p.t.toLowerCase()) + '">' + GLYPH[p.t] + '&#xFE0E;</i>';   // the text selector: no emoji pawn
     el.appendChild(cell);
   }
 }
