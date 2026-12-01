@@ -121,7 +121,7 @@ function serve(block) {
       btn: document.querySelector('.mapview').textContent, op: getComputedStyle(document.querySelector('#mapbox .node')).opacity,
       kept: localStorage.getItem('pjcc.campaign.map.flat') }));
     await page.click('.mapview');
-    await sleep(120);
+    await page.waitForFunction(() => __mc.SAND.on() && document.querySelector('.mapview').textContent === 'Map: Sand table', { timeout: 3000 }).catch(() => {});
     const again = await page.evaluate(() => __mc.SAND.on() && document.querySelector('.mapview').textContent);
     ok(!flat.on && !flat.sand && flat.btn === 'Map: Flat' && flat.op === '1' && flat.kept === '1' && again === 'Map: Sand table',
        '"Map: Flat" puts the flat map back and is kept for this device; pressed again, the sand table');
