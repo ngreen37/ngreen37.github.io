@@ -12,6 +12,7 @@
        npm run wc -- --rehearse [--render]                         every game, timed
        npm run wc -- --pgn file.pgn                                offline: a saved PGN instead
        npm run wc -- --point                                       light the pieces the desk names, before Round 3
+       npm run wc -- --all                                         every new feature, whatever game it is rolled out on (to judge one by)
        npm run wc -- --flat                                        the flat board in the vertical cut (from Game 7 it is tilted; --tilt: earlier)
        npm run wc -- --render --layouts vertical                    render only these cuts (comma list; default all three)
        npm run wc -- --video                                       only the video: /wc/ and the leaderboard are left alone
@@ -48,6 +49,17 @@ const POINT_FROM = 3;
 // ⭐ HIS 11-30: the tilted board, with the opening on the big moment, find the move, show why and the bow (board main.gd,
 // tilt_board.gd), in the vertical cut from this game on. --flat: the flat board, as before; --tilt: this look, earlier.
 const TILT_FROM = 7;
+// ⭐ SLOW-ROLLED (his 11-30: "we're going to spend the break making this better and better, then we will slow-roll all of
+// these updates"): the first game each new thing is in. match.json's "roll" ({ "sound": 7, "bow": 0 }, 0 for never) is
+// HIS order and goes over these, which are only mine until he says. --all: everything, to judge it by.
+const ROLL = { tilt: TILT_FROM, sound: 8, open: 9, find: 10, why: 11, bow: 12, moment: 13 };
+function rolled(o, match, n) {
+  const at = Object.assign({}, ROLL, match.roll || {}), on = {};
+  Object.keys(ROLL).forEach((k) => { on[k] = !!o.all || (!!at[k] && n >= at[k]); });
+  if (o.tilt) on.tilt = true;
+  if (o.flat) on.tilt = false;
+  return { on: on, at: at };
+}
 
 const LAYOUTS = ['square', 'vertical', 'wide'];
 function args(a = process.argv.slice(2)) {
@@ -59,6 +71,7 @@ function args(a = process.argv.slice(2)) {
     else if (a[i] === '--point') o.point = true;
     else if (a[i] === '--tilt') o.tilt = true;
     else if (a[i] === '--flat') o.flat = true;
+    else if (a[i] === '--all') o.all = true;
     else if (a[i] === '--site') o.site = true;
     else if (a[i] === '--rehearse') o.rehearse = true;
     else if (a[i] === '--pgn') o.pgn = a[++i];
@@ -208,12 +221,25 @@ function stitch(dir, mp4, voice) {
   return (Date.now() - t0) / 1000;
 }
 
-/* The tilted cut is already a video: its sound is laid beside it, and nothing is encoded twice. */
+/* The tilted cut is already a video: its sound is laid beside it, and nothing is encoded twice. ⚠ PADDED, as in stitch. */
 function joinSound(dir, mp4, wav) {
   const t0 = Date.now();
-  execFileSync('ffmpeg', ['-y', '-i', path.join(dir, 'video.mp4'), '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
-    '-movflags', '+faststart', '-shortest', mp4], { stdio: 'ignore' });
+  execFileSync('ffmpeg', ['-y', '-i', path.join(dir, 'video.mp4')].concat(wav ? ['-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', 'apad', '-c:a', 'aac',
+    '-b:a', '192k', '-shortest'] : ['-c:v', 'copy'], ['-movflags', '+faststart', mp4]), { stdio: 'ignore' });
   return (Date.now() - t0) / 1000;
+}
+
+/* ⭐ HOW LONG IT WILL BE, before the minutes it takes to record (his 11-30: under 80 seconds, 60 if it can be). The board
+   answers with no window (main.gd plan_words). */
+function planned(log) {
+  const r = spawnSync(GODOT, ['--headless', '--path', BOARD, '--', '--layout=vertical', '--plan'], { encoding: 'utf8', timeout: 120000 });
+  const said = /^PLAN (\{.*\})\s*$/m.exec(r.stdout || '');
+  if (!said) return log('  (the board did not say how long it will be)');
+  const p = JSON.parse(said[1]);
+  log('  planned: ' + p.secs + ' s · the opening ' + p.opening + ' · moves ' + (p.fast + p.brisk + p.slow).toFixed(1) + ' (' + p.moves.rapid + ' in rapid fire, '
+    + p.moves.slow + ' slow) · find ' + p.find + ' · why ' + p.why + ' · the end ' + p.end);
+  if (p.secs > 80) log('  ⚠ OVER 80 SECONDS. Everything is already at its fastest: take out or shorten a line or two (each is about 3 s).');
+  return p;
 }
 
 /* What this recording sounds like (wc-sound.js), his voice laid over it: sound.wav beside its frames, or null. */
@@ -251,7 +277,8 @@ function voiceIn(dir) {
        flat 2... g6                        the pieces are 2D from this move on
    ⭐ THE TILTED CUT'S MOMENTS (his 11-30), picked by wc-moments.js where he says nothing; "none" leaves one out:
        open 23. Qg4: Nine minutes left. | This move decides it.     the first words, and the ones as the move lands
-       find 23... Na4                      the board stops before it for the viewer to find
+       find 23... Na4                      the board stops before it: "Find Black's Best Move", three to choose from, or yours:
+       find 23... Na4: Na4, Nxa3, Qa4      checked: one of them Stockfish's best and the others worse, or nothing renders
        why 23... Na4                       after it, a line in see-through pieces (the engine's), or his own:
        why 25... Qxc4: Kxb2 d3+ Kc1 dxe2   checked legal and winning, or nothing renders
        end: Garrett: That's Game 4 in the books.     a closing line after the last move, before the end card
@@ -285,7 +312,7 @@ function deskIn(dir, game, log) {
       out[k] = mom[2] ? plyOf(mom[2], mom[3], mom[4], at) : 0;
       if (mom[5] && k === 'open') out.openLines = mom[5].split('|').map((x) => x.trim()).filter(Boolean).slice(0, 2);
       if (mom[5] && k === 'why') out.whyMoves = mom[5].replace(/\d+\.+/g, ' ').trim().split(/\s+/);
-      if (mom[5] && k === 'find') bad.push(at + '"find" takes a move and nothing after it — ' + s);
+      if (mom[5] && k === 'find') out.findMoves = mom[5].split(/[,\s]+/).map((x) => x.trim()).filter(Boolean).slice(0, 3);
       return;
     }
     const flat = /^flat\s+(\d+)\s*(\.\.\.|\.)\s*(\S+)$/i.exec(s);   // his 11-30: the pieces are 2D from this move on
@@ -359,6 +386,26 @@ async function puzzleFor(game, dir, match, log) {
   return puzzle;
 }
 
+/* ⭐ THE MOMENTS ARE PICKED ONCE, like the puzzle: the engine is timed, so a second look can name other choices, and a video
+   made again for one word would not be the one he saw. Picked again when the game, its grades or his cues change. */
+async function moments(game, cue, dir, log) {
+  const f = path.join(dir, 'moments.json');
+  const asked = JSON.stringify([game.moves.map((x) => [x.san, x.eval, x.cls]), game.result, cue.find, cue.findMoves, cue.why, cue.whyMoves]);
+  let had = null;
+  try { had = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) {}
+  if (had && had.asked === asked) {
+    await M.pick(game, Object.assign({}, cue, { find: 0, why: 0 }), () => {}, null);      // the opening, which asks no engine
+    for (const k of ['find', 'why']) if (had[k]) game[k] = had[k];
+    if (game.find && game.find.options) log('  ' + M.findWords(game.find) + '   (as before)');
+    if (game.why) log('  why: ' + game.why.sans.join(' ') + '   ' + game.why.text + '   (as before)');
+    return;
+  }
+  await M.pick(game, cue, log);
+  if (!M.engine()) return;
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(f, JSON.stringify({ asked: asked, find: game.find, why: game.why }));
+}
+
 async function one(games, pgn, match, o, log) {
   const t0 = Date.now();
   const { game, seconds } = await prepare(games, pgn, match, log);
@@ -375,14 +422,21 @@ async function one(games, pgn, match, o, log) {
     puzzle = await puzzleFor(game, dir, match, log);
     game.puzzle = !!puzzle;
   }
-  const tilt = !o.flat && (o.tilt || m.game >= TILT_FROM) && (o.layouts || LAYOUTS).includes('vertical');
+  const roll = rolled(o, match, m.game), tilt = roll.on.tilt && (o.layouts || LAYOUTS).includes('vertical');
   if (tilt) {
     game.look = 'tilt';
+    game.key = M.keyPly(game);
+    game.show = { open: roll.on.open, find: roll.on.find, why: roll.on.why, bow: roll.on.bow };
+    const name = { tilt: 'the tilted board', sound: 'sound', open: 'opening on the big moment', find: 'find the best move', why: 'show why', bow: 'the bow', moment: 'the second Short' };
+    const has = Object.keys(ROLL).filter((k) => roll.on[k]), later = Object.keys(ROLL).filter((k) => !roll.on[k]);
+    log('  this video has ' + has.map((k) => name[k] + (roll.at[k] === m.game ? ' (NEW)' : '')).join(', ')
+      + (later.length ? ' · not yet: ' + later.map((k) => name[k] + (roll.at[k] ? ' (Game ' + roll.at[k] + ')' : '')).join(', ') : ''));
     const d = game.desk, cue = {};
-    ['open', 'find', 'why', 'openLines', 'whyMoves'].forEach((k) => { if (d[k] !== undefined) cue[k] = d[k]; });
-    await M.pick(game, cue, log);
+    ['open', 'find', 'why', 'openLines', 'findMoves', 'whyMoves'].forEach((k) => { if (d[k] !== undefined) cue[k] = d[k]; });
+    await moments(game, cue, dir, log);
   }
   const file = writeGame(game);
+  if (tilt) planned(log, o.layouts);
   log('  Game ' + m.game + ': ' + game.white_short + ' – ' + game.black_short + '  ' + game.result
     + '   (score before ' + half(m.before[0]) + '–' + half(m.before[1]) + ', after ' + half(m.after[0]) + '–' + half(m.after[1]) + ')');
   log('  ' + game.moves.length + ' plies · graded by ' + game.graded_by + ' · biggest swing at ply ' + game.swing_ply
@@ -396,15 +450,15 @@ async function one(games, pgn, match, o, log) {
       const r = record(layout, into, log, leaned);
       times[layout] = r.seconds;
       times[layout + '_frames'] = r.frames;
-      const wav = soundOf(into, voice, log);
+      const wav = roll.on.sound ? soundOf(into, voice, log) : voice;   // ⚠ every cut: the flat ones write their sounds down too
       times[layout + '_mp4'] = leaned ? joinSound(into, mp4, wav) : stitch(into, mp4, wav);
       log('  ' + layout + ': ' + r.frames + ' frames (' + (r.frames / FPS).toFixed(1) + 's of video) in '
         + r.seconds.toFixed(0) + 's, stitched in ' + times[layout + '_mp4'].toFixed(0) + 's');
     }
     // ⭐ #8, the second Short: just the move that decided it, in about fifteen seconds
-    if (tilt && game.open && M.keyPly(game)) {
+    if (tilt && roll.on.moment && game.open && M.keyPly(game)) {
       const into = path.join(dir, 'moment'), r = record('vertical', into, log, true, 'moment');
-      joinSound(into, path.join(dir, 'game-' + m.game + '-moment.mp4'), soundOf(into, null, log));
+      joinSound(into, path.join(dir, 'game-' + m.game + '-moment.mp4'), roll.on.sound ? soundOf(into, null, log) : null);
       log('  the moment: ' + (r.frames / FPS).toFixed(1) + 's of video in ' + r.seconds.toFixed(0) + 's');
     }
     log('  → ' + dir + (voice ? '   (voice: ' + path.basename(voice) + ')' : '   (no voice file — drop voice.wav in the folder and run again)'));
@@ -483,4 +537,4 @@ async function main() {
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
 if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
-  puzzleFor, main, TILT_FROM };
+  puzzleFor, main, TILT_FROM, ROLL, rolled, planned, joinSound };

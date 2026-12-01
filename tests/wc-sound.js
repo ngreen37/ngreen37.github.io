@@ -126,11 +126,25 @@ const MAKE = {
     return out;
   },
 };
+// the choices come up one by one, and the dark side of the lightning
+MAKE.option = () => bell([[783.99, 0, 0.8]], 0.4, 0.16);
+MAKE.thunder = (r) => {
+  const n = Math.ceil(1.1 * RATE), out = new Float32Array(n);
+  let a = 0, b = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE;
+    a += (r() * 2 - 1 - a) * (0.02 + 0.30 * Math.exp(-t * 30));
+    b += (a - b) * 0.25;
+    out[i] = (b * 5.5 * Math.exp(-t * 3.6) + 0.30 * Math.sin(2 * Math.PI * (34 + 22 * Math.exp(-t * 5)) * t) * Math.exp(-t * 3.2)) * (r() < 0.01 ? 1.5 : 1);
+  }
+  for (let i = 0; i < 200; i++) out[i] *= i / 200;
+  return out;
+};
 MAKE.castle = (r) => add(MAKE.knock(r), MAKE.knock(r), 0.17, 0.85);
 
 /* How loud each is beside the others, of 1. */
 const LOUD = { knock: 0.50, capture: 0.62, castle: 0.50, press: 0.17, tick: 0.46, open: 0.62, hit: 0.85, title: 0.62, why: 0.30,
-  ghost: 0.62, told: 0.75, bow: 0.45, score: 0.80, bolt: 0.42 };
+  ghost: 0.62, told: 0.75, bow: 0.45, score: 0.80, bolt: 0.42, thunder: 0.50, option: 0.60 };
 
 /* ── his take ───────────────────────────────────────────────────────────────────────── */
 function decode(file) {
@@ -193,6 +207,7 @@ function gainOf(e) {
   if (e.slow) g *= 1.35;
   if (e.check) g *= 1.12;
   if (e.kind === 'ghost' && e.capture) g *= 1.3;
+  if (e.power !== undefined) g *= 0.18 + 1.25 * e.power;        // as loud as the swing was big
   return g;
 }
 /* Every event's sound at its own time: { left, right }, as long as the video. */
@@ -228,15 +243,65 @@ function room(L, R) {
     R[i] += (o[1] + o[3]) * 0.16 + air * 0.006;
   }
 }
-/* ⚠ BROUGHT UP TO WHAT A PHONE CAN HEAR: knocks with quiet between them measure -23 on the scale YouTube plays at -14.
-   Everything is pushed into a soft ceiling, so the small sounds come up and the big ones stop at `to`. */
-const DRIVE = 2.4;
+/* How loud it is, by the number YouTube reads (BS.1770 at 48 kHz: weighed for the ear, the quiet left out). */
+function tenths(x) {
+  const hop = RATE / 10, out = [];
+  let a = 0, b = 0, c = 0, d = 0, sum = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = x[i], s = 1.53512485958697 * v + a;
+    a = -2.69169618940638 * v + 1.69065929318241 * s + b;
+    b = 1.19839281085285 * v - 0.73248077421585 * s;
+    const w = s + c;
+    c = -2 * s + 1.99004745483398 * w + d;
+    d = s - 0.99007225036621 * w;
+    sum += w * w;
+    if ((i + 1) % hop === 0) { out.push(sum / hop); sum = 0; }
+  }
+  return out;
+}
+function lufs(left, right) {
+  const l = tenths(left), r = tenths(right), z = [];
+  for (let i = 0; i + 4 <= l.length; i++) z.push((l[i] + l[i + 1] + l[i + 2] + l[i + 3] + r[i] + r[i + 1] + r[i + 2] + r[i + 3]) / 4);
+  const loud = (x) => -0.691 + 10 * Math.log10(x), mean = (x) => x.reduce((s, v) => s + v, 0) / x.length;
+  const heard = z.filter((x) => loud(x) > -70);
+  if (!heard.length) return -70;
+  return loud(mean(heard.filter((x) => loud(x) > loud(mean(heard)) - 10)));
+}
+/* Turned up `drive` times and never past `to`: the gain is down before a peak gets there and back up over a twentieth of
+   a second, so nothing is flattened. */
+function limited(m, drive, to) {
+  const step = RATE / 1000, n = Math.ceil(m.left.length / step), need = new Float32Array(n).fill(1), g = new Float32Array(n + 1);
+  for (let b = 0; b < n; b++) {
+    let p = 0;
+    for (let i = b * step; i < Math.min(m.left.length, (b + 1) * step); i++) p = Math.max(p, Math.abs(m.left[i]), Math.abs(m.right[i]));
+    if (p * drive > to) need[b] = to / (p * drive);
+  }
+  let cur = 1;
+  for (let b = 0; b <= n; b++) {
+    let least = 1;
+    for (let k = Math.max(0, b - 1); k <= Math.min(n - 1, b + 3); k++) least = Math.min(least, need[k]);
+    cur = Math.min(least, cur + (1 - cur) * 0.02);
+    g[b] = cur;
+  }
+  const turn = (c) => c.map((v, i) => { const b = Math.floor(i / step), f = i / step - b; return v * drive * (g[b] + (g[b + 1] - g[b]) * f); });
+  return { left: turn(m.left), right: turn(m.right) };
+}
+/* ⚠ BROUGHT UP TO WHAT A PHONE CAN HEAR: knocks with quiet between them measure -23 on the scale YouTube plays at -14. Every
+   cut is turned up to the same number. ⚠ Until 11-30 the loudest hit set the level of the whole video: Game 6's long cut
+   measured -21 and its short one -18. */
+const LOUDNESS = -17, MOST = 14;
 function level(m, to) {
-  let p = 0;
-  for (const c of [m.left, m.right]) for (let i = 0; i < c.length; i++) p = Math.max(p, Math.abs(c[i]));
-  const g = p > 1 ? 1 / p : 1;
-  for (const c of [m.left, m.right]) for (let i = 0; i < c.length; i++) c[i] = to * Math.tanh(c[i] * g * DRIVE) / Math.tanh(DRIVE);
-  return { peak: p, gain: g };
+  let lo = 1, hi = MOST, out = limited(m, hi, to);
+  if (lufs(out.left, out.right) > LOUDNESS) {
+    for (let i = 0; i < 8; i++) {
+      const mid = Math.sqrt(lo * hi), t = limited(m, mid, to);
+      if (lufs(t.left, t.right) > LOUDNESS) hi = mid; else lo = mid;
+    }
+    out = limited(m, lo, to);
+  }
+  m.left.set(out.left);
+  m.right.set(out.right);
+  return { lufs: lufs(m.left, m.right), drive: lo };
 }
 function wav(file, left, right) {
   const n = left.length, b = Buffer.alloc(44 + n * 4);
@@ -258,7 +323,7 @@ function make(json, out, voice, log) {
   }
   const l = level(m, 0.89);
   wav(out, m.left, m.right);
-  return { events: data.events.length, secs: data.frames / data.fps, peak: l.peak };
+  return { events: data.events.length, secs: data.frames / data.fps, lufs: +l.lufs.toFixed(1) };
 }
 
 if (require.main === module) {
@@ -275,4 +340,4 @@ if (require.main === module) {
   } else if (a.length >= 2) console.log(JSON.stringify(make(a[0], a[1], a[2], console.log)));
   else console.log('usage: node tests/wc-sound.js <sounds.json> <out.wav> [voice]  |  --try <folder>');
 }
-module.exports = { make: make, mix: mix, knocksIn: knocksIn, groupsOf: groupsOf, gainOf: gainOf, MAKE: MAKE, LOUD: LOUD, RATE: RATE, rng: rng, TAKE: TAKE };
+module.exports = { make: make, mix: mix, level: level, lufs: lufs, LOUDNESS: LOUDNESS, knocksIn: knocksIn, groupsOf: groupsOf, gainOf: gainOf, MAKE: MAKE, LOUD: LOUD, RATE: RATE, rng: rng, TAKE: TAKE };

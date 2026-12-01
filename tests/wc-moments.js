@@ -1,6 +1,7 @@
 /* wc-moments.js — the moves the tilted cut is built round (his 11-30 picks #3 #5 #6), for gen-broadcast.js.
      open   the move the video opens on
-     find   the move it stops before, for the viewer to find
+     find   the move it stops before, three to choose from: the one that punishes the mistake when the game played it,
+            else what should have been played instead of the mistake
      why    a short line, played in see-through pieces, that shows why a move loses
    His desk.txt names any of them ("open 23. Qg4: …", "find 23... Na4", "why 23... Na4: Bxc4 Qxc4", or "none"); what it
    leaves out is picked here, off the game's own biggest mistake.
@@ -87,6 +88,7 @@ function states(game) {
 const plain = (san) => String(san).replace(/0/g, 'O').replace(/[+#!?]+$/, '');
 function bySan(S, san) { return C.legalMoves(S).filter((m) => plain(C.toSAN(S, m)) === plain(san))[0] || null; }
 function byUci(S, u) {
+  if (!u) return null;
   const from = C.sqFromName(u.slice(0, 2)), to = C.sqFromName(u.slice(2, 4)), promo = u[4] || null;
   return C.legalMoves(S).filter((m) => m.from === from && m.to === to && (!promo || (m.promo || '').toLowerCase() === promo))[0] || null;
 }
@@ -310,6 +312,63 @@ async function hisLine(S, ply, sans, game, eng) {
     ? comesTo(won, last.mate, last.side === 'w' ? game.white_short : game.black_short) : '' };
 }
 
+/* ⭐ THREE MOVES TO CHOOSE FROM, one of them right (his 11-30). ⛑ THE RIGHT ONE IS RIGHT: Stockfish's first choice, asked twice,
+   and each wrong one at least ONLY worse, so nobody who finds another good move is told they are wrong. The wrong ones
+   are the tempting kind: a capture, a check, the same piece elsewhere, the engine's next, and, when it is the blunderer's
+   turn, the move they played. `mine`: his own three, from desk.txt. Null when there are not two that are wrong enough. */
+async function choices(S, ply, game, eng, mine) {
+  const key = (m) => C.nameFromSq(m.from) + C.nameFromSq(m.to) + (m.promo ? String(m.promo).toLowerCase() : '');
+  const list = await eng.look(C.toFEN(S), MS * 3, 8), sure = (await eng.look(C.toFEN(S), MS * 2, 1))[0] || list[0];
+  if (!list.length) return null;
+  const cp = {};
+  list.forEach((l) => { cp[l.pv[0]] = l.cp; });
+  if (cp[sure.pv[0]] === undefined) cp[sure.pv[0]] = sure.cp;
+  const top = cp[list[0].pv[0]] >= cp[sure.pv[0]] ? list[0].pv[0] : sure.pv[0], best = byUci(S, top);
+  if (!best) return null;
+  const worth = async (m) => {
+    const k = key(m);
+    if (cp[k] !== undefined) return cp[k];
+    const T = C.makeMove(S, m);
+    if (!C.legalMoves(T).length) return (cp[k] = C.inCheck(T, T.turn) ? 10000 : 0);
+    const r = await eng.look(C.toFEN(T), Math.round(MS / 2), 1);
+    return (cp[k] = r[0] ? -r[0].cp : 0);
+  };
+  const was = game.moves[ply - 1], played = bySan(S, was.san), punish = !!played && key(played) === key(best);
+  let picks;
+  if (mine && mine.length) {
+    picks = mine.map((s) => { const m = bySan(S, s); if (!m) throw new Error('"find": ' + s + ' is not legal there (' + C.toFEN(S) + ')'); return m; });
+    if (!picks.some((m) => key(m) === key(best))) throw new Error('"find": none of ' + mine.join(', ') + ' is the best move: Stockfish plays ' + C.toSAN(S, best));
+    for (const m of picks) if (key(m) !== key(best) && cp[top] - await worth(m) < ONLY / 2) throw new Error('"find": ' + C.toSAN(S, m) + ' is as good as ' + C.toSAN(S, best) + ', so it cannot be a wrong answer');
+  } else {
+    const tempting = (m) => {
+      const T = C.makeMove(S, m), got = S.b[m.to], rank = list.findIndex((l) => l.pv[0] === key(m));
+      return (got ? 1.5 + VALUE[got.toLowerCase()] / 2 : 0) + (C.inCheck(T, T.turn) ? 1.5 : 0) + (rank > 0 ? 2.4 - 0.3 * rank : 0)
+        + (S.b[m.from].toLowerCase() === S.b[best.from].toLowerCase() ? 1 : 0)
+        - (VALUE[S.b[m.from].toLowerCase()] >= 3 && gains(S, m) < -2 ? 4 : 0);
+    };
+    const rest = C.legalMoves(S).filter((m) => key(m) !== key(best) && (punish || !played || key(m) !== key(played)))
+      .sort((a, b) => tempting(b) - tempting(a)).slice(0, 14);
+    const wrong = [];
+    if (!punish) {
+      if (!played || cp[top] - await worth(played) < ONLY) return null;
+      wrong.push(played);
+    }
+    for (const m of rest) {
+      if (wrong.length === 2) break;
+      // ⚠ three squares, so three arrows that can be told apart: two to one square lie along each other
+      if (m.to === best.to || wrong.some((x) => x.to === m.to) || cp[top] - await worth(m) < ONLY) continue;
+      wrong.push(m);
+    }
+    if (wrong.length < 2) return null;
+    picks = [best].concat(wrong);
+    // the same every time this game is made, and not always first
+    let seed = ply * 7 + ((game.match && game.match.game) || 0) * 13;
+    for (let i = picks.length - 1; i > 0; i--) { const j = seed % (i + 1); seed = Math.floor(seed / 2) + 5; [picks[i], picks[j]] = [picks[j], picks[i]]; }
+  }
+  return { ply: ply, side: S.turn, mode: punish ? 'punish' : 'should', answer: drawn(S, best),
+    options: picks.map((m) => ({ san: C.toSAN(S, m), from: C.nameFromSq(m.from), to: C.nameFromSq(m.to), best: key(m) === key(best) })) };
+}
+
 /* ── the pick ───────────────────────────────────────────────────────────────────────── */
 /* The game's biggest mistake, when the broadcast graded one: the move, and the side it lost for. */
 function keyPly(game) {
@@ -351,6 +410,11 @@ function longestThink(game) {
   return at || Math.min(game.moves.length, 20);
 }
 
+function findWords(f) {
+  return 'find ' + (f.side === 'w' ? 'White' : 'Black') + '\'s best move, ' + Math.ceil(f.ply / 2) + (f.ply % 2 ? '.' : '...') + ' '
+    + f.options.map((x, i) => 'ABC'[i] + ' ' + x.san + (x.best ? ' ✓' : '')).join('  ') + (f.mode === 'should' ? '   (what should have been played)' : '');
+}
+
 /* Fills game.open, game.find and game.why. `cue` is desk.txt's: { open, openLines, find, why, whyMoves }, a ply each, 0 for
    "none", absent for "you pick". */
 async function pick(game, cue, log, eng) {
@@ -360,16 +424,15 @@ async function pick(game, cue, log, eng) {
   const open = cue.open !== undefined ? cue.open : key || longestThink(game);
   if (open) game.open = { ply: open, lines: cue.openLines && cue.openLines.length ? cue.openLines : hookLines(game, open) };
 
-  if (cue.find !== undefined) { if (cue.find) game.find = { ply: cue.find }; }
-  else if (key && key < game.moves.length && game.moves[key].cls === 'best' && eng) {
-    const two = await eng.look(C.toFEN(st[key]), MS * 2, 2), mv = byUci(st[key], two[0].pv[0]);
-    const gap = two[1] ? two[0].cp - two[1].cp : 10000;
-    const right = mv && plain(C.toSAN(st[key], mv)) === plain(game.moves[key].san);
-    if (right && gap >= ONLY) {
-      game.find = { ply: key + 1 };
-      log('  find: ' + written([game.moves[key]], key)[0] + ', ' + gap + ' above the next');
-    } else log('  find: none (' + (right ? 'two moves do: ' + gap : 'the game\'s reply was not the best') + ')');
+  if (cue.find !== undefined) { if (cue.find) game.find = eng ? await choices(st[cue.find - 1], cue.find, game, eng, cue.findMoves) : { ply: cue.find }; }
+  else if (key && eng) {
+    // ⭐ HIS 11-30: "the best move (if capitalizing on opponent's mistake) or what they should have done (if it's the
+    // blunderer's turn), up to about three choices"
+    const f = key < game.moves.length ? await choices(st[key], key + 1, game, eng) : null;
+    game.find = f && f.mode === 'punish' ? f : await choices(st[key - 1], key, game, eng);
   }
+  if (game.find && game.find.options) log('  ' + findWords(game.find));
+  if (!game.find) { delete game.find; if (key && eng && cue.find === undefined) log('  find: none (no two wrong answers far enough from the right one)'); }
 
   if (cue.why !== undefined) {
     if (cue.why) {
@@ -379,8 +442,7 @@ async function pick(game, cue, log, eng) {
     }
   } else if (eng && (game.result === '1-0' || game.result === '0-1')) {
     // where the mistake was punished, else where it was made, else where the game was given up
-    const at = key ? [game.find ? key + 1 : key] : [];
-    if (key && !game.find && key + 1 <= game.moves.length) at.push(key + 1);
+    const at = !key ? [] : game.find && game.find.mode === 'punish' ? [key + 1] : [key].concat(key < game.moves.length ? [key + 1] : []);
     if (!game.moves[game.moves.length - 1].mate) at.push(game.moves.length);
     for (const p of at) { game.why = await auto(p); if (game.why) break; }
     if (!game.why) log('  why: none short enough to show');
@@ -401,5 +463,5 @@ async function pick(game, cue, log, eng) {
 /* ⚠ On Windows the engine outlives the program that started it: every run ends by calling this. */
 function done() { if (ENG) ENG.quit(); }
 
-module.exports = { pick: pick, engine: engine, done: done, states: states, drawn: drawn, cut: cut, written: written, whyLine: whyLine,
+module.exports = { pick: pick, choices: choices, findWords: findWords, engine: engine, done: done, states: states, drawn: drawn, cut: cut, written: written, whyLine: whyLine,
   hisLine: hisLine, refuted: refuted, gains: gains, keyPly: keyPly, decided: decided, hookLines: hookLines, material: material, settled: settled, bySan: bySan, comesTo: comesTo, EXE: EXE };

@@ -224,8 +224,9 @@ ok(/title: match\.title \|\| 'The World Championship'/.test(bsrc) && !/title:[^\
   eq(JSON.stringify([none.open, none.find, none.why]), '[0,0,0]', '…and "none" leaves one out, which is not the same as saying nothing');
   write('find 9. ' + g1.moves[0].san + '\n');
   const badFind = tryDesk().error || '';
-  write('find 9. ' + w9.san + ': some words\n');
-  ok(/would land wrong/.test(badFind) && /"find" takes a move and nothing after it/.test(tryDesk().error || ''), '…one naming a move the game did not play, or words after "find", stops the render');
+  write('find 9. ' + w9.san + ': Qe2, Nf6 c4\n');
+  ok(/would land wrong/.test(badFind) && JSON.stringify([tryDesk().find, tryDesk().findMoves]) === '[17,["Qe2","Nf6","c4"]]',
+    '…one naming a move the game did not play stops the render, and "find" takes his own three to choose from');
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
@@ -288,17 +289,45 @@ const MOMENTS = (async () => {
   const mini = (cls) => ({ start: C.START_FEN, marks: true, swing_ply: 3, result: '0-1', white_short: 'Gukesh', black_short: 'Sindarov', match: { game: 7 },
     moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6'].reduce((a, s) => { const m = M.drawn(a.S, san(a.S, s)); a.out.push(Object.assign(m, { move: Math.floor(a.out.length / 2) + 1, cls: 'best', clock: 540, spent: 60, eval: -600 })); a.S = C.makeMove(a.S, san(a.S, s)); return a; },
       { S: S(C.START_FEN), out: [] }).out.map((m, i) => (i === 2 ? Object.assign(m, { cls: 'blunder' }) : i === 3 ? Object.assign(m, { cls: cls }) : m)) });
-  const two = (gap) => ({ look: async (fen, ms, n) => (n === 2 ? [{ cp: 300, pv: ['b8c6'] }, { cp: 300 - gap, pv: ['d7d6'] }] : [{ cp: 0, pv: [] }]) });
+  /* ⭐ FIND BLACK'S BEST MOVE, three to choose from (his 11-30). The engine's word: what the mover has after each move. */
+  const says = (top, rest) => ({ look: async (fen, ms, n) => {
+    const P = S(fen), all = C.legalMoves(P).map((m) => C.nameFromSq(m.from) + C.nameFromSq(m.to));
+    const first = top.filter((u) => all.includes(u[0]));
+    return first.length ? first.map((u) => ({ cp: u[1], pv: [u[0]] })).slice(0, n) : [{ cp: rest, pv: [all[0]] }];
+  } });
+  const nc6 = [['b8c6', 300], ['d7d6', 100], ['g8f6', 60], ['f8c5', -50]];
+  const st4 = S('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2');
+  const ask = async (san4, top, rest, mine) => { const gm = mini('best'); gm.moves[3] = Object.assign({}, gm.moves[3], { san: san4 });
+    try { return await M.choices(st4, 4, gm, says(top, rest), mine); } catch (e) { return 'STOPPED ' + e.message; } };
+  const p1 = await ask('Nc6', nc6, 100), p2 = await ask('d6', nc6, 100), close = await ask('Nc6', nc6, -250);
+  const right = (f) => f && f.options.length === 3 && f.options.filter((o) => o.best).length === 1 && f.options.filter((o) => o.best)[0].san === 'Nc6'
+    && new Set(f.options.map((o) => o.to)).size === 3;
+  ok(right(p1) && p1.mode === 'punish' && p1.side === 'b' && p1.answer.san === 'Nc6' && right(p2) && p2.mode === 'should' && p2.options.some((o) => o.san === 'd6'),
+    '⭐ find the best move: three to choose from, one right, to three squares; the move that punishes when the game played it, else what should have been, the move they played among the wrong ones  '
+    + JSON.stringify([p1 && p1.options && p1.options.map((o) => o.san), p2 && p2.options && p2.options.map((o) => o.san)]));
+  ok(close && close.options && close.options.every((o) => o.best || ['d6', 'Nf6', 'Bc5'].includes(o.san)) && await ask('Nc6', [['b8c6', 300], ['d7d6', 290], ['g8f6', 280]], -290) === null,
+    '⛑ …a move nearly as good is never a wrong answer: with no two that are wrong enough, nothing is asked');
+  const apart = await ask('d6', [['d7d6', 300], ['f8d6', 100], ['b8c6', 60], ['g8f6', 40]], 100);
+  ok(apart && apart.options && new Set(apart.options.map((o) => o.to)).size === 3 && !apart.options.some((o) => o.san === 'Bd6')
+     && await ask('Nc6', [['b8c6', 300], ['d7d6', 100], ['g8f6', 290]], -290) === null,
+    '⚠ …three squares, so three arrows that can be told apart, and three choices or none');
+  const mine = [await ask('Nc6', nc6, 100, ['Nc6', 'd6', 'Nf6']), await ask('Nc6', nc6, 100, ['d6', 'Nf6', 'Bc5']), await ask('Nc6', nc6, 100, ['Nc6', 'Qxh2', 'd6']),
+    await ask('Nc6', [['b8c6', 300], ['d7d6', 290]], 100, ['Nc6', 'd6', 'Nf6'])];
+  ok(mine[0].options && mine[0].options.map((o) => o.san).join() === 'Nc6,d6,Nf6' && /^STOPPED .*none of d6, Nf6, Bc5 is the best move: Stockfish plays Nc6/.test(mine[1])
+     && /^STOPPED .*Qxh2 is not legal there/.test(mine[2]) && /^STOPPED .*d6 is as good as Nc6/.test(mine[3]),
+    '⛑ …his own three are kept in his order, and stopped when the best is not among them, one is not legal, or a "wrong" one is as good');
   const picked = [];
-  for (const [cls, gap, cue] of [['best', 200, {}], ['best', 80, {}], ['good', 200, {}], ['best', 200, { find: 0 }], ['good', 0, { find: 6 }]]) {
-    const gm = mini(cls);
-    await M.pick(gm, cue, () => {}, two(gap));
-    picked.push(gm.find ? gm.find.ply : 0);
+  for (const [san4, cue] of [['Nc6', {}], ['d6', {}], ['Nc6', { find: 0 }], ['Nc6', { find: 4 }]]) {
+    const gm = mini('best');
+    gm.moves[3] = Object.assign({}, gm.moves[3], { san: san4 });
+    const eng = { look: async (fen, ms, n) => (fen.split(' ')[1] === 'b' ? says(nc6, 100) : says([['d2d4', 400], ['b1c3', 100], ['h2h3', 50]], 100)).look(fen, ms, n) };
+    await M.pick(gm, cue, () => {}, eng);
+    picked.push(gm.find ? gm.find.ply + gm.find.mode[0] : '-');
   }
-  eq(picked.join(), '4,0,0,0,6', '⭐ find the move: the reply to the game\'s biggest mistake, when the game played it and nothing else comes near; his word over that');
+  eq(picked.join(), '4p,3s,-,4p', '⭐ …asked at the reply when the game found it, at the mistake itself when it did not, and where he says');
   const quiet = mini('best');
   quiet.marks = false;
-  await M.pick(quiet, {}, () => {}, two(200));
+  await M.pick(quiet, {}, () => {}, says(nc6, 100));
   ok(!quiet.find && !quiet.why && quiet.open && quiet.open.lines.length === 2, '…a game nobody graded stops for nothing and explains nothing, and still opens on a move');
   /* a game Lichess is late with (Game 4: three hours) */
   const late = await G.gradeStrong(G.convert(WC[0].replace(/\[%eval [^\]]*\]/g, '')), { look: async () => [{ cp: 30, pv: [] }] }, 1);
@@ -329,6 +358,18 @@ const MOMENTS = (async () => {
   ok(kinds.every((k) => typeof N.MAKE[k] === 'function' && N.LOUD[k] > 0 && N.MAKE[k](N.rng(5)).every((v) => Number.isFinite(v) && Math.abs(v) < 4)),
     '…and every sound the board asks for exists, made from nothing and never a broken number  [' + kinds.length + ']');
   ok(!/readFileSync\([^)]*\.(?:wav|mp3|ogg)/.test(board), '…none of them a recording of anybody else\'s');
+  // ⚠ the number YouTube reads, held to the standard's own test tone: 997 Hz at full scale in both ears is 0.0
+  const tone = (amp) => { const x = new Float32Array(3 * N.RATE); for (let i = 0; i < x.length; i++) x[i] = amp * Math.sin(2 * Math.PI * 997 * i / N.RATE); return x; };
+  const rests = tone(0.1), half = Float32Array.from(rests, (v, i) => (i < rests.length / 2 ? v : v * 0.05));
+  ok(Math.abs(N.lufs(tone(1), tone(1))) < 0.1 && Math.abs(N.lufs(tone(0.1), tone(0.1)) + 20) < 0.1 && Math.abs(N.lufs(half, half) + 20) < 1.5,
+    '⚠ how loud a video is, is measured as YouTube measures it, the quiet left out  [' + [N.lufs(tone(1), tone(1)), N.lufs(tone(0.1), tone(0.1)), N.lufs(half, half)].map((x) => x.toFixed(2)).join(' ') + ']');
+  const levels = [[], [{ t: 6, kind: 'hit' }, { t: 9, kind: 'thunder', power: 1 }]].map((big) => {
+    const m = N.mix({ fps: 30, frames: 360, events: Array.from({ length: 22 }, (_, i) => ({ t: 0.5 + i * 0.5, kind: 'knock' })).concat(big) });
+    N.level(m, 0.89);
+    return [N.lufs(m.left, m.right), loudest({ left: Float32Array.from(m.left, (v, i) => Math.max(Math.abs(v), Math.abs(m.right[i]))) }).p, loudest({ left: m.left.slice(0, 5 * N.RATE) }).p];
+  });
+  ok(N.LOUDNESS >= -18 && N.LOUDNESS <= -14 && levels.every((l) => Math.abs(l[0] - N.LOUDNESS) < 0.4 && l[1] <= 0.8901) && levels[1][2] > levels[0][2] * 0.6 && /const l = level\(m, 0\.89\);/.test(board),
+    '⭐ every cut is as loud as every other, nothing past the top, and one big hit does not hold the rest of it down  [' + levels.map((l) => l.map((x) => x.toFixed(2)).join('/')).join(' ') + ']');
   // his take: six pieces down, a pause, four knocked together, a pause, five presses of the clock
   const secs = 18, take = new Float32Array(secs * N.RATE), r = N.rng(9);
   for (let i = 0; i < take.length; i++) take[i] = (r() - 0.5) * 0.004;
@@ -377,6 +418,24 @@ const MOMENTS = (async () => {
     '⚠ …and the run that does publish uses the puzzle the video was told about, never a second search');
   ok(W.args(['--video']).render === true && W.args(['--video']).video === true && !W.args(['--render']).video,
     '…--video is a render by itself, and a plain --render still publishes');
+  /* ⭐ THE VIDEO HE APPROVED IS THE ONE HE GETS: the engine is timed, and asked twice it named other choices */
+  const asks = (deskLine) => {
+    const code = 'const W = require("./tests/gen-broadcast.js"), M = require("./tests/wc-moments.js"), fs = require("fs"), path = require("path"); let how = "";'
+      + 'M.engine = () => ({}); M.done = () => {};'
+      + 'M.pick = async (g, cue, log, eng) => { how += eng === null ? "opened" : "picked"; g.open = { ply: 9, lines: [] }; if (eng !== null) { g.find = { ply: 5, side: "w", mode: "punish", options: [{ san: "N" + Math.random(), best: true }] };'
+      + ' g.why = { ply: 7, sans: ["x" + Math.random()], text: "t", moves: [] }; } return g; };'
+      + 'const games = W.splitGames(fs.readFileSync("tests/fixtures/wc2024.pgn", "utf8")), o = Object.assign(W.args(["--tilt", "--pgn", "x"]), { layouts: ["vertical"] });'
+      + 'W.one(games, games[0], {}, o, () => {}).then(() => { const g = JSON.parse(fs.readFileSync(path.join(process.env.BOARD_PROJECT, "data", "game.json"), "utf8"));'
+      + ' console.log("GOT " + how + " " + g.find.options[0].san + " " + g.why.sans[0] + " " + g.open.ply); process.exit(0); }, (e) => { console.log("GOT FAILED " + e.message); process.exit(1); });';
+    const out = path.join(tmp, 'kept'), at = fs.existsSync(out) ? fs.readdirSync(out).map((d) => path.join(out, d))[0] : null;
+    if (deskLine && at) fs.writeFileSync(path.join(at, 'desk.txt'), deskLine + '\n');
+    const r = spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), encoding: 'utf8', timeout: 60000,
+      env: Object.assign({}, process.env, { BOARD_PROJECT: path.join(tmp, 'board'), WC_OUT: out, GODOT: path.join(tmp, 'no-godot') }) });
+    return ((/^GOT (.*)$/m.exec(r.stdout || '') || [])[1]) || ('no word: ' + (r.stderr || '').slice(0, 200));
+  };
+  const g1 = asks(), g2 = asks(), g3 = asks('new: Garrett: A word changed.'), g4 = asks('why none');
+  ok(/^picked N0\.\d+ x0\.\d+ 9$/.test(g1) && g2 === g1.replace('picked', 'opened') && g3 === g2 && /^picked N0\.\d+ /.test(g4) && g4.split(' ')[1] !== g1.split(' ')[1],
+    '⭐ the choices and the line are picked once: changing a word keeps them, changing what he asks for picks again  [' + [g1, g2, g3, g4].map((x) => x.split(' ')[0] + ' ' + String(x.split(' ')[1]).slice(0, 6)).join(' · ') + ']');
   const gbs = fs.readFileSync(path.join(__dirname, 'gen-broadcast.js'), 'utf8').replace(/\r\n/g, '\n');
   ok(/const p = puzzlePublished\(match, \+n\) \? undefined : puzzleKept\(folderOf\(G\.convert\(done\[n\]\), n, o\)\);\n      if \(p !== undefined\) kept\[n\] = p;/.test(gbs)
      && /done, G\.engine\(\), log, G, kept\);/.test(gbs),
@@ -575,11 +634,14 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
   ok('wb'.split('').every((s) => 'KQRBNP'.split('').every((p) => fs.existsSync(path.join(TB, 'pieces2d', s + p + '.png'))))
      && /window\.PJCCPieces\.draw\(/.test(fs.readFileSync(path.join(__dirname, 'gen-pieces2d.js'), 'utf8')),
     '…all twelve of them the site\'s own PJCCPieces (npm run gen:pieces2d)');
-  ok(/^const BOLT_AT := 8\.0$/m.test(castN0) && /^const BOLT_TOP := 3\.0$/m.test(castN0)
-     && /if m\.get\("eval"\) != null and _struck\(was, _eval_to, ply\):/.test(castN0)
-     && /return d >= BOLT_AT or \(ply == int\(game\.get\("swing_ply", -1\)\) and d >= BOLT_TOP\)/.test(castN0)
-     && /\tif _bolt >= 0\.0:\n\t\t_strike\(r\)\n/.test(castN0),
-    '⭐ lightning strikes the eval bar when it jumps 8 points on a move, or at the game\'s biggest swing (Game 3: 14. a3, 3.9)');
+  /* ⭐ his 11-30: "confirm you are scaling the lightning effect based on how dramatically it changes by the move. Make it a
+     black effect if black gets better and a white effect if white gets better" */
+  const bolt3 = castN0.slice(castN0.indexOf('func _strike_at('), castN0.indexOf('func _strike_at(') + 420);
+  ok(/^const BOLT_FROM := 3\.0$/m.test(castN0) && /^const BOLT_FULL := 28\.0$/m.test(castN0)
+     && /if m\.get\("eval"\) != null:\n\t\t_strike_at\(win\(_eval_to\) - win\(was\), ply\)/.test(castN0)
+     && /if absf\(d\) < BOLT_FROM:\n\t\treturn/.test(bolt3) && /_bolt_power = clampf\(\(absf\(d\) - BOLT_FROM\) \/ \(BOLT_FULL - BOLT_FROM\), 0\.0, 1\.0\)/.test(bolt3)
+     && /_bolt_white = d > 0\.0/.test(bolt3) && /return 0\.42 \+ 0\.85 \* _bolt_power/.test(castN0) && /\tif _bolt >= 0\.0:\n\t\t_strike\(r\)\n/.test(castN0),
+    '⭐ the lightning is as big as the swing: nothing under 3 win% points, everything at 28, and it lasts as long as it is big');
   ok(!/Booth\.DESK|STYLE\["live"\]/.test(castN0) && !/const DESK/.test(boothL)
      && /\t_text\(f, "chesswild\.com", r\.get_center\(\) \+ Vector2\(0\.0, 11\.0 \* _k\), 30, STYLE\["ink"\], true\)/.test(fnGd(castN0, '_ticker')),
     '⭐ along the bottom only the site, centered, bigger and in ink: the CHESSWILD 24 bug is gone (his 11-26)');
@@ -593,7 +655,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /var _at: Dictionary = \{\}/.test(tb) && !/legal|Stockfish|engine/i.test(bare3(tb)),
     '⭐ the tilted board answers every call the flat one does, and knows no chess either');
   ok(/func _tilted\(\) -> bool:\n\treturn _layout_mode == "vertical" and str\(_game\.get\("look", ""\)\) == "tilt" and not _cli\.has\("flat"\) and ResourceLoader\.exists\("res:\/\/pieces3d\/K\.glb"\)/.test(mainN)
-     && /^const TILT_FROM = 7;$/m.test(bsrc.replace(/\r/g, '')) && /const tilt = !o\.flat && \(o\.tilt \|\| m\.game >= TILT_FROM\) && \(o\.layouts \|\| LAYOUTS\)\.includes\('vertical'\);/.test(bsrc)
+     && /^const TILT_FROM = 7;$/m.test(bsrc.replace(/\r/g, '')) && /const roll = rolled\(o, match, m\.game\), tilt = roll\.on\.tilt && \(o\.layouts \|\| LAYOUTS\)\.includes\('vertical'\);/.test(bsrc)
      && /tilt \? \['--rendering-method', 'forward_plus'\] : \['--rendering-method', 'gl_compatibility'\]/.test(bsrc),
     '…in the vertical cut from Game 7 on, the square and wide cuts as they were');
   /* ⚠ his "the black pieces overlap each other too much": measured, how much of each piece shows in Game 6's 23. Qg4 —
@@ -603,9 +665,9 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
   const rect = (n) => ((new RegExp('const ' + n + ' := Rect2\\(([^)]*)\\)').exec(tp) || [])[1] || '').split(',').map(Number);
   const clear = rect('CLEAR'), room3d = rect('BOARD'), y = (n) => num(tp, n);
   const endBox = (/Rect2\(CLEAR\.position\.x, ([\d.]+), CLEAR\.size\.x, ([\d.]+)\)/.exec(gdFn(tp, '_end')) || []).slice(1).map(Number);
-  ok(clear.join() === '48,288,840,960' && y('ROWS_Y') >= 288 && y('ROWS_Y') + 2 * (y('ROW_H') + 6) <= y('BAR_Y') + 2 && y('BAR_Y') + 14 <= y('TALK_Y')
-     && y('TALK_Y') + y('TALK_H') <= room3d[1] && endBox[0] + endBox[1] <= 1248 && room3d[0] + room3d[2] <= 960 && room3d[1] + room3d[3] <= 1540
-     && !/CLEAR\.end/.test(tp),
+  ok(clear.join() === '48,288,840,960' && y('ROWS_Y') >= 288 && y('ROWS_Y') + 2 * (y('ROW_H') + y('ROW_GAP')) <= y('BAR_Y') + 2
+     && y('TALK_Y') + y('TALK_H') + 18 <= room3d[1] && /var r := Rect2\(CLEAR\.position\.x, CLEAR\.end\.y - tall, CLEAR\.size\.x, tall\)/.test(gdFn(tp, '_end'))
+     && room3d[0] + room3d[2] <= 960 && room3d[1] + room3d[3] <= 1540,
     '⛑ every word stays inside what YouTube leaves clear of a Short (its own sheet: 288 top, 672 bottom, 48 left, 192 right), the board clear of its buttons: Games 1-6 had both clocks and chesswild.com under them');
   ok(/t\.text = "chesswild\.com"/.test(tb) && /EDGE \+ RAIL \* 0\.5/.test(tb), '…and the site is inlaid in the board\'s own front edge');
   /* #3 #4 #5 #6, the beats */
@@ -613,28 +675,80 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /\tif kind == "open":\n\t\tgoto_ply\(int\(_game\["open"\]\["ply"\]\) - 1\)/.test(mainN) && /board\.begin_move\(_moves\[int\(_game\["open"\]\["ply"\]\) - 1\], OPEN_SLIDE\)/.test(mainN)
      && /var a := clampf\(since \/ 0\.14, 0\.0, 1\.0\) if i == 1 else 1\.0/.test(tp) && num(mainN, 'OPEN_IN') + num(mainN, 'OPEN_SLIDE') <= 2,
     '⭐ #3 it opens on the big moment: his words (or the facts) on the very first frame, the move inside two seconds, then the title and the game');
-  ok(/if not _found and _game\.has\("find"\) and _ply \+ 1 == int\(_game\["find"\]\["ply"\]\):\n\t\t\t_found = true\n\t\t\t_begin\("find", FIND_SECS \+ 0\.25,/.test(mainN)
-     && num(mainN, 'FIND_SECS') === 3 && /\tif _beating\(delta\):\n\t\treturn\n\tif board\.is_busy\(\):/.test(mainN) && /\tcast\.frozen = kind != "end"\n/.test(mainN)
+  /* ⭐ his 11-30 after seeing it */
+  ok(num(tb, 'YAW') === 0 && !/"yaw"/.test(gdFn(tb, 'high')) && !/"yaw"/.test(gdFn(tb, 'pushed')) && !/"yaw"/.test(gdFn(tb, 'leaned')) && !/"yaw"/.test(gdFn(tb, 'over')),
+    '⭐ the board stands straight, from the title on ("the board is tilted horizontally - let\'s straighten it out")');
+  ok(y('TALK_Y') - (y('BAR_Y') + y('BAR_H')) >= 28 && y('TALK_H') <= 140 && y('BAR_H') >= 40,
+    '⭐ the speech box is smaller and stands clear of the scoreboard, and the eval bar is big  [' + [y('TALK_Y') - (y('BAR_Y') + y('BAR_H')), y('TALK_H'), y('BAR_H')].join(' ') + ']');
+  const talk3 = gdFn(tp, '_talk');
+  ok(/_panel\(ci, r, k, col, a\)/.test(talk3) && /_tag\(ci, r, c\.who\(\)\.to_upper\(\), k, col, a\)/.test(talk3) && /_fade\(col\.lerp\(Color\.WHITE, 0\.34\), a\)/.test(talk3)
+     && /_box\(ci, r, k, _fade\(Color\("100e16"\)\.lerp\(col, 0\.17\)/.test(gdFn(tp, '_panel')) && /grow\(-2\.5 \* k\), _fade\(col, a\), false/.test(gdFn(tp, '_panel'))
+     && /_box\(ci, Rect2\(r\.position, Vector2\(w, TAG_H\)\), k, _fade\(col, a\)\)/.test(gdFn(tp, '_tag')),
+    '⭐ each commentator is their color: the box, its edge, the name\'s tag and the words ("have each commentator\'s color be a box and text")');
+  const boltP = gdFn(tp, '_bolt');
+  ok(/var p := c\.bolt_power\(\)/.test(boltP) && /var white := c\.bolt_white\(\)/.test(boltP) && /var core := Color\(1\.0, 1\.0, 1\.0\) if white else Color\(0\.02, 0\.01, 0\.05\)/.test(boltP)
+     && /var from := r\.position\.x if white else r\.end\.x/.test(boltP) && /3\.0 \+ 9\.0 \* p\)/.test(boltP) && /int\(1\.0 \+ 8\.0 \* p\)/.test(boltP) && /16\.0 \+ 92\.0 \* p/.test(boltP)
+     && /Color\(1\.0, 1\.0, 1\.0\) if _bolt_white else Color\(0\.02, 0\.01, 0\.05\)/.test(castN)
+     && /_hear\("bolt" if cast\.bolt_white\(\) else "thunder", \{ "power": snappedf\(cast\.bolt_power\(\), 0\.01\) \}\)/.test(mainN) && /board\.struck\(cast\.bolt_power\(\), cast\.bolt_white\(\)\)/.test(mainN),
+    '⭐ …white for White and black for Black, from the end of whoever gained, its thickness, its branches, its sound and the room\'s own light all the swing\'s size');
+  ok(num(mainN, 'WHY_SLIDE') >= 0.8 && num(mainN, 'WHY_HOLD') >= 0.7 && num(mainN, 'WHY_END') >= 2.4, '⭐ why resign is slow enough to follow (his 11-30)');
+  ok(num(mainN, 'CAP') < 80 && num(mainN, 'GOAL') === 60 && /const EASY := \[0\.46, 0\.46\]/.test(mainN) && /const RAPID := \[0\.09, 0\.16\]/.test(mainN) && /const SLOW := \[0\.95, 1\.10\]/.test(mainN)
+     && /if _tilted\(\):\n\t\t_plan_tilt\(\)\n\t\treturn\n/.test(mainN) && /while not _moment\(\) and _total\(\) > CAP and _hurry > 0\.60:/.test(mainN)
+     && /if i \+ 1 == key or[^\n]*swung >= TURN[^\n]*:\n\t\treturn "slow"\n\tif i \+ 1 <= easy_to:\n\t\treturn "easy"\n\treturn "brisk" if cast\.desk\(\)\.has\(i \+ 1\) or swung >= STIR/.test(mainN),
+    '⭐ the pace: slow through the opening while they talk, rapid until something happens, slow for what matters, and under eighty seconds ("60 if possible")');
+  ok(/func plan_words\(\) -> String:/.test(mainN) && /if _cli\.has\("plan"\):\n\t\tprint\("PLAN " \+ plan_words\(\)\)/.test(mainN) && /if \(tilt\) planned\(log, o\.layouts\);/.test(bsrc) && /if \(p\.secs > 80\)/.test(bsrc),
+    '…and the machine says how long it will be before the minutes it takes to record it');
+  ok(/static func sign_off\(game: Dictionary\) -> PackedStringArray:/.test(tp) && /Booth\.SIGN_OFF\[0\]/.test(tp) && /Booth\.SIGN_OFF\[1\]/.test(tp)
+     && /str\(\(cast\.desk\(\)\[p\] as Dictionary\)\.get\("kind", ""\)\) == "end"\)/.test(mainN),
+    '…his sign-off standing under the score, one after the other, and not said: said, it cost six seconds');
+  /* ⭐ "then we will slow-roll all of these updates" */
+  const R0 = (flags, n, match) => { const x = W.rolled(W.args(flags), match || {}, n).on; return Object.keys(x).filter((k) => x[k]).join(); };
+  ok(R0([], 6) === '' && R0([], 7) === 'tilt' && R0([], 13) === Object.keys(W.ROLL).join() && R0(['--all'], 1) === Object.keys(W.ROLL).join()
+     && R0([], 7, { roll: { sound: 7, tilt: 7, open: 0 } }) === 'tilt,sound' && R0([], 14, { roll: { open: 0 } }).split(',').indexOf('open') < 0 && R0(['--flat'], 14).split(',').indexOf('tilt') < 0
+     && R0(['--tilt'], 1) === 'tilt' && /game\.show = \{ open: roll\.on\.open, find: roll\.on\.find, why: roll\.on\.why, bow: roll\.on\.bow \};/.test(bsrc)
+     && /if not _cli\.has\("moment"\) and not bool\(show\.get\(k, true\)\):\n\t\t\t_game\.erase\(k\)/.test(mainN) && /if not bool\(_game\.get\("bow", true\)\):\n\t\treturn ""/.test(mainN)
+     && /const wav = roll\.on\.sound \? soundOf\(into, voice, log\) : voice;/.test(bsrc),
+    '⭐ slow-rolled: each new thing is in from its own game on, his order (match.json "roll") over mine, 0 for never, --all to judge them by');
+  ok(/if not _found and _game\.has\("find"\) and _ply \+ 1 == int\(_game\["find"\]\["ply"\]\):\n\t\t\t_found = true\n\t\t\t_begin\("find", _find_secs\(\),/.test(mainN)
+     && num(mainN, 'FIND_SECS') === 5 && /"FIND %s'S BEST MOVE" % \("BLACK" if/.test(tp) && /board\.option\(up, str\(opts\[up\]\["from"\]\), str\(opts\[up\]\["to"\]\)\)/.test(mainN)
+     && /if int\(c\.get_meta\("option"\)\) != best:\n\t\t\tc\.visible = false/.test(tb) && /"find":\n\t\t\tboard\.options_gone\(\)\n\t\t\tboard\.ghost_end\(\)/.test(mainN)
+     && /\tif _beating\(delta\):\n\t\treturn\n\tif board\.is_busy\(\):/.test(mainN) && /\tcast\.frozen = kind != "end"\n/.test(mainN)
      && /\tif frozen:\n\t\t_art\.queue_redraw\(\)\n\t\treturn\n\tif _line != "":/.test(castN),
-    '⭐ #6 find the move: the board stops before it for three seconds, no clock running and no line running out');
-  const ghost = ['ghost_move', '_ghost_lift', '_ghost_put', '_gone', '_dim', 'ghost_end', '_arrow'].map((f) => gdFn(tb, f)).join('\n');
+    '⭐ #6 find Black\'s (or White\'s) best move: the board stops for five seconds, three choices on it in their own colors, no clock running, then the right one lit');
+  const ghost = ['ghost_move', '_ghost_lift', '_ghost_put', '_gone', '_dim', 'ghost_end', '_arrow', 'option', 'option_told', 'options_gone', '_draw_arrow'].map((f) => gdFn(tb, f)).join('\n');
   ok(ghost.length > 1500 && !/_at\[[^\]]+\]\s*=|_at\.erase|_at\.clear|begin_move|_last =/.test(ghost) && /transparency = 0\.0/.test(gdFn(tb, 'ghost_end'))
-     && /if not _whyed and _game\.has\("why"\) and _ply == int\(_game\["why"\]\["ply"\]\):/.test(mainN) && /"why":\n\t\t\tboard\.ghost_end\(\)/.test(mainN),
+     && /if not _whyed and not _moment\(\) and _game\.has\("why"\) and _ply == int\(_game\["why"\]\["ply"\]\):/.test(mainN) && /"why":\n\t\t\tboard\.ghost_end\(\)/.test(mainN),
     '⭐ #5 show why: see-through pieces play the line and are gone, and the real ones never move  (a line shown is not a move made)');
   ok(/return \{ "1-0": "b", "0-1": "w", "1\/2-1\/2": "wb" \}\.get\(str\(_game\.get\("result", "\*"\)\), ""\)/.test(mainN)
      && /board\.bow\(_losers\(\)\)/.test(mainN) && /ap\.play\(ap\.get_animation_list\(\)\[0\], 0\.0\)\n\t\t\tap\.advance\(delta\)/.test(tb)
      && /ANIMATION_CALLBACK_MODE_PROCESS_MANUAL/.test(tb) && /if one == two or roll <= 0\.0:/.test(tp)
      && /if str\(c\.beat\.get\("kind", ""\)\) == "end" and float\(c\.beat\.get\("t", 0\.0\)\) >= ROLLED:\n\t\t\t\tsc = m\.get\("after", sc\)/.test(tp)
-     && num(tp, 'ROLL_AT') > num(mainN, 'END_IN') - 1 && /if _ply >= _moves\.size\(\) or \(_moment\(\) and _ply >= _m_to\(\)\):\n\t\t\t_begin\("end", _end_secs\(\)\)/.test(mainN),
+     && num(tp, 'ROLL_AT') > num(mainN, 'END_IN') - 1 && /if _ply >= _moves\.size\(\) or \(_moment\(\) and _ply >= _m_to\(\)\):\n\t\t\t_begin\("end", _end_secs\(\), /.test(mainN),
     '⭐ #4 it ends on the bow: the loser\'s pawns (after a draw, both sides\'), on the recorder\'s clock, the new score rolling in over them and nowhere sooner');
   ok(/func _moment\(\) -> bool:\n\treturn _cli\.has\("moment"\) and _game\.has\("open"\)/.test(mainN)
-     && /\tcast\.mute = _moment\(\) and _ply \+ 1 != _m_reply\(\)\n/.test(mainN) && /if not said\.is_empty\(\) and not mute:/.test(castN)
-     && /if \(tilt && game\.open && M\.keyPly\(game\)\) \{/.test(bsrc) && /record\('vertical', into, log, true, 'moment'\)/.test(bsrc),
-    '⭐ #8 the second Short: the opening, the freeze, the move, why, and the bow, and no line flashing past');
+     && /\tcast\.mute = _moment\(\) and _ply \+ 1 != _m_to\(\)\n/.test(mainN) && /if not said\.is_empty\(\) and not mute:/.test(castN)
+     && /if _moment\(\) and _ply < _moves\.size\(\):\n\t\t\t\t_jump\(_moves\.size\(\)\)/.test(mainN)
+     && /if \(tilt && roll\.on\.moment && game\.open && M\.keyPly\(game\)\) \{/.test(bsrc) && /record\('vertical', into, log, true, 'moment'\)/.test(bsrc),
+    '⭐ #8 the second Short: the opening, the choice, the move and the bow, and no line flashing past');
   /* ⚠ 0.48 s to write a frame of it as a PNG, five times what it takes to draw */
   ok(/OS\.execute_with_pipe\("ffmpeg", \["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24"/.test(mainN) && /pipe\.store_buffer\(img\.get_data\(\)\)/.test(mainN)
      && /while OS\.is_process_running\(int\(ff\["pid"\]\)\):/.test(mainN) && /'-c:v', 'copy'/.test(bsrc),
     '⚠ the tilted cut goes straight into ffmpeg, its sound laid beside it and nothing encoded twice');
+  /* ⚠ A SHORT VOICE-OVER MUST NOT CHOP THE VIDEO: three seconds of picture, one of voice */
+  {
+    const at = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcjoin')), ff = (...a) => require('child_process').execFileSync('ffmpeg', ['-y', '-v', 'error'].concat(a));
+    ff('-f', 'lavfi', '-i', 'color=c=black:s=64x64:r=30:d=3', '-pix_fmt', 'yuv420p', path.join(at, 'video.mp4'));
+    ff('-f', 'lavfi', '-i', 'sine=440:d=1', path.join(at, 'voice.wav'));
+    const secs = (f) => +require('child_process').execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=duration', '-of', 'csv=p=0', f], { encoding: 'utf8' }).trim();
+    W.joinSound(at, path.join(at, 'out.mp4'), path.join(at, 'voice.wav'));
+    W.joinSound(at, path.join(at, 'none.mp4'), null);
+    const got = [secs(path.join(at, 'out.mp4')), secs(path.join(at, 'none.mp4'))];
+    fs.rmSync(at, { recursive: true, force: true });
+    ok(got.every((s) => Math.abs(s - 3) < 0.1), '⚠ …and a voice shorter than the video does not chop it  [' + got.map((s) => s.toFixed(2)).join(' ') + ']');
+  }
+  ok(/"find":\n\t\t\tcast\.hush\(\)/.test(mainN) && /board\.go\(board\.over\(on\), 0\.6\)\n\t\t\tcast\.hush\(\)\n/.test(mainN)
+     && /if int\(s\) <= p:\n\t\t\t\ta = int\(s\)/.test(mainN) && /if gap < line\.call\(a\):\n\t\t\t_holds\[p - 1\] \+= line\.call\(a\) - gap/.test(mainN),
+    '⚠ the line before a freeze is read, however many moves back it was said, then gone: it came back for a moment after');
   ok(/\t\t\tcast\.land\(_ply, _wait, _slide_of\(_ply\)\)\n\t\t\t_landed\(_ply - 1\)\n/.test(mainN) && /\twhile cast\.hits > 0:\n\t\tcast\.hits -= 1\n\t\t_hear\("press"\)/.test(mainN)
      && /"t": snappedf\(_t_rec, 0\.001\)/.test(mainN) && /dir\.path_join\("sounds\.json"\)/.test(mainN)
      && [...new Set([...mainN.matchAll(/_hear\("(\w+)"/g)].map((m) => m[1]))].every((k) => typeof require('./wc-sound.js').MAKE[k] === 'function'),
