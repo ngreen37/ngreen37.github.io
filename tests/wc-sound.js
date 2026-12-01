@@ -95,7 +95,12 @@ const MAKE = {
     for (let i = 0; i < 4; i++) { s = add(s, struck(r, [[410 + 60 * i, 0.016, 0.25], [980, 0.008, 0.15]], 0.16, 0.10), t, 0.42 * Math.pow(0.68, i)); t += 0.085 - 0.012 * i; }
     return s;
   },
-  press: (r) => struck(r, [[205, 0.020, 0.30], [1180, 0.008, 0.24], [2640, 0.005, 0.16]], 0.40, 0.14),
+  // a pen on the chess clock (his 12-01): its tip on the button, the button at the end of its travel, and the pen let go
+  press: (r) => {
+    let s = struck(r, [[3400, 0.0035, 0.34], [5600, 0.0020, 0.20]], 0.50, 0.05);
+    s = add(s, struck(r, [[240, 0.016, 0.22], [620, 0.011, 0.46], [1180, 0.007, 0.40], [2350, 0.004, 0.26]], 0.36, 0.16), 0.009 + 0.004 * r(), 1);
+    return add(s, struck(r, [[900, 0.006, 0.12], [2100, 0.003, 0.08]], 0.06, 0.05), 0.070 + 0.030 * r(), 1);
+  },
   tick: (r) => struck(r, [[1250, 0.030, 0.42], [2510, 0.016, 0.22], [640, 0.022, 0.24]], 0.12, 0.22),
   open: (r) => {
     // a low note that swells up to the move
@@ -143,7 +148,7 @@ MAKE.thunder = (r) => {
 MAKE.castle = (r) => add(MAKE.knock(r), MAKE.knock(r), 0.17, 0.85);
 
 /* How loud each is beside the others, of 1. */
-const LOUD = { knock: 0.50, capture: 0.62, castle: 0.50, press: 0.17, tick: 0.46, open: 0.62, hit: 0.85, title: 0.62, why: 0.30,
+const LOUD = { knock: 0.50, capture: 0.62, castle: 0.50, press: 0.27, tick: 0.46, open: 0.62, hit: 0.85, title: 0.62, why: 0.30,
   ghost: 0.62, told: 0.75, bow: 0.45, score: 0.80, bolt: 0.42, thunder: 0.50, option: 0.60 };
 
 /* ── his take ───────────────────────────────────────────────────────────────────────── */
@@ -210,14 +215,14 @@ function gainOf(e) {
   if (e.power !== undefined) g *= 0.18 + 1.25 * e.power;        // as loud as the swing was big
   return g;
 }
-/* Every event's sound at its own time: { left, right }, as long as the video. */
-function mix(data, log) {
+/* Every event's sound at its own time: { left, right }, as long as the video. `only`: the kinds there are so far, or all. */
+function mix(data, log, only) {
   const secs = data.frames / data.fps, n = Math.ceil(secs * RATE), L = new Float32Array(n), R = new Float32Array(n), own = his(log);
   let i = 0;
   for (const e of data.events) {
     i++;
     const g = gainOf(e);
-    if (!g) continue;
+    if (!g || (only && !only.includes(e.kind))) continue;
     const list = own[e.kind], s = list && list.length ? list[(i * 7) % list.length] : MAKE[e.kind] ? MAKE[e.kind](rng(i * 31 + 7)) : null;
     if (!s) continue;
     const x = Math.max(-1, Math.min(1, e.x || 0)) * 0.35, gl = g * (1 - Math.max(0, x)), gr = g * (1 + Math.min(0, x)), o = Math.round(e.t * RATE);
@@ -303,6 +308,12 @@ function level(m, to) {
   m.right.set(out.right);
   return { lufs: lufs(m.left, m.right), drive: lo };
 }
+function quieter(m, drive, to) {
+  const out = limited(m, drive, to);
+  m.left.set(out.left);
+  m.right.set(out.right);
+  return { lufs: lufs(m.left, m.right), drive: drive };
+}
 function wav(file, left, right) {
   const n = left.length, b = Buffer.alloc(44 + n * 4);
   b.write('RIFF', 0); b.writeUInt32LE(36 + n * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22);
@@ -314,16 +325,19 @@ function wav(file, left, right) {
   fs.writeFileSync(file, b);
 }
 
-/* sounds.json → one WAV as long as the video, his voice over it when there is one (the knocks lower under it). */
-function make(json, out, voice, log) {
-  const data = JSON.parse(fs.readFileSync(json, 'utf8')), m = mix(data, log);
+/* sounds.json → one WAV as long as the video, his voice over it when there is one (the knocks lower under it).
+   ⭐ `only`: some of them (his 12-01: "REALLY slow-roll those. We'll start with just the pen clicking the chess clock"). ⚠ They are
+   as loud as they will be among the rest, never brought up to LOUDNESS by themselves: a click alone would be a hammer. */
+function make(json, out, voice, log, only) {
+  const data = JSON.parse(fs.readFileSync(json, 'utf8')), m = mix(data, log, only);
   if (voice) {
     const v = decode(voice);
     for (let i = 0; i < m.left.length; i++) { const x = i < v.length ? v[i] : 0; m.left[i] = m.left[i] * 0.55 + x * 0.95; m.right[i] = m.right[i] * 0.55 + x * 0.95; }
   }
-  const l = level(m, 0.89);
+  const part = only && !voice && data.events.some((e) => !only.includes(e.kind));
+  const l = part ? quieter(m, level(mix(data, null), 0.89).drive, 0.89) : level(m, 0.89);
   wav(out, m.left, m.right);
-  return { events: data.events.length, secs: data.frames / data.fps, lufs: +l.lufs.toFixed(1) };
+  return { events: data.events.filter((e) => !only || only.includes(e.kind)).length, secs: data.frames / data.fps, lufs: +l.lufs.toFixed(1) };
 }
 
 if (require.main === module) {

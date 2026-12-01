@@ -30,8 +30,8 @@
   var TILT = 54.0;                 // degrees the camera looks down from the horizon
   var FOV = 24.0;                  // ⚠ a long lens: a short one drew the near pieces squat and the far ones as poles
   var EDGE = 0.95;                 // how much of the view the board fills, at its widest or tallest
-  var TALLEST = 1.52;              // the far rank's king, which the view must not cut off
-  var SIZE = 1.06;                 // his pieces' canon heights (King 1.43) to the board's squares
+  var TALLEST = 1.23;              // the far rank's king, which the view must not cut off
+  var SIZE = 0.86;                 // his pieces' canon heights (King 1.43) to the squares: the videos' (his 12-01 "uniform"; 1.06 overlapped)
   var ARC = 0.6;                   // how high a moving piece rises, in squares, at its longest
   var TOPPLE = 0.32;               // seconds a taken piece takes to fall
   var SLIDE = 0.16;                // seconds a move takes to cross the board

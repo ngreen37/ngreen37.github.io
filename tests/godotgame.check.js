@@ -378,8 +378,26 @@ const MOMENTS = (async () => {
     N.level(m, 0.89);
     return [N.lufs(m.left, m.right), loudest({ left: Float32Array.from(m.left, (v, i) => Math.max(Math.abs(v), Math.abs(m.right[i]))) }).p, loudest({ left: m.left.slice(0, 5 * N.RATE) }).p];
   });
-  ok(N.LOUDNESS >= -18 && N.LOUDNESS <= -14 && levels.every((l) => Math.abs(l[0] - N.LOUDNESS) < 0.4 && l[1] <= 0.8901) && levels[1][2] > levels[0][2] * 0.6 && /const l = level\(m, 0\.89\);/.test(board),
+  ok(N.LOUDNESS >= -18 && N.LOUDNESS <= -14 && levels.every((l) => Math.abs(l[0] - N.LOUDNESS) < 0.4 && l[1] <= 0.8901) && levels[1][2] > levels[0][2] * 0.6 && /const l = part \? quieter\(m, level\(mix\(data, null\), 0\.89\)\.drive, 0\.89\) : level\(m, 0\.89\);/.test(board),
     '⭐ every cut is as loud as every other, nothing past the top, and one big hit does not hold the rest of it down  [' + levels.map((l) => l.map((x) => x.toFixed(2)).join('/')).join(' ') + ']');
+  // ⭐ only some of them, as loud as they will be among the rest (his 12-01)
+  {
+    const at = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcsnd')), f = path.join(at, 's.json');
+    const data = { fps: 30, frames: 240, events: [{ t: 1, kind: 'knock' }, { t: 2, kind: 'capture' }, { t: 3, kind: 'press', x: -0.6 }, { t: 5, kind: 'press', x: 0.6 }, { t: 6, kind: 'hit' }] };
+    fs.writeFileSync(f, JSON.stringify(data));
+    const heard = (only) => {
+      const n = N.make(f, path.join(at, 'o.wav'), null, null, only), b = fs.readFileSync(path.join(at, 'o.wav'));
+      const pk = (t) => { let p = 0; for (let i = Math.round((t - 0.01) * N.RATE); i < (t + 0.15) * N.RATE; i++) p = Math.max(p, Math.abs(b.readInt16LE(44 + i * 4)) / 32767, Math.abs(b.readInt16LE(46 + i * 4)) / 32767); return p; };
+      return [pk(1), pk(2), pk(3), pk(5), pk(6), n.events];
+    };
+    const some = heard(['press']), all = heard(null);
+    fs.rmSync(at, { recursive: true, force: true });
+    ok(some[0] < 0.02 && some[1] < 0.02 && some[4] < 0.02 && some[2] > 0.08 && Math.abs(some[2] - all[2]) < 0.05 && Math.abs(some[3] - all[3]) < 0.05 && all[0] > 0.3 && some[5] === 2 && all[5] === 5,
+      '⭐ with one sound rolled out, the rest are silent, and it is as loud as it will be among them  [' + [some, all].map((x) => x.slice(0, 5).map((v) => v.toFixed(2)).join('/')).join(' · ') + ']');
+    const pen = N.MAKE.press(N.rng(5)), top = (a, b) => { let p = 0; for (let i = Math.round(a * N.RATE); i < b * N.RATE; i++) p = Math.max(p, Math.abs(pen[i] || 0)); return p; };
+    ok(top(0, 0.004) > 0.3 && top(0.009, 0.02) > 0.5 && top(0.030, 0.066) < 0.3 && top(0.068, 0.105) > 0.06 && pen.length / N.RATE < 0.3,
+      '⭐ a pen on a chess clock: its tip, the button at the end of its travel, and the pen let go  [' + [top(0, 0.004), top(0.009, 0.02), top(0.030, 0.066), top(0.068, 0.105)].map((v) => v.toFixed(2)).join(' ') + ']');
+  }
   // his take: six pieces down, a pause, four knocked together, a pause, five presses of the clock
   const secs = 18, take = new Float32Array(secs * N.RATE), r = N.rng(9);
   for (let i = 0; i < take.length; i++) take[i] = (r() - 0.5) * 0.004;
@@ -565,7 +583,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /_anim\.play\(_clip, 0\.0\)/.test(seatN),
     '…and a player\'s "Press" clip starts so that its ' + (pressAt * 100) + '% frame IS that instant',
     'no blend in: a cross-fade lands the hand late');
-  ok(/var hit := clock\.advance\(dt\)\s*\n\s*if hit != "":\s*\n\s*hits \+= 1\s*\n\s*if hit != "" and not _ended:\s*\n\s*_to_move = GameClock\.other\(hit\)/.test(castN)
+  ok(/var hit := clock\.advance\(dt\)\s*\n\s*if hit != "":\s*\n\s*hits\.append\(hit\)\s*\n\s*if hit != "" and not _ended:\s*\n\s*_to_move = GameClock\.other\(hit\)/.test(castN)
      && !/_to_move = "b" if side == "w" else "w"/.test(castN),
     '⚠ the turn changes when the clock is pressed, not when the piece lands');
   ok(minHold >= lag + 0.02 && /var least: float = GameClock\.MIN_HOLD if cast\.clock\.on else 0\.12/.test(mainN)
@@ -670,6 +688,9 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
     '…in the vertical cut from Game 7 on, the square and wide cuts as they were');
   /* ⚠ his "the black pieces overlap each other too much": measured, how much of each piece shows in Game 6's 23. Qg4 —
      the rooms' 54° at 1.06 hides 47% of the worst, this hides about a quarter */
+  const lens = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'pjcc-board3d.js'), 'utf8'), lensN = (n) => +((new RegExp('var ' + n + ' = ([\\d.]+);').exec(lens) || [])[1]);
+  ok(num(tb, 'SIZE') > 0 && num(tb, 'SIZE') === lensN('SIZE') && Math.abs(lensN('TALLEST') - 1.43 * lensN('SIZE')) < 0.006,
+    '⭐ one size of piece on every 3D board: the video\'s, the rooms\' and (test:board3d) the game\'s ("let\'s make everything uniform")  [' + [num(tb, 'SIZE'), lensN('SIZE'), lensN('TALLEST')].join(' ') + ']');
   ok(num(tb, 'SIZE') <= 0.88 && num(tb, 'TILT') >= 52 && num(tb, 'TILT') <= 58,
     '⚠ the pieces are small enough to the squares, and the camera high enough, that they do not stand in one heap  [' + num(tb, 'SIZE') + ' at ' + num(tb, 'TILT') + '°]');
   const rect = (n) => ((new RegExp('const ' + n + ' := Rect2\\(([^)]*)\\)').exec(tp) || [])[1] || '').split(',').map(Number);
@@ -686,8 +707,22 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /var a := clampf\(since \/ 0\.14, 0\.0, 1\.0\) if i == 1 else 1\.0/.test(tp) && num(mainN, 'OPEN_IN') + num(mainN, 'OPEN_SLIDE') <= 2,
     '⭐ #3 it opens on the big moment: his words (or the facts) on the very first frame, the move inside two seconds, then the title and the game');
   /* ⭐ his 11-30 after seeing it */
-  ok(num(tb, 'YAW') === 0 && !/"yaw"/.test(gdFn(tb, 'high')) && !/"yaw"/.test(gdFn(tb, 'pushed')) && !/"yaw"/.test(gdFn(tb, 'leaned')) && !/"yaw"/.test(gdFn(tb, 'over')),
-    '⭐ the board stands straight, from the title on ("the board is tilted horizontally - let\'s straighten it out")');
+  /* ⭐ his 12-01: "everything should be straight, yes". Every yaw a shot is given, and the one caller that passes one. */
+  const yaws = [...tb.matchAll(/"yaw": ([^,}]+)/g)].map((m) => m[1].trim()).filter((v) => v !== 'n.rotation.y'), straight = ['YAW', 'yaw', '90.0', '90.0 * edge_x', 'lerpf(a["yaw"]'];
+  ok(num(tb, 'YAW') === 0 && yaws.length >= 5 && yaws.every((v) => straight.includes(v)) && !/\["yaw"\] =/.test(tb) && !/clear_yaw/.test(tb + mainN)
+     && [...mainN.matchAll(/board\.near\(([^\n]*)\)\n/g)].every((m) => /^b, 0\.0, /.test(m[1])) && /var edge_x := 1\.0 if lean >= 0\.0 else -1\.0/.test(tb),
+    '⭐ every shot is straight, the close-ups and the bow with them: the camera never stands to a corner  [' + yaws.join(' | ') + ']');
+  ok(num(tb, 'SHADOW') === 0.6 && num(tb, 'CONTACT') === 1.32 && /_key\.shadow_opacity = SHADOW\n/.test(tb) && /env\.ssao_intensity = CONTACT\n/.test(tb),
+    '⭐ the shadows are 40% lighter ("reduce the shadow effect by 40% on the pieces")');
+  /* ⭐ HIS OWN BOARD (his 12-01), in his own wood, the right way round */
+  const b3d = path.join(TB, 'board3d'), glb = fs.existsSync(path.join(b3d, 'board.glb')) ? fs.readFileSync(path.join(b3d, 'board.glb')) : null;
+  const gj = glb ? JSON.parse(glb.slice(20, 20 + glb.readUInt32LE(12)).toString()) : { meshes: [], materials: [], accessors: [] };
+  const span = [0, 1, 2].map((i) => { const v = gj.meshes.flatMap((m) => m.primitives.map((q) => gj.accessors[q.attributes.POSITION])); return [Math.min(...v.map((a) => a.min[i])), Math.max(...v.map((a) => a.max[i]))].map((x) => +x.toFixed(2)); });
+  ok(glb && gj.materials.map((m) => m.name).sort().join() === 'BoardEdge,BoardTop' && span[0][0] === -span[0][1] && span[2].join() === span[0].join() && span[0][1] > 4.3 && Math.abs(span[1][1]) < 0.01 && span[1][0] < -0.2
+     && ['wood/top.jpg', 'wood/edge.jpg', 'wood/.gdignore'].every((f) => fs.existsSync(path.join(b3d, f)))
+     && /if _his_board\(\):\n\t\t_letters\(\)\n\t\treturn/.test(tb) && /Image\.load_from_file\(ProjectSettings\.globalize_path\(HIS \+ "wood\/%s\.jpg" % which\)\)/.test(tb)
+     && /turn = 90 if value\(a1\) > value\(b1\) else 0/.test(fs.readFileSync(path.join(__dirname, 'blender-board.py'), 'utf8')) && /^const APPROVED = 'Chessboard5';/m.test(fs.readFileSync(path.join(__dirname, 'gen-board.js'), 'utf8').replace(/\r/g, '')),
+    '⭐ it stands on the board he made, one square to a unit, his wood as he made it, a1 dark, and only the save he named  [' + JSON.stringify(span) + ']');
   ok(y('TALK_Y') - (y('BAR_Y') + y('BAR_H')) >= 28 && y('TALK_H') <= 140 && y('BAR_H') >= 40,
     '⭐ the speech box is smaller and stands clear of the scoreboard, and the eval bar is big  [' + [y('TALK_Y') - (y('BAR_Y') + y('BAR_H')), y('TALK_H'), y('BAR_H')].join(' ') + ']');
   const talk3 = gdFn(tp, '_talk');
@@ -696,11 +731,18 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /_box\(ci, Rect2\(r\.position, Vector2\(w, TAG_H\)\), k, _fade\(col, a\)\)/.test(gdFn(tp, '_tag')),
     '⭐ each commentator is their color: the box, its edge, the name\'s tag and the words ("have each commentator\'s color be a box and text")');
   const boltP = gdFn(tp, '_bolt');
-  ok(/var p := c\.bolt_power\(\)/.test(boltP) && /var white := c\.bolt_white\(\)/.test(boltP) && /var core := Color\(1\.0, 1\.0, 1\.0\) if white else Color\(0\.02, 0\.01, 0\.05\)/.test(boltP)
-     && /var from := r\.position\.x if white else r\.end\.x/.test(boltP) && /3\.0 \+ 9\.0 \* p\)/.test(boltP) && /int\(1\.0 \+ 8\.0 \* p\)/.test(boltP) && /16\.0 \+ 92\.0 \* p/.test(boltP)
-     && /Color\(1\.0, 1\.0, 1\.0\) if _bolt_white else Color\(0\.02, 0\.01, 0\.05\)/.test(castN)
+  ok(/var p := c\.bolt_power\(\)/.test(boltP) && /var white := c\.bolt_white\(\)/.test(boltP) && /var core: Color = Broadcast\.BOLTS\[white\]\[0\]\n\tvar edge: Color = Broadcast\.BOLTS\[white\]\[1\]/.test(boltP)
+     && /var from := r\.position\.x if white else r\.end\.x/.test(boltP) && /2\.6 \+ 5\.4 \* p\)/.test(boltP) && /int\(1\.0 \+ 5\.0 \* p\)/.test(boltP) && /12\.0 \+ 50\.0 \* p/.test(boltP)
+     && /var core: Color = BOLTS\[_bolt_white\]\[0\]/.test(castN) && /var rim: Color = BOLTS\[_bolt_white\]\[1\]/.test(castN)
      && /_hear\("bolt" if cast\.bolt_white\(\) else "thunder", \{ "power": snappedf\(cast\.bolt_power\(\), 0\.01\) \}\)/.test(mainN) && /board\.struck\(cast\.bolt_power\(\), cast\.bolt_white\(\)\)/.test(mainN),
     '⭐ …white for White and black for Black, from the end of whoever gained, its thickness, its branches, its sound and the room\'s own light all the swing\'s size');
+  /* ⭐ his 12-01: "too strong - let's make it less prominent and make the purple much darker. The white lightning colors are great.
+     Match the prominence, of course". Measured in the picture, at full power: 14.0 (white) and 20.0 (black) before, 6.3 and 6.2 now. */
+  const bolts = /static var BOLTS := \{ true: \[Color\(1\.0, 1\.0, 1\.0\), Color\(0\.62, 0\.80, 1\.0\)\], false: \[Color\(0\.02, 0\.01, 0\.05\), Color\("(\w{6})"\)\] \}/.exec(castN);
+  const violet = bolts ? [0, 2, 4].map((i) => parseInt(bolts[1].slice(i, i + 2), 16) / 255) : [1, 1, 1];
+  ok(bolts && violet[2] > violet[0] && violet[0] > violet[1] && violet.reduce((x, v) => x + v, 0) < 1.0 && (boltP.match(/\bwhite\b/g) || []).length === 4
+     && /\(0\.40 if _flash > 0\.0 else 0\.30\) \* _flash/.test(tb),
+    '⭐ the lightning is about a third as strong, black\'s purple much darker, and only their colors tell the two sides apart  [' + (bolts ? bolts[1] : 'no BOLTS') + ']');
   ok(num(mainN, 'WHY_SLIDE') >= 0.8 && num(mainN, 'WHY_HOLD') >= 0.7 && num(mainN, 'WHY_END') >= 2.4, '⭐ why resign is slow enough to follow (his 11-30)');
   ok(num(mainN, 'CAP') < 80 && num(mainN, 'GOAL') === 60 && /const EASY := \[0\.46, 0\.46\]/.test(mainN) && /const RAPID := \[0\.09, 0\.16\]/.test(mainN) && /const SLOW := \[0\.95, 1\.10\]/.test(mainN)
      && /if _tilted\(\):\n\t\t_plan_tilt\(\)\n\t\treturn\n/.test(mainN) && /for least in \[\[0\.70, 0\.92\], \[0\.55, 0\.82\]\]:\n\t\twhile not _moment\(\) and _total\(\) > CAP and \(_hurry > least\[0\] or _reads > least\[1\]\):/.test(mainN)
@@ -722,12 +764,19 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
     '…his sign-off standing under the score, one after the other, and not said: said, it cost six seconds');
   /* ⭐ "then we will slow-roll all of these updates" */
   const R0 = (flags, n, match) => { const x = W.rolled(W.args(flags), match || {}, n).on; return Object.keys(x).filter((k) => x[k]).join(); };
-  ok(R0([], 6) === '' && R0([], 7) === 'tilt' && R0([], 13) === Object.keys(W.ROLL).join() && R0(['--all'], 1) === Object.keys(W.ROLL).join()
+  ok(R0([], 6) === '' && R0([], 7) === 'tilt' && R0([], 8) === 'tilt,sound,find' && R0([], 9) === 'tilt,sound,find,open,why' && R0([], 10) === Object.keys(W.ROLL).join() && R0(['--all'], 1) === Object.keys(W.ROLL).join()
      && R0([], 7, { roll: { sound: 7, tilt: 7, open: 0 } }) === 'tilt,sound' && R0([], 14, { roll: { open: 0 } }).split(',').indexOf('open') < 0 && R0(['--flat'], 14).split(',').indexOf('tilt') < 0
      && R0(['--tilt'], 1) === 'tilt' && /game\.show = \{ open: roll\.on\.open, find: roll\.on\.find, why: roll\.on\.why, bow: roll\.on\.bow \};/.test(bsrc)
      && /if not _cli\.has\("moment"\) and not bool\(show\.get\(k, true\)\):\n\t\t\t_game\.erase\(k\)/.test(mainN) && /if not bool\(_game\.get\("bow", true\)\):\n\t\treturn ""/.test(mainN)
-     && /const wav = roll\.on\.sound \? soundOf\(into, voice, log\) : voice;/.test(bsrc),
-    '⭐ slow-rolled: each new thing is in from its own game on, his order (match.json "roll") over mine, 0 for never, --all to judge them by');
+     && /const wav = roll\.on\.sound \? soundOf\(into, voice, log, roll\.sounds\) : voice;/.test(bsrc) && /roll\.on\.sound \? soundOf\(into, null, log, roll\.sounds\) : null/.test(bsrc),
+    '⭐ slow-rolled: each new thing is in from its own game on, the order he took (12-01), his match.json "roll" over it, 0 for never, --all to judge them by');
+  /* ⭐ his 12-01: "REALLY slow-roll those. We'll start with just the pen clicking the chess clock" */
+  const S0 = (flags, n, match) => W.rolled(W.args(flags), match || {}, n).sounds.join();
+  const every = Object.keys(require('./wc-sound.js').MAKE).length;
+  ok(S0([], 7) === '' && S0([], 8) === 'press' && S0([], 14) === 'press' && S0(['--all'], 1) === 'press' && W.FIRST.join() === 'press'
+     && S0([], 8, { sounds: { knock: 9 } }) === 'press' && S0([], 9, { sounds: { knock: 9 } }) === 'knock,press' && S0([], 9, { sounds: { press: 0 } }) === ''
+     && S0(['--sounds'], 1).split(',').length === every && R0([], 9, { sounds: { press: 0 } }).split(',').indexOf('sound') < 0,
+    '⭐ …and the sounds one by one: the pen on the clock from Game 8, no other until he says (match.json "sounds"), --sounds to hear them all  [' + every + ']');
   ok(/if not _found and _game\.has\("find"\) and _ply \+ 1 == int\(_game\["find"\]\["ply"\]\):\n\t\t\t_found = true\n\t\t\t_begin\("find", _find_secs\(\),/.test(mainN)
      && num(mainN, 'FIND_SECS') === 5 && /"FIND %s'S BEST MOVE" % \("BLACK" if/.test(tp) && /board\.option\(up, str\(opts\[up\]\["from"\]\), str\(opts\[up\]\["to"\]\)\)/.test(mainN)
      && /if int\(c\.get_meta\("option"\)\) != best:\n\t\t\tc\.visible = false/.test(tb) && /"find":\n\t\t\tboard\.options_gone\(\)\n\t\t\tboard\.ghost_end\(\)/.test(mainN)
@@ -768,7 +817,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
   ok(/"find":\n\t\t\tcast\.hush\(\)/.test(mainN) && /board\.go\(board\.over\(on\), 0\.6\)\n\t\t\tcast\.hush\(\)\n/.test(mainN)
      && /if int\(s\) <= p:\n\t\t\t\ta = int\(s\)/.test(mainN) && /if gap < line\.call\(a\):\n\t\t\t_holds\[p - 1\] \+= line\.call\(a\) - gap/.test(mainN),
     '⚠ the line before a freeze is read, however many moves back it was said, then gone: it came back for a moment after');
-  ok(/\t\t\tcast\.land\(_ply, _wait, _slide_of\(_ply\)\)\n\t\t\t_landed\(_ply - 1\)\n/.test(mainN) && /\twhile cast\.hits > 0:\n\t\tcast\.hits -= 1\n\t\t_hear\("press"\)/.test(mainN)
+  ok(/\t\t\tcast\.land\(_ply, _wait, _slide_of\(_ply\)\)\n\t\t\t_landed\(_ply - 1\)\n/.test(mainN) && /\tfor side in cast\.hits:\n\t\t_hear\("press", \{ "fast": _ply > 0 and _slide_of\(_ply - 1\) < 0\.2, "x": -0\.6 if side == "w" else 0\.6 \}\)\n\tcast\.hits\.clear\(\)/.test(mainN) && /\t\thits\.append\(hit\)\n/.test(castN)
      && /"t": snappedf\(_t_rec, 0\.001\)/.test(mainN) && /dir\.path_join\("sounds\.json"\)/.test(mainN)
      && [...new Set([...mainN.matchAll(/_hear\("(\w+)"/g)].map((m) => m[1]))].every((k) => typeof require('./wc-sound.js').MAKE[k] === 'function'),
     '⭐ #2 every landing, capture and press is written down as it is recorded, at its own time, and there is a sound for each');

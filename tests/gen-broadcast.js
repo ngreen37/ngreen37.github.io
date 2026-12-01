@@ -13,6 +13,7 @@
        npm run wc -- --pgn file.pgn                                offline: a saved PGN instead
        npm run wc -- --point                                       light the pieces the desk names, before Round 3
        npm run wc -- --all                                         every new feature, whatever game it is rolled out on (to judge one by)
+       npm run wc -- --sounds                                      every sound made so far, not only the ones rolled out
        npm run wc -- --flat                                        the flat board in the vertical cut (from Game 7 it is tilted; --tilt: earlier)
        npm run wc -- --render --layouts vertical                    render only these cuts (comma list; default all three)
        npm run wc -- --video                                       only the video: /wc/ and the leaderboard are left alone
@@ -51,14 +52,24 @@ const POINT_FROM = 3;
 const TILT_FROM = 7;
 // ⭐ SLOW-ROLLED (his 11-30: "we're going to spend the break making this better and better, then we will slow-roll all of
 // these updates"): the first game each new thing is in. match.json's "roll" ({ "sound": 7, "bow": 0 }, 0 for never) is
-// HIS order and goes over these, which are only mine until he says. --all: everything, to judge it by.
-const ROLL = { tilt: TILT_FROM, sound: 8, open: 9, find: 10, why: 11, bow: 12, moment: 13 };
+// HIS order and goes over these. --all: everything, to judge it by. He took this order 12-01 ("keep your recommendations"):
+// two a game, because from 4-2 the match can end at Game 10.
+const ROLL = { tilt: TILT_FROM, sound: 8, find: 8, open: 9, why: 9, bow: 10, moment: 10 };
+// ⭐ AND THE SOUNDS ONE BY ONE (his 12-01: "Keep your stand-ins but REALLY slow-roll those. We'll start with just the pen
+// clicking the chess clock"). ⚠ The rest are in none until he says: match.json "sounds" ({ "knock": 9 }, 0 for never), or
+// --sounds to hear them all.
+const FIRST = ['press'];
+const HEARD = { press: 'the pen on the clock', knock: 'a piece set down', castle: 'castling', capture: 'a capture', tick: 'the seconds', bolt: 'White\'s lightning',
+  thunder: 'Black\'s lightning', ghost: 'the see-through pieces', option: 'the choices', told: 'the answer', open: 'the opening', hit: 'the big move', title: 'the title',
+  why: 'the why', bow: 'the bow', score: 'the score' };
 function rolled(o, match, n) {
-  const at = Object.assign({}, ROLL, match.roll || {}), on = {};
+  const at = Object.assign({}, ROLL, match.roll || {}), on = {}, more = match.sounds || {}, all = Object.keys(SND.MAKE);
   Object.keys(ROLL).forEach((k) => { on[k] = !!o.all || (!!at[k] && n >= at[k]); });
   if (o.tilt) on.tilt = true;
   if (o.flat) on.tilt = false;
-  return { on: on, at: at };
+  const sounds = o.sounds ? all : !on.sound ? [] : all.filter((k) => (k in more ? !!more[k] && (!!o.all || n >= more[k]) : FIRST.includes(k)));
+  on.sound = sounds.length > 0;
+  return { on: on, at: at, sounds: sounds };
 }
 
 const LAYOUTS = ['square', 'vertical', 'wide'];
@@ -72,6 +83,7 @@ function args(a = process.argv.slice(2)) {
     else if (a[i] === '--tilt') o.tilt = true;
     else if (a[i] === '--flat') o.flat = true;
     else if (a[i] === '--all') o.all = true;
+    else if (a[i] === '--sounds') o.sounds = true;
     else if (a[i] === '--site') o.site = true;
     else if (a[i] === '--rehearse') o.rehearse = true;
     else if (a[i] === '--pgn') o.pgn = a[++i];
@@ -246,11 +258,11 @@ function planned(log) {
 }
 
 /* What this recording sounds like (wc-sound.js), his voice laid over it: sound.wav beside its frames, or null. */
-function soundOf(dir, voice, log) {
+function soundOf(dir, voice, log, only) {
   const json = path.join(dir, 'sounds.json');
   if (!fs.existsSync(json)) return voice;
-  const out = path.join(dir, 'sound.wav'), s = SND.make(json, out, voice, log);
-  log('  sound: ' + s.events + ' of them over ' + s.secs.toFixed(1) + 's' + (voice ? ', his voice over them' : ''));
+  const out = path.join(dir, 'sound.wav'), s = SND.make(json, out, voice, log, only);
+  log('  sound: ' + s.events + ' of them over ' + s.secs.toFixed(1) + 's' + (only ? ' (' + only.map((k) => HEARD[k] || k).join(', ') + ')' : '') + (voice ? ', his voice over them' : ''));
   return out;
 }
 
@@ -430,7 +442,7 @@ async function one(games, pgn, match, o, log) {
     game.look = 'tilt';
     game.key = M.keyPly(game);
     game.show = { open: roll.on.open, find: roll.on.find, why: roll.on.why, bow: roll.on.bow };
-    const name = { tilt: 'the tilted board', sound: 'sound', open: 'opening on the big moment', find: 'find the best move', why: 'show why', bow: 'the bow', moment: 'the second Short' };
+    const name = { tilt: 'the tilted board', sound: 'sound (' + (roll.sounds.length ? roll.sounds : FIRST).map((k) => HEARD[k] || k).join(', ') + ')', open: 'opening on the big moment', find: 'find the best move', why: 'show why', bow: 'the bow', moment: 'the second Short' };
     const has = Object.keys(ROLL).filter((k) => roll.on[k]), later = Object.keys(ROLL).filter((k) => !roll.on[k]);
     log('  this video has ' + has.map((k) => name[k] + (roll.at[k] === m.game ? ' (NEW)' : '')).join(', ')
       + (later.length ? ' · not yet: ' + later.map((k) => name[k] + (roll.at[k] ? ' (Game ' + roll.at[k] + ')' : '')).join(', ') : ''));
@@ -453,7 +465,7 @@ async function one(games, pgn, match, o, log) {
       const r = record(layout, into, log, leaned);
       times[layout] = r.seconds;
       times[layout + '_frames'] = r.frames;
-      const wav = roll.on.sound ? soundOf(into, voice, log) : voice;   // ⚠ every cut: the flat ones write their sounds down too
+      const wav = roll.on.sound ? soundOf(into, voice, log, roll.sounds) : voice;   // ⚠ every cut: the flat ones write their sounds down too
       times[layout + '_mp4'] = leaned ? joinSound(into, mp4, wav) : stitch(into, mp4, wav);
       log('  ' + layout + ': ' + r.frames + ' frames (' + (r.frames / FPS).toFixed(1) + 's of video) in '
         + r.seconds.toFixed(0) + 's, stitched in ' + times[layout + '_mp4'].toFixed(0) + 's');
@@ -461,7 +473,7 @@ async function one(games, pgn, match, o, log) {
     // ⭐ #8, the second Short: just the move that decided it, in about fifteen seconds
     if (tilt && roll.on.moment && game.open && M.keyPly(game)) {
       const into = path.join(dir, 'moment'), r = record('vertical', into, log, true, 'moment');
-      joinSound(into, path.join(dir, 'game-' + m.game + '-moment.mp4'), roll.on.sound ? soundOf(into, null, log) : null);
+      joinSound(into, path.join(dir, 'game-' + m.game + '-moment.mp4'), roll.on.sound ? soundOf(into, null, log, roll.sounds) : null);
       log('  the moment: ' + (r.frames / FPS).toFixed(1) + 's of video in ' + r.seconds.toFixed(0) + 's');
     }
     log('  → ' + dir + (voice ? '   (voice: ' + path.basename(voice) + ')' : '   (no voice file — drop voice.wav in the folder and run again)'));
@@ -540,4 +552,4 @@ async function main() {
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
 if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
-  puzzleFor, main, TILT_FROM, ROLL, rolled, planned, joinSound };
+  puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound };
