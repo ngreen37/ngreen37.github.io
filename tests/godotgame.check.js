@@ -274,6 +274,16 @@ const MOMENTS = (async () => {
   eq(line && [line.sans.join(' '), line.text, line.kind, line.moves.length].join(' | '), '26. Kxb2 d3+ 27. Kc1 dxe2 | Sindarov takes the rook. | take | 4',
     '⭐ show why: the piece they would like to take, taken, and what it costs (Game 6: the king takes the knight, and the rook falls)');
   eq(await M.whyLine(end, 50, 'b', 'Sindarov', fake(['d4d3', 'b2c1', 'd3e2'], 60)), null, '⛑ …and a line the engine does not call won is not shown at all');
+  // the loser's best, and it loses anyway: shown when the winner takes something else, never when it is the piece just moved
+  const bestOf = (at, pv) => ({ look: async (fen) => (S(fen).turn === 'w' ? [{ cp: -900, pv: fen.split(' ')[0] === at ? pv : [] }] : [{ cp: 60, pv: [] }]) });
+  const lone = '1r4k1/8/8/8/8/1N6/8/6K1', fork = '4k3/4p3/8/8/4N3/8/8/4K3', given = await M.whyLine(S(fork + ' w - - 0 1'), 0, 'b', 'Sindarov', bestOf(fork, ['e4d6', 'e7d6']));
+  const taken = await M.whyLine(S(lone + ' w - - 0 1'), 0, 'b', 'Sindarov', bestOf(lone, ['g1f1', 'b8b3']));
+  ok(given === null && taken && taken.kind === 'best' && taken.sans.join(' ') === '1. Kf1 Rxb3',
+    '⚠ …and a line in which the loser hands over the piece they just moved explains nothing, so it is not one');
+  const of = (kind, ply) => ({ kind: kind, ply: ply });
+  ok(M.strongest([of('best', 46), of('take', 50)]).ply === 50 && M.strongest([of('take', 46), of('best', 50)]).ply === 46 && M.strongest([of('take', 46), of('take', 50)]).ply === 50
+     && M.strongest([null, of('threat', 46), null]).ply === 46 && M.strongest([null]) === null && /for \(const p of at\) found\.push\(await auto\(p\)\);\n\s+game\.why = strongest\(found\);/.test(fs.readFileSync(path.join(__dirname, 'wc-moments.js'), 'utf8')),
+    '⭐ …the plainest line anywhere in the game, and "why resign?" over an equal one');
   // …won until the line's last move, and not after it
   const soft = { look: async (fen) => {
     const P = S(fen), b = fen.split(' ')[0], took = b === '2r3k1/pp2p1bp/6p1/3b4/2qpNBQ1/P7/1KP1RPPP/7R', over = b.split('/')[6].includes('p');

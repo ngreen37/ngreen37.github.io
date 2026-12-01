@@ -224,7 +224,8 @@ function refuted(S, moves, winner) {
      best    the loser's best, and it loses anyway
    ⚠ A TAKE IS ONE ANYBODY WOULD LOOK AT: it wins something on the spot. Without that, Game 6's was 24. Qxc8+, a queen for a
    rook, which nobody in the audience was asking about. */
-async function whyLine(S, ply, winner, name, eng, log) {
+const KINDS = ['take', 'punish', 'threat', 'best'];
+async function whyLine(S, ply, winner, name, eng) {
   const loser = winner === 'w' ? 'b' : 'w';
   const tries = [];
   const holds = async (moves, T) => {
@@ -273,22 +274,31 @@ async function whyLine(S, ply, winner, name, eng, log) {
       const r = await eng.look(C.toFEN(T), MS, 1);
       if (r[0] && r[0].cp >= WINS) await judge(line(T, r[0].pv), 'threat', T);
     }
-    const r = await eng.look(C.toFEN(S), MS * 2, 1);
-    if (r[0] && -r[0].cp >= WINS) await judge(line(S, r[0].pv), 'best');
+    // ⚠ never the loser handing over the piece they have just moved: "24. Nd6 exd6" explains nothing
+    const r = await eng.look(C.toFEN(S), MS * 2, 1), list = r[0] && -r[0].cp >= WINS ? line(S, r[0].pv) : [];
+    if (list.length > 1 && list[1].to !== list[0].to) await judge(list, 'best');
   } else {
     const r = await eng.look(C.toFEN(S), MS * 2, 1);
     if (r[0] && r[0].cp >= WINS) await judge(line(S, r[0].pv), 'punish');
   }
   if (!tries.length) return null;
-  const order = ['take', 'punish', 'threat', 'best'];
-  tries.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || (b.mate - a.mate) || ((b.worth || 0) - (a.worth || 0)) || (a.moves.length - b.moves.length));
+  tries.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || (b.mate - a.mate) || ((b.worth || 0) - (a.worth || 0)) || (a.moves.length - b.moves.length));
   const t = tries[0];
   const out = [];
   let T = t.from;
   for (const m of t.moves) { out.push(drawn(T, m)); T = C.makeMove(T, m); }
   const sans = t.kind === 'threat' ? out.map((m) => m.san) : written(out, ply);
-  if (log) log('  why, after ' + (ply ? Math.ceil(ply / 2) + (ply % 2 ? '.' : '...') : 'the start') + ': ' + sans.join(' ') + '   ' + t.text + ' (' + t.kind + ')');
   return { ply: ply, moves: out, sans: sans, text: t.text, kind: t.kind };
+}
+
+/* Of a game's lines, the plainest kind, and the later of two alike: "Why resign?" is what people ask. ⚠ Until 12-01 the
+   first position to have any line won, and a slower search gave Game 6 a worse one. */
+function strongest(list) {
+  return list.filter(Boolean).sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || b.ply - a.ply)[0] || null;
+}
+
+function whyWords(w) {
+  return 'why, after ' + (w.ply ? Math.ceil(w.ply / 2) + (w.ply % 2 ? '.' : '...') : 'the start') + ': ' + w.sans.join(' ') + '   ' + w.text + (w.kind ? ' (' + w.kind + ')' : '');
 }
 
 /* A line he wrote himself: legal, and won at the end for whoever moved last, or nothing renders. */
@@ -444,9 +454,12 @@ async function pick(game, cue, log, eng) {
     // where the mistake was punished, else where it was made, else where the game was given up
     const at = !key ? [] : game.find && game.find.mode === 'punish' ? [key + 1] : [key].concat(key < game.moves.length ? [key + 1] : []);
     if (!game.moves[game.moves.length - 1].mate) at.push(game.moves.length);
-    for (const p of at) { game.why = await auto(p); if (game.why) break; }
+    const found = [];
+    for (const p of at) found.push(await auto(p));
+    game.why = strongest(found);
     if (!game.why) log('  why: none short enough to show');
   }
+  if (game.why) log('  ' + whyWords(game.why));
   if (!game.why) delete game.why;
   else game.why.head = game.why.kind === 'threat' ? 'THE THREAT'
     : game.why.ply === game.moves.length && (game.result === '1-0' || game.result === '0-1') ? 'WHY RESIGN?' : 'HERE\'S WHY';
@@ -456,7 +469,7 @@ async function pick(game, cue, log, eng) {
     const S = st[p], r = await eng.look(C.toFEN(S), MS, 1);
     if (!r[0]) return null;
     const w = r[0].cp >= 0 ? S.turn : S.turn === 'w' ? 'b' : 'w';
-    return whyLine(S, p, w, w === 'w' ? game.white_short : game.black_short, eng, log);
+    return whyLine(S, p, w, w === 'w' ? game.white_short : game.black_short, eng);
   }
 }
 
@@ -464,4 +477,4 @@ async function pick(game, cue, log, eng) {
 function done() { if (ENG) ENG.quit(); }
 
 module.exports = { pick: pick, choices: choices, findWords: findWords, engine: engine, done: done, states: states, drawn: drawn, cut: cut, written: written, whyLine: whyLine,
-  hisLine: hisLine, refuted: refuted, gains: gains, keyPly: keyPly, decided: decided, hookLines: hookLines, material: material, settled: settled, bySan: bySan, comesTo: comesTo, EXE: EXE };
+  strongest: strongest, whyWords: whyWords, hisLine: hisLine, refuted: refuted, gains: gains, keyPly: keyPly, decided: decided, hookLines: hookLines, material: material, settled: settled, bySan: bySan, comesTo: comesTo, EXE: EXE };

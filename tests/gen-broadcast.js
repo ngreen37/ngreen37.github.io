@@ -400,7 +400,7 @@ async function moments(game, cue, dir, log) {
     await M.pick(game, Object.assign({}, cue, { find: 0, why: 0 }), () => {}, null);      // the opening, which asks no engine
     for (const k of ['find', 'why']) if (had[k]) game[k] = had[k];
     if (game.find && game.find.options) log('  ' + M.findWords(game.find) + '   (as before)');
-    if (game.why) log('  why: ' + game.why.sans.join(' ') + '   ' + game.why.text + '   (as before)');
+    if (game.why) log('  ' + M.whyWords(game.why) + '   (as before)');
     return;
   }
   await M.pick(game, cue, log);
