@@ -12,6 +12,7 @@
        npm run wc -- --rehearse [--render]                         every game, timed
        npm run wc -- --pgn file.pgn                                offline: a saved PGN instead
        npm run wc -- --point                                       light the pieces the desk names, before Round 3
+       npm run wc -- --flat                                        the flat board in the vertical cut (from Game 7 it is tilted; --tilt: earlier)
        npm run wc -- --render --layouts vertical                    render only these cuts (comma list; default all three)
        npm run wc -- --video                                       only the video: /wc/ and the leaderboard are left alone
        npm run wc -- --site                                        chesswild.com/wc's match data, and results to the leaderboard
@@ -29,6 +30,8 @@ const { execFileSync, spawnSync } = require('child_process');
 const G = require('./gen-godot-game.js');
 const WCS = require('./wc-site.js');
 const P = require('./wc-puzzle.js');
+const M = require('./wc-moments.js');
+const SND = require('./wc-sound.js');
 
 const ROOT = path.join(__dirname, '..');
 const BOARD = process.env.BOARD_PROJECT || path.join(os.homedir(), 'Documents', 'chesswild-board');
@@ -36,11 +39,15 @@ const MATCH_FILE = path.join(ROOT, 'private', 'docs', 'godot', 'tournament_board
 const GODOT = process.env.GODOT || path.join(os.homedir(), 'Desktop', 'Godot', 'Godot_v4.7-stable_win64_console.exe');
 const VIDEOS = process.env.WC_OUT || path.join(os.homedir(), 'Videos', 'ChessWild');
 const ENGINE_MS = 1000;            // the eval bar only — see `marks` in gen-godot-game.js
+const STRONG_MS = 500;             // …Stockfish 19's, whose grades may pick the moments (gen-godot-game.js gradeStrong)
 const FPS = 30;
 // ⭐ HIS 11-26: "when we mention a specific piece, let's highlight it on the board" — first for Round 4, then the same
 // day "let's use the highlighted piece for the final version of round three". The board lights the piece a line names
 // from this game on; --point shows it early (a preview).
 const POINT_FROM = 3;
+// ⭐ HIS 11-30: the tilted board, with the opening on the big moment, find the move, show why and the bow (board main.gd,
+// tilt_board.gd), in the vertical cut from this game on. --flat: the flat board, as before; --tilt: this look, earlier.
+const TILT_FROM = 7;
 
 const LAYOUTS = ['square', 'vertical', 'wide'];
 function args(a = process.argv.slice(2)) {
@@ -50,6 +57,8 @@ function args(a = process.argv.slice(2)) {
     else if (a[i] === '--render') o.render = true;
     else if (a[i] === '--video') o.render = o.video = true;
     else if (a[i] === '--point') o.point = true;
+    else if (a[i] === '--tilt') o.tilt = true;
+    else if (a[i] === '--flat') o.flat = true;
     else if (a[i] === '--site') o.site = true;
     else if (a[i] === '--rehearse') o.rehearse = true;
     else if (a[i] === '--pgn') o.pgn = a[++i];
@@ -138,7 +147,10 @@ async function prepare(games, pgn, match, log) {
   const t0 = Date.now();
   const n = gameNo(pgn);
   let game = G.convert(pgn);
-  if (!game.graded_by) {
+  if (!game.graded_by && M.engine()) {
+    log('  Lichess has not analyzed this game yet: Stockfish 19 does, about a minute');
+    game = await G.gradeStrong(game, M.engine(), STRONG_MS, (i, t) => { if (i % 30 === 0) log('    … ' + i + ' / ' + t); });
+  } else if (!game.graded_by) {
     game = await G.gradeWithEngine(game, ENGINE_MS, (i, t) => { if (i % 20 === 0) log('    … ' + i + ' / ' + t); });
     if (!game.marks) {
       log('  ⚠ the broadcast has no engine evals for this game yet. Local Stockfish drove the eval bar, and no move'
@@ -169,11 +181,15 @@ function half(x) { return Math.floor(x) + (x % 1 ? '½' : ''); }
 
 /* ⚠ GODOT MUST RUN WINDOWED — a headless Godot renders nothing. The window size does not matter:
    the board renders at its layout size and the recorder saves the viewport, not the window. */
-function record(layout, dir, log) {
+/* ⭐ THE TILTED CUT goes straight into ffmpeg as it is drawn (its wood makes a PNG of a frame cost five times the render),
+   on Godot's better renderer: soft shadows, and the dark where a piece meets the board. */
+function record(layout, dir, log, tilt, cut) {
   const t0 = Date.now();
   fs.mkdirSync(dir, { recursive: true });
-  const r = spawnSync(GODOT, ['--path', BOARD, '--resolution', { vertical: '540x960', wide: '960x540' }[layout] || '720x720',
-    '--', '--capture', '--layout=' + layout, '--out=' + dir.replace(/\\/g, '/')],
+  const at = dir.replace(/\\/g, '/');
+  const r = spawnSync(GODOT, ['--path', BOARD].concat(tilt ? ['--rendering-method', 'forward_plus'] : ['--rendering-method', 'gl_compatibility'],
+    ['--resolution', { vertical: '540x960', wide: '960x540' }[layout] || '720x720',
+      '--', '--capture', '--layout=' + layout, '--out=' + at], tilt ? ['--mp4=' + at + '/video.mp4'].concat(cut ? ['--cut=' + cut] : []) : []),
     { encoding: 'utf8', timeout: 30 * 60 * 1000 });
   const said = (r.stdout || '') + (r.stderr || '');
   const wrote = /wrote (\d+) frames/.exec(said);
@@ -190,6 +206,23 @@ function stitch(dir, mp4, voice) {
   a.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', mp4);
   execFileSync('ffmpeg', a, { stdio: 'ignore' });
   return (Date.now() - t0) / 1000;
+}
+
+/* The tilted cut is already a video: its sound is laid beside it, and nothing is encoded twice. */
+function joinSound(dir, mp4, wav) {
+  const t0 = Date.now();
+  execFileSync('ffmpeg', ['-y', '-i', path.join(dir, 'video.mp4'), '-i', wav, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+    '-movflags', '+faststart', '-shortest', mp4], { stdio: 'ignore' });
+  return (Date.now() - t0) / 1000;
+}
+
+/* What this recording sounds like (wc-sound.js), his voice laid over it: sound.wav beside its frames, or null. */
+function soundOf(dir, voice, log) {
+  const json = path.join(dir, 'sounds.json');
+  if (!fs.existsSync(json)) return voice;
+  const out = path.join(dir, 'sound.wav'), s = SND.make(json, out, voice, log);
+  log('  sound: ' + s.events + ' of them over ' + s.secs.toFixed(1) + 's' + (voice ? ', his voice over them' : ''));
+  return out;
 }
 
 function voiceIn(dir) {
@@ -216,6 +249,11 @@ function voiceIn(dir) {
        fast from 7. Bd2 to 10... f6        rapid fire, a quarter second a move (a move he also calls slow is not)
    on as the first move starts, off as the move after the last does.
        flat 2... g6                        the pieces are 2D from this move on
+   ⭐ THE TILTED CUT'S MOMENTS (his 11-30), picked by wc-moments.js where he says nothing; "none" leaves one out:
+       open 23. Qg4: Nine minutes left. | This move decides it.     the first words, and the ones as the move lands
+       find 23... Na4                      the board stops before it for the viewer to find
+       why 23... Na4                       after it, a line in see-through pieces (the engine's), or his own:
+       why 25... Qxc4: Kxb2 d3+ Kc1 dxe2   checked legal and winning, or nothing renders
        end: Garrett: That's Game 4 in the books.     a closing line after the last move, before the end card
        hook: He never castled                         the thumbnail's big words, and the title's (else the result) */
 const VOICES = ['Garrett', 'Jacob'];   // booth.gd's VOICES: the board gate holds the two equal
@@ -241,6 +279,15 @@ function deskIn(dir, game, log) {
     if (!s || s[0] === '#') return;
     const hook = /^hook\s*:\s*(.+)$/i.exec(s);    // his words for the thumbnail and the title (wc-site.js hookOf)
     if (hook) { out.hook = hook[1].trim(); return; }
+    const mom = /^(open|find|why)\s+(?:none|(\d+)\s*(\.\.\.|\.)\s*([^\s:]+)\s*(?::\s*(.+))?)$/i.exec(s);
+    if (mom) {
+      const k = mom[1].toLowerCase();
+      out[k] = mom[2] ? plyOf(mom[2], mom[3], mom[4], at) : 0;
+      if (mom[5] && k === 'open') out.openLines = mom[5].split('|').map((x) => x.trim()).filter(Boolean).slice(0, 2);
+      if (mom[5] && k === 'why') out.whyMoves = mom[5].replace(/\d+\.+/g, ' ').trim().split(/\s+/);
+      if (mom[5] && k === 'find') bad.push(at + '"find" takes a move and nothing after it — ' + s);
+      return;
+    }
     const flat = /^flat\s+(\d+)\s*(\.\.\.|\.)\s*(\S+)$/i.exec(s);   // his 11-30: the pieces are 2D from this move on
     if (flat) { out.flat = plyOf(flat[1], flat[2], flat[3], at); return; }
     const cue = /^(light\s+([a-h][1-8])|shake|slow|fast)\s+(.+)$/i.exec(s);   // fast: his 11-30, the opening in rapid fire
@@ -268,7 +315,7 @@ function deskIn(dir, game, log) {
     if (m) say = voiced(m[2].trim());
     else {
       m = /^(\d+)\s*(\.\.\.|\.)\s*([^\s:]+)\s*:\s*(.+)$/.exec(s);
-      if (!m) { bad.push(at + 'not "new: …", "9. Bxe5: …", "end: …", "light a2 …", "shake …", "slow …", "fast …" or "flat …" — ' + s); return; }
+      if (!m) { bad.push(at + 'not "new: …", "9. Bxe5: …", "end: …", "light a2 …", "shake …", "slow …", "fast …", "flat …", "open …", "find …" or "why …" — ' + s); return; }
       const ply = (+m[1] - 1) * 2 + (m[2] === '.' ? 1 : 2), mv = game.moves[ply - 1];
       if (!mv || plain(mv.san) !== plain(m[3])) {
         bad.push(at + m[1] + m[2] + ' ' + m[3] + ', but the game has ' + (mv ? m[1] + m[2] + ' ' + mv.san : 'no such move'));
@@ -328,6 +375,13 @@ async function one(games, pgn, match, o, log) {
     puzzle = await puzzleFor(game, dir, match, log);
     game.puzzle = !!puzzle;
   }
+  const tilt = !o.flat && (o.tilt || m.game >= TILT_FROM) && (o.layouts || LAYOUTS).includes('vertical');
+  if (tilt) {
+    game.look = 'tilt';
+    const d = game.desk, cue = {};
+    ['open', 'find', 'why', 'openLines', 'whyMoves'].forEach((k) => { if (d[k] !== undefined) cue[k] = d[k]; });
+    await M.pick(game, cue, log);
+  }
   const file = writeGame(game);
   log('  Game ' + m.game + ': ' + game.white_short + ' – ' + game.black_short + '  ' + game.result
     + '   (score before ' + half(m.before[0]) + '–' + half(m.before[1]) + ', after ' + half(m.after[0]) + '–' + half(m.after[1]) + ')');
@@ -338,12 +392,20 @@ async function one(games, pgn, match, o, log) {
   if (o.render) {
     const voice = voiceIn(dir);
     for (const layout of o.layouts || LAYOUTS) {
-      const r = record(layout, path.join(dir, layout), log);
+      const into = path.join(dir, layout), mp4 = path.join(dir, 'game-' + m.game + '-' + layout + '.mp4'), leaned = tilt && layout === 'vertical';
+      const r = record(layout, into, log, leaned);
       times[layout] = r.seconds;
       times[layout + '_frames'] = r.frames;
-      times[layout + '_mp4'] = stitch(path.join(dir, layout), path.join(dir, 'game-' + m.game + '-' + layout + '.mp4'), voice);
+      const wav = soundOf(into, voice, log);
+      times[layout + '_mp4'] = leaned ? joinSound(into, mp4, wav) : stitch(into, mp4, wav);
       log('  ' + layout + ': ' + r.frames + ' frames (' + (r.frames / FPS).toFixed(1) + 's of video) in '
         + r.seconds.toFixed(0) + 's, stitched in ' + times[layout + '_mp4'].toFixed(0) + 's');
+    }
+    // ⭐ #8, the second Short: just the move that decided it, in about fifteen seconds
+    if (tilt && game.open && M.keyPly(game)) {
+      const into = path.join(dir, 'moment'), r = record('vertical', into, log, true, 'moment');
+      joinSound(into, path.join(dir, 'game-' + m.game + '-moment.mp4'), soundOf(into, null, log));
+      log('  the moment: ' + (r.frames / FPS).toFixed(1) + 's of video in ' + r.seconds.toFixed(0) + 's');
     }
     log('  → ' + dir + (voice ? '   (voice: ' + path.basename(voice) + ')' : '   (no voice file — drop voice.wav in the folder and run again)'));
   }
@@ -419,6 +481,6 @@ async function main() {
 }
 
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
-if (require.main === module) main().then(() => process.exit(0), (e) => { console.error('FAILED — ' + e.message); process.exit(1); });
+if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
-  puzzleFor, main };
+  puzzleFor, main, TILT_FROM };

@@ -318,7 +318,10 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     .replace(/^.* seconds: /, '').replace(/ Match score.*$/, '');
   const said = [desc({ result: '1-0', moves: new Array(49).fill({}) }), desc({}), desc({ desk: { hook: 'He never castled' } }),
     desc({ desk: { hook: 'Qg4 loses the thread' } }), desc({ desk: { hook: 'Gukesh walks into it' } })];
+  const second = (over) => /TITLE \(the 15-second Short\)\nFind the move: Sindarov vs Gukesh, Game 3\n/.test(S.youtube(Object.assign({}, fake, over), FIX, tmp2, 85).join('\n'));
+  const shorts = [second({ look: 'tilt', find: { ply: 9 } }), second({ look: 'tilt' }), second({})];
   fs.rmSync(tmp2, { recursive: true, force: true });
+  ok(shorts.join() === 'true,false,false', '⭐ the 15-second Short has its own title, in a game that has one (his 11-30, #8)');
   ok(said.join(' ') === 'Sindarov wins in 25 moves. drawn in 60 moves. he never castled. Qg4 loses the thread. Gukesh walks into it.',
     '⚠ in the description a hook that opens on a name or a move keeps its capital  ' + JSON.stringify(said));
   const docSql = read('docs/wc-predictions-setup.md');

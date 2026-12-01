@@ -1,0 +1,275 @@
+/* wc-sound.js — what a match video sounds like (his 11-30 pick #2): every piece set down, every capture, every press of the
+   clock, on its own frame. The board writes sounds.json as it records (main.gd _hear); this mixes it into one WAV.
+   ⭐ HIS OWN KNOCKS FIRST: a take of his in Videos/ChessWild/sounds/take.wav is cut up and used, a piece set down several
+   times, a pause, two pieces knocked together several times, a pause, the clock pressed several times. Until there is
+   one, the sounds below stand in, made from nothing: no recording of anybody else's is in here.
+   usage: node tests/wc-sound.js <sounds.json> <out.wav> [voice.wav]        to hear one mix
+          node tests/wc-sound.js --try <folder>                            every stand-in, as its own file */
+'use strict';
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const RATE = 48000;
+const VIDEOS = process.env.WC_OUT || path.join(os.homedir(), 'Videos', 'ChessWild');
+const TAKE = ['wav', 'm4a', 'mp3', 'aac', 'flac'].map((e) => path.join(VIDEOS, 'sounds', 'take.' + e));
+const GROUPS = ['knock', 'capture', 'press'];     // the order he records them in
+const PAUSE = 1.4;                                // seconds of quiet between one kind and the next
+const GAP = 0.16;                                 // …and between one knock and the next
+
+/* ── a sound made from nothing ──────────────────────────────────────────────────────── */
+function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+
+/* Struck wood: a handful of tones that die at their own rates, and the click of the two surfaces meeting. */
+function struck(r, modes, click, secs) {
+  const out = new Float32Array(Math.ceil(secs * RATE));
+  const wob = 0.95 + 0.10 * r();
+  for (const [f, decay, amp] of modes) {
+    const w = 2 * Math.PI * f * wob * (0.985 + 0.03 * r()) / RATE, d = Math.exp(-1 / (decay * RATE)), ph = r() * 0.4;
+    let e = amp;
+    for (let i = 0; i < out.length; i++) { out[i] += e * Math.sin(w * i + ph); e *= d; }
+  }
+  // the click: a few milliseconds of noise, its lows taken off
+  let lo = 0, e = click, d = Math.exp(-1 / (0.0028 * RATE));
+  for (let i = 0; i < RATE * 0.02 && i < out.length; i++) {
+    const n = r() * 2 - 1;
+    lo += (n - lo) * 0.25;
+    out[i] += (n - lo) * e;
+    e *= d;
+  }
+  for (let i = 0; i < 24; i++) out[i] *= i / 24;
+  return out;
+}
+function add(a, b, at, gain) {
+  const o = Math.round(at * RATE), n = Math.max(a.length, o + b.length), out = n > a.length ? new Float32Array(n) : a;
+  if (out !== a) out.set(a);
+  for (let i = 0; i < b.length; i++) out[o + i] += b[i] * (gain === undefined ? 1 : gain);
+  return out;
+}
+/* Noise through a moving low-pass, swelling and dying: a breath, a whoosh. */
+function breath(r, secs, f0, f1, peak) {
+  const n = Math.ceil(secs * RATE), out = new Float32Array(n);
+  let a = 0, b = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / n, f = f0 + (f1 - f0) * t, k = 1 - Math.exp(-2 * Math.PI * f / RATE);
+    a += (r() * 2 - 1 - a) * k;
+    b += (a - b) * k;
+    out[i] = b * 3.2 * (t < peak ? Math.pow(t / peak, 2) : Math.pow((1 - t) / (1 - peak), 1.6));
+  }
+  return out;
+}
+function bell(freqs, secs, amp) {
+  const out = new Float32Array(Math.ceil(secs * RATE));
+  freqs.forEach(([f, at, g]) => {
+    for (const [m, dk, a] of [[1, 0.55, 1], [2.76, 0.22, 0.32], [5.4, 0.09, 0.14]]) {
+      const o = Math.round(at * RATE), w = 2 * Math.PI * f * m / RATE, d = Math.exp(-1 / (dk * RATE));
+      let e = amp * g * a;
+      for (let i = 0; o + i < out.length; i++) { out[o + i] += e * Math.sin(w * i) * Math.min(1, i / 60); e *= d; }
+    }
+  });
+  return out;
+}
+/* A low drum: a tone that falls as it dies, and the skin. */
+function drum(r, f0, f1, secs, amp) {
+  const n = Math.ceil(secs * RATE), out = new Float32Array(n);
+  let ph = 0, lo = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE, f = f1 + (f0 - f1) * Math.exp(-t * 14);
+    ph += 2 * Math.PI * f / RATE;
+    lo += (r() * 2 - 1 - lo) * 0.08;
+    out[i] = amp * (Math.sin(ph) * Math.exp(-t * (3.2 / secs)) + lo * 2.2 * Math.exp(-t * 38));
+  }
+  for (let i = 0; i < 96; i++) out[i] *= i / 96;
+  return out;
+}
+
+const MAKE = {
+  // a weighted piece set down on a wooden board
+  knock: (r) => struck(r, [[168, 0.050, 0.62], [312, 0.034, 0.44], [547, 0.024, 0.34], [936, 0.014, 0.22], [1610, 0.008, 0.12]], 0.34, 0.32),
+  // two pieces meeting, then the taker set down, then the taken one rolling off
+  capture: (r) => {
+    let s = struck(r, [[820, 0.016, 0.40], [1430, 0.012, 0.36], [2380, 0.008, 0.22], [3650, 0.005, 0.10]], 0.55, 0.20);
+    s = add(s, MAKE.knock(r), 0.055, 1.05);
+    let t = 0.20;
+    for (let i = 0; i < 4; i++) { s = add(s, struck(r, [[410 + 60 * i, 0.016, 0.25], [980, 0.008, 0.15]], 0.16, 0.10), t, 0.42 * Math.pow(0.68, i)); t += 0.085 - 0.012 * i; }
+    return s;
+  },
+  press: (r) => struck(r, [[205, 0.020, 0.30], [1180, 0.008, 0.24], [2640, 0.005, 0.16]], 0.40, 0.14),
+  tick: (r) => struck(r, [[1250, 0.030, 0.42], [2510, 0.016, 0.22], [640, 0.022, 0.24]], 0.12, 0.22),
+  open: (r) => {
+    // a low note that swells up to the move
+    const n = Math.ceil(1.75 * RATE), out = new Float32Array(n);
+    let lo = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n, g = Math.pow(t, 1.7) * (t > 0.97 ? (1 - t) / 0.03 : 1);
+      lo += (r() * 2 - 1 - lo) * 0.02;
+      out[i] = g * (0.34 * Math.sin(2 * Math.PI * 55 * i / RATE) + 0.22 * Math.sin(2 * Math.PI * 82.4 * i / RATE) + 0.10 * Math.sin(2 * Math.PI * 110.3 * i / RATE) + lo * 1.6);
+    }
+    return out;
+  },
+  hit: (r) => add(drum(r, 120, 38, 1.5, 0.95), MAKE.knock(r), 0, 0.9),
+  title: (r) => add(drum(r, 96, 46, 0.9, 0.7), bell([[523.25, 0, 0.5], [783.99, 0.07, 0.4]], 1.3, 0.16), 0.02),
+  why: (r) => breath(r, 0.55, 300, 2600, 0.7),
+  ghost: () => bell([[1174.66, 0, 1], [1760, 0.012, 0.5]], 0.5, 0.20),
+  told: () => bell([[659.25, 0, 1], [987.77, 0.13, 1]], 1.2, 0.20),
+  bow: (r) => add(breath(r, 1.3, 500, 140, 0.35), drum(r, 70, 40, 1.4, 0.45), 0.35),
+  score: () => bell([[783.99, 0, 0.8], [987.77, 0.12, 0.8], [1174.66, 0.24, 1]], 1.6, 0.17),
+  bolt: (r) => {
+    const n = Math.ceil(0.7 * RATE), out = new Float32Array(n);
+    let a = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / RATE;
+      a += (r() * 2 - 1 - a) * (0.06 + 0.5 * Math.exp(-t * 22));
+      out[i] = a * 1.3 * Math.exp(-t * 6.5) * (r() < 0.02 ? 1.6 : 1);
+    }
+    return out;
+  },
+};
+MAKE.castle = (r) => add(MAKE.knock(r), MAKE.knock(r), 0.17, 0.85);
+
+/* How loud each is beside the others, of 1. */
+const LOUD = { knock: 0.50, capture: 0.62, castle: 0.50, press: 0.17, tick: 0.46, open: 0.62, hit: 0.85, title: 0.62, why: 0.30,
+  ghost: 0.62, told: 0.75, bow: 0.45, score: 0.80, bolt: 0.42 };
+
+/* ── his take ───────────────────────────────────────────────────────────────────────── */
+function decode(file) {
+  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'f32le', '-ac', '1', '-ar', String(RATE), '-'], { maxBuffer: 1 << 30 });
+  return new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength - raw.byteLength % 4));
+}
+/* A take cut into its knocks: [[start, end]…] in samples, by where it is quiet. The quiet is read off the take itself. */
+function knocksIn(s) {
+  const step = Math.round(0.005 * RATE), env = [];
+  for (let i = 0; i + step <= s.length; i += step) { let p = 0; for (let j = 0; j < step; j++) p = Math.max(p, Math.abs(s[i + j])); env.push(p); }
+  const sorted = env.slice().sort((a, b) => a - b), floor = sorted[Math.floor(sorted.length * 0.5)] || 0, top = sorted[sorted.length - 1] || 0;
+  const on = Math.max(floor * 4, top * 0.10);
+  const out = [];
+  let a = -1, quiet = 0;
+  env.forEach((p, i) => {
+    if (p >= on) { if (a < 0) a = i; quiet = 0; }
+    else if (a >= 0 && ++quiet * 0.005 >= GAP) { out.push([Math.max(0, a - 1) * step, (i - quiet + 24) * step]); a = -1; quiet = 0; }
+  });
+  if (a >= 0) out.push([Math.max(0, a - 1) * step, s.length]);
+  return out;
+}
+/* …and the knocks into the three kinds, at the two longest pauses (each at least PAUSE). */
+function groupsOf(list) {
+  const out = [[]];
+  list.forEach((k, i) => { if (i && (k[0] - list[i - 1][1]) / RATE >= PAUSE) out.push([]); out[out.length - 1].push(k); });
+  return out;
+}
+let HIS = null;
+function his(log) {
+  if (HIS) return HIS;
+  HIS = {};
+  const f = TAKE.filter((x) => fs.existsSync(x))[0];
+  if (!f) return HIS;
+  const s = decode(f), groups = groupsOf(knocksIn(s));
+  if (groups.length < 3) { if (log) log('  ⚠ ' + f + ' has ' + groups.length + ' group(s) of sounds, not three (pieces set down · pieces knocked together · the clock, '
+    + PAUSE + ' s of quiet between): the stand-ins are used'); return HIS; }
+  let top = 0;
+  GROUPS.forEach((g, gi) => {
+    HIS[g] = groups[gi].map(([a, b]) => {
+      const c = s.slice(a, Math.min(b, a + Math.round(0.6 * RATE)));
+      for (let i = 0; i < 400 && i < c.length; i++) c[c.length - 1 - i] *= i / 400;
+      return c;
+    });
+    HIS[g].forEach((c) => c.forEach((v) => { top = Math.max(top, Math.abs(v)); }));
+  });
+  // each knock as loud as the stand-in it takes the place of, so a hot microphone does not drown the bells
+  GROUPS.forEach((g) => { HIS[g] = HIS[g].map((c) => { let p = 0; c.forEach((v) => { p = Math.max(p, Math.abs(v)); }); return p ? c.map((v) => v * 0.9 / p) : c; }); });
+  HIS.castle = HIS.knock.map((c, i) => add(c, HIS.knock[(i + 1) % HIS.knock.length], 0.17, 0.85));
+  if (log) log('  his own sounds: ' + GROUPS.map((g) => HIS[g].length + ' ' + g).join(', '));
+  return HIS;
+}
+
+/* ── the mix ────────────────────────────────────────────────────────────────────────── */
+function gainOf(e) {
+  let g = LOUD[e.kind] === undefined ? 0 : LOUD[e.kind];
+  if (e.fast) g *= 0.62;
+  if (e.slow) g *= 1.35;
+  if (e.check) g *= 1.12;
+  if (e.kind === 'ghost' && e.capture) g *= 1.3;
+  return g;
+}
+/* Every event's sound at its own time: { left, right }, as long as the video. */
+function mix(data, log) {
+  const secs = data.frames / data.fps, n = Math.ceil(secs * RATE), L = new Float32Array(n), R = new Float32Array(n), own = his(log);
+  let i = 0;
+  for (const e of data.events) {
+    i++;
+    const g = gainOf(e);
+    if (!g) continue;
+    const list = own[e.kind], s = list && list.length ? list[(i * 7) % list.length] : MAKE[e.kind] ? MAKE[e.kind](rng(i * 31 + 7)) : null;
+    if (!s) continue;
+    const x = Math.max(-1, Math.min(1, e.x || 0)) * 0.35, gl = g * (1 - Math.max(0, x)), gr = g * (1 + Math.min(0, x)), o = Math.round(e.t * RATE);
+    for (let k = 0; k < s.length && o + k < n; k++) { if (o + k < 0) continue; L[o + k] += s[k] * gl; R[o + k] += s[k] * gr; }
+  }
+  room(L, R);
+  return { left: L, right: R };
+}
+/* A room round it: without one, a knock made from nothing sounds like a knock made from nothing. Four delays feeding
+   themselves and each other, and the faint air of a hall so the quiet is never digital silence. */
+function room(L, R) {
+  const d = [1327, 1693, 2039, 2473].map((x) => ({ b: new Float32Array(x), i: 0, lp: 0 })), r = rng(1886);
+  let air = 0;
+  for (let i = 0; i < L.length; i++) {
+    const x = (L[i] + R[i]) * 0.5, o = d.map((q) => q.b[q.i]), sum = (o[0] + o[1] + o[2] + o[3]) * 0.5;
+    d.forEach((q, k) => {
+      q.lp += ((o[k] - sum) - q.lp) * 0.42;
+      q.b[q.i] = x * 0.5 + q.lp * 0.70;
+      q.i = (q.i + 1) % q.b.length;
+    });
+    air += ((r() * 2 - 1) - air) * 0.015;
+    L[i] += (o[0] + o[2]) * 0.16 + air * 0.006;
+    R[i] += (o[1] + o[3]) * 0.16 + air * 0.006;
+  }
+}
+/* ⚠ BROUGHT UP TO WHAT A PHONE CAN HEAR: knocks with quiet between them measure -23 on the scale YouTube plays at -14.
+   Everything is pushed into a soft ceiling, so the small sounds come up and the big ones stop at `to`. */
+const DRIVE = 2.4;
+function level(m, to) {
+  let p = 0;
+  for (const c of [m.left, m.right]) for (let i = 0; i < c.length; i++) p = Math.max(p, Math.abs(c[i]));
+  const g = p > 1 ? 1 / p : 1;
+  for (const c of [m.left, m.right]) for (let i = 0; i < c.length; i++) c[i] = to * Math.tanh(c[i] * g * DRIVE) / Math.tanh(DRIVE);
+  return { peak: p, gain: g };
+}
+function wav(file, left, right) {
+  const n = left.length, b = Buffer.alloc(44 + n * 4);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 4, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22);
+  b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 4, 40);
+  for (let i = 0; i < n; i++) {
+    b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, left[i])) * 32767), 44 + i * 4);
+    b.writeInt16LE(Math.round(Math.max(-1, Math.min(1, right[i])) * 32767), 46 + i * 4);
+  }
+  fs.writeFileSync(file, b);
+}
+
+/* sounds.json → one WAV as long as the video, his voice over it when there is one (the knocks lower under it). */
+function make(json, out, voice, log) {
+  const data = JSON.parse(fs.readFileSync(json, 'utf8')), m = mix(data, log);
+  if (voice) {
+    const v = decode(voice);
+    for (let i = 0; i < m.left.length; i++) { const x = i < v.length ? v[i] : 0; m.left[i] = m.left[i] * 0.55 + x * 0.95; m.right[i] = m.right[i] * 0.55 + x * 0.95; }
+  }
+  const l = level(m, 0.89);
+  wav(out, m.left, m.right);
+  return { events: data.events.length, secs: data.frames / data.fps, peak: l.peak };
+}
+
+if (require.main === module) {
+  const a = process.argv.slice(2);
+  if (a[0] === '--try' && a[1]) {
+    fs.mkdirSync(a[1], { recursive: true });
+    Object.keys(MAKE).forEach((k, i) => {
+      const s = MAKE[k](rng(i * 17 + 3)), L = new Float32Array(s.length + RATE), R = new Float32Array(s.length + RATE);
+      for (let j = 0; j < s.length; j++) { L[j] = s[j] * LOUD[k]; R[j] = s[j] * LOUD[k]; }
+      room(L, R);
+      wav(path.join(a[1], k + '.wav'), L, R);
+    });
+    console.log('→ ' + a[1] + ': ' + Object.keys(MAKE).length + ' sounds');
+  } else if (a.length >= 2) console.log(JSON.stringify(make(a[0], a[1], a[2], console.log)));
+  else console.log('usage: node tests/wc-sound.js <sounds.json> <out.wav> [voice]  |  --try <folder>');
+}
+module.exports = { make: make, mix: mix, knocksIn: knocksIn, groupsOf: groupsOf, gainOf: gainOf, MAKE: MAKE, LOUD: LOUD, RATE: RATE, rng: rng, TAKE: TAKE };

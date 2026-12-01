@@ -129,11 +129,13 @@ function youtube(game, data, dir, secs) {
     'TITLE (the Short)',
     W + ' vs ' + B + ', Game ' + m.game + ' in ' + Math.round(secs) + ' seconds',
     '',
+  ].concat(game.look === 'tilt' && game.find ? ['TITLE (the 15-second Short)',
+    'Find the move: ' + W + ' vs ' + B + ', Game ' + m.game, ''] : [], [
     'DESCRIPTION',
     'Game ' + m.game + ' of the ' + champ(m).trim() + ', ' + W + ' (White) vs ' + B + ' (Black), in '
       + Math.round(secs) + ' seconds' + (hook ? ': ' + inSentence(game) : '') + '. Match score: ' + score + '.',
     '',
-  ];
+  ]);
   if (next) lines.push('Predict Game ' + next + ' (free): ' + PAGE);
   if (pz && pz.puzzle) lines.push('Try a puzzle from this game\'s position: ' + PAGE + '#game-' + m.game);
   lines.push('Play chess free: ' + SITE, '', 'Commentary by Garrett and Jacob in the ChessWild booth' + (field.length ? ', and ' + field[0] + ' on the field' : '')

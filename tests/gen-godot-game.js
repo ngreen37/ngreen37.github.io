@@ -407,6 +407,30 @@ async function gradeWithEngine(game, ms, onStep) {
   return game;
 }
 
+/* ⭐ A GAME LICHESS HAS NOT ANALYZED IS GRADED BY A STRONG ENGINE (Stockfish 19, wc-moments.js): Game 4's evals were still
+   missing three hours after it ended. Measured on 2024's games 1, 3, 11, 12 and 14 at half a second a position: the
+   biggest swing is Lichess's own in all five, the blunders too, and the bar travels 145 · 100 · 115 · 111 · 115 to its
+   129 · 92 · 111 · 108 · 110. So, unlike Stockfish 10's, these grades may pick the moments. `eng` is { look(fen, ms, n) }. */
+async function gradeStrong(game, eng, ms, onStep) {
+  if (game.graded_by) return game;
+  const L = game.moves._line, evW = [], bests = [];
+  for (let i = 0; i < L.fens.length; i++) {
+    const S = C.parseFEN(L.fens[i]);
+    if (!C.legalMoves(S).length) {
+      evW.push(C.inCheck(S, S.turn) ? (S.turn === 'w' ? -1500 : 1500) : 0);
+      bests.push(null);
+    } else {
+      const r = (await eng.look(L.fens[i], ms, 1))[0] || { cp: 0, pv: [] }, cp = Math.max(-1500, Math.min(1500, r.cp));
+      evW.push(S.turn === 'w' ? cp : -cp);
+      bests.push(r.pv[0] || null);
+    }
+    if (onStep) onStep(i + 1, L.fens.length);
+  }
+  applyGrade(game, evW, bests, 'stockfish 19, ' + ms + 'ms');
+  game.marks = true;
+  return game;
+}
+
 /* ── CLI ──────────────────────────────────────────────────────────────────────────────── */
 function main() {
   const args = process.argv.slice(2);
@@ -441,4 +465,4 @@ function main() {
 
 if (require.main === module) main();
 module.exports = { convert: convert, readPGN: readPGN, gradeWithEngine: gradeWithEngine,
-  shortName: shortName, clockOf: clockOf, evalOf: evalOf, engine: engine, smoothLocal: smoothLocal };
+  gradeStrong: gradeStrong, shortName: shortName, clockOf: clockOf, evalOf: evalOf, engine: engine, smoothLocal: smoothLocal };
