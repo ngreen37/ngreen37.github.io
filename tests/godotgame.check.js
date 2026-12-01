@@ -693,11 +693,20 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
     '⭐ …white for White and black for Black, from the end of whoever gained, its thickness, its branches, its sound and the room\'s own light all the swing\'s size');
   ok(num(mainN, 'WHY_SLIDE') >= 0.8 && num(mainN, 'WHY_HOLD') >= 0.7 && num(mainN, 'WHY_END') >= 2.4, '⭐ why resign is slow enough to follow (his 11-30)');
   ok(num(mainN, 'CAP') < 80 && num(mainN, 'GOAL') === 60 && /const EASY := \[0\.46, 0\.46\]/.test(mainN) && /const RAPID := \[0\.09, 0\.16\]/.test(mainN) && /const SLOW := \[0\.95, 1\.10\]/.test(mainN)
-     && /if _tilted\(\):\n\t\t_plan_tilt\(\)\n\t\treturn\n/.test(mainN) && /while not _moment\(\) and _total\(\) > CAP and _hurry > 0\.60:/.test(mainN)
+     && /if _tilted\(\):\n\t\t_plan_tilt\(\)\n\t\treturn\n/.test(mainN) && /for least in \[\[0\.70, 0\.92\], \[0\.55, 0\.82\]\]:\n\t\twhile not _moment\(\) and _total\(\) > CAP and \(_hurry > least\[0\] or _reads > least\[1\]\):/.test(mainN)
+     && /"slow": maxf\(_hurry, 0\.9\) \}\.get\(_paces\[i\], _hurry\)/.test(mainN)
      && /if i \+ 1 == key or[^\n]*swung >= TURN[^\n]*:\n\t\treturn "slow"\n\tif i \+ 1 <= easy_to:\n\t\treturn "easy"\n\treturn "brisk" if cast\.desk\(\)\.has\(i \+ 1\) or swung >= STIR/.test(mainN),
     '⭐ the pace: slow through the opening while they talk, rapid until something happens, slow for what matters, and under eighty seconds ("60 if possible")');
   ok(/func plan_words\(\) -> String:/.test(mainN) && /if _cli\.has\("plan"\):\n\t\tprint\("PLAN " \+ plan_words\(\)\)/.test(mainN) && /if \(tilt\) planned\(log, o\.layouts\);/.test(bsrc) && /if \(p\.secs > 80\)/.test(bsrc),
     '…and the machine says how long it will be before the minutes it takes to record it');
+  // ⛑ 12-01: the hook had played to its move, so the video's first line was never said, in two cuts he was sent
+  const reh = gdFn(mainN, '_rehearse'), began = gdFn(mainN, '_begin');
+  ok(/"title":\n(?:\t\t\t[^\n]*\n)*?\t\t\t_opened = false/.test(began) && /\t\t_tick\(1\.0 \/ fps\)\n\t\tn \+= 1\n/.test(reh) && /while not _finished and/.test(reh)
+     && /if had <= 0\.0:\n\t\t\tunsaid\.append\(text\)/.test(reh) && /elif had < _read\(text\) - 0\.15:\n\t\t\tshort\.append/.test(reh)
+     && /in \["open", "settle", "title", "find", "why"\]:\n\t\t\tup\[int\(now\[0\]\)\] = int\(up\.get\(int\(now\[0\]\), 0\)\) \+ 1/.test(reh)
+     && /var seen := _rehearse\(\)\n/.test(gdFn(mainN, 'plan_words')) && /"secs": seen\["secs"\]/.test(mainN) && /"unsaid": seen\["unsaid"\], "short": seen\["short"\]/.test(mainN)
+     && /if \(p\.unsaid\.length\) throw new Error\(/.test(bsrc) && /p\.short\.forEach\(\(s\) => log\(/.test(bsrc) && /n \+= 1 \+ _whole\(float\(_slides\[i\]\)\) \+ _whole\(float\(_holds\[i\]\)\)/.test(mainN),
+    '⛑ the cut is played through before it is recorded: its length to the frame, every line of his on screen and long enough to read, or nothing renders');
   ok(/static func sign_off\(game: Dictionary\) -> PackedStringArray:/.test(tp) && /Booth\.SIGN_OFF\[0\]/.test(tp) && /Booth\.SIGN_OFF\[1\]/.test(tp)
      && /str\(\(cast\.desk\(\)\[p\] as Dictionary\)\.get\("kind", ""\)\) == "end"\)/.test(mainN),
     '…his sign-off standing under the score, one after the other, and not said: said, it cost six seconds');

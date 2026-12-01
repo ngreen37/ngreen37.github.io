@@ -238,6 +238,9 @@ function planned(log) {
   const p = JSON.parse(said[1]);
   log('  planned: ' + p.secs + ' s · the opening ' + p.opening + ' · moves ' + (p.fast + p.brisk + p.slow).toFixed(1) + ' (' + p.moves.rapid + ' in rapid fire, '
     + p.moves.slow + ' slow) · find ' + p.find + ' · why ' + p.why + ' · the end ' + p.end);
+  // ⛑ a line of his that would never be seen stops the render: the hook's first version skipped his opening line (12-01)
+  if (p.unsaid.length) throw new Error('these lines would never be on screen:\n    ' + p.unsaid.join('\n    '));
+  p.short.forEach((s) => log('  ⚠ not up long enough to read: ' + s));
   if (p.secs > 80) log('  ⚠ OVER 80 SECONDS. Everything is already at its fastest: take out or shorten a line or two (each is about 3 s).');
   return p;
 }
