@@ -338,6 +338,16 @@ const MOMENTS = (async () => {
   for (let i = 0; i < 5; i++) lay('press', 13.5 + i * 0.5);
   const groups = N.groupsOf(N.knocksIn(take));
   eq(groups.map((g) => g.length).join(), '6,4,5', '⭐ his own take is cut into its knocks by where it is quiet, in the order he is asked to make them');
+  // …and made slowly, as sounds/HOW TO.txt says: two seconds between one capture and the next
+  const far = new Float32Array(40 * N.RATE), put = (kind, t) => N.MAKE[kind](N.rng(Math.round(t * 997))).forEach((v, i) => { const o = Math.round(t * N.RATE) + i; if (o < far.length) far[o] += v * 0.35; });
+  for (let i = 0; i < far.length; i++) far[i] = (r() - 0.5) * 0.02;
+  let at = 1;
+  for (let i = 0; i < 8; i++, at += 1) put('knock', at);
+  at += 3;
+  for (let i = 0; i < 6; i++, at += 2) put('capture', at);
+  at += 3;
+  for (let i = 0; i < 6; i++, at += 1) put('press', at);
+  eq(N.groupsOf(N.knocksIn(far)).map((g) => g.length).join(), '8,6,6', '⚠ …split at its two longest pauses, so one made slowly in a noisy room is three kinds and not nine');
 }
 
 /* ⭐ his 11-30: "stick to just video creation". Run for real, with the network, Stockfish and Godot stood in for, on a

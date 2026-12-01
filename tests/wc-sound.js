@@ -152,10 +152,13 @@ function knocksIn(s) {
   if (a >= 0) out.push([Math.max(0, a - 1) * step, s.length]);
   return out;
 }
-/* …and the knocks into the three kinds, at the two longest pauses (each at least PAUSE). */
+/* …and the knocks into the three kinds, at the two longest pauses (each at least PAUSE). ⚠ Not at every pause that long:
+   two pieces knocked together every two seconds would each be a kind of their own. */
 function groupsOf(list) {
+  const rest = list.map((k, i) => [i, i ? (k[0] - list[i - 1][1]) / RATE : 0]).filter((g) => g[1] >= PAUSE)
+    .sort((a, b) => b[1] - a[1]).slice(0, 2).map((g) => g[0]);
   const out = [[]];
-  list.forEach((k, i) => { if (i && (k[0] - list[i - 1][1]) / RATE >= PAUSE) out.push([]); out[out.length - 1].push(k); });
+  list.forEach((k, i) => { if (rest.includes(i)) out.push([]); out[out.length - 1].push(k); });
   return out;
 }
 let HIS = null;
