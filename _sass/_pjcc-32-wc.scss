@@ -42,15 +42,15 @@
   font: 600 14px 'Inter', sans-serif; color: var(--hall-ink, #eef1f5); background: transparent; border: 1px solid var(--edge, #2f333a); }
 .wc-board { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr));
   aspect-ratio: 1; width: 100%; container-type: inline-size;
-  border: 3px solid var(--chess-frame, #4a3320); border-radius: 8px; overflow: hidden;
+  border: 3px solid var(--chess-frame, #5c351c); border-radius: 8px; overflow: hidden;
   box-shadow: 0 18px 36px -14px rgba(0,0,0,.72), inset 0 3px 9px rgba(255,255,255,.06), inset 0 -12px 22px rgba(0,0,0,.32);
   touch-action: manipulation; }
 .wc-sq { position: relative; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; border: 0;
   border-radius: 0; min-width: 0; min-height: 0; cursor: default; font: inherit; }
-.wc-sq.lt { background-color: var(--chess-lt);
-  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%), var(--chess-grain); }
-.wc-sq.dk { background-color: var(--chess-dk);
-  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%), var(--chess-grain); }
+.wc-sq.lt { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); }
+.wc-sq.dk { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); }
 .wc-pc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 1; }
 .wc-sq.from::before { content: ''; position: absolute; inset: 0; background: rgba(224,138,60,0.18); z-index: 0; }
 .wc-sq.go, .wc-sq.cap { cursor: pointer; }

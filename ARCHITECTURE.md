@@ -87,7 +87,7 @@ handful that every page needs.
 | **Chess** | `pjcc-chess.js`, `pjcc-chess-ai.js`, `pjcc-openings.js`, `pjcc-analysis.js`, `pjcc-game-review.js`, `pjcc-pgn.js` |
 | **Opponents** | `pjcc-auston.js`, `pjcc-adapt.js`, `pjcc-match.js`, `pjcc-systems.js`, `pjcc-gauntlet-engine.js` |
 | **Rooms + doors** | `pjcc-hall.js`, `pjcc-games-data.js`, `pjcc-gauntlet-door.js`, `pjcc-vs.js`, `pjcc-portal.js` |
-| **Art at runtime** | `pjcc-pieces.js`, `pjcc-face-art.js`, `pjcc-pet-art.js`, `pjcc-stage.js` (3D), `pjcc-board3d.js` (the chess rooms' tilted 3D board and TV cuts) |
+| **Art at runtime** | `pjcc-pieces.js`, `pjcc-face-art.js`, `pjcc-pet-art.js`, `pjcc-stage.js` (3D), `pjcc-board3d.js` (the chess rooms' tilted 3D board and TV cuts). Every board, flat and 3D, is the one save he approved: `npm run gen:board` makes them all, `test:board` fails on any other |
 | **Secrets** | `pjcc-eggs.js`, `pjcc-fragments.js` |
 | **Economy** | `pjcc-gift.js`, `pjcc-leaderboard.js`, `pjcc-creator.js` |
 

@@ -24,12 +24,16 @@
   var BASE = me ? me.src.replace(/js\/pjcc-board3d\.js.*$/, '') : '/assets/';
   var LIB = BASE + 'vendor/three/three.pjcc.min.js';
   var MODELS = BASE + 'models/pieces3d/';
+  // ⭐ HIS OWN BOARD (Chessboard5, his 12-01: "make sure my board is being used universally"), npm run gen:board
+  var BOARD = BASE + 'models/board3d/board.glb';
+  var LIT = 1.5;                   // ⚠ gen-board.js's: his wood as a lamp shows it, and the flat boards' picture is it too
+  var WOOD = '#b78241';            // his light wood (--chess-lt): a room whose token differs is tinted by how much
 
   // ── the game's numbers (ui/board3d.gd, ui/chess_table.gd) ──
   var SQ = 1.0;
   var TILT = 54.0;                 // degrees the camera looks down from the horizon
   var FOV = 24.0;                  // ⚠ a long lens: a short one drew the near pieces squat and the far ones as poles
-  var EDGE = 0.95;                 // how much of the view the board fills, at its widest or tallest
+  var EDGE = 0.985;                // how much of the view the board fills, at its widest or tallest
   var TALLEST = 1.23;              // the far rank's king, which the view must not cut off
   var SIZE = 0.86;                 // his pieces' canon heights (King 1.43) to the squares: the videos' (his 12-01 "uniform"; 1.06 overlapped)
   var ARC = 0.6;                   // how high a moving piece rises, in squares, at its longest
@@ -68,7 +72,7 @@
   var DOG_UP = 0.95, SIT_TALL = 36.0;
   // ⭐ PLACEHOLDERS, HIS TO CRAFT: [seconds, sink, hop, shake, light]
   var REACT = { frown: [0.8, 0.05, 0.0, 0.02, 0.8], smile: [0.7, 0.0, 0.05, 0.0, 1.0] };
-  var FAR = 4 * SQ + 0.45;         // the frame's far edge
+  var OURS = { half: 4 * SQ + 0.45, rim: 0, deep: 0.36 };   // the board drawn here, when his did not come
   var MOOD_FULL = 500, MOOD_RATE = 0.8, MOOD_GLOW = 0.45, MOOD_LAMP = 0.3, MOOD_GOLD = 'f5c518', MOOD_COLD = '3d6fd6';
   var VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 }, SWING = 150, KING_AT = 10000;
   var FRONT = 384, IDLES = 4;
@@ -312,12 +316,32 @@
           ok([c, g.scene]);
         }, undefined, bad);
       });
-    })).then(function (list) {
+    }).concat([new Promise(function (ok) {
+      // ⚠ NO BOARD STOPS NOTHING: the pieces stand on the one drawn here
+      new T.GLTFLoader().load(BOARD, function (g) { ok(['board', g.scene]); }, undefined, function () { ok(['board', null]); });
+    })])).then(function (list) {
       var out = {};
       list.forEach(function (p) { out[p[0]] = p[1]; });
+      out.ext = out.board ? measure(T, out.board) : OURS;
       return out;
     });
     return modelP;
+  }
+  // His board's own measurements, off the model, so his next save changes nothing here: its outside, how far down the
+  // bevel goes and how thick it is, and where its flat top ends. One square is one unit, the playing side at 0.
+  function measure(T, scene) {
+    var v = new T.Vector3(), half = 0, deep = 0, flat_ = 0, rim = -9, pass;
+    scene.updateMatrixWorld(true);
+    for (pass = 0; pass < 2; pass++) scene.traverse(function (m) {
+      if (!m.isMesh) return;
+      var a = m.geometry.attributes.position;
+      for (var i = 0; i < a.count; i++) {
+        v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld);
+        if (pass === 0) { half = Math.max(half, v.x); deep = Math.max(deep, -v.y); if (v.y > -0.001) flat_ = Math.max(flat_, v.x); }
+        else if (v.x > half - 0.001) rim = Math.max(rim, v.y);
+      }
+    });
+    return { half: half, rim: -rim, deep: deep, flat: flat_ };
   }
   function webgl() {
     try {
@@ -427,12 +451,25 @@
   // ⚠ THE ROOM'S WOODS: the ones it hands over (the Gauntlet's floors each have a set), else its board's canon tokens
   P.build = function (woods) {
     var T = this.T, el = this.o.into ? null : this.o.board();
-    var lt = (woods && woods.lt) || token(el, '--chess-lt', '#e9d3a4'), dk = (woods && woods.dk) || token(el, '--chess-dk', '#9c5f33');
-    var fr = (woods && woods.frame) || token(el, '--chess-frame', '#4a3320');
+    var lt = (woods && woods.lt) || token(el, '--chess-lt', WOOD), dk = (woods && woods.dk) || token(el, '--chess-dk', '#5c371d');
+    var fr = (woods && woods.frame) || token(el, '--chess-frame', '#5c351c');
     var key = [lt, dk, fr, this.flip].join('|');
     if (key === this.boardKey) return;
     this.boardKey = key;
-    if (this.topMesh) { this.root.remove(this.topMesh, this.frameMesh); this.topMesh.geometry.dispose(); this.tex.dispose(); }
+    if (this.boardG) { this.root.remove(this.boardG); (this.texs || []).forEach(function (t) { t.dispose(); }); }
+    var G = this.boardG = new T.Group();
+    this.texs = [];
+    this.root.add(G);
+    if (this.M.board) this.wear(G, lt); else this.drawn(G, lt, dk, fr);
+    // ⚠ a piece's facing is set when it is made, so a new side makes them all again
+    for (var k in this.pieces) this.root.remove(this.pieces[k].node);
+    this.pieces = {};
+    this.touch();
+  };
+
+  // the board drawn here, for a page his did not reach
+  P.drawn = function (G, lt, dk, fr) {
+    var T = this.T;
     var W = 8 * SQ + 0.9, px = 1024, u = px / W;
     var c = document.createElement('canvas'); c.width = c.height = px;
     var g = c.getContext('2d');
@@ -452,18 +489,49 @@
     var tex = new T.CanvasTexture(c);
     tex.colorSpace = T.SRGBColorSpace;
     tex.anisotropy = 4;
-    this.tex = tex;
+    this.texs.push(tex);
     var top = new T.Mesh(new T.PlaneGeometry(W, W), new T.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
     top.rotation.x = -Math.PI / 2;
     top.receiveShadow = true;
     var box = new T.Mesh(new T.BoxGeometry(W, 0.36, W), new T.MeshStandardMaterial({ color: fr, roughness: 0.85 }));
     box.position.y = -0.181;
-    this.topMesh = top; this.frameMesh = box;
-    this.root.add(top, box);
-    // ⚠ a piece's facing is set when it is made, so a new side makes them all again
-    for (var k in this.pieces) this.root.remove(this.pieces[k].node);
-    this.pieces = {};
-    this.touch();
+    G.add(top, box);
+  };
+
+  // ⭐ HIS BOARD, and the letters on its frame. A room whose light wood is not his (the analysis board's slate, a total eclipse)
+  // has his wood tinted by the difference.
+  P.wear = function (G, lt) {
+    var T = this.T, a = new T.Color(lt), b = new T.Color(WOOD), ext = this.M.ext, self = this;
+    var tint = [a.r / b.r * LIT, a.g / b.g * LIT, a.b / b.b * LIT];
+    var n = this.M.board.clone(true);
+    n.traverse(function (m) {
+      if (!m.isMesh) return;
+      m.material = m.material.clone();
+      m.material.color.setRGB(tint[0], tint[1], tint[2]);
+      if (m.material.map) m.material.map.anisotropy = 8;
+      m.receiveShadow = true;
+    });
+    G.add(n);
+    var out = (4.17 + ext.flat) / 2;                  // the middle of the frame's flat, outside his inlaid line
+    [0, 1].forEach(function (side) {
+      var c = document.createElement('canvas'), w = side ? 64 : 1024, h = side ? 1024 : 64;
+      c.width = w; c.height = h;
+      var g = c.getContext('2d');
+      g.fillStyle = lt;
+      g.font = '600 40px "Segoe UI", system-ui, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (var i = 0; i < 8; i++) {
+        if (side) g.fillText(String(self.flip ? i + 1 : 8 - i), 32, i * 128 + 64);
+        else g.fillText('abcdefgh'.charAt(self.flip ? 7 - i : i), i * 128 + 64, 32);
+      }
+      var t = new T.CanvasTexture(c);
+      t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+      self.texs.push(t);
+      var m = new T.Mesh(new T.PlaneGeometry(side ? 0.5 : 8, side ? 8 : 0.5), new T.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.9, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(side ? -out : 0, 0.004, side ? 0 : out);
+      G.add(m);
+    });
   };
 
   // A piece as a node standing on its square, in its side's material (a side's own model, wB, would keep its own).
@@ -677,13 +745,13 @@
   };
   P.fit = function () {
     var w = Math.max(this.size[0], 2), h = Math.max(this.size[1], 2), aspect = w / h;
-    var T = this.T, e = 4 * SQ + 0.45, pts = [];
+    var T = this.T, ext = this.M.ext, e = ext.half, pts = [];
     [-e, e].forEach(function (x) {
-      [-e, e].forEach(function (z) { pts.push(new T.Vector3(x, 0, z), new T.Vector3(x, -0.36, z)); });
+      [-e, e].forEach(function (z) { pts.push(new T.Vector3(x, -ext.rim, z), new T.Vector3(x, -ext.deep, z)); });
       pts.push(new T.Vector3(x * 0.8, TALLEST, -3.5 * SQ));
     });
     // ⚠ WHOEVER SITS ACROSS IS IN THE VIEW: the board moves down for their head, never shrinks for it
-    if (this.seatWho) pts.push(new T.Vector3(0, SEAT_TALL * BUILD_TALLEST, -(FAR + SEAT_BACK)));
+    if (this.seatWho) pts.push(new T.Vector3(0, SEAT_TALL * BUILD_TALLEST, -(e + SEAT_BACK)));
     var aim = new T.Vector3(), d = 30, th = Math.tan(FOV * Math.PI / 360), self = this;
     for (var pass = 0; pass < 3; pass++) {
       var lo = 4, hi = 120;
@@ -998,8 +1066,8 @@
     }
     this.seatDrawn = '';
     if (!this.seatWho || !this.T) return;
-    var T = this.T, edge = this.seen(new T.Vector3(0, 0, -FAR));
-    var top = this.seen(new T.Vector3(0, SEAT_TALL * this.seatBuild[1], -(FAR + SEAT_BACK)));
+    var T = this.T, far = this.M.ext.half, edge = this.seen(new T.Vector3(0, 0, -far));
+    var top = this.seen(new T.Vector3(0, SEAT_TALL * this.seatBuild[1], -(far + SEAT_BACK)));
     if (edge[1] - top[1] < 8) return;
     var pose = this.posed(), fig = this.fig || (this.fig = document.createElement('canvas'));
     if (fig.width !== pw || fig.height !== ph) { fig.width = pw; fig.height = ph; }
@@ -1186,6 +1254,14 @@
     var b = this.b;
     return b ? { who: b.seatWho, key: b.seatKey, dog: b.dog, drawn: b.seatDrawn, lean: b.lean, leanTo: b.leanTo, act: b.act,
       face: b.face, mood: b.mood, moodTo: b.moodTo, lamp: b.keyL ? b.keyL.color.getHexString(b.T.SRGBColorSpace) : '' } : null;
+  };
+  // what it stands on, for the rooms' tests: his model or the drawn board, its half, how it is lit, its letters
+  H.board = function () {
+    var b = this.b;
+    if (!b || !b.T || !b.boardG) return null;
+    var t = null;
+    b.boardG.traverse(function (m) { if (!t && m.isMesh && m.material.map && m.material.color && !m.material.transparent) t = m.material.color; });
+    return { his: !!b.M.board, half: b.M.ext.half, lit: LIT, tint: t ? [t.r, t.g, t.b] : [], letters: (b.texs || []).length };
   };
   H.cutKind = function () { return this.b && this.b.cut ? this.b.cut.kind : ''; };
   H.cardHeld = function () { return !!(this.b && this.b.cardHeld()); };

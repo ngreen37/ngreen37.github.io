@@ -915,10 +915,10 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
    through to the square underneath it, so "capture that" needs no code of its own — and on a
    random pool the answer is a capture often enough for that to matter. */
 .mcb-men { pointer-events: none; }
-.mcb-sq { position: relative; background-color: var(--chess-lt);
-  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%), var(--chess-grain); }
-.mcb-sq.d { background-color: var(--chess-dk);
-  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%), var(--chess-grain); }
+.mcb-sq { position: relative; background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); }
+.mcb-sq.d { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); }
 /* ── THE PIECES, matched to PJCCPieces.draw() number for number ────────────────────
    Park Tables paints each piece onto a <canvas> with the shared renderer
    (assets/js/pjcc-pieces.js). This page can't call it without loading script before the
@@ -975,7 +975,7 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
 /* ⚠ A PSEUDO-ELEMENT, NOT `background-image`. First version of this rule set
    `background-image` on the selected square — which does not ADD a wash, it REPLACES the
    whole stack, and `.mcb-sq` already carries two layers there: the canon's 152deg key light
-   and `var(--chess-grain)`. So picking a piece up quietly stripped the wood off the square
+   and the wood. So picking a piece up quietly stripped the wood off the square
    underneath it. Exactly the [[chess-visual-canon]] warning — reading the token is not
    enough, you have to diff against the board. A layer over the top, and the grain survives. */
 .mcb-sq.sel::before { content: ''; position: absolute; inset: 0;

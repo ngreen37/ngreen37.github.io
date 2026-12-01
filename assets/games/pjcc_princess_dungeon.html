@@ -144,7 +144,7 @@
 
   // ---- biomes ---------------------------------------------------------------
   var BIOMES = [
-    { name: 'Checker Town', light: '#f0d9b5', dark: '#b58863', edge: '#7a5638' },
+    { name: 'Checker Town', light: '#b78241', dark: '#5c371d', edge: '#5c351c', his: true },   // his own board (12-01)
     { name: 'The Sea',      light: '#bfe9ff', dark: '#2e7da6', edge: '#1b556f' },
     { name: 'Shogi Isle',   light: '#f3e0c7', dark: '#c98a3a', edge: '#8a5a1e' },
     { name: 'Chess City',   light: '#d8d8ec', dark: '#5b5b7a', edge: '#3a3a55' }
@@ -704,11 +704,19 @@
 
   function drawBoard(t) {
     var bm = biomeFor(S.depth);
+    if (bm.his) {                                  // seven of its eight squares each way
+      ctx.save();
+      ctx.beginPath(); ctx.rect(BX, BY, BOARD, BOARD); ctx.clip();
+      PJCCPieces.board(ctx, BX, BY, TILE * 8, { lt: bm.light, dk: bm.dark });
+      ctx.restore();
+    }
     for (var r = 0; r < ROWS; r++) {
       for (var c = 0; c < COLS; c++) {
         var x = BX + c * TILE, y = BY + r * TILE;
-        ctx.fillStyle = ((r + c) & 1) ? bm.dark : bm.light;
-        ctx.fillRect(x, y, TILE, TILE);
+        if (!bm.his) {
+          ctx.fillStyle = ((r + c) & 1) ? bm.dark : bm.light;
+          ctx.fillRect(x, y, TILE, TILE);
+        }
         if (S.threat[key(r, c)]) {
           ctx.fillStyle = 'rgba(255,60,90,0.34)';
           ctx.fillRect(x, y, TILE, TILE);

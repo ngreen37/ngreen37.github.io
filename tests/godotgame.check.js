@@ -602,7 +602,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /_pressing = false\s*\n\s*play\(_rest\)/.test(seatN),
     '…a press is not cut short by the Think that follows it, and gives way to it once the hand is back');
   ok(/@export_file\("\*\.png"\) var board_art: String = "res:\/\/board\/board\.png"/.test(bview)
-     && /if wood != null:[\s\S]*?if flipped:\s*\n\s*draw_set_transform\(Vector2\(side, side\), PI\)/.test(bview)
+     && /if _wood != null:[\s\S]*?if flipped:\s*\n\s*draw_set_transform\(Vector2\(side, side\), PI\)\n\s*draw_texture_rect\(_wood, Rect2\(0\.0, 0\.0, side, side\), false\)/.test(bview)
      && /\telse:\s*\n[^\n]*\n\s*for r in 8:/.test(bview),
     '⭐ his Blender board is one file dropped in (board/board.png); until then the squares are drawn',
     'turned with the board when it flips');

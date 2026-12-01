@@ -513,7 +513,7 @@ function fmtClock(ms){ var s = Math.max(0, Math.ceil(ms / 1000)); var m = (s / 6
   return m + ':' + (s < 10 ? '0' : '') + s; }
 var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 /* ⭐ THE TILTED 3D BOARD AND THE TV CUTS (his 11-04, of the chess rooms: "add them there too"): the 3D board's picture
-   drawn where this canvas draws its board (assets/js/pjcc-board3d.js), each floor's own woods, a press read through it.
+   drawn where this canvas draws its board (assets/js/pjcc-board3d.js), his own board on every floor, a press read through it.
    ⚠ UNDER BLINDFOLD THE RIVAL'S MEN ARE LEFT OFF IT TOO: a 3D board that drew them would be the leak; check and mate are
    read off the whole position. */
 var b3key = '', b3judge = { check: -1, mate: false };
@@ -523,15 +523,14 @@ var B3 = window.PJCCBoard3D ? PJCCBoard3D.mount({
   rect: function () { var r = cv.getBoundingClientRect(), k = r.width / W; return { left: r.left + BX * k, top: r.top + BY * k, width: BOARD * k, height: BOARD * k }; },
   read: function () {
     if (!G || !G.S) return null;
-    var VW = G.viewPos, VS = VW ? VW.S : G.S, VLAST = VW ? VW.last : G.last, SET = setFor(G.floor), b = VS.b.slice(), i;
+    var VW = G.viewPos, VS = VW ? VW.S : G.S, VLAST = VW ? VW.last : G.last, b = VS.b.slice(), i;
     if (G.mod === 'blind') for (i = 0; i < 64; i++) if (b[i] && C.colorOf(b[i]) !== G.pc) b[i] = '';
     var k = VS.b.join('') + VS.turn;
     if (k !== b3key) { b3key = k; var chk = C.inCheck(VS, VS.turn); b3judge = { check: chk ? C.kingSq(VS.b, VS.turn) : -1, mate: chk && C.legalMoves(VS).length === 0 }; }
     var dots = [];
     if (G.sel >= 0 && !VW) G.legal.forEach(function (m) { if (m.from === G.sel) dots.push(m.to); });
     return { b: b, flip: G.pc !== 'w', last: VLAST ? [VLAST.from, VLAST.to] : null, sel: VW ? -1 : G.sel, dots: dots,
-      turn: VS.turn, check: b3judge.check, mate: b3judge.mate, quiet: !!VW, hint: (!VW && G.coachSq >= 0) ? [G.coachSq] : [],
-      woods: { lt: SET.light, dk: SET.dark, frame: SET.frame } };
+      turn: VS.turn, check: b3judge.check, mate: b3judge.mate, quiet: !!VW, hint: (!VW && G.coachSq >= 0) ? [G.coachSq] : [] };
   },
   // ⭐ WHOEVER SITS ACROSS (his view idea #1): the floor's own (Argus on the first: the dog), the rival as the floor he
   // gave up; a title stands for a face until he names them. ⚠ ASKED ONCE A FLOOR: the rival is read off the save.
@@ -602,28 +601,27 @@ fitCanvas();
 window.addEventListener('resize', fitCanvas);
 // THE CHESS CANON (2026-07-18 Nate: "same board everywhere") — the Gauntlet used to
 // draw a purple board with ivory/ebony pieces. It now wears the site's ONE board:
-// walnut + cream woods and the white/purple piece livery, mirroring the :root tokens
+// his own board (Chessboard5, his 12-01: "Put chessboard5 into the gauntlet") and the piece livery, mirroring the :root tokens
 // in _sass/_pjcc-22-chess-canon.scss (--chess-lt/dk, --piece-w/b-fill/line). Keep in
 // sync if the canon colors ever move.
 var PAL = { wFill:'#ffffff', wEdge:'#2f2440', bFill:'#4a3585', bEdge:'#f2e9ff' };
-var LIGHT = '#e9d3a4', DARK = '#9c5f33';
+var LIGHT = '#b78241', DARK = '#5c371d', FRAME = '#5c351c';
 
 /* ── THE SET IMPROVES AS YOU CLIMB (2026-07-27, Nate: "from level one to the end, I want
    the board and pieces to slowly improve over each level").
 
-   FLOOR ONE IS EXACTLY THE CANON SET ABOVE — walnut, cream, white and purple, unchanged.
-   That matters: the first board a new player ever sees must not be the worst one, so the
-   climb only ever REFINES the same object rather than starting it off shabby. Every floor
-   after is one step along a single lerp: creamier lights, deeper walnut, a darker frame,
-   an inlay that appears halfway up and turns gold near the top, and pieces that go from
-   plain white/purple to ivory and royal purple rimmed in gold.
+   FLOOR ONE IS EXACTLY THE CANON SET ABOVE. That matters: the first board a new player ever
+   sees must not be the worst one, so the climb only ever REFINES the same object rather than
+   starting it off shabby. Every floor after is one step along a single lerp: an inlay that
+   appears halfway up and turns gold near the top, and pieces that go from plain white/purple
+   to ivory and royal purple rimmed in gold.
+   ⚑ THE BOARD IS THE SAME ON EVERY FLOOR SINCE 12-01: it is his own (Chessboard5). Until then the
+   woods climbed too. He means to make others: when there is one for a floor, it goes here.
 
    One interpolation, not eleven hand-built themes — so the canon stays the anchor and
    there's exactly one pair of colors to edit if it ever moves. */
-var SET_TOP = { light:'#f6e8c8', dark:'#764323', frame:'#2a1a0d',
-                wFill:'#fffdf3', wEdge:'#3d2a10', bFill:'#2f1c66', bEdge:'#ffe6a6' };
-var SET_BASE = { light:LIGHT, dark:DARK, frame:'#4a3320',
-                 wFill:PAL.wFill, wEdge:PAL.wEdge, bFill:PAL.bFill, bEdge:PAL.bEdge };
+var SET_TOP = { wFill:'#fffdf3', wEdge:'#3d2a10', bFill:'#2f1c66', bEdge:'#ffe6a6' };
+var SET_BASE = { wFill:PAL.wFill, wEdge:PAL.wEdge, bFill:PAL.bFill, bEdge:PAL.bEdge };
 function mixHex(a, b, t){
   var pa = parseInt(a.slice(1),16), pb = parseInt(b.slice(1),16), o = '#';
   for (var s = 16; s >= 0; s -= 8){
@@ -1926,15 +1924,13 @@ function render(){
   }
   if (!on3) {
   // board frame
-  ctx.fillStyle = SET.frame; roundRect(BX-6, BY-6, BOARD+12, BOARD+12, 9); ctx.fill();   // canon timber frame
+  ctx.fillStyle = FRAME; roundRect(BX-6, BY-6, BOARD+12, BOARD+12, 9); ctx.fill();       // canon timber frame
   ctx.strokeStyle = G.rung.accent; ctx.lineWidth = 3; roundRect(BX-6, BY-6, BOARD+12, BOARD+12, 9); ctx.stroke();
   // the inlay bead — the tell that this is a better set than the one two floors down
   if (SET.inlay){ ctx.strokeStyle = SET.inlay; ctx.lineWidth = 1.5;
     roundRect(BX-3, BY-3, BOARD+6, BOARD+6, 6); ctx.stroke(); }
-  // squares (true colors regardless of flip)
-  for (var i=0;i<64;i++){ var r=(i/8)|0, f=i%8, s=idxToScreen(i);
-    ctx.fillStyle = ((r+f)%2===0) ? SET.light : SET.dark;
-    ctx.fillRect(BX+s.col*TILE, BY+s.row*TILE, TILE, TILE); }
+  // the squares: his board, the same either way up
+  PJCCPieces.board(ctx, BX, BY, BOARD, { lt:LIGHT, dk:DARK });
   // last move
   if (VLAST){ [VLAST.from,VLAST.to].forEach(function(sq){ var s=idxToScreen(sq);
     ctx.fillStyle='rgba(245,197,24,0.28)'; ctx.fillRect(BX+s.col*TILE, BY+s.row*TILE, TILE, TILE); }); }

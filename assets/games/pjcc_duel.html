@@ -64,9 +64,11 @@
      does not load the site stylesheet — so the tokens are restated rather than inherited.
      PARK TABLE STANDARD is the default for every board on this site. */
   :root {
-    --chess-lt: #e9d3a4;
-    --chess-dk: #9c5f33;
-    --chess-frame: #4a3320;
+    --chess-lt: #b78241;
+    --chess-dk: #5c371d;
+    --chess-frame: #5c351c;
+    --chess-board: url("/assets/images/board/squares.webp") center / 100% 100% no-repeat,
+      repeating-conic-gradient(var(--chess-dk) 0 25%, var(--chess-lt) 0 50%) 0 0 / 25% 25%;
     --piece-w-fill: #ffffff;
     --piece-w-line: #2f2440;
     --piece-b-fill: #4a3585;
@@ -122,8 +124,8 @@
   .sqs, .men { position: absolute; inset: 0; display: grid;
     grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
   .men { pointer-events: none; }
-  .sq { background: var(--chess-lt); }
-  .sq.d { background: var(--chess-dk); }
+  .sqs::before { content: ''; position: absolute; inset: 0; background: var(--chess-board); pointer-events: none; }
+  .sq { position: relative; }
   .sq.from { box-shadow: inset 0 0 0 3px rgba(107,255,184,.55); }
   .sq.to   { box-shadow: inset 0 0 0 3px rgba(107,255,184,.9); }
   .sq.hit  { box-shadow: inset 0 0 0 3px rgba(255,110,138,.9); }

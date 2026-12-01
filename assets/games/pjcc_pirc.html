@@ -185,12 +185,15 @@
   .tap { cursor: pointer; text-decoration: underline; }
 
   /* Name-that-opening */
-  .nm-board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(74vw, 288px); aspect-ratio: 1 / 1;
+  /* his own board (12-01), as the chess canon lays it under every board in a page */
+  .nm-board::before { content: ''; position: absolute; inset: 0; background: url("/assets/images/board/squares.webp") center / 100% 100% no-repeat,
+      repeating-conic-gradient(#5c371d 0 25%, #b78241 0 50%) 0 0 / 25% 25%; pointer-events: none; }
+  .nm-board { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); width: min(74vw, 288px); aspect-ratio: 1 / 1;
     border: 3px solid #caa24a; border-radius: 6px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.5); margin: 2px auto 0; }
-  .nm-board .cell { display: flex; align-items: center; justify-content: center; font-size: min(5.4vw, 21px); }
-  .nm-board .cell.lt { background: #e9d7ab; } .nm-board .cell.dk { background: #9c6a3a; }
-  .nm-board .cell.wp { color: #fffbe9; text-shadow: 0 1px 1px #000, 0 0 3px #6a4a1e; }
-  .nm-board .cell.bp { color: #241208; text-shadow: 0 1px 1px #e8d3ac; }
+  .nm-board .cell { position: relative; display: flex; align-items: center; justify-content: center; font-size: min(5.4vw, 21px); }
+  .nm-board .cell.lt, .nm-board .cell.dk { background: transparent; }
+  .nm-board .cell.wp { color: #fffbe9; text-shadow: 0 1px 1px #000, 0 0 3px #000; }
+  .nm-board .cell.bp { color: #241a3c; text-shadow: 0 0 1px #efe4ff, 0 0 2px #efe4ff, 0 0 3px #efe4ff; }
   .nm-choices { display: flex; flex-direction: column; gap: 7px; width: 100%; max-width: 340px; }
   .nm-choice { font-family: 'Trebuchet MS', sans-serif; font-weight: bold; font-size: 12.5px; cursor: pointer; text-align: left;
     background: #3a2812; color: #ead9b8; border: 2px solid #6a4a22; border-radius: 10px; padding: 9px 12px; transition: border-color 0.12s, background 0.12s; }
@@ -324,7 +327,7 @@ const TILE = 44, BOARD = TILE * 8, BX = (W - BOARD) / 2, BY = 104;
 
 // Library theme — parchment & wood board, brass/gold accents.
 const C = {
-  light: '#e9d7ab', dark: '#9c6a3a', frame: '#caa24a',
+  light: '#b78241', dark: '#5c371d', frame: '#caa24a',       // his own board's woods (12-01), in the library's brass
   gold: '#F5C518', good: '#6bffb8', bad: '#ff5b8a', pink: '#ff8fd0',
   ink: '#f0e6ff', muted: '#c9a36a',
 };
@@ -611,7 +614,7 @@ let shake = 0, vignette = 0;
 let coach = { mood: 'think', say: '', mouth: 0, bob: 0 };
 let arrow = null;      // hint arrow {from,to,t}
 /* ⭐ THE TILTED 3D BOARD AND THE TV CUTS (his 11-04, of the chess rooms: "add them there too"): the 3D board's picture
-   drawn where this canvas draws its board (assets/js/pjcc-board3d.js), the library's own woods, a press read through
+   drawn where this canvas draws its board (assets/js/pjcc-board3d.js), a press read through
    it, and the hint's arrow and the bursts drawn where its squares are. */
 let b3last = null;
 const B3 = window.PJCCBoard3D ? PJCCBoard3D.mount({
@@ -624,8 +627,7 @@ const B3 = window.PJCCBoard3D ? PJCCBoard3D.mount({
       const p = G.board[y][x];
       b.push(p ? (p.c === 'w' ? p.t.toUpperCase() : p.t.toLowerCase()) : '');
     }
-    return { b: b, flip: G.orient === 'b', last: b3last, sel: G.selected ? G.selected.y * 8 + G.selected.x : -1, dots: [],
-      woods: { lt: C.light, dk: C.dark, frame: '#3a2812' } };
+    return { b: b, flip: G.orient === 'b', last: b3last, sel: G.selected ? G.selected.y * 8 + G.selected.x : -1, dots: [] };
   },
   // ⭐ WHOEVER SITS ACROSS (his view idea #1): the one who teaches the line (PJCCPircBook.TEACHER, his to name)
   seat: function () { return { who: (window.PJCCPircBook && PJCCPircBook.TEACHER) || 'Michael', key: '' }; },
@@ -954,17 +956,12 @@ function drawBg() {
 
 function drawBoard() {
   // frame — dark wood with a brass edge
-  ctx.fillStyle = '#3a2812';
+  ctx.fillStyle = '#5c351c';
   roundRect(BX - 7, BY - 7, BOARD + 14, BOARD + 14, 10); ctx.fill();
   ctx.strokeStyle = C.frame; ctx.lineWidth = 3;
   roundRect(BX - 7, BY - 7, BOARD + 14, BOARD + 14, 10); ctx.stroke();
 
-  for (let row = 0; row < 8; row++) {
-    for (let col = 0; col < 8; col++) {
-      ctx.fillStyle = (row + col) % 2 === 0 ? C.light : C.dark;
-      ctx.fillRect(BX + col * TILE, BY + row * TILE, TILE, TILE);
-    }
-  }
+  PJCCPieces.board(ctx, BX, BY, BOARD, { lt: C.light, dk: C.dark });
   // gloss
   const gl = ctx.createLinearGradient(0, BY, 0, BY + BOARD);
   gl.addColorStop(0, 'rgba(255,255,255,0.08)'); gl.addColorStop(0.5, 'rgba(255,255,255,0)');
@@ -1403,7 +1400,7 @@ function renderMiniBoard(b) {
     const cell = document.createElement('div');
     cell.className = 'cell ' + (((x + y) % 2 === 0) ? 'lt' : 'dk');
     const p = b[y][x];
-    if (p) { cell.classList.add(p.c === 'w' ? 'wp' : 'bp'); cell.textContent = GLYPH[p.t]; }
+    if (p) { cell.classList.add(p.c === 'w' ? 'wp' : 'bp'); cell.textContent = GLYPH[p.t] + String.fromCharCode(0xFE0E); }   // the text selector: no emoji pawn
     el.appendChild(cell);
   }
 }

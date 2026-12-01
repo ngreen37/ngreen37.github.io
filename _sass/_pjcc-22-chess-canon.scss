@@ -4,8 +4,9 @@
  * -----------------------------------------------------------------------------
  * ONE source of truth for how chess looks anywhere on the site.
  *
- *  1. THE TOKENS (:root custom properties) — the board woods, the grain, and the
- *     two piece liveries. Every board draws from these:
+ *  1. THE TOKENS (:root custom properties) — his own board's picture and its woods
+ *     (Chessboard5: npm run gen:board, test:board), and the two piece liveries. Every
+ *     board draws from these:
  *       · Park Tables gameplay board   (games/park-tables/index.html — .pt-sq/.pt-pc)
  *       · Academy drill board          (academy-bootcamp.md — .bc-sq/.bc-pc)
  *       · Opening Trainer board        (academy-opening-trainer.html — .ot-sq/.ot-pc)
@@ -23,14 +24,16 @@
  * ========================================================================== */
 
 :root {
-  /* the woods */
-  --chess-lt: #e9d3a4;         /* sun-bleached maple */
-  --chess-dk: #9c5f33;         /* oiled walnut */
-  --chess-frame: #4a3320;      /* the timber border round every board */
-  /* the grain — one streak pattern laid over BOTH square colors */
-  --chess-grain: repeating-linear-gradient(94deg,
-      rgba(74, 42, 18, 0.10) 0 1.5px, rgba(0, 0, 0, 0) 1.5px 6px,
-      rgba(74, 42, 18, 0.05) 6px 8px,  rgba(0, 0, 0, 0) 8px 13px);
+  /* the woods: HIS OWN BOARD'S (Chessboard5, his 12-01: "let's make sure my board is being used universally"), read off its
+     picture by npm run gen:board and held to it by test:board. They letter the coordinates and color what is too
+     small for a picture; the squares themselves are the picture below. */
+  --chess-lt: #b78241;
+  --chess-dk: #5c371d;
+  --chess-frame: #5c351c;
+  /* ⭐ HIS BOARD FROM ABOVE: the 64 squares in his own wood. The checks under it are there only until it has loaded. */
+  --chess-board: url("/assets/images/board/squares.webp") center / 100% 100% no-repeat,
+      repeating-conic-gradient(var(--chess-dk) 0 25%, var(--chess-lt) 0 50%) 0 0 / 25% 25%;
+  --chess-cast: none;          /* an event's light on it: a filter (the eclipse below, the analysis board's slate) */
   /* the pieces — slightly cartoonish: solid fills, fat outlines, flat sticker
      shadow (Nate 2026-07-16). "Black" wears PJCC purple, not flat black. */
   --piece-w-fill: #ffffff;
@@ -76,9 +79,10 @@
    5.17 against daylight's 3.49 — the board is MORE readable under the eclipse, not less,
    which is what a stark low-light scene actually looks like. */
 html.eclipse-total {
-  --chess-lt: #a99fb4;          /* the sun-bleached maple, under a shadow */
-  --chess-dk: #382c42;          /* the oiled walnut, gone cold and plum */
+  --chess-lt: #a99fb4;          /* the light wood, under a shadow */
+  --chess-dk: #382c42;          /* the dark wood, gone cold and plum */
   --chess-frame: #241c2b;
+  --chess-cast: grayscale(0.9) sepia(0.5) hue-rotate(215deg) saturate(0.75) brightness(1.02);   /* the same, on his picture */
   --piece-w-fill: #f4f0fb;      /* white stays white — it is the only light left */
   --piece-w-line: #241c2b;
   --piece-b-fill: #6a4cb8;      /* the purple lifts, but only as far as the sweep allows */
@@ -88,10 +92,16 @@ html.eclipse-total {
    tokens, so it went dark under totality either way — it just SNAPPED while every other
    board on the site eased over 1.2s. A retint that arrives instantly on one board and
    over a minute on the others is the drift this file exists to prevent. */
-html.eclipse-total .pt-sq, html.eclipse-total .bc-sq, html.eclipse-total .ot-sq,
-html.eclipse-total .pkt-board, html.eclipse-total .mcb-sq {
-  transition: background-color 1.2s ease, background 1.2s ease;
-}
+html.eclipse-total .pkt-board { transition: background-color 1.2s ease, background 1.2s ease; }
+
+/* ══ THE BOARD ITSELF ═════════════════════════════════════════════════════════
+   One rule, every board in a page: his picture behind the squares, which have no color of their own (the key light and
+   the marks go over it). ⚠ A layer of its own, so an event's filter takes the wood and not the pieces. The canvas boards
+   draw the same picture (PJCCPieces.board), and the 3D ones stand on his model. */
+.pt-board, .bc-board, .ot-board, .rg-grid, .wc-board, .fp-board { position: relative; }
+.pt-board::before, .bc-board::before, .ot-board::before, .mcb-grid::before, .rq-grid::before, .rg-grid::before, .wc-board::before, .fp-board::before {
+  content: ''; position: absolute; inset: 0; background: var(--chess-board); filter: var(--chess-cast); pointer-events: none;
+  transition: filter 1.2s ease; }
 
 /* ── THE DRAWN PIECES (2026-07-22) ──────────────────────────────────────────────
    `_includes/chess-piece.html` — Staunton profiles as SVG, for places where the

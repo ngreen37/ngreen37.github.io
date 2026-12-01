@@ -250,7 +250,7 @@ const ok = (cond, msg) => results.push({ pass: !!cond, msg });
       return { bad: bad, mv: m ? [m.from, m.to, PJCCChess.nameFromSq(m.from) + PJCCChess.nameFromSq(m.to)] : null,
         view: !!document.querySelector('.g-view') && getComputedStyle(document.querySelector('.g-view')).display !== 'none' };
     });
-    ok(gt && gt.bad.length === 0 && gt.view, 'the Gauntlet: the 3D board is drawn into the room\'s canvas in the floor\'s woods, every square pressed where it is drawn, its Board button beside Resign  ' +
+    ok(gt && gt.bad.length === 0 && gt.view, 'the Gauntlet: the 3D board is drawn into the room\'s canvas, every square pressed where it is drawn, its Board button beside Resign  ' +
       JSON.stringify(gt && { bad: gt.bad.join(' ') || 'all 64', view: gt.view }));
     if (gt && gt.mv) { await click(gt.mv[0]); await sleep(150); await click(gt.mv[1]); await sleep(500); }
     const gPlayed = gt && gt.mv && await page.evaluate((u) => G.uci.indexOf(u) >= 0, gt.mv[2]);
@@ -259,6 +259,8 @@ const ok = (cond, msg) => results.push({ pass: !!cond, msg });
     const gFloor = await page.evaluate(() => { const f = LADDER[G.idx]; return f ? (f.seat || f.name) : ''; });
     ok(gSeat && gFloor && gSeat.who === gFloor && gSeat.drawn === (gFloor === 'Argus' ? 'dog' : 'person'),
       'the Gauntlet: the floor\'s own champion sits across the board (on the first floor Argus, as the dog)  ' + JSON.stringify({ seat: gSeat, floor: gFloor }));
+    const gBoard = await page.evaluate(() => PJCCBoard3D.handles[0].board());
+    ok(gBoard && gBoard.his && gBoard.tint.every((v) => Math.abs(v - 1.5) < 0.01), '⭐ the Gauntlet is played on his own board, in his own wood  ' + JSON.stringify(gBoard));
     await shot('rooms3d-gauntlet');
     // the floor's clock: a cut banks it and stops it, and the clock the cut stopped starts again after
     const gClock = await until(() => page.evaluate(() => G.clockOn && G.S.turn === G.pc && !G.thinking && !!G.clockTick), 15000);

@@ -1,5 +1,6 @@
 # Run inside headless Blender:  blender -b Chessboard5.blend --factory-startup --python this -- <out folder> [size]
-# His chess board as a model the tilted board can stand on (gen-board.js). His wood is made of nodes, which a model file
+# His chess board as the model every 3D board stands on (gen-board.js): board.glb for a program that loads the wood itself
+# (Godot), board-web.glb with the wood inside it (the site). His wood is made of nodes, which a model file
 # cannot carry, so it is baked: top.jpg (the playing side) and edge.jpg (the bevels and the sides). ⚠ The color alone: his
 # relief is so fine that its own baked picture came out flat.
 # ⭐ THE BOARD SIZES ITSELF OFF ITS OWN SQUARES: one square is one unit, the playing side is at height 0, a1 is dark.
@@ -148,7 +149,21 @@ for u in [u.name for u in me.uv_layers if u.name != "Bake"]:
 me.update()
 bpy.ops.export_scene.gltf(filepath=OUT + "/board.glb", export_format='GLB', use_selection=False, export_apply=True,
                           export_cameras=False, export_lights=False, export_yup=True, export_texcoords=True, export_normals=True)
+# …and the same with its wood inside it, small enough for a page
+WEB = 1024
+for m, which in zip(plain, ("top", "edge")):
+    small = imgs[which].copy()
+    small.scale(WEB, WEB if which == "top" else WEB * imgs[which].size[1] // imgs[which].size[0])
+    nt = m.node_tree
+    t = nt.nodes.new('ShaderNodeTexImage')
+    t.image = small
+    b = [n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'][0]
+    b.inputs["Roughness"].default_value = 0.5
+    nt.links.new(t.outputs["Color"], b.inputs["Base Color"])
+bpy.ops.export_scene.gltf(filepath=OUT + "/board-web.glb", export_format='GLB', use_selection=False, export_apply=True,
+                          export_cameras=False, export_lights=False, export_yup=True, export_texcoords=True, export_normals=True,
+                          export_image_format='WEBP', export_image_quality=80)
 tris = sum(len(p.vertices) - 2 for p in me.polygons)
 inner = [round(x * k, 3) for x in line if x > abs(xs[0] - mid[0]) + step * 0.5 - 1e-3]
-print("BOARD_OK tris=%d turn=%d square=%.4f half=%.3f flat=%.3f rim=%.3f deep=%.3f rings=%s"
+print("BOARD_OK tris=%d turn=%d square=%.4f half=%.4f flat=%.4f rim=%.4f deep=%.4f rings=%s"
       % (tris, turn, step, ex * k, hx * k, (up - rim) * k, (up - down) * k, ",".join(str(x) for x in inner)))

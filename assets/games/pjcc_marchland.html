@@ -40,12 +40,11 @@
      rather than inherited. PARK TABLE STANDARD is the default for every board on
      this site; if the canon ever changes, this block changes with it. */
   :root {
-    --chess-lt: #e9d3a4;
-    --chess-dk: #9c5f33;
-    --chess-frame: #4a3320;
-    --chess-grain: repeating-linear-gradient(94deg,
-        rgba(74, 42, 18, 0.10) 0 1.5px, rgba(0, 0, 0, 0) 1.5px 6px,
-        rgba(74, 42, 18, 0.05) 6px 8px,  rgba(0, 0, 0, 0) 8px 13px);
+    --chess-lt: #b78241;
+    --chess-dk: #5c371d;
+    --chess-frame: #5c351c;
+    --chess-board: url("/assets/images/board/squares.webp") center / 100% 100% no-repeat,
+      repeating-conic-gradient(var(--chess-dk) 0 25%, var(--chess-lt) 0 50%) 0 0 / 25% 25%;
     --piece-w-fill: #ffffff;
     --piece-w-line: #2f2440;
     --piece-b-fill: #4a3585;
@@ -488,10 +487,11 @@
      A ray ENDS on the king's square, so without this the line that explains the mate is
      drawn straight across the piece the mate is about. */
   .men { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
-  .sq { position: relative; background-color: var(--chess-lt);
-    background-image: linear-gradient(152deg, rgba(255,252,240,.14), rgba(0,0,0,.04) 62%), var(--chess-grain); }
-  .sq.d { background-color: var(--chess-dk);
-    background-image: linear-gradient(152deg, rgba(255,240,214,.10), rgba(0,0,0,.10) 62%), var(--chess-grain); }
+  .sqs::before { content: ''; position: absolute; inset: 0; background: var(--chess-board); pointer-events: none; }
+  .sq { position: relative; background-color: transparent;
+    background-image: linear-gradient(152deg, rgba(255,252,240,.14), rgba(0,0,0,.04) 62%); }
+  .sq.d { background-color: transparent;
+    background-image: linear-gradient(152deg, rgba(255,240,214,.10), rgba(0,0,0,.10) 62%); }
   .sq.hint::after { content: ''; position: absolute; inset: 0; margin: auto;
     width: 32%; height: 32%; border-radius: 50%;
     background: rgba(38,25,10,.3); box-shadow: 0 0 0 2px rgba(107,255,184,.9); }

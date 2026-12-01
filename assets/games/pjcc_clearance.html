@@ -140,8 +140,11 @@
   .promo-card .pgo:hover, .promo-card .pgo:focus-visible { background: #ffd914; outline: 2px solid #fff3b0; outline-offset: 2px; }
   #timebar-wrap { height: 5px; background: rgba(255,255,255,0.1); border-radius: 3px; margin: 0 0 6px; overflow: hidden; }
   #timebar { height: 100%; width: 100%; background: linear-gradient(90deg,#ff5b6e,#F5C518); border-radius: 3px; }
-  #diagram { grid-template-columns: repeat(8, 1fr); width: min(248px, 64%); margin: 2px auto 10px; border: 2px solid #7a2236; border-radius: 6px; overflow: hidden; box-shadow: 0 3px 12px rgba(0,0,0,0.4); }
-  .dsq { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: clamp(13px, 4.2vw, 21px); line-height: 1; }
+  #diagram { position: relative; grid-template-columns: repeat(8, 1fr); width: min(248px, 64%); margin: 2px auto 10px; border: 2px solid #7a2236; border-radius: 6px; overflow: hidden; box-shadow: 0 3px 12px rgba(0,0,0,0.4); }
+  /* his own board (12-01), as the chess canon lays it under every board in a page */
+  #diagram::before { content: ''; position: absolute; inset: 0; background: url("/assets/images/board/squares.webp") center / 100% 100% no-repeat,
+      repeating-conic-gradient(#5c371d 0 25%, #b78241 0 50%) 0 0 / 25% 25%; pointer-events: none; }
+  .dsq { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: clamp(13px, 4.2vw, 21px); line-height: 1; }
 
   /* ── A DIAGRAM QUESTION IS A DIFFERENT SHAPE ──────────────────────────────────
      Scrolling (above) guarantees the question is always REACHABLE. This makes it
@@ -164,8 +167,8 @@
     .has-diag .qbody { display: block; }
     .has-diag #diagram { width: min(178px, 56%); margin: 2px auto 8px; }
   }
-  .dsq.light { background: #e8c9a0; } .dsq.dark { background: #9c5d3c; }
-  .dsq .wp { color: #fff; text-shadow: 0 1px 1px #000, 0 0 2px #000; } .dsq .bp { color: #18090a; }
+  .dsq.light, .dsq.dark { background: transparent; }
+  .dsq .wp { color: #fff; text-shadow: 0 1px 1px #000, 0 0 2px #000; } .dsq .bp { color: #241a3c; text-shadow: 0 0 1px #efe4ff, 0 0 2px #efe4ff, 0 0 3px #efe4ff; }
   .sel-grp { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
   .selb { font-family: 'Trebuchet MS', sans-serif; font-weight: bold; font-size: 10.5px; letter-spacing: 0.5px; cursor: pointer;
     background: #4a0f1c; color: #f0c0cc; border: 1px solid #8a3346; border-radius: 999px; padding: 6px 12px; }
@@ -416,7 +419,7 @@ let mode = 'standard', catFilter = 'all';
 let timer = null, timeLeft = 0, timeMax = 0;
 
 // ---- Diagram board renderer (piece placement from FEN) ----
-const DGLYPH = { p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚', P:'♙',N:'♘',B:'♗',R:'♖',Q:'♕',K:'♔' };
+const DGLYPH = { p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚' };   // both sides solid: an outlined white one is wood inside
 function renderDiagram(fen){
   const host = document.getElementById('diagram'); if (!host) return;
   // One class drives the whole compact-card layout — see .has-diag in the stylesheet.
@@ -428,12 +431,12 @@ function renderDiagram(fen){
     let c = 0;
     for (const ch of rows[r]){
       if (/[0-9]/.test(ch)){ for (let k = 0; k < +ch; k++){ host.appendChild(dsq(r, c, '')); c++; } }
-      else { host.appendChild(dsq(r, c, DGLYPH[ch] || '')); c++; }
+      else { host.appendChild(dsq(r, c, DGLYPH[ch.toLowerCase()] || '', ch <= 'Z')); c++; }
     }
   }
-  function dsq(r, c, g){
+  function dsq(r, c, g, w){
     const d = document.createElement('div'); d.className = 'dsq ' + ((r + c) % 2 ? 'dark' : 'light');
-    if (g){ const w = '♙♘♗♖♕♔'.indexOf(g) >= 0; d.innerHTML = '<span class="' + (w ? 'wp' : 'bp') + '">' + g + '</span>'; }
+    if (g){ d.innerHTML = '<span class="' + (w ? 'wp' : 'bp') + '">' + g + '&#xFE0E;</span>'; }
     return d;
   }
 }

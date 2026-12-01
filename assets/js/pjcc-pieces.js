@@ -50,5 +50,37 @@
     ctx.restore();
   }
 
-  window.PJCCPieces = { draw: draw, SOLID: SOLID };
+  /* ⭐ HIS OWN BOARD (Chessboard5, his 12-01: "let's make sure my board is being used universally"), for every board drawn
+     on a canvas: the 64 squares in his wood, the same picture the pages lay under theirs (--chess-board).
+
+       PJCCPieces.board(ctx, x, y, size, opts)
+         opts.lt, opts.dk   the two woods' colors as the page has them now: they are there until the picture has loaded,
+                            and an event that changes them (a total eclipse) is drawn in them, with his grain over it
+         opts.again         called once when it loads, for a board that is not painted every frame
+     Returns true once it is his picture. ⚠ It is asked for by the first board drawn, not by every page with pieces. */
+  var LT = '#b78241', DK = '#5c371d', me = document.currentScript;
+  var ART = (me && me.src ? me.src.replace(/js\/pjcc-pieces\.js.*$/, '') : '/assets/') + 'images/board/squares.webp';
+  var art = null, up = false, waiting = [];
+  function board(ctx, x, y, size, opts) {
+    opts = opts || {};
+    var lt = opts.lt || LT, dk = opts.dk || DK, same = lt.toLowerCase() === LT, t = size / 8;
+    if (!art) {
+      art = new Image();
+      art.onload = function () { up = true; waiting.splice(0).forEach(function (f) { try { f(); } catch (e) {} }); };
+      art.src = ART;
+    }
+    if (!up && opts.again && waiting.length < 64) waiting.push(opts.again);
+    if (!up || !same) for (var r = 0; r < 8; r++) for (var f = 0; f < 8; f++) {
+      ctx.fillStyle = (r + f) % 2 === 0 ? lt : dk;
+      ctx.fillRect(x + f * t, y + r * t, t, t);
+    }
+    if (!up) return false;
+    ctx.save();
+    if (!same) { ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = 0.6; }
+    ctx.drawImage(art, x, y, size, size);
+    ctx.restore();
+    return true;
+  }
+
+  window.PJCCPieces = { draw: draw, board: board, LT: LT, DK: DK, SOLID: SOLID };
 })();

@@ -257,15 +257,18 @@
     var css = getComputedStyle(document.documentElement);
     function v(k, d) { var x = css.getPropertyValue(k).trim(); return x || d; }
     // THE CHESS CANON — same woods and livery as every other board on the site.
-    var LT = v('--chess-lt', '#e9d3a4'), DK = v('--chess-dk', '#9c5f33');
+    var LT = v('--chess-lt', '#b78241'), DK = v('--chess-dk', '#5c371d');
     var PAL = { wFill: v('--piece-w-fill', '#fff'), wEdge: v('--piece-w-line', '#2f2440'),
                 bFill: v('--piece-b-fill', '#4a3585'), bEdge: v('--piece-b-line', '#f2e9ff') };
     var i, p, q;
+    // ⚠ PAINTED ONCE A CHANGE: if his board's picture comes after this, the same position is painted again
+    var mark = cv._mark = {};
+    var his = root.PJCCPieces && PJCCPieces.board &&
+      (PJCCPieces.board(ctx, 0, 0, size, { lt: LT, dk: DK, again: function () { if (cv._mark === mark) paint(cv, S, o); } }), true);
     for (i = 0; i < 64; i++) {
       q = xyOf(i, size, o.flip);
       var r0 = (i / 8) | 0, f0 = i % 8;
-      ctx.fillStyle = ((r0 + f0) % 2 === 1) ? DK : LT;
-      ctx.fillRect(q.x, q.y, t, t);
+      if (!his) { ctx.fillStyle = ((r0 + f0) % 2 === 1) ? DK : LT; ctx.fillRect(q.x, q.y, t, t); }
       if (o.last && (i === o.last.from || i === o.last.to)) {
         ctx.fillStyle = 'rgba(245,197,24,0.34)'; ctx.fillRect(q.x, q.y, t, t);
       }

@@ -334,8 +334,12 @@ ok(used.length >= 10 && missing.length === 0, 'every three.js class it uses is i
       let r = 0, gg = 0, bb = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; bb += d[i + 2]; }
       return [r / 25, gg / 25, bb / 25].map(Math.round);
     }, shot, SQ('d5'));
-    const lt = [0xe9, 0xd3, 0xa4], worst = Math.max(...px.map((v, i) => Math.abs(v - lt[i]) / lt[i]));
-    ok(worst < 0.05, 'a lit light square is the flat board\'s own maple  [' + px.join(',') + ' vs 233,211,164, ' + (worst * 100).toFixed(1) + '% off]');
+    // ⚠ WOOD HAS A GRAIN: five pixels of it are within a tenth of its middle color, not on it
+    const lt = ((/--chess-lt: #(\w{6})/.exec(fs.readFileSync(path.join(ROOT, 'tests/fixtures/board3d.html'), 'utf8')) || [])[1] || '000000').match(/../g).map((h) => parseInt(h, 16));
+    const worst = Math.max(...px.map((v, i) => Math.abs(v - lt[i]) / lt[i]));
+    ok(worst < 0.12, 'a lit light square is the flat board\'s own wood  [' + px.join(',') + ' vs ' + lt.join(',') + ', ' + (worst * 100).toFixed(1) + '% off]');
+    const worn = await page.evaluate(() => T3.b3.board());
+    ok(worn && worn.his && worn.lit === 1.5 && Math.abs(worn.half - 4.956) < 0.01 && worn.letters === 2, '⭐ it stands on the board he made (Chessboard5), the letters on its frame  ' + JSON.stringify(worn));
     /* ── 8. as Black, and on a phone ── */
     await page.evaluate(() => { T3.setFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'); T3.flipTo(true); });
     await sleep(300);

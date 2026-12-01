@@ -339,12 +339,12 @@ const TILE = 47, BOARD = TILE * 8, BX = (W - BOARD) / 2, BY = 68;
    it just kept wearing arcade clothes — teal stone board, neon glow, drifting glyphs.
    The board is now PARK TABLE STANDARD, read value-for-value off
    _sass/_pjcc-22-chess-canon.scss, because that is the one board this site has:
-     --chess-lt #e9d3a4 · --chess-dk #9c5f33 · --chess-frame #4a3320
+     --chess-lt #b78241 · --chess-dk #5c371d · --chess-frame #5c351c   (his own board's, 12-01)
      --piece-w-fill #ffffff / line #2f2440 · --piece-b-fill #4a3585 / line #f2e9ff
    ⚠ These are a COPY, not an import — a canvas cannot read a CSS custom property, and this
    file loads no stylesheet. If the canon ever moves, it moves here too. That is the whole
    cost of the board being drawn rather than laid out, and it is worth knowing about. */
-const C = { light: '#e9d3a4', dark: '#9c5f33', frame: '#4a3320', gold: '#F5C518', good: '#6bffb8',
+const C = { light: '#b78241', dark: '#5c371d', frame: '#5c351c', gold: '#F5C518', good: '#6bffb8',
   bad: '#ff5b8a', pink: '#ff8fd0', ink: '#1e232c', muted: '#404650', dot: 'rgba(107,255,184,0.85)' };
 // The canon livery: filled pieces, fat outline in the opposite line color.
 const FORK_PAL = { wFill: '#ffffff', wEdge: '#2f2440', bFill: '#4a3585', bEdge: '#f2e9ff' };
@@ -2271,7 +2271,7 @@ function drawHeader(){
 function drawBoard(){
   // the timber frame every board on this site wears, and the recessed shadow under it
   ctx.fillStyle = C.frame; roundRect(BX-6, BY-6, BOARD+12, BOARD+12, 7); ctx.fill();
-  for (let r=0;r<8;r++) for (let c=0;c<8;c++){ ctx.fillStyle = (r+c)%2===0?C.light:C.dark; ctx.fillRect(BX+c*TILE, BY+r*TILE, TILE, TILE); }
+  PJCCPieces.board(ctx, BX, BY, BOARD, { lt: C.light, dk: C.dark });
   // the canon's 152deg key light over the wood — warm at the top-left, shadowed away from it
   const gl=ctx.createLinearGradient(BX,BY,BX+BOARD,BY+BOARD);
   gl.addColorStop(0,'rgba(255,252,240,0.14)'); gl.addColorStop(0.62,'rgba(0,0,0,0.06)');

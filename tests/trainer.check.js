@@ -420,7 +420,7 @@ section('9 · the board and the pieces are the canon ones');
      has no way to learn it is out here reading them */
   const CANON = read('_sass/_pjcc-22-chess-canon.scss');
   ok(CANON.indexOf('.ot-sq/.ot-pc') > -1, 'the canon names this board in its roll call');
-  ok(/html\.eclipse-total \.ot-sq/.test(CANON),
+  ok(/\.ot-board::before[^{]*\{[^}]*transition: filter 1\.2s ease/.test(CANON),
      '…and eases it through the eclipse with the others', 'or it snaps while they fade');
 }
 

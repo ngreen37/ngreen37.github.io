@@ -317,7 +317,7 @@ body_class: theme-academy
    crisper outline + a grounding shadow). Same canon woods/livery — just lit. */
 .bc-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
   aspect-ratio: 1; width: 100%; container-type: inline-size;
-  border: 3px solid var(--chess-frame, #4a3320); border-radius: 8px; overflow: hidden;
+  border: 3px solid var(--chess-frame, #5c351c); border-radius: 8px; overflow: hidden;
   box-shadow: 0 18px 36px -14px rgba(0,0,0,.72), inset 0 3px 9px rgba(255,255,255,.06),
     inset 0 -12px 22px rgba(0,0,0,.32);
   touch-action: manipulation; }
@@ -326,10 +326,10 @@ body_class: theme-academy
    (_pjcc-22-chess-canon.scss) — the Academy board and the Park Tables board are
    the same board (Nate 2026-07-16: "always uniform"). The key-light gradient sits
    OVER the grain (same as .pt-sq). */
-.bc-sq.lt { background-color: var(--chess-lt);
-  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%), var(--chess-grain); }
-.bc-sq.dk { background-color: var(--chess-dk);
-  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%), var(--chess-grain); }
+.bc-sq.lt { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); }
+.bc-sq.dk { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); }
 /* the pieces — the shared DRAWN set, one <canvas> per square painted by PJCCPieces.draw in
    the canon livery. The renderer insets the piece to ~81% itself, so it sits centered with
    air around it. Identical to .pt-pc and .ot-pc; the .w/.b classes stay because the landing

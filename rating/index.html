@@ -247,10 +247,10 @@ body.rating-page .page-card { max-width: 620px; margin-left: auto; margin-right:
 /* the men layer is INERT except for White's pieces, so a click on a BLACK piece falls
    through to the square underneath it and "capture that" needs no code of its own */
 .rq-men { pointer-events: none; }
-.rq-sq { position: relative; background-color: var(--chess-lt);
-  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%), var(--chess-grain); }
-.rq-sq.d { background-color: var(--chess-dk);
-  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%), var(--chess-grain); }
+.rq-sq { position: relative; background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); }
+.rq-sq.d { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); }
 
 /* the pieces — every number lifted from PJCCPieces.draw() the same way the front door
    lifted them, so this board and the Park Tables canvas land on the same piece */

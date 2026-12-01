@@ -23,9 +23,9 @@
 
   /* The site's canon board, from _sass/_pjcc-22-chess-canon.scss — the same two squares the
      town paints its Assembly with, so the banner and the room are one picture. */
-  var LIGHT = '#e9d3a4';
-  var DARK = '#9c5f33';
-  var FRAME = '#4a3320';
+  var LIGHT = '#b78241';
+  var DARK = '#5c371d';
+  var FRAME = '#5c351c';
   /* ⚠ WE ARE BLACK IN THAT ROOM. The pieces you win are the dark set; drawing them ivory here
      would be a different board from the one you arranged. */
   var FILL = '#4a3585';
@@ -60,13 +60,15 @@
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = FRAME;
     g.fillRect(0, 0, side, side);
-    for (var r = 0; r < 8; r++) {
+    var P = root.PJCCPieces, mark = canvas._mark = {};
+    // ⭐ his own board, the one every other board here is; painted again when its picture has come
+    if (P && P.board) P.board(g, pad, pad, cell * 8, { again: function () { if (canvas._mark === mark) draw(canvas, board, opts); } });
+    else for (var r = 0; r < 8; r++) {
       for (var f = 0; f < 8; f++) {
         g.fillStyle = ((f + r) % 2 === 0) ? LIGHT : DARK;
         g.fillRect(pad + f * cell, pad + r * cell, cell, cell);
       }
     }
-    var P = root.PJCCPieces;
     (board || []).forEach(function (m) {
       if (!m || m.f == null || m.r == null) return;
       var cx = pad + (+m.f + 0.5) * cell;

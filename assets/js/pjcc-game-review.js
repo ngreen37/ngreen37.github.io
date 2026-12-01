@@ -378,7 +378,7 @@
     // Inline SVG resolves var(--…) from the page; fallbacks mirror the partial.
     for (var i = 0; i < 64; i++) {
       var x = fileOf(i, flip), y = rankOf(i, flip), dark = (x + y) % 2 === 1;
-      sq += '<rect x="' + (x * 10) + '" y="' + (y * 10) + '" width="10" height="10" fill="' + (dark ? 'var(--chess-dk, #9c5f33)' : 'var(--chess-lt, #e9d3a4)') + '"/>';
+      sq += '<rect x="' + (x * 10) + '" y="' + (y * 10) + '" width="10" height="10" fill="' + (dark ? 'var(--chess-dk, #5c371d)' : 'var(--chess-lt, #b78241)') + '"/>';
       if (hi && (i === hi.from || i === hi.to))
         mk += '<rect x="' + (x * 10) + '" y="' + (y * 10) + '" width="10" height="10" fill="rgba(245,197,24,0.42)"/>';
       var p = b[i];
@@ -436,13 +436,15 @@
     var ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, REVIEW_PX, REVIEW_PX);
     var css = getComputedStyle(document.documentElement);
     function v(k, d) { var x = css.getPropertyValue(k).trim(); return x || d; }
-    var LT = v('--chess-lt', '#e9d3a4'), DK = v('--chess-dk', '#9c5f33');
+    var LT = v('--chess-lt', '#b78241'), DK = v('--chess-dk', '#5c371d');
     var PAL = { wFill: v('--piece-w-fill', '#fff'), wEdge: v('--piece-w-line', '#2f2440'),
                 bFill: v('--piece-b-fill', '#4a3585'), bEdge: v('--piece-b-line', '#f2e9ff') };
     var S = C().parseFEN(fen), b = S.b, i, x, y;
+    // ⚠ PAINTED ONCE A MOVE: if his board's picture comes after this, the same position is painted again
+    var mark = host.pgrMark = {};
+    PJCCPieces.board(ctx, 0, 0, REVIEW_PX, { lt: LT, dk: DK, again: function () { if (host.pgrMark === mark) drawBoard(host, fen, hi, arrow, flip); } });
     for (i = 0; i < 64; i++) {
       x = fileOf(i, flip); y = rankOf(i, flip);
-      ctx.fillStyle = ((x + y) % 2 === 1) ? DK : LT; ctx.fillRect(x * tile, y * tile, tile, tile);
       if (hi && (i === hi.from || i === hi.to)) { ctx.fillStyle = 'rgba(245,197,24,0.42)'; ctx.fillRect(x * tile, y * tile, tile, tile); }
     }
     for (i = 0; i < 64; i++) {

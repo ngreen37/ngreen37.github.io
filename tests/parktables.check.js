@@ -307,6 +307,8 @@ const BOT = 'maxwell';
     return Math.round(r.width) + 'x' + Math.round(r.height);
   });
   const boxBefore = await boardBox();
+  const wood = () => p.evaluate(() => { const s = getComputedStyle(document.querySelector('.pt-board'), '::before'); return [/squares\.webp/.test(s.backgroundImage), s.filter]; });
+  const woodBefore = await wood();
   const overflowBefore = await p.evaluate(() =>
     document.documentElement.scrollWidth - window.innerWidth);
   await clickId('pt-bot-lab');
@@ -333,10 +335,9 @@ const BOT = 'maxwell';
   /* ⚠ THE WASH IS A REAL REPAINT, NOT A CLASS NOBODY STYLED. Ask the browser what the wood
      is actually painted, because a rule that lost the cascade would leave the class on and
      the board identical. [[silent-css-deletions]] */
-  const labWood = await p.evaluate(() =>
-    getComputedStyle(document.querySelector('.pt-board .pt-sq.lt')).backgroundColor);
-  ok('…and the wood really is a different color in analysis mode',
-     labWood && labWood !== 'rgba(0, 0, 0, 0)', labWood);
+  const labWood = await wood();
+  ok('…and the wood really is a different color in analysis mode, and still his board\'s',
+     woodBefore[0] && labWood[0] && woodBefore[1] === 'none' && /grayscale/.test(labWood[1]), JSON.stringify([woodBefore, labWood]));
   await shot('04-analysis-mode');
 
   /* Move BOTH sides in the sandbox — the thing a game board will not let you do. */

@@ -7796,7 +7796,7 @@ const server = http.createServer((req, res) => {
               'the front bank': /var t := TownPeople\.front\(_breath\)/.test(tsF('_draw')),
               'through the camera': /var edge := board\.seen\(Vector3\(0\.0, 0\.0, -FAR\)\)/.test(tsF('_draw')) && /var top := board\.seen\(head\(_build\.y\)\)/.test(tsF('_draw')),
               'redrawn as it moves': /if (moving or )?now != _cell or cam != _seen:/.test(tsF('_process')),
-              'the far edge': /const FAR := 4\.0 \* Board3D\.SQ \+ 0\.45/.test(tsT) && /bm\.size = Vector3\(8\.0 \* SQ \+ 0\.9, /.test(b3F('build')),
+              'the far edge': /const FAR := Board3D\.HALF/.test(tsT) && /bm\.size = Vector3\(HALF \* 2\.0, /.test(b3F('_drawn')) && /var e := HALF\n/.test(b3F('_fit')),
               'in the fit': /if seat_at != Vector3\.ZERO:\s*\n\t\tpts\.append\(seat_at\)/.test(b3F('_fit')),
               'seen': /return _cam\.unproject_position\(p\)/.test(b3F('seen')),
               'under the board': /_seat = TableSeat\.new\(\)\s*\n\t_clip\.add_child\(_seat\)\s*\n\t_b3 = Board3D\.new\(\)\s*\n\t_clip\.add_child\(_b3\)\s*\n\t_seat\.board = _b3\s*\n\t_b3\.seat_at = _seat\.head\(\)/.test(ctT),

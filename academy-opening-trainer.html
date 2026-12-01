@@ -1394,15 +1394,15 @@ White comes at you, pick who you are playing, and go.</p>
 .ot-sq { position: relative; display: flex; align-items: center; justify-content: center;
   border: none; padding: 0; margin: 0; cursor: default; }
 /* the woods, the grain AND the key light — all three, or it is not the same board */
-.ot-sq.lt { background-color: var(--chess-lt);
-  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%), var(--chess-grain); }
-.ot-sq.dk { background-color: var(--chess-dk);
-  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%), var(--chess-grain); }
-.ot-sq.last { background-image: linear-gradient(rgba(245,197,24,0.42), rgba(245,197,24,0.42)), var(--chess-grain); }
+.ot-sq.lt { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); }
+.ot-sq.dk { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); }
+.ot-sq.last { background-image: linear-gradient(rgba(245,197,24,0.42), rgba(245,197,24,0.42)); }
 /* ⚠ THE TEACHING HIGHLIGHT IS NOT A PARK TABLES MARK AND KEEPS ITS OWN LOOK. It paints the
    two squares of the move being SHOWN to you, which no other board on the site has to say.
    It is the one green wash here that is deliberate rather than inherited. */
-.ot-sq.hint { background-image: linear-gradient(rgba(107,255,184,0.42), rgba(107,255,184,0.42)), var(--chess-grain); }
+.ot-sq.hint { background-image: linear-gradient(rgba(107,255,184,0.42), rgba(107,255,184,0.42)); }
 .ot-sq.sel { box-shadow: inset 0 0 0 3px #6bffb8; }
 .ot-sq.go, .ot-sq.cap { cursor: pointer; }
 /* the legal-move dot — the SAME dot on an empty square and on a piece you can take, floating
