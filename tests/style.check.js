@@ -967,5 +967,20 @@ console.log('\n── HOUSE RULES ───────────────�
 }
 
 
+/* ── NO QUOTED url() IN A SASS CUSTOM PROPERTY ────────────────────────────────────────
+   GitHub Pages compiles with Ruby Sass 3.7.4, whose declaration_value_token (scss/parser.rb) takes url(x) in a custom
+   property and not url("x"). test:css compiles with dart-sass, which takes both: green here, a failed build there, and
+   the old site served for five hours (2026-12-01). */
+{
+  const quoted = [];
+  let props = 0;
+  for (const f of fs.readdirSync(path.join(ROOT, '_sass')).filter((x) => x.endsWith('.scss'))) {
+    const src = fs.readFileSync(path.join(ROOT, '_sass', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+    for (const m of src.matchAll(/(?:^|[{;\s])(--[\w-]+)\s*:([^;{}]*)/g)) { props++; if (/url\(\s*["']/i.test(m[2])) quoted.push(f + ' ' + m[1]); }
+  }
+  check('⚠⚠ no Sass custom property holds a quoted url(): GitHub\'s compiler cannot read one and the build fails',
+    props > 20 && quoted.length === 0, quoted.length ? quoted.join('  |  ') : props + ' custom properties read');
+}
+
 console.log(`\n  ${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

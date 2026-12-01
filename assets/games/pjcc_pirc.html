@@ -186,7 +186,7 @@
 
   /* Name-that-opening */
   /* his own board (12-01), as the chess canon lays it under every board in a page */
-  .nm-board::before { content: ''; position: absolute; inset: 0; background: url("/assets/images/board/squares.webp") center / 100% 100% no-repeat,
+  .nm-board::before { content: ''; position: absolute; inset: 0; background: url(/assets/images/board/squares.webp) center / 100% 100% no-repeat,
       repeating-conic-gradient(#5c371d 0 25%, #b78241 0 50%) 0 0 / 25% 25%; pointer-events: none; }
   .nm-board { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); width: min(74vw, 288px); aspect-ratio: 1 / 1;
     border: 3px solid #caa24a; border-radius: 6px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.5); margin: 2px auto 0; }

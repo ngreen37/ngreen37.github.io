@@ -30,8 +30,9 @@
   --chess-lt: #b78241;
   --chess-dk: #5c371d;
   --chess-frame: #5c351c;
-  /* ⭐ HIS BOARD FROM ABOVE: the 64 squares in his own wood. The checks under it are there only until it has loaded. */
-  --chess-board: url("/assets/images/board/squares.webp") center / 100% 100% no-repeat,
+  /* ⭐ HIS BOARD FROM ABOVE: the 64 squares in his own wood. The checks under it are there only until it has loaded.
+     ⚠ NO QUOTES in its url: GitHub's Sass cannot read a quoted one in a custom property, and the build fails (12-01). */
+  --chess-board: url(/assets/images/board/squares.webp) center / 100% 100% no-repeat,
       repeating-conic-gradient(var(--chess-dk) 0 25%, var(--chess-lt) 0 50%) 0 0 / 25% 25%;
   --chess-cast: none;          /* an event's light on it: a filter (the eclipse below, the analysis board's slate) */
   /* the pieces — slightly cartoonish: solid fills, fat outlines, flat sticker

@@ -142,7 +142,7 @@
   #timebar { height: 100%; width: 100%; background: linear-gradient(90deg,#ff5b6e,#F5C518); border-radius: 3px; }
   #diagram { position: relative; grid-template-columns: repeat(8, 1fr); width: min(248px, 64%); margin: 2px auto 10px; border: 2px solid #7a2236; border-radius: 6px; overflow: hidden; box-shadow: 0 3px 12px rgba(0,0,0,0.4); }
   /* his own board (12-01), as the chess canon lays it under every board in a page */
-  #diagram::before { content: ''; position: absolute; inset: 0; background: url("/assets/images/board/squares.webp") center / 100% 100% no-repeat,
+  #diagram::before { content: ''; position: absolute; inset: 0; background: url(/assets/images/board/squares.webp) center / 100% 100% no-repeat,
       repeating-conic-gradient(#5c371d 0 25%, #b78241 0 50%) 0 0 / 25% 25%; pointer-events: none; }
   .dsq { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: clamp(13px, 4.2vw, 21px); line-height: 1; }
 

@@ -87,7 +87,7 @@ const stray = copies.filter(([, s, want]) => !s.includes(want)).map(([f, , want]
 ok(stray.length === 0, '⭐ and every copy of them is the same three colors', stray.join(' · '));
 
 /* ── 3 · the pages: the picture behind the squares, which have no color of their own ── */
-const PIC = 'url("/assets/images/board/squares.webp") center / 100% 100% no-repeat';
+const PIC = 'url(/assets/images/board/squares.webp) center / 100% 100% no-repeat';
 ok(root0.includes('--chess-board: ' + PIC) && /repeating-conic-gradient\(var\(--chess-dk\) 0 25%, var\(--chess-lt\) 0 50%\) 0 0 \/ 25% 25%/.test(root0), 'the canon carries his picture, over checks that stand in while it loads');
 const rule = (/\n([^\n]*::before[^{]*)\{\s*content: ''; position: absolute; inset: 0; background: var\(--chess-board\); filter: var\(--chess-cast\);[^}]*\}/.exec(CANON) || ['', ''])[1];
 const PAGES = [['games/park-tables/index.html', '.pt-sq.lt', '.pt-sq.dk', '.pt-board::before'], ['academy-bootcamp.md', '.bc-sq.lt', '.bc-sq.dk', '.bc-board::before'],
