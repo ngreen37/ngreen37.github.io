@@ -24,7 +24,8 @@ const WORD = { K: 'king', Q: 'queen', B: 'bishop', N: 'knight', R: 'rook', P: 'p
 // ⛑⛑ A LAPTOP SAVE SHIPS ONLY ONCE HE HAS OKED IT, BY NAME (his 11-25: "I made a queen but don't
 // add it yet"). His numbers count iterations: Queen1, Queen2 and King1 sat numbered, unfinished.
 // Checker Town's tests/gen_pieces3d.js keeps the same list; test:board3d holds them equal.
-const APPROVED = { P: 'pawn4', B: 'bishop2', N: 'knight3', R: 'rook1', Q: 'Queen3' };   // Queen3: his 11-27 "it's ready"
+// Queen3: his 11-27 "it's ready". King6: his 11-30 "for the whole site" — all six pieces are his.
+const APPROVED = { P: 'pawn4', B: 'bishop2', N: 'knight3', R: 'rook1', Q: 'Queen3', K: 'King6' };
 // ⚠ his knight looks along Blender +Y, straight at this camera: head-on it is a slab with
 // notches, a rook. Turned, it shows its profile facing left, as a printed diagram's does.
 const TURN = { N: 90 };
