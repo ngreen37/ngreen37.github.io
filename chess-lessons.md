@@ -128,26 +128,11 @@ body_class: theme-bw
 </style>
 
 <div class="lessons-game-feed">
-  <div id="chess-embed-wrap">
-    <div class="lessons-game-coming-soon" id="chess-embed-loading">
-      <span class="lessons-game-icon">♛</span>
-      <div class="lessons-game-msg" id="chess-embed-msg">Fetching latest game...</div>
-    </div>
-    <div class="cl-blindfold-overlay">&#9822; BOARD HIDDEN<br><span style="font-size:10px;opacity:0.6;letter-spacing:0.08em;">Blindfold mode active — trust your calculation</span></div>
-  </div>
+  <div class="game-feed-label">◈ RECENT GAMES — ngreen37 on chess.com</div>
+  <div class="lessons-game-msg" id="chess-feed-msg">Fetching recent games...</div>
   <div id="chess-recent-list"></div>
   <div class="game-feed-footer">
     <a href="https://www.chess.com/member/ngreen37" target="_blank" rel="noopener" class="game-feed-profile-link">↗ Full profile on chess.com</a>
-  </div>
-</div>
-
-<div class="chess-puzzle-widget">
-  <div class="chess-puzzle-label">&#9672; PUZZLE OF THE DAY &mdash; chess.com</div>
-  <div id="puzzle-wrap">
-    <div class="lessons-game-coming-soon">
-      <span class="lessons-game-icon">&#9822;</span>
-      <div class="lessons-game-msg" id="puzzle-msg">Loading puzzle...</div>
-    </div>
   </div>
 </div>
 
@@ -188,12 +173,6 @@ body_class: theme-bw
   <span class="cl-scenario-tag" id="sc-tag">—</span>
 </div>
 
-<!-- #37 Blindfold Training Toggle (wraps game feed) -->
-<div class="cl-blindfold-bar">
-  <span class="cl-blindfold-label">◈ RECENT GAMES — ngreen37 on chess.com</span>
-  <button class="cl-blindfold-toggle" id="blindfold-toggle">&#9822; Blindfold Mode</button>
-</div>
-
 <script>
 document.querySelectorAll('.stat-number').forEach(function(el) {
   var target = parseInt(el.getAttribute('data-target'), 10);
@@ -216,8 +195,7 @@ document.querySelectorAll('.stat-number').forEach(function(el) {
   var now = new Date();
   var year = now.getFullYear();
   var month = String(now.getMonth() + 1).padStart('0', 2);
-  var msgEl  = document.getElementById('chess-embed-msg');
-  var wrap   = document.getElementById('chess-embed-wrap');
+  var msgEl  = document.getElementById('chess-feed-msg');
   var list   = document.getElementById('chess-recent-list');
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -229,17 +207,7 @@ document.querySelectorAll('.stat-number').forEach(function(el) {
       return;
     }
 
-    // Embed most recent game via chess.com emboard
-    var latest = games[games.length - 1];
-    var gameId = latest.url ? latest.url.split('/').pop() : null;
-    if (gameId && wrap) {
-      wrap.innerHTML =
-        '<div class="chess-embed-container">' +
-        '<iframe src="https://www.chess.com/emboard?id=' + gameId + '" ' +
-        'width="100%" height="420" style="border:none;border-radius:6px;display:block;" ' +
-        'allowfullscreen loading="lazy"></iframe>' +
-        '</div>';
-    }
+    if (msgEl) msgEl.remove();
 
     // Recent games list (last 5)
     var recent = games.slice(-5).reverse();
@@ -276,28 +244,6 @@ document.querySelectorAll('.stat-number').forEach(function(el) {
     .catch(function() {
       if (msgEl) msgEl.textContent = 'Game feed unavailable — visit chess.com/member/ngreen37';
     });
-
-  // Daily puzzle
-  (function() {
-    var pw = document.getElementById('puzzle-wrap');
-    var pm = document.getElementById('puzzle-msg');
-    if (!pw) return;
-    fetch('https://api.chess.com/pub/puzzle')
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        if (!data || !data.image) { if (pm) pm.textContent = 'No puzzle available today.'; return; }
-        var d = new Date((data.publish_time || 0) * 1000);
-        var dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-        pw.innerHTML =
-          '<div class="puzzle-inner">' +
-          '<div class="puzzle-date">' + dateStr + '</div>' +
-          '<div class="puzzle-title">' + (data.title || 'Find the Best Move') + '</div>' +
-          '<img class="puzzle-board-img" src="' + data.image + '" alt="Chess puzzle board position">' +
-          '<a class="puzzle-solve-btn" href="' + data.url + '" target="_blank" rel="noopener">&#9654;&nbsp; Solve on chess.com</a>' +
-          '</div>';
-      })
-      .catch(function() { if (pm) pm.textContent = 'Puzzle unavailable today.'; });
-  })();
 
   // Ratings
   fetch('https://api.chess.com/pub/player/ngreen37/stats')
@@ -460,18 +406,6 @@ document.querySelectorAll('.stat-number').forEach(function(el) {
       if (countEl) countEl.textContent = streak;
       if (subEl) subEl.textContent = streak === 1 ? 'day — first step counts' : streak + ' days — keep going';
     } catch(e) {}
-  })();
-
-  // #37 Blindfold toggle
-  (function() {
-    var btn  = document.getElementById('blindfold-toggle');
-    var wrap = document.getElementById('chess-embed-wrap');
-    if (!btn || !wrap) return;
-    btn.addEventListener('click', function() {
-      var active = wrap.classList.toggle('is-blindfold');
-      btn.classList.toggle('is-active', active);
-      btn.textContent = active ? '♞ Board Revealed' : '♞ Blindfold Mode';
-    });
   })();
 })();
 

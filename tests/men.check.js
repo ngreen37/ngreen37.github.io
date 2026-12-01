@@ -72,9 +72,35 @@ for (const dir of [VIDEO, MIRROR]) if (fs.existsSync(path.join(dir, 'pieces2d'))
   ok(one.every((b) => b && b.readUInt32BE(16) === 200 && b.readUInt32BE(20) === 200), 'the board project\'s flat set is cut from it: ' + path.basename(dir));
 }
 if (fs.existsSync(path.join(VIDEO, 'pieces2d')) && fs.existsSync(path.join(MIRROR, 'pieces2d'))) ok(CODES.every((k) => sha(path.join(VIDEO, 'pieces2d', k + '.png')) === sha(path.join(MIRROR, 'pieces2d', k + '.png'))), '…and the mirror has the same one');
+if (fs.existsSync(path.join(TOWN, 'project.godot'))) {
+  const t = from.town || {}, bad = 'PNBRQK'.split('').filter((k) => { const b = bytes(path.join(TOWN, 'pieces2d', k + '.png')); return !b || b.readUInt32BE(16) !== 200 || b.readUInt32BE(20) !== 200 || sha(path.join(TOWN, 'pieces2d', k + '.png')) !== t[k]
+    || !/compress\/mode=1[\s\S]*mipmaps\/generate=true/.test(String(bytes(path.join(TOWN, 'pieces2d', k + '.png.import')) || '')); });
+  ok(bad.length === 0, 'Checker Town has the outlines of this same sheet, light and with mipmaps (Godot: --import)', bad.join(' '));
+}
 const GEN = text('tests/gen-pieces2d.js');
 ok(/^const K = 1\.09, TOP = -0\.0880;/m.test(GEN) && from.k === 1.09 && from.top === -0.088, 'as big as they go with the king whole in his square');
 ok(/"gen:pieces": "node tests\/gen-pieces\.js && node tests\/gen-pieces2d\.js"/.test(text('package.json')), 'a new render of his makes the sheet again');
+
+/* Checker Town's flat boards: the site's size and the site's outline (his 12-01, "Match it to the site?": "yes") */
+if (fs.existsSync(path.join(TOWN, 'project.godot'))) {
+  const gd = (f) => (String(bytes(path.join(TOWN, f)) || '')).replace(/\r\n/g, '\n').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  const PA = gd('art/piece_art.gd'), site = text('assets/js/pjcc-pieces.js'), edge = /var EDGE = \{ w: '#(\w{6})', b: '#(\w{6})' \}/.exec(site) || [];
+  ok(/const FLAT_K := 1\.09\b/.test(PA) && /const FLAT_TOP := -0\.088\b/.test(PA) && edge.length === 3 && PA.includes('const EDGE_W := Color("' + edge[1] + '")') && PA.includes('const EDGE_B := Color("' + edge[2] + '")')
+     && /static var FLAT_FOOT: float = FLAT_TOP \+ FLAT_K \* FLOOR - 0\.5/.test(PA), 'Checker Town draws a flat piece at the site\'s size, in the site\'s two outlines', JSON.stringify(edge.slice(1)));
+  ok(/ci\.draw_texture_rect\(under, Rect2\(corner, Vector2\(cell, cell\)\), false, Color\(line, alpha\)\)\s*ci\.draw_texture_rect\(raw, Rect2\(corner \+ Vector2\(\(1\.0 - FLAT_K\) \* 0\.5, FLAT_TOP\) \* cell, Vector2\(cell, cell\) \* FLAT_K\),/.test(PA),
+    '…his render over the site\'s shadow and outline, colored by the side');
+  const FLAT = {
+    'ui/chess_table.gd': [/PieceArt\.draw_flat\(ci, p\.to_lower\(\), at, _cell, white\)/, /PieceArt\.draw_flat\(ci, p\.to_lower\(\), Vector2\(0\.0, -lift\), _cell, white\)/, /PieceArt\.want_mipmaps\(_stage\)/],
+    'ui/drill_table.gd': [/PieceArt\.draw_flat\(_art, p\.to_lower\(\), at_, _cell, white\)/, /PieceArt\.want_mipmaps\(_art\)/],
+    'ui/battle_table.gd': [/PieceArt\.draw_flat\(_art, t, box\.get_center\(\)/],
+    'ui/campaign_table.gd': [/PieceArt\.draw_flat\(_art, pc\.to_lower\(\), _mate_box\.position[^\n]*, cell, white\)/, /PieceArt\.draw_flat\(_art, pc\.to_lower\(\), at, cell \* sc, white, a\)/, /PieceArt\.want_mipmaps\(_art\)/],
+    'ui/mine_table.gd': [/PieceArt\.draw_flat\(_art, kind\.to_lower\(\), at, cell, white, fill\.a, edge\)/, /PieceArt\.want_mipmaps\(_art\)/],
+    'games/chessboard.gd': [/PieceArt\.draw_flat\(self, str\(game\._men\[sq\]\), PortalBoard\.center\(sq\), PortalBoard\.CELL, false\)/],
+    'rooms/board_view.gd': [/PieceArt\.draw_flat\(_art, code, at, _cell, white\)/, /PieceArt\.draw_flat\(_art, code, Vector2\.ZERO, _cell, white\)/, /PieceArt\.want_mipmaps\(_art\)/],
+  };
+  const off = Object.keys(FLAT).filter((f) => FLAT[f].some((re) => !re.test(gd(f))) || /PieceArt\.draw_piece\([^\n]*(?:_cell|\bcell) \*/.test(gd(f)) || /ChessArt\.draw_piece\(_art/.test(gd(f)));
+  ok(off.length === 0, '⭐ …on every flat board in the game: the tables, Bootcamp, the Campaign\'s roll and hand and mate, the Sand Mine, the nightmare\'s men, your board at home', off.join(' '));
+}
 
 /* ── 2 · the one rule, and the one painter ── */
 const PART = text('_sass/_pjcc-33-men.scss'), PJ = text('assets/js/pjcc-pieces.js');

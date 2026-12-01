@@ -562,7 +562,7 @@ var TRAPS = [], FOES = [];
     var n = function (k, one, many) { return k + ' ' + (k === 1 ? one : many); };
     $('prog').textContent = n(book.insults.length, 'trap', 'traps') + ' · ' +
       n(book.retorts.length, 'comeback', 'comebacks') + ' · ' +
-      book.beat.length + ' of ' + FOES.length + ' beaten';
+      FOES.filter(function (f) { return book.beat.indexOf(f.id) >= 0; }).length + ' of ' + FOES.length + ' beaten';   // a notebook may hold a duelist who has left
     var bs = $('foes').querySelectorAll('button');
     for (var i = 0; i < bs.length; i++) {
       bs[i].addEventListener('click', function () {

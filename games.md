@@ -236,13 +236,14 @@ permalink: /games/
   background: #143046; color: #e2f1fd; font-size: 0.82rem; font-weight: 600;
   transition: background .14s ease, border-color .14s ease, transform .1s ease; }
 .wb-chip .wb-ico { font-size: 1rem; line-height: 1; color: var(--accent); }
-.wb-chip:hover, .wb-chip:focus-visible { background: #1d4462; border-color: var(--accent);
-  transform: translateY(-1px); }
+a.wb-chip:hover, a.wb-chip:focus-visible { background: #1d4462; border-color: var(--accent);
+  transform: translateY(-1px); }   /* ⚠ a. only: a name that is no link (nolink) must not answer the pointer */
+span.wb-chip { cursor: default; }
 /* ⚠⚠ A SHUT CHIP SAYS NOTHING ABOUT WHY. Nate: *"but don't say that anywhere."* The padlock
    is pjcc-hall.js's; all this does is stop the chip claiming to be a live door — no tooltip,
    no `title=`, no sub-line. #a8c6dc on #143046 = 7.1:1, so it is quieter, not dimmer. */
 .wb-chip.is-shut { color: #a8c6dc; border-style: dashed; }
-@media (prefers-reduced-motion: reduce) { .wb-chip:hover, .wb-chip:focus-visible { transform: none; } }
+@media (prefers-reduced-motion: reduce) { a.wb-chip:hover, a.wb-chip:focus-visible { transform: none; } }
 
 /* ══ UNIQUE BOX DESIGNS — the five working games ══════════════════════════════
    Each shipped tile is its own little world: a themed ground, a scrap of ambient motion,

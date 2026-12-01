@@ -3520,7 +3520,11 @@ const server = http.createServer((req, res) => {
         ok(outdoorsSet.join() === 'town.gd', '…where the town is the one place that is outdoors', outdoorsSet.join());
         ok(/if TownSeason\.december\(\):\s*\n\s*var tree := SeasonArt\.FirTree\.new\(\)/.test(twn),
           'the tree goes up in December and not before');
-        ok(!/rand[fi]/.test(fnGd(sart, 'ground')), '…and a leaf on the ground is salted, not rolled: it must not crawl');
+        ok(!/rand[fi]/.test(fnGd(sart, 'ground') + fnGd(sart, '_drift')), '…and a leaf on the ground is salted, not rolled: it must not crawl');
+        /* his, 2026-12-01: "the white circles in checker town... Is that snow?" and "Re-draw the snow but be basic with it" */
+        ok(/TownSeason\.WINTER:\s*_drift\(ci, at, h\)/.test(fnGd(sart, 'ground')) && !/draw_circle/.test(fnGd(sart, '_drift'))
+          && /ci\.draw_rect\(b, SNOW\)/.test(fnGd(sart, '_drift')) && /SNOW_DK/.test(fnGd(sart, '_drift')),
+          '⭐ a drift of snow is ragged bars, white all through with blue underneath, and never a circle  (his: the round ones did not read as snow)');
 
         /* ── #3 + #7 · THE CAMERA AND THE GALLERY ──. */
         ok(/PhotoMode\.Tripod\.new\(\)/.test(hal) && /add_child\(PhotoMode\.new\(self\)\)/.test(hal),
@@ -5881,14 +5885,35 @@ const server = http.createServer((req, res) => {
              && !/layer\.queue_redraw\(\)/.test(fnGd(spC, '_process')),
             '⛑ …and nothing in space is redrawn: each thing is its own node, drawn once as it comes into view and only turned or carried after, its depth placed after the camera moves');
           /* ── the White Knight ── */
-          ok(/class_name WhiteKnight\s*extends Interactable/.test(knC) && /add_child\(WhiteKnight\.new\(\)\)/.test(fnGd(twC, '_after_ready'))
+          ok(/class_name WhiteKnight\s*extends Interactable/.test(knC) && /var knight := WhiteKnight\.new\(\)\s*if region == "square":\s*knight\.post = KNIGHT_AT\s*add_child\(knight\)/.test(fnGd(twC, '_after_ready'))
              && /var with := u\.talking_with\(\)[\s\S]*?_was_with = with if with is TownNPC else null/.test(fnGd(knC, '_watch'))
              && /func talking_with\(\) -> Node2D:\s*return _from if _mode == TALK else null/.test(uiC),
             '⭐ the White Knight  (his): a conversation with somebody ends, or a game comes back, and he gallops up to rescue you from it');
-          ok(!/StaticBody2D|_solid\(/.test(knC) && /if _pending != "" and _quiet\(\):/.test(knC) && /func quiet\(\) -> bool:\s*return _mode == IDLE/.test(uiC)
+          ok((knC.match(/StaticBody2D\.new\(\)/g) || []).length === 1 && !/_solid\(/.test(knC) && /_body\.disabled = true/.test(fnGd(knC, '_ready_extra'))
+             && /monitoring = false\s*_body\.set_deferred\("disabled", true\)/.test(fnGd(knC, '_come')) && /_body\.set_deferred\("disabled", not visible\)/.test(fnGd(knC, '_stand'))
+             && /if _pending != "" and _quiet\(\):/.test(knC) && /func quiet\(\) -> bool:\s*return _mode == IDLE/.test(uiC)
              && /static var _last_us/.test(knC) && tune('knight_again_secs') >= 60
              && /if slot == -4 or who == "":\s*return/.test(fnGd(knC, '_on_result')) && /return p\.clamp\(b\.position, b\.end\)/.test(fnGd(knC, '_inside')),
-            '⛑ …and never in the way: not solid, says his piece only when the box is quiet, rare, never over a study, and inside the window\'s walls');
+            '⛑ …and never in the way: solid at his post and nowhere else, says his piece only when the box is quiet, rare, never over a study, and inside the window\'s walls');
+          /* ── his post ── his, 2026-12-01: "In Checker Town, plant the White Knight near the home, and talking to him gives the
+             option to play the Duel game (regardless of what characters you are dueling - this is just a quick access point for now)" */
+          const kAt = v2(twC, 'KNIGHT_AT'), hAt = v2(twC, 'HOME_AT'), kReach = +(/radius = ([\d.]+)/.exec(fnGd(knC, '_init')) || [0, NaN])[1];
+          const doorstep = [hAt[0] + 230 / 2 + 44, hAt[1]], kGap = Math.hypot(kAt[0] - doorstep[0], kAt[1] - doorstep[1]);
+          /* ⚠ the road down the middle (ROAD_X either side of 0) and the lane to the checker (20 either side of it) */
+          const roadX = num(twC, 'ROAD_X'), kRoad = kAt[0] + 42 > -roadX || kAt[1] > hAt[1] - 20;
+          ok(kGap > kReach + 20 && kGap < 300 && kAt[1] < 560 && Math.hypot(kAt[0] + 160, kAt[1] - 250) > 90 && !kRoad
+             && /return _state == AWAY and post\.is_finite\(\)/.test(fnGd(knC, 'posted')) && /_state = AWAY\s*visible = post\.is_finite\(\)\s*monitoring = visible/.test(fnGd(knC, '_stand'))
+             && /if global_position\.distance_to\(_from\) < 2\.0:\s*_stand\(\)/.test(fnGd(knC, '_process'))
+             && /var over := not posted\(\) or you\.global_position\.y < global_position\.y/.test(fnGd(knC, '_order')),
+            '⭐ the White Knight stands by your front door  (his): off the road, out of reach of the doorstep, clear of the stray, and back there after every visit; in front of you or behind you by which is nearer',
+            Math.round(kGap) + ' from the doorstep, reach ' + kReach);
+          const duelAsks = /localStorage\.getItem\('pjcc\.proto\.key'\)==='1'/.test(fnGd(knC, 'duel_open')) && /return not GameState\.worlds\.no_site\(\)/.test(fnGd(knC, 'duel_open'))
+            && /var open := duel_open\(\)\s*return \[\{ "id": "duel", "on": open, "text": "Let's duel\." if open else "Let's duel\. — %s" % GameState\.worlds\.BUILDING \},/.test(fnGd(knC, '_rows'));
+          ok(duelAsks && /const DUEL_URL := "\/games\/duel\/"/.test(knC) && permalinks.has('/games/duel/')
+             && /if posted\(\):[\s\S]*?open_talk\(WHO, [^\n]*, _rows\(\)\)/.test(fnGd(knC, 'interact'))
+             && /end_talk\(\)\s*if OS\.has_feature\("web"\):\s*GameState\.open_url\(DUEL_URL\)/.test(fnGd(knC, '_on_chose'))
+             && ['post', 'post_bro', 'post_bye', 'post_bye_bro'].every((h) => new RegExp('^\\[' + h + '\\]\\r?$', 'm').test(fs.readFileSync(path.join(GD, 'people/lines/white_knight.txt'), 'utf8'))),
+            '⭐ …and talking to him there offers the Duel  (his: "a quick access point for now"): the page opens only for a browser that holds the site\'s key, as the desktop program\'s does, and says Building to everybody else');
           ok(/var side := -signf\(near\.x - you\.global_position\.x\)[\s\S]*?_to = _inside\(you\.global_position \+ Vector2\(side \* 105\.0, 24\.0\)\)/.test(fnGd(knC, '_come'))
              && /TownPeople\.dress\(self, WhiteKnight\.WHO, ""\)/.test(cls(knC, 'Rider')) && /"White Knight": "eef0f4"/.test(ppC),
             '⭐ …he stops right beside you on your other side from them, a white rider on a white horse  (halfway between you he stood on you both)');
@@ -6450,7 +6475,8 @@ const server = http.createServer((req, res) => {
           const ax = /float\(cell % 9\) - ([\d.]+) \+ rng\.randf_range\(([\d.]+), ([\d.]+)\)/.exec(spillFn);
           const dn = /var down := float\(cell \/ 9\) \* ([\d.]+) \+ rng\.randf_range\(([\d.]+), ([\d.]+)\)/.exec(spillFn);
           const lip = +(/var top := _board\.grow\(c \* ([\d.]+)\)/.exec(bvM) || [0, 0])[1];
-          const pieceH = +(/ChessArt\.draw_piece\(_art, code, at, _cell \* ([\d.]+), fill, line\)/.exec(bvM) || [0, 0])[1];
+          /* his own pieces since 2026-12-01: a cell each, so half of one is what a fallen piece can reach below its middle */
+          const pieceH = /PieceArt\.draw_flat\(_art, code, at, _cell, white\)/.test(bvM) ? 0.99 : 0;
           const below = num(bvM, 'HIGH') - num(bvM, 'HEAD') - 8;
           const xs = ax ? [+ax[2] - +ax[1], 8 - +ax[1] + +ax[3]] : [NaN, NaN];
           const ys = dn ? [+dn[2], 8 * +dn[1] + +dn[3]] : [NaN, NaN];
@@ -8894,8 +8920,11 @@ const server = http.createServer((req, res) => {
               && /class="proto-shut"/.test(fs.readFileSync(page(g), 'utf8')));
             const offWords = shutPages.filter((g) => !/<p class="proto-shut">Building\. Not open to visitors\.<\/p>/.test(fs.readFileSync(page(g), 'utf8')));
             const gameAll = GD_ALL.filter((f) => f.endsWith('.gd')).map((f) => rd(f)).join('\n');
+            /* ⚠ DUEL MODE'S IS ASKED AT THE DOOR (knight.gd duel_open): the same key its page asks for, so it opens nothing shut */
+            const knL = rd('knight.gd'), asksKey = /var open := duel_open\(\)/.test(fnGd(knL, '_rows')) && /pjcc\.proto\.key/.test(fnGd(knL, 'duel_open'))
+              && (gameAll.match(/"\/games\/duel\//g) || []).length === 1;
             const opened = shutPages.filter((g) => g !== 'checker-town' && gameAll.includes('"/games/' + g + '/')
-              && !laterAt.includes('/games/' + g + '/'));
+              && !laterAt.includes('/games/' + g + '/') && !(g === 'duel' && asksKey));
             ok(shutPages.length >= 5 && offWords.length === 0 && opened.length === 0,
               '…and every page the site keeps shut says the same words, and is a later area wherever the game names it: the game never opens a door the site keeps shut',
               offWords.concat(opened).join(' ') || shutPages.join(' '));

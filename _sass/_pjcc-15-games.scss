@@ -219,6 +219,7 @@
 .hall--dev .gcard-soon { background:#ffcf7a; color:#12100b; border-radius:2px; }
 .hall--dev .gcard-dead { background:#8a7a55; color:#12100b; border-radius:2px; }
 .hall--dev .gcard.soon, .hall--dev .gcard.locked, .hall--dev .gcard.dead { border-style:dotted; opacity:.85; }
+.gcard.nolink { cursor:default; pointer-events:none; }
 
 /* ── THE PROTOTYPE SOFT GATE'S SHUT DOOR ──────────────────────────────────────
    Four unfinished games (Duel, MARCHLAND, Follow the Dog, Chess City) hide behind an

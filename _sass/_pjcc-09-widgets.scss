@@ -1,74 +1,4 @@
 /* =============================================================
-   Chess Lessons — Daily Puzzle Widget
-   ============================================================= */
-
-.chess-puzzle-widget {
-  margin-top: 32px;
-  padding: 24px;
-  background: rgba(255,255,255,0.025);
-  border: 1px solid rgba(255,255,255,0.07);
-  border-radius: var(--r-sm);
-}
-
-.chess-puzzle-label {
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.18em;
-  color: rgba(255,255,255,0.28);
-  margin-bottom: 20px;
-  text-transform: uppercase;
-}
-
-.puzzle-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
-
-.puzzle-date {
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  color: rgba(255,255,255,0.22);
-  text-transform: uppercase;
-}
-
-.puzzle-title {
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 13px;
-  color: rgba(255,255,255,0.55);
-  letter-spacing: 0.08em;
-  text-align: center;
-}
-
-.puzzle-board-img {
-  width: 100%;
-  max-width: 300px;
-  height: auto;
-  border-radius: 6px;
-  display: block;
-  border: 1px solid rgba(255,255,255,0.08);
-}
-
-.puzzle-solve-btn {
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  color: rgba(255,255,255,0.5);
-  text-decoration: none;
-  border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 4px;
-  padding: 8px 22px;
-  transition: border-color 0.15s, color 0.15s;
-
-  &:hover {
-    border-color: rgba(245, 197, 24, 0.45);
-    color: rgba(245, 197, 24, 0.88);
-  }
-}
-
-/* =============================================================
    Character Dossier Panel
    ============================================================= */
 
@@ -749,19 +679,11 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
 .cl-endgame-link { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: #9b87c0; text-decoration: none; border: 1px solid rgba(155, 135, 192, 0.28); padding: 5px 12px; border-radius: 3px; transition: color 0.2s, border-color 0.2s; }
 .cl-endgame-link:hover { color: #ddd6f3; border-color: #9b87c0; text-decoration: none; }
 
-/* 37 — Blindfold training toggle */
-.cl-blindfold-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-family: 'Share Tech Mono', monospace; }
 /* a11y 2026-07-22: the whole Chess Lessons page ran its small labels at 28-68% alpha,
    which measured 2.27-4.2:1 against the card — nine AA failures, the worst cluster on the
    site. Alphas raised to clear 4.5:1; the gold and lavender hues are unchanged, so the
    page still reads the same, just legibly. */
-.cl-blindfold-label { font-size: 10px; color: rgba(245, 197, 24, 0.78); letter-spacing: 0.12em; }
-.cl-blindfold-toggle { background: transparent; border: 1px solid rgba(245, 197, 24, 0.28); color: rgba(245, 197, 24, 0.82); font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 0.1em; padding: 8px 14px; cursor: pointer; border-radius: 3px; transition: border-color 0.2s, color 0.2s, background 0.2s; }
-.cl-blindfold-toggle:hover, .cl-blindfold-toggle.is-active { border-color: #F5C518; color: #F5C518; background: rgba(245, 197, 24, 0.05); }
-.cl-blindfold-overlay { display: none; padding: 48px 20px; text-align: center; background: rgba(10, 7, 20, 0.95); border: 1px solid rgba(245, 197, 24, 0.18); border-radius: 6px; color: #F5C518; font-family: 'Share Tech Mono', monospace; font-size: 13px; letter-spacing: 0.08em; line-height: 1.8; }
-#chess-embed-wrap.is-blindfold .chess-embed-container { display: none; }
-#chess-embed-wrap.is-blindfold .lessons-game-coming-soon { display: none; }
-#chess-embed-wrap.is-blindfold .cl-blindfold-overlay { display: block; }
+.game-feed-label { margin-bottom: 12px; font-family: 'Share Tech Mono', monospace; font-size: 10px; color: rgba(245, 197, 24, 0.78); letter-spacing: 0.12em; }
 
 /* 39 — Chess resources briefing */
 .cl-resources { margin: 28px 0; font-family: 'Share Tech Mono', monospace; }
@@ -791,11 +713,9 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
 .cl-scenario-tag { display: inline-block; font-size: 9px; letter-spacing: 0.1em; color: #00ff41; border: 1px solid rgba(0, 255, 65, 0.28); padding: 2px 8px; border-radius: 2px; margin-top: 10px; }
 
 /* 2026-07-13 touch sweep: the lessons page's standalone controls measured under the tap
-   floor on a phone (profile link 186x13, blindfold toggle 105x35, Lichess link 126x30). */
+   floor on a phone (profile link 186x13, Lichess link 126x30). */
 @media (pointer: coarse) {
   .game-feed-profile-link { display: inline-block; padding: 12px 4px; }
-  .puzzle-solve-btn { padding: 12px 22px; }
-  .cl-blindfold-toggle { padding: 11px 14px; }
   .cl-endgame-link { display: inline-block; padding: 11px 10px; }
 }
 

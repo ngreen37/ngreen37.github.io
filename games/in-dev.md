@@ -13,7 +13,7 @@ permalink: /games/in-dev/
   <div class="dev-titlebar">
     <span class="dev-eyebrow">◆ On the Workbench</span>
     <h1 class="dev-title">🛠 Building</h1>
-    <span class="dev-sub">playable while they grow</span>
+    <span class="dev-sub">some playable while they grow</span>
   </div>
   <div class="cat-games"></div>
 </div>

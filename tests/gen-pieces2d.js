@@ -4,6 +4,8 @@
      the site            assets/images/pieces/flat.webp (with the thin outline), small.webp (thumbnails), raw.webp (no outline),
                          from.json (which renders)
      the Tournament Board and its mirror   pieces2d/wP.png … bK.png, cut from flat.webp: desk.txt's "flat 2... g6"
+     Checker Town        pieces2d/P.png … K.png: what goes UNDER his render, the shadow in black and the outline in white (the
+                         game colors it: dark round White, pale round Black, the Sand Mine's own). Its renders it has already.
    ⭐ A CELL IS A SQUARE: the piece is in it where it stands on the board, so whatever draws a cell draws it at the one size.
    ⚠ K AND TOP: 1.09 is as big as they go with the king and his outline whole in the square. At the 1.167 he first saw, the frame cut his head off.
    After a run: Godot's --import on the board. Overrides: CHECKERTOWN_PROJECT=…  BOARD_PROJECT=… */
@@ -67,8 +69,15 @@ const SMALL = { k: 1.02, top: -0.0560, w: 0.026, b: 0.030 };      // a thumbnail
       bx.restore();
       tx.drawImage(P.rim(big, i * n, r * n, n, P.EDGE['wb'[r]], r ? SM.b : SM.w), i * T, r * T, T, T);
     }
-    const png = (c) => c.toDataURL('image/png').split(',')[1];
-    return { raw: png(raw), flat: png(flat), small: png(tiny), one };
+    const png = (c) => c.toDataURL('image/png').split(',')[1], rims = {};
+    // ⚠ drawn over a white silhouette, so what is left is the shadow (black, which no tint changes) and the outline (white, which every tint does)
+    for (let i = 0; i < 6; i++) {
+      const s = sheet(N, N), y = s.getContext('2d');
+      y.drawImage(raw, i * N, 0, N, N, 0, 0, N, N);
+      y.globalCompositeOperation = 'source-in'; y.fillStyle = '#fff'; y.fillRect(0, 0, N, N);
+      rims[P.ORDER[i]] = png(P.rim(s, 0, 0, N, '#ffffff', 0.013));
+    }
+    return { raw: png(raw), flat: png(flat), small: png(tiny), one, rims };
   }, src, K, TOP, SMALL);
   await browser.close();
   fs.mkdirSync(OUT, { recursive: true });
@@ -79,10 +88,17 @@ const SMALL = { k: 1.02, top: -0.0560, w: 0.026, b: 0.030 };      // a thumbnail
     console.log('→ ' + path.join('assets/images/pieces', k + '.webp') + ': ' + (fs.statSync(path.join(OUT, k + '.webp')).size / 1024).toFixed(0) + ' KB');
   }
   fs.rmSync(at, { recursive: true, force: true });
-  fs.writeFileSync(path.join(OUT, 'from.json'), JSON.stringify({ k: K, top: TOP, renders: from }, null, 1) + '\n');
+  const town = {};
+  for (const k in made.rims) town[k] = crypto.createHash('sha1').update(Buffer.from(made.rims[k], 'base64')).digest('hex');
+  fs.writeFileSync(path.join(OUT, 'from.json'), JSON.stringify({ k: K, top: TOP, renders: from, town }, null, 1) + '\n');
   for (const dir of [BOARD, MIRROR].filter((d) => fs.existsSync(d))) {
     fs.mkdirSync(path.join(dir, 'pieces2d'), { recursive: true });
     for (const k in made.one) fs.writeFileSync(path.join(dir, 'pieces2d', k + '.png'), Buffer.from(made.one[k], 'base64'));
     console.log('→ ' + path.join(dir, 'pieces2d') + ': 12 pieces');
+  }
+  if (fs.existsSync(path.join(TOWN, 'project.godot'))) {
+    fs.mkdirSync(path.join(TOWN, 'pieces2d'), { recursive: true });
+    for (const k in made.rims) fs.writeFileSync(path.join(TOWN, 'pieces2d', k + '.png'), Buffer.from(made.rims[k], 'base64'));
+    console.log('→ ' + path.join(TOWN, 'pieces2d') + ': 6 outlines (Godot: --import)');
   }
 })().catch((e) => { console.error('FAILED — ' + e.message); process.exit(1); });

@@ -92,7 +92,7 @@
 }
 
 /* =============================================================
-   Chess Lessons — Game Feed Coming Soon
+   Chess Lessons — Game Feed
    ============================================================= */
 
 .lessons-game-feed {
@@ -104,21 +104,6 @@
 }
 
 
-
-.lessons-game-coming-soon {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 32px 0;
-  text-align: center;
-}
-
-.lessons-game-icon {
-  font-size: 48px;
-  opacity: 0.2;
-  line-height: 1;
-}
 
 .lessons-game-msg {
   font-family: 'Share Tech Mono', monospace;
@@ -403,15 +388,8 @@
 }
 
 /* =============================================================
-   Chess Lessons — Game Embed + Recent Games + Stats Widget
+   Chess Lessons — Recent Games + Stats Widget
    ============================================================= */
-
-.chess-embed-container {
-  border-radius: 6px;
-  overflow: hidden;
-  background: #111;
-  margin-bottom: 20px;
-}
 
 .game-feed-list {
   display: flex;

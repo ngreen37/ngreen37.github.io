@@ -176,6 +176,13 @@ for (const f of FOES) {
      (m ? '' : ' (no Park Tables entry found)'));
 }
 
+/* ── ONLY HUMANS TALK (his, 2026-12-01: "Don't duel with dogs, since they can't talk. Switch them out with other characters"):
+   a duel is said out loud, so no duelist is a dog. ⚠ The site's three, by their seats. */
+const DOGS = FOES.filter((f) => ['crockett', 'argus', 'princess'].includes(f.id) || /^(Milo|Argus|Princess|Crockett)$/.test(f.name));
+ok(DOGS.length === 0, 'no duelist is a dog' + (DOGS.length ? '  -> ' + DOGS.map((f) => f.name).join(', ') : ''));
+ok(/FOES\.filter\(function \(f\) \{ return book\.beat\.indexOf\(f\.id\) >= 0; \}\)\.length \+ ' of ' \+ FOES\.length/.test(SRC),
+   '…and one who left the bench is not counted as beaten (a notebook from before may hold two)');
+
 /* ── ⚑ THE VS RAIL'S COLORS (2026-08-13) ──────────────────────────────────────────────
    The duel's top rail is painted from `foe.aura` in duel-traps.json. Four of these five
    are Park Tables regulars who ALREADY have an aura in `BOTS`, so this file is now the

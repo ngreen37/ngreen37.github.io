@@ -1075,20 +1075,20 @@
   ],
   "foes": [
     {
-      "id": "crockett",
-      "name": "Milo",
-      "elo": 750,
+      "id": "maxwell",
+      "name": "Maxwell",
+      "elo": 400,
       "knows": 3,
       "line": "has seen most of these before",
-      "aura": "amber"
+      "aura": "emerald"
     },
     {
-      "id": "argus",
-      "name": "Argus",
-      "elo": 1000,
+      "id": "brother",
+      "name": "Vince",
+      "elo": 1150,
       "knows": 4,
       "line": "plays fast and reads slowly",
-      "aura": "ice"
+      "aura": "lime"
     },
     {
       "id": "dad",

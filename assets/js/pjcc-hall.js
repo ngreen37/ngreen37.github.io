@@ -81,7 +81,7 @@
       // quiet, honest mark: this game's chess content is re-proved in CI
       // (tests/validate-chess.js — perft-verified referee + a Stockfish second opinion).
       var eng = g.engine ? '<span class="gcard-engine" title="Every puzzle here is re-proved against a perft-verified referee — with Stockfish as a second opinion — in CI.">⚙ engine-verified</span>' : '';
-      var icon = dead ? g.icon : ((locked || shut(g)) ? '🔒' : g.icon);
+      var icon = dead ? g.icon : ((locked || shut(g) || g.nolink) ? '🔒' : g.icon);
       // Short descriptions were removed from the halls as a declutter — but each WORKING
       // (playable, shipped, non-dev) game gets its cryptic line back as a flavor tag, so
       // the combined grid reads as a set of distinct little worlds instead of a uniform
@@ -95,6 +95,7 @@
       var inner = neu + soon + dbadge + '<span class="gcard-icon">' + icon + '</span>' +
         '<span class="gcard-body"><h3>' + esc(g.name) + '</h3>' + descHtml + tag + chip + eng + '</span>';
       if (dead) return '<div class="gcard dead" style="--accent:' + g.accent + '">' + inner + '</div>';
+      if (g.nolink) return '<div class="gcard locked nolink" style="--accent:' + g.accent + '">' + inner + '</div>';
       return '<a class="gcard' + ((locked || shut(g)) ? ' locked' : '') + (g.soon ? ' soon' : '') + '" href="' + url(g.slug) +
         '" style="--accent:' + g.accent + '" data-slug="' + g.slug + '" data-name="' + esc(g.name) + '">' + inner + '</a>';
     }).join('');
@@ -115,6 +116,8 @@
           esc(cat.tag || 'On the Workbench') + '</h2>' +
         '<p class="wb-sub">' + esc(cat.blurb || '') + '</p>' +
         '<div class="wb-row">' + bench.map(function (g) {
+          if (g.nolink) return '<span class="wb-chip is-shut" style="--accent:' + g.accent + '" data-slug="' + g.slug + '">' +
+            '<span class="wb-ico" aria-hidden="true">🔒</span><span class="wb-name">' + esc(g.name) + '</span></span>';
           return '<a class="wb-chip' + (shut(g) ? ' is-shut' : '') + '" href="' + url(g.slug) +
             '" style="--accent:' + g.accent + '"' +
             ' data-slug="' + g.slug + '" data-name="' + esc(g.name) + '">' +

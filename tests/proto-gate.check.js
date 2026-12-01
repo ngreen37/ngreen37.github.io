@@ -2,9 +2,9 @@
  *
  *   Run: npm run test:proto      Exits non-zero on any failure.
  *
- * WHY THIS FILE EXISTS. The prototypes below (Duel, MARCHLAND, Follow the Dog, Chess City,
- * and since 2026-08-26 the Murphy's Law scroller) are kept off the games hall and opened by
- * one key in the URL. That arrangement is two halves
+ * WHY THIS FILE EXISTS. The prototypes below (Duel, Follow the Dog, Chess City, and since
+ * 2026-08-26 the Murphy's Law scroller) are opened by one key in the URL, and no page of the
+ * site links to one of them. That arrangement is two halves
  * in two different files — `playable:false` in the registry takes the card off the grid, and
  * an inline script on the page reveals the frame — and NEITHER HALF KNOWS ABOUT THE OTHER.
  * Which means each one can be half-done, silently:
@@ -44,7 +44,8 @@ function ok(cond, msg) {
    banner, the delisted set in §3 — is read out of the repo, so the only way to strand a game
    is to delist it and not add a row here, which is exactly what §3 fails on. */
 const PROTOS = [
-  { slug: 'duel',           name: 'Duel Mode',      page: 'games/duel/index.html' },
+  /* ⚑ ON THE HALL SINCE 2026-12-01, AND NO LINK (his): `listed` = its name is there, §8 holds that it leads nowhere */
+  { slug: 'duel',           name: 'Duel Mode',      page: 'games/duel/index.html', listed: true },
   { slug: 'follow-the-dog', name: 'Follow the Dog', page: 'games/space_run/index.html' },
   { slug: 'chess-city',     name: 'Chess City',     page: 'games/chess-city/index.html' },
   /* The scroller. Not unfinished — SUPERSEDED: the name went to the Godot survivors run on
@@ -81,7 +82,9 @@ for (const p of PROTOS) {
   /* the registry half — read the game's OWN line, not the file, so a `playable:false`
      belonging to some other game can never satisfy this */
   const line = REGISTRY.split('\n').find(l => l.includes("slug:'" + p.slug + "'"));
-  ok(!!line && /playable:\s*false/.test(line),
+  if (p.listed) ok(!!line && /nolink:\s*true/.test(line) && !/playable:\s*false/.test(line) && /cat:'dev'/.test(line),
+     p.name + ': is on the workbench row, listed and not linked');
+  else ok(!!line && /playable:\s*false/.test(line),
      p.name + ': carries playable:false in the registry, so the hall drops the card');
 
   /* the page half */
@@ -149,6 +152,8 @@ for (const p of EARNED) {
      p.name + ": files under cat:'dev', so it lands in the workbench row");
   ok(!!line && /gate:'nrun'/.test(line),
      p.name + ': carries the earned gate, so the card wears a padlock');
+  ok(!!line && /nolink:\s*true/.test(line),
+     p.name + ': …and is listed, not linked (his, 2026-12-01)');
 
   const m = src.match(/<script>[\s\S]*?pjcc\.nrun\.clean[\s\S]*?<\/script>/);
   ok(!!m, p.name + ': the page reads the earned mark');
@@ -307,6 +312,45 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
       ok(survived, 'and junk from the wire is ignored rather than thrown', 'null · undefined · string · object');
     }
   }
+}
+
+/* ── 8 · LISTED, NOT LINKED (his, 2026-12-01: "disable links for checker town, duel mode, and campaign") ──
+   The hall itself is run, as a stranger and as somebody who earned the mark: three names, and not one link to any of them. */
+{
+  const SHUT = ['duel', 'marchland', 'checker-town'];
+  const NAMES = ['Duel Mode', 'ChessWild: Campaign', 'Checker Town'];
+  const runHall = (hall, earned) => {
+    const el = () => ({ innerHTML: '', className: '', kids: [], appendChild(k) { this.kids.push(k); }, remove() {},
+      querySelectorAll() { return []; }, querySelector() { return null; } });
+    const grid = el(), host = el();
+    host.getAttribute = (k) => (k === 'data-hall' ? hall : '/games/');
+    host.querySelector = (s) => (s === '.cat-games' ? grid : null);
+    const w = { addEventListener() {} };
+    const ctx = { window: w, document: { getElementById: () => host, createElement: el }, Date, Array, parseInt, isNaN, String,
+      localStorage: { getItem: (k) => (earned && k === MARK ? '1' : null) } };
+    vm.createContext(ctx);
+    vm.runInContext(REGISTRY, ctx);
+    vm.runInContext(HALL, ctx);
+    return grid.innerHTML + host.kids.map((k) => k.innerHTML).join('');
+  };
+  for (const [hall, what] of [['all', 'the games hall'], ['dev', 'the Building hall']]) for (const earned of [false, true]) {
+    const html = runHall(hall, earned);
+    const linked = SHUT.filter((s) => new RegExp('href="/games/(?:' + s + '|campaign)/"').test(html));
+    const missing = NAMES.filter((n) => !html.includes('>' + n + '<'));
+    ok(html.length > 500 && linked.length === 0 && missing.length === 0,
+       what + (earned ? ', the mark earned' : ', a stranger') + ': lists all three and links to none of them' +
+       (linked.length ? '  -> linked: ' + linked.join(', ') : '') + (missing.length ? '  -> missing: ' + missing.join(', ') : ''));
+  }
+  ok(/href="\/games\/pirc-protocol\/"/.test(runHall('all', false)) && /href="\/games\/dungeon\/"/.test(runHall('all', false)),
+     '…and the other two on the row are still links');
+  /* ⚠ AND NO OTHER PAGE IS A WAY IN. A game may send you BACK to the town it was opened from (`from=town`); a page may not
+     carry a link to one of the three. */
+  const walk = (d, out) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (e.name.startsWith('.') || ['node_modules', 'private', '_site', 'tests', 'tools', 'docs', 'supabase', 'vendor', 'backups', 'checker-town'].includes(e.name)) continue;
+    const f = path.join(d, e.name); if (e.isDirectory()) walk(f, out); else if (/\.(?:html|md|js|yml|json)$/.test(e.name)) out.push(f); } return out; };
+  const ins = walk(ROOT, []).filter((f) => /href=["'][^"']*\/games\/(?:duel|campaign|checker-town)\//.test(fs.readFileSync(f, 'utf8')))
+    .map((f) => path.relative(ROOT, f).replace(/\\/g, '/'));
+  ok(ins.length === 0, 'no page of the site links to any of the three' + (ins.length ? '  -> ' + ins.join(', ') : ''));
 }
 
 console.log('\n' + (FAIL === 0
