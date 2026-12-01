@@ -13,6 +13,7 @@
        npm run wc -- --pgn file.pgn                                offline: a saved PGN instead
        npm run wc -- --point                                       light the pieces the desk names, before Round 3
        npm run wc -- --render --layouts vertical                    render only these cuts (comma list; default all three)
+       npm run wc -- --video                                       only the video: /wc/ and the leaderboard are left alone
        npm run wc -- --site                                        chesswild.com/wc's match data, and results to the leaderboard
 
    Fetch → grade → the board's data/game.json → (with --render) Godot records the square, the
@@ -47,6 +48,7 @@ function args(a = process.argv.slice(2)) {
   for (let i = 0; i < a.length; i++) {
     if (a[i] === '--game') o.game = +a[++i];
     else if (a[i] === '--render') o.render = true;
+    else if (a[i] === '--video') o.render = o.video = true;
     else if (a[i] === '--point') o.point = true;
     else if (a[i] === '--site') o.site = true;
     else if (a[i] === '--rehearse') o.rehearse = true;
@@ -139,8 +141,8 @@ async function prepare(games, pgn, match, log) {
   if (!game.graded_by) {
     game = await G.gradeWithEngine(game, ENGINE_MS, (i, t) => { if (i % 20 === 0) log('    … ' + i + ' / ' + t); });
     if (!game.marks) {
-      log('  ⚠ the broadcast has no engine evals for this game yet. Local Stockfish drove the eval bar, and the'
-        + ' clip goes out WITHOUT ?! ? ?? marks. Run again once Lichess has analysed the game to get them.');
+      log('  ⚠ the broadcast has no engine evals for this game yet. Local Stockfish drove the eval bar, and no move'
+        + ' plays in slow motion for its grade. Run again once Lichess has analyzed the game.');
     }
   }
   const before = scoreBefore(games, n);
@@ -211,7 +213,9 @@ function voiceIn(dir) {
        light a2 from 19. f3 to 21. c3      the stuck rook, lit ("highlight the stuck rook at move 19 ...")
        shake from 23. Nf3 to 25. Qd2       the board rattles (Sindarov shakes his foot)
        slow 31. Rxe6                       slow motion: a moment he calls great
+       fast from 7. Bd2 to 10... f6        rapid fire, a quarter second a move (a move he also calls slow is not)
    on as the first move starts, off as the move after the last does.
+       flat 2... g6                        the pieces are 2D from this move on
        end: Garrett: That's Game 4 in the books.     a closing line after the last move, before the end card
        hook: He never castled                         the thumbnail's big words, and the title's (else the result) */
 const VOICES = ['Garrett', 'Jacob'];   // booth.gd's VOICES: the board gate holds the two equal
@@ -237,7 +241,9 @@ function deskIn(dir, game, log) {
     if (!s || s[0] === '#') return;
     const hook = /^hook\s*:\s*(.+)$/i.exec(s);    // his words for the thumbnail and the title (wc-site.js hookOf)
     if (hook) { out.hook = hook[1].trim(); return; }
-    const cue = /^(light\s+([a-h][1-8])|shake|slow)\s+(.+)$/i.exec(s);
+    const flat = /^flat\s+(\d+)\s*(\.\.\.|\.)\s*(\S+)$/i.exec(s);   // his 11-30: the pieces are 2D from this move on
+    if (flat) { out.flat = plyOf(flat[1], flat[2], flat[3], at); return; }
+    const cue = /^(light\s+([a-h][1-8])|shake|slow|fast)\s+(.+)$/i.exec(s);   // fast: his 11-30, the opening in rapid fire
     if (cue) {
       const two = /^from\s+(\d+)\s*(\.\.\.|\.)\s*(\S+)\s+to\s+(\d+)\s*(\.\.\.|\.)\s*(\S+)$/i.exec(cue[3].trim());
       const one = /^(\d+)\s*(\.\.\.|\.)\s*(\S+)$/.exec(cue[3].trim());
@@ -262,7 +268,7 @@ function deskIn(dir, game, log) {
     if (m) say = voiced(m[2].trim());
     else {
       m = /^(\d+)\s*(\.\.\.|\.)\s*([^\s:]+)\s*:\s*(.+)$/.exec(s);
-      if (!m) { bad.push(at + 'not "new: …", "9. Bxe5: …", "end: …", "light a2 …", "shake …" or "slow …" — ' + s); return; }
+      if (!m) { bad.push(at + 'not "new: …", "9. Bxe5: …", "end: …", "light a2 …", "shake …", "slow …", "fast …" or "flat …" — ' + s); return; }
       const ply = (+m[1] - 1) * 2 + (m[2] === '.' ? 1 : 2), mv = game.moves[ply - 1];
       if (!mv || plain(mv.san) !== plain(m[3])) {
         bad.push(at + m[1] + m[2] + ' ' + m[3] + ', but the game has ' + (mv ? m[1] + m[2] + ' ' + mv.san : 'no such move'));
@@ -276,17 +282,41 @@ function deskIn(dir, game, log) {
     if (say.ply) out.lines.push(say); else out.new = say.who ? { text: say.text, who: say.who } : { text: say.text };
   });
   if (bad.length) throw new Error('desk.txt (' + f + ') has ' + bad.length + ' line(s) that would land wrong:\n    ' + bad.join('\n    '));
-  const cues = ['lights', 'shakes', 'slows'].filter((k) => out[k]).map((k) => out[k].length + ' ' + k.slice(0, -1));
+  const cues = ['lights', 'shakes', 'slows', 'fasts'].filter((k) => out[k]).map((k) => out[k].length + ' ' + k.slice(0, -1));
   log('  desk.txt: ' + (out.new ? 'what is new on our board, and ' : '') + out.lines.length + ' line(s) of his, each on its move'
     + (out.end ? ', ' + out.end.length + ' closing' : '') + (cues.length ? '; ' + cues.join(', ') : ''));
   return out;
+}
+
+/* Where a game's video lives: its cuts, desk.txt, voice.wav, youtube.txt and puzzle.json. */
+function folderOf(game, n, o) {
+  return path.join((o && o.out) || VIDEOS, slug(game.white_short + '-vs-' + game.black_short + '-game-' + n));
+}
+
+/* ⭐ A GAME'S PUZZLE IS SEARCHED ONCE: the match data has it, else the video's folder does. ⚠ The search is timed, so a
+   second one can find another position, or none, after a --video cut has told people there is one. */
+function puzzleKept(dir) {
+  try { return JSON.parse(fs.readFileSync(path.join(dir, 'puzzle.json'), 'utf8')); } catch (e) { return undefined; }
+}
+function puzzlePublished(match, n) {
+  return ((WCS.readData(match.event || 'wc2026') || {}).games || []).filter((g) => g.game === n && 'puzzle' in g)[0];
+}
+async function puzzleFor(game, dir, match, log) {
+  const had = puzzlePublished(match, game.match.game);
+  if (had) return had.puzzle;
+  const kept = puzzleKept(dir);
+  if (kept !== undefined) return kept;
+  const puzzle = await P.findPuzzle(game, G.engine(), log);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'puzzle.json'), JSON.stringify(puzzle));
+  return puzzle;
 }
 
 async function one(games, pgn, match, o, log) {
   const t0 = Date.now();
   const { game, seconds } = await prepare(games, pgn, match, log);
   const m = game.match;
-  const dir = path.join(o.out || VIDEOS, slug(game.white_short + '-vs-' + game.black_short + '-game-' + m.game));
+  const dir = folderOf(game, m.game, o);
   game.desk = deskIn(dir, game, log);
   game.point = !!(o.point || m.game >= POINT_FROM);
   if (game.point) log('  the board lights the pieces the desk names' + (m.game < POINT_FROM ? ' (--point: early, a preview)' : ''));
@@ -295,8 +325,7 @@ async function one(games, pgn, match, o, log) {
   m.next = WCS.nextGame(m);
   let puzzle;
   if (POINTS[game.result] && !o.pgn) {
-    const had = ((WCS.readData(match.event || 'wc2026') || {}).games || []).filter((g) => g.game === m.game)[0];
-    puzzle = had && 'puzzle' in had ? had.puzzle : await P.findPuzzle(game, G.engine(), log);
+    puzzle = await puzzleFor(game, dir, match, log);
     game.puzzle = !!puzzle;
   }
   const file = writeGame(game);
@@ -321,9 +350,15 @@ async function one(games, pgn, match, o, log) {
   // ⭐ HIS 11-26 #1 #2 #5: the match on chesswild.com/wc, the result for the predictions leaderboard, and the video's
   // title, description, pinned comment and thumbnail.
   if (POINTS[game.result] && !o.pgn && match.tour) {
-    const data = await WCS.refresh(match, (await get('https://lichess.org/api/broadcast/' + match.tour, 'json')).rounds || [],
-      finishedByNumber(games), G.engine(), log, G, { [m.game]: puzzle });
-    await WCS.settle(match, m.game, WCS.resultKey(game), log);
+    let data = { games: [{ game: m.game, puzzle: puzzle }] };
+    // ⚠ "STICK TO JUST VIDEO CREATION" (his 11-30): --video publishes nothing. Until then every render settled the
+    // predictions and rewrote the match data, asked for or not.
+    if (o.video) log('  --video: chesswild.com/wc and the leaderboard are as they were. For those: npm run wc -- --site');
+    else {
+      data = await WCS.refresh(match, (await get('https://lichess.org/api/broadcast/' + match.tour, 'json')).rounds || [],
+        finishedByNumber(games), G.engine(), log, G, { [m.game]: puzzle });
+      await WCS.settle(match, m.game, WCS.resultKey(game), log);
+    }
     if (o.render) {
       WCS.youtube(game, data, dir, (times.wide_frames || times.vertical_frames || times.square_frames || 0) / FPS);
       await WCS.thumbnail(game, dir, log);
@@ -356,8 +391,13 @@ async function main() {
   // ⭐ npm run wc -- --site: chesswild.com/wc's data for every finished game (a missing puzzle is searched), and every
   // finished result to the predictions leaderboard. Game day does this for its own game after the render.
   if (o.site) {
+    const done = finishedByNumber(games), kept = {};
+    for (const n of Object.keys(done)) {
+      const p = puzzlePublished(match, +n) ? undefined : puzzleKept(folderOf(G.convert(done[n]), n, o));
+      if (p !== undefined) kept[n] = p;
+    }
     const data = await WCS.refresh(match, (await get('https://lichess.org/api/broadcast/' + match.tour, 'json')).rounds || [],
-      finishedByNumber(games), G.engine(), log, G);
+      done, G.engine(), log, G, kept);
     for (const g of data.games.filter((x) => x.result)) await WCS.settle(match, g.game, g.result, log);
     log('RESULT: DONE');
     return;
@@ -380,4 +420,5 @@ async function main() {
 
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
 if (require.main === module) main().then(() => process.exit(0), (e) => { console.error('FAILED — ' + e.message); process.exit(1); });
-module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS };
+module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
+  puzzleFor, main };

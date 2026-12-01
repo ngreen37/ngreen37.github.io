@@ -36,6 +36,7 @@
     "gen:people": "node tests/gen-people.js",
     "gen:models": "node tests/gen-models.js",
     "gen:pieces": "node tests/gen-pieces.js",
+    "gen:pieces2d": "node tests/gen-pieces2d.js",
     "sim:marchland": "node tests/sim-marchland.js",
     "sim:campaign": "node tests/sim-campaign.js",
     "sim:clash": "node tests/sim-clash.js",

@@ -312,6 +312,15 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
      && /^Thanks for watching the whole match!$/m.test(last) && /^Who wins Game 12\? Predict it free at chesswild\.com\/wc\.$/m.test(on),
     '⭐ once a player has 7½ the match is over: no video, description or pinned comment asks for a game that will not be played, and the last says thanks once  '
     + JSON.stringify([won.split('\n').slice(-2)[0], last.split('\n').slice(-2)[0], on.split('\n').slice(-2)[0]]));
+  /* ⚠ Game 6's description said "sindarov wins in 25" (11-30) */
+  const tmp2 = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcyt-'));
+  const desc = (over) => (S.youtube(Object.assign({}, fake, over), FIX, tmp2, 85).filter((l) => /^Game 3 of the/.test(l))[0] || '')
+    .replace(/^.* seconds: /, '').replace(/ Match score.*$/, '');
+  const said = [desc({ result: '1-0', moves: new Array(49).fill({}) }), desc({}), desc({ desk: { hook: 'He never castled' } }),
+    desc({ desk: { hook: 'Qg4 loses the thread' } }), desc({ desk: { hook: 'Gukesh walks into it' } })];
+  fs.rmSync(tmp2, { recursive: true, force: true });
+  ok(said.join(' ') === 'Sindarov wins in 25 moves. drawn in 60 moves. he never castled. Qg4 loses the thread. Gukesh walks into it.',
+    '⚠ in the description a hook that opens on a name or a move keeps its capital  ' + JSON.stringify(said));
   const docSql = read('docs/wc-predictions-setup.md');
   const mf = path.join(ROOT, 'private/docs/godot/tournament_board/match.json');
   const key = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')).predictKey : null;

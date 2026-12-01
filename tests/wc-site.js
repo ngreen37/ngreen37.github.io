@@ -97,6 +97,16 @@ function hookOf(game) {
   return '';
 }
 
+/* The hook inside a sentence. ⚠ One that opens on a player's name or a move keeps its capital: Game 6's description said
+   "sindarov wins in 25" (11-30). */
+function inSentence(game) {
+  const hook = hookOf(game), his = game.desk && game.desk.hook;
+  const named = [game.white_short, game.black_short].some((n) => n && hook.startsWith(n))
+    || /^(?:[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8]|O-O(?:-O)?|I)\b/.test(hook);
+  const said = !his && / wins in \d+$/.test(hook) ? hook + ' moves' : hook;
+  return named ? said : said.charAt(0).toLowerCase() + said.slice(1);
+}
+
 /* the game to predict next: none after the last, and none once a player is past half the games (7½ of 14 ends it),
    so a video, its description and the pinned comment never ask for a game that will not be played */
 function nextGame(m) {
@@ -121,7 +131,7 @@ function youtube(game, data, dir, secs) {
     '',
     'DESCRIPTION',
     'Game ' + m.game + ' of the ' + champ(m).trim() + ', ' + W + ' (White) vs ' + B + ' (Black), in '
-      + Math.round(secs) + ' seconds' + (hook ? ': ' + hook.charAt(0).toLowerCase() + hook.slice(1) : '') + '. Match score: ' + score + '.',
+      + Math.round(secs) + ' seconds' + (hook ? ': ' + inSentence(game) : '') + '. Match score: ' + score + '.',
     '',
   ];
   if (next) lines.push('Predict Game ' + next + ' (free): ' + PAGE);

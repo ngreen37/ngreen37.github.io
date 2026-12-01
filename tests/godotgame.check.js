@@ -204,6 +204,15 @@ ok(/title: match\.title \|\| 'The World Championship'/.test(bsrc) && !/title:[^\
     '⭐ "shake …" and "slow …" take a stretch or one move; "end:" lines close the video in order, a commentator named or not');
   write('shake around move 9\n');
   ok(/would land wrong/.test(tryDesk().error || ''), '…and a cue without its moves stops the render');
+  /* ⭐ his 11-30: "rapid fire the next group of moves", and the pieces in 2D */
+  write('fast from 9. ' + w9.san + ' to 9... ' + b9.san + '\nflat 9... ' + b9.san + '\n');
+  const quick = tryDesk();
+  eq(JSON.stringify([quick.fasts, quick.flat]), JSON.stringify([[{ from: 17, to: 18 }], 18]),
+    '⭐ "fast from … to …" is a stretch in rapid fire, and "flat …" the move the pieces go 2D on');
+  write('fast from 9. ' + g1.moves[0].san + ' to 9... ' + b9.san + '\n');
+  const badFast = tryDesk().error || '';
+  write('flat 9. ' + g1.moves[0].san + '\n');
+  ok(/would land wrong/.test(badFast) && /would land wrong/.test(tryDesk().error || ''), '…and either naming a move the game did not play stops the render');
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
@@ -219,6 +228,40 @@ ok(/title: match\.title \|\| 'The World Championship'/.test(bsrc) && !/title:[^\
     '⚠ …and a name that is no cut, or none at all, stops the render: the board would draw it square under the wrong name');
   ok(/WCS\.youtube\(game, data, dir, \(times\.wide_frames \|\| times\.vertical_frames \|\| times\.square_frames \|\| 0\) \/ FPS\);/.test(wsrc),
     '⚠ …the title\'s seconds come from a cut that was rendered, never "in 0 seconds"');
+}
+
+/* ⭐ his 11-30: "stick to just video creation". Run for real, with the network, Stockfish and Godot stood in for, on a
+   board and a video folder of its own. */
+{
+  const { spawnSync } = require('child_process');
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcvideo-'));
+  const run = (flags, found) => {
+    const code = 'const W = require("./tests/gen-broadcast.js"), S = require("./tests/wc-site.js"), P = require("./tests/wc-puzzle.js"), G = require("./tests/gen-godot-game.js"), fs = require("fs");'
+      + 'const did = []; G.engine = () => null;'
+      + 'S.readData = () => ({ games: [] });'
+      + 'S.refresh = async (m, r, done, e, l, g, known) => { did.push("refresh " + JSON.stringify(known)); return { games: [] }; };'
+      + 'S.settle = async () => { did.push("settle"); return true; };'
+      + 'S.youtube = (g, d) => { did.push("youtube " + JSON.stringify(d.games)); }; S.thumbnail = async () => { did.push("thumbnail"); };'
+      + 'P.findPuzzle = async () => { did.push("searched"); return ' + JSON.stringify(found) + '; };'
+      + 'global.fetch = async () => ({ ok: true, json: async () => ({ rounds: [] }) });'
+      + 'const games = W.splitGames(fs.readFileSync("tests/fixtures/wc2024.pgn", "utf8"));'
+      + 'const o = Object.assign(W.args(' + JSON.stringify(flags) + '), { layouts: [] });'
+      + 'W.one(games, games[0], { tour: "aaaaaaaa" }, o, () => {}).then(() => { console.log("DID " + did.join(" | ")); process.exit(0); }, (e) => { console.log("DID FAILED " + e.message); process.exit(1); });';
+    const r = spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), encoding: 'utf8', timeout: 60000,
+      env: Object.assign({}, process.env, { BOARD_PROJECT: path.join(tmp, 'board'), WC_OUT: path.join(tmp, 'out') }) });
+    return ((/^DID (.*)$/m.exec(r.stdout || '') || [])[1]) || ('no word: ' + (r.stderr || '').slice(0, 200));
+  };
+  eq(run(['--video'], { ply: 20, move: 10 }), 'searched | youtube [{"game":1,"puzzle":{"ply":20,"move":10}}] | thumbnail',
+    '⭐ --video makes the video and its text and publishes nothing: no match data, no result to the leaderboard');
+  eq(run(['--render'], null), 'refresh {"1":{"ply":20,"move":10}} | settle | youtube [] | thumbnail',
+    '⚠ …and the run that does publish uses the puzzle the video was told about, never a second search');
+  ok(W.args(['--video']).render === true && W.args(['--video']).video === true && !W.args(['--render']).video,
+    '…--video is a render by itself, and a plain --render still publishes');
+  const gbs = fs.readFileSync(path.join(__dirname, 'gen-broadcast.js'), 'utf8').replace(/\r\n/g, '\n');
+  ok(/const p = puzzlePublished\(match, \+n\) \? undefined : puzzleKept\(folderOf\(G\.convert\(done\[n\]\), n, o\)\);\n      if \(p !== undefined\) kept\[n\] = p;/.test(gbs)
+     && /done, G\.engine\(\), log, G, kept\);/.test(gbs),
+    '…--site, which publishes it later, reads the folder\'s puzzle too, and never over one already published');
+  fs.rmSync(tmp, { recursive: true, force: true });
 }
 
 /* the board side — read out of the mirror, which is what a rebuild restores */
@@ -303,9 +346,13 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /if m < worst:\n\t\t\t\tworst = m\n\t\t\t\trows = \[a, b\]/.test(castN0)
      && /1 if layout == "wide" else 2/.test(castN0),
     '⚠ a long line wraps to two rows at the word that evens them before it shrinks (his Game 3 opener is 94 characters)');
-  ok(/var graded := bool\(game\.get\("marks", false\)\)/.test(booth)
-    && /MARK\.has\(cls\) and bool\(game\.get\("marks", false\)\)/.test(cast),
-    'the desk and the board both stay quiet about grades the broadcast did not give');
+  /* ⚑ his 11-30: "?! and ?? and anything related, get rid of. Gone for good" */
+  const bviewN0 = fs.readFileSync(path.join(TB, 'board_view.gd'), 'utf8').replace(/\r\n/g, '\n');
+  const bare = [castN0, boothN, bviewN0, mainN0].map((s) => s.split('\n').map((l) => l.replace(/(^|\s)##?\s.*$/, '')).join('\n'));
+  ok(bare.every((s) => !/["'](?:\?!|\?\?|!\?|!!|!)["']/.test(s)) && !/"\?",/.test(bare[0])
+     && !/cls|marks|grade|MARK/.test(bare[0]) && !/cls|marks|grade|blunder|mistake|inaccuracy|engine/i.test(bare[1])
+     && !/flash|cls|grade/.test(bare[2]) && !/flash|inaccuracy/.test(bare[3]),
+    '⚑ no move is marked: no symbol, no tint on its square, no engine\'s verdict in the desk (his 11-30, "gone for good")');
   ok(/ANIMATION_CALLBACK_MODE_PROCESS_MANUAL/.test(seat) && /func advance\(dt: float\)/.test(seat),
     'a character animates on the recorder\'s clock, not the engine\'s');
   ok(/--capture/.test(main) && /_thumbnail\(/.test(main) && /target_seconds/.test(main),
@@ -358,7 +405,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /RegEx\.create_from_string\("\\\\b\[KQRBN\]\?x\?\(\[a-h\]\[1-8\]\)\\\\b"\)/.test(boothL)
      && /if at\.has\(sq\) and not sq in out:/.test(boothL) && /if hits\.size\(\) == 1 and not hits\[0\] in out:/.test(boothL)
      && /\tif bool\(_game\.get\("point", false\)\):\n\t\tvar s: Array = cast\.saying\(\)/.test(mainN)
-     && /\tboard\.fade\(delta, _flash_secs\)\n\t_light\(\)\n/.test(mainN)
+     && /\tcast\.advance\(delta\)\n\t_light\(\)\n/.test(mainN)
      && /for sq in Booth\.named\(str\(s\[1\]\), now, /.test(mainN)
      && /if str\(now\.get\(sq, ""\)\) == str\(_lit\[sq\]\) and not lit\.has\(sq\):\n\t\t\t\t\tlit\[sq\] = c\n\tboard\.light\(lit\)/.test(mainN)
      && /for sq in _lit:\n\t\tvar lc: Color = _lit\[sq\]\n[^\n]*\n\t\tdraw_rect\(r, Color\(lc, lc\.a \* 0\.35\)\)/.test(bview)
@@ -384,8 +431,30 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
     '⭐ the board shakes a little when his desk.txt says so, eased in and out, and settles back where it stood (Sindarov\'s foot)');
   ok(/if marks and cls in \["blunder", "mistake"\]:\n\t\treturn true/.test(mainN) && /if _first_under\(i, 300\) or _first_under\(i, 60\):/.test(mainN)
      && /if marks and i \+ 1 == int\(_game\.get\("swing_ply", -1\)\):/.test(mainN) && /for sp in _slows:/.test(mainN)
-     && /_slides\.append\(_move_secs \* \(SLOW_SLIDE if slow else 1\.0\)\)/.test(mainN) && /^const SLOW_SLIDE := 3\.0 /m.test(mainN),
+     && /_slides\.append\(FAST_SLIDE if fast else _move_secs \* \(SLOW_SLIDE if slow else 1\.0\)\)/.test(mainN) && /^const SLOW_SLIDE := 3\.0 /m.test(mainN),
     '⭐ critical moments play in slow motion and hold: graded blunders and mistakes, the punishment, the biggest swing, a clock first under 5 minutes and 1, and his "slow"');
+  /* ⭐ his 11-30: "rapid fire the next group of moves so the video is much shorter. Pick it up again after the opening" */
+  ok(/^const FAST_SLIDE := 0\.09 /m.test(mainN) && /\t_fasts = his\.get\("fasts", \[\]\)\n/.test(mainN)
+     && /if i != last and _rapid\(i\):\n\t\t\t_holds\.append\(GameClock\.MIN_HOLD\)\n\t\t\trapid \+= 1\n\t\t\tcontinue/.test(mainN)
+     && /if i != last and _holds\[i\] <= 0\.9 and not _rapid\(i\):/.test(mainN)
+     && /\t\tvar fast := _rapid\(i\)\n\t\tvar slow := not fast and _critical\(i, marks\)\n\t\t_slides\.append\(FAST_SLIDE if fast else /.test(mainN),
+    '⭐ rapid fire: his stretch plays a quarter second a move, neither stretched with the rest nor slowed for a grade');
+  ok(/float\(_moves\.size\(\) - rapid\) \* move_seconds \+ quiet, 0\.01\), 0\.35, 1\.6 if rapid == 0 else 1\.0\)/.test(mainN),
+    '⚠ …and a video he cut short is never stretched back to 75 seconds');
+  ok(/func _rapid\(i: int\) -> bool:\n\tfor sp in _slows:\n\t\tif i \+ 1 >= int\(sp\["from"\]\) and i \+ 1 <= int\(sp\["to"\]\):\n\t\t\treturn false\n\tfor sp in _fasts:\n\t\tif i \+ 1 >= int\(sp\["from"\]\) and i \+ 1 <= int\(sp\["to"\]\):\n\t\t\treturn true\n\treturn false/.test(mainN),
+    '…a move inside it that he also calls "slow" is played slow');
+  ok(/\t\tvar gap := 0\.0\n\t\tfor p in range\(a, b\):\n\t\t\tgap \+= float\(_slides\[p\]\) \+ \(float\(_holds\[p - 1\]\) if p > 0 else 0\.0\)\n/.test(mainN)
+     && /\tif last >= 0 and cast\.desk\(\)\.has\(_moves\.size\(\)\):\n\t\t_holds\[last\] = maxf\(float\(_holds\[last\]\), Broadcast\.read_secs\(/.test(mainN),
+    '⚠ …and a line\'s time is counted off each move\'s own slide, the last move\'s line held before the closing: a rapid stretch cut Game 6\'s line short');
+  /* ⭐ his 11-30: "we'll switch to 2d or however they do it on other sites" */
+  ok(/\tboard\.set_art\("res:\/\/pieces2d\/" if _flat > 0 and ply >= _flat else art_dir\)\n/.test(mainN)
+     && /\t_dress\(0\)\n\tboard\.set_start\(/.test(mainN) && /\t_dress\(target\)\n\tboard\.set_start\(/.test(mainN) && /\t_dress\(_ply \+ 1\)\n\tboard\.begin_move\(/.test(mainN)
+     && /func set_art\(dir: String\) -> void:\n\tif dir == art_dir:\n\t\treturn\n\tart_dir = dir\n\t_art\.clear\(\)\n\t_missing\.clear\(\)\n\tfor sq in _at:\n\t\tvar p: ChessPiece2D = _at\[sq\]\n\t\tp\.setup\(p\.code, _art_for\(p\.code\), square_size, art_scale\)/.test(bview)
+     && /if _flat > 1 and cast\.desk\(\)\.has\(_flat - 1\):\n\t\t_holds\[_flat - 2\] = maxf\(/.test(mainN),
+    '⭐ "flat" changes every piece standing on the board as its move starts, the line before it read first, and a scrub or a replay wears the right set');
+  ok('wb'.split('').every((s) => 'KQRBNP'.split('').every((p) => fs.existsSync(path.join(TB, 'pieces2d', s + p + '.png'))))
+     && /window\.PJCCPieces\.draw\(/.test(fs.readFileSync(path.join(__dirname, 'gen-pieces2d.js'), 'utf8')),
+    '…all twelve of them the site\'s own PJCCPieces (npm run gen:pieces2d)');
   ok(/^const BOLT_AT := 8\.0$/m.test(castN0) && /^const BOLT_TOP := 3\.0$/m.test(castN0)
      && /if m\.get\("eval"\) != null and _struck\(was, _eval_to, ply\):/.test(castN0)
      && /return d >= BOLT_AT or \(ply == int\(game\.get\("swing_ply", -1\)\) and d >= BOLT_TOP\)/.test(castN0)
@@ -400,7 +469,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
   /* ⭐ A FEW HOLES ARE PATCHED: 2024 Game 7 is missing one eval. It keeps the broadcast's grades. */
   const g7 = await G.gradeWithEngine(G.convert(WC[6]), 300);
   eq(g7.graded_by, 'broadcast evals, 1 filled locally', 'Game 7 fills its one missing eval and keeps the rest');
-  ok(g7.marks === true && g7.moves.some((m) => m.cls === 'mistake'), '…and keeps its marks');
+  ok(g7.marks === true && g7.moves.some((m) => m.cls === 'mistake'), '…and keeps its grades');
   console.log('  ' + pass + ' passed, ' + fail + ' failed');
   if (fail) { console.log('RESULT: FAIL'); process.exit(1); }
   console.log('RESULT: PASS (' + pass + ' checks)');
