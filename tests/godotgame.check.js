@@ -835,6 +835,22 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /if _cli\.has\("finale"\) and _cli\.has\("moment"\):\n\t\t_game\.erase\("find"\)/.test(mainN) && /game\.match\.next = 0;\n    game\.puzzle = false;/.test(bsrc)
      && /record\('vertical', into, log, true, 'moment', \['--finale=' \+ which\]\)/.test(bsrc) && /'-f', 'concat', '-safe', '0'/.test(bsrc),
     '⭐ #10 the whole match: each game\'s deciding moment back to back, no game\'s own ledger, puzzle or predictions touched');
+  /* ⭐ HIS 12-02 GO ON #1 AND #2 */
+  const rimL = num(tb, 'RIM_LAYER');
+  ok(rimL > 1 && (rimL & (rimL - 1)) === 0 && /edge\.light_cull_mask = RIM_LAYER\n/.test(gdFn(tb, '_stage')) && /edge\.light_energy = BLACK_RIM\n/.test(gdFn(tb, '_stage'))
+     && /\(mi as MeshInstance3D\)\.layers = 1 if white else 1 \| RIM_LAYER\n/.test(gdFn(tb, '_make')) && /\(mi as MeshInstance3D\)\.layers = 1\n/.test(gdFn(tb, '_ghost_put')),
+    '⭐ #1 the black set\'s own light reaches the black pieces and nothing else: not the white set, the wood, or a line\'s see-through pieces');
+  {
+    const lu = fs.readFileSync(path.join(__dirname, 'wc-lineup.js'), 'utf8'), lg = fs.readFileSync(path.join(__dirname, 'wc-lineup.gd'), 'utf8');
+    const rows = JSON.parse((/const ROWS := (\[.*\])\n/.exec(lg) || [0, '[]'])[1]);
+    // every piece of each set once on a light square and once on a dark one (a1 is dark: file + rank odd)
+    const both = rows.length === 4 && [true, false].every((w) => [0, 1, 2, 3, 4, 5].every((i) => new Set(rows.filter((r) => r[1] === w)
+      .map((r) => ('abcdefgh'.indexOf(r[0][0]) + i + +r[0].slice(1)) % 2)).size === 2)) && rows.every((r) => 'abcdefgh'.indexOf(r[0][0]) + 5 <= 7);
+    ok(both && /board\.place\(TiltPaint\.BOARD, Vector2\(1080\.0, 1920\.0\)\)/.test(lg) && /root\.content_scale_size = Vector2i\(1080, 1920\)/.test(lg)
+       && /fs\.cpSync\(BOARD, COPY, /.test(lu) && /if \(!project\.includes\('config\/name="chesswild board lineup"'\)\) throw/.test(lu) && !/(writeFileSync|copyFileSync|rmSync)\([^;]*\bBOARD\b/.test(lu)
+       && /path\.join\(GAME, 'tests', 'blender_glb\.py'\)/.test(lu) && ['HEIGHT', 'TURN', 'OUTWARD', 'APPROVED'].every((t) => new RegExp('const ' + t + " = table\\('" + t + "'\\);").test(lu)),
+      '⭐ #2 the line-up: each piece on a light square and a dark one, under the video\'s own camera, exported as shipping would, in a copy of the board');
+  }
   /* ⚠ 0.48 s to write a frame of it as a PNG, five times what it takes to draw */
   ok(/OS\.execute_with_pipe\("ffmpeg", \["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24"/.test(mainN) && /pipe\.store_buffer\(img\.get_data\(\)\)/.test(mainN)
      && /while OS\.is_process_running\(int\(ff\["pid"\]\)\):/.test(mainN) && /'-c:v', 'copy'/.test(bsrc),

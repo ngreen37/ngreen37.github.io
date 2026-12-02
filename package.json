@@ -92,7 +92,8 @@
     "test:town": "node tests/town.check.js",
     "test:wc": "node tests/wc.check.js",
     "test:dials": "node tests/dials.sweep.js",
-    "wc": "node tests/gen-broadcast.js"
+    "wc": "node tests/gen-broadcast.js",
+    "wc:lineup": "node tests/wc-lineup.js"
   },
   "repository": {
     "type": "git",
