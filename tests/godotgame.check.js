@@ -764,9 +764,9 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
     '…his sign-off standing under the score, one after the other, and not said: said, it cost six seconds');
   /* ⭐ "then we will slow-roll all of these updates" */
   const R0 = (flags, n, match) => { const x = W.rolled(W.args(flags), match || {}, n).on; return Object.keys(x).filter((k) => x[k]).join(); };
-  ok(R0([], 6) === '' && R0([], 7) === 'tilt' && R0([], 8) === 'tilt,sound,find' && R0([], 9) === 'tilt,sound,find,open,why' && R0([], 10) === Object.keys(W.ROLL).join() && R0(['--all'], 1) === Object.keys(W.ROLL).join()
+  ok(R0([], 6) === '' && R0([], 7) === 'tilt' && R0([], 8) === 'tilt,sound,find,plate' && R0([], 9) === 'tilt,sound,find,plate,open,why,think' && R0([], 10) === Object.keys(W.ROLL).join() && R0(['--all'], 1) === Object.keys(W.ROLL).join()
      && R0([], 7, { roll: { sound: 7, tilt: 7, open: 0 } }) === 'tilt,sound' && R0([], 14, { roll: { open: 0 } }).split(',').indexOf('open') < 0 && R0(['--flat'], 14).split(',').indexOf('tilt') < 0
-     && R0(['--tilt'], 1) === 'tilt' && /game\.show = \{ open: roll\.on\.open, find: roll\.on\.find, why: roll\.on\.why, bow: roll\.on\.bow \};/.test(bsrc)
+     && R0(['--tilt'], 1) === 'tilt' && /game\.show = \{ open: roll\.on\.open, find: roll\.on\.find, why: roll\.on\.why, bow: roll\.on\.bow, plate: roll\.on\.plate, think: roll\.on\.think, loop: roll\.on\.loop \};/.test(bsrc)
      && /if not _cli\.has\("moment"\) and not bool\(show\.get\(k, true\)\):\n\t\t\t_game\.erase\(k\)/.test(mainN) && /if not bool\(_game\.get\("bow", true\)\):\n\t\treturn ""/.test(mainN)
      && /const wav = roll\.on\.sound \? soundOf\(into, voice, log, roll\.sounds\) : voice;/.test(bsrc) && /roll\.on\.sound \? soundOf\(into, null, log, roll\.sounds\) : null/.test(bsrc),
     '⭐ slow-rolled: each new thing is in from its own game on, the order he took (12-01), his match.json "roll" over it, 0 for never, --all to judge them by');
@@ -798,6 +798,43 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /if _moment\(\) and _ply < _moves\.size\(\):\n\t\t\t\t_jump\(_moves\.size\(\)\)/.test(mainN)
      && /if \(tilt && roll\.on\.moment && game\.open && M\.keyPly\(game\)\) \{/.test(bsrc) && /record\('vertical', into, log, true, 'moment'\)/.test(bsrc),
     '⭐ #8 the second Short: the opening, the choice, the move and the bow, and no line flashing past');
+  /* ⭐ HIS 12-01 PICKS OF MY TEN (#5 #6 #7 built, #4 with "I go by the name McPuppy", #10 set up) */
+  const plan = gdFn(mainN, '_plan_tilt'), lay = gdFn(mainN, '_lay');
+  ok(num(mainN, 'THINK_SECS') >= 1.0 && num(mainN, 'THINKS') >= 1 && /int\(sp\) >= Booth\.LONG_THINK and not _rapid\(i\)/.test(plan)
+     && /for i in _thinks:\n\t\t_holds\[i - 1\] = float\(_holds\[i - 1\]\) \+ THINK_SECS/.test(lay)
+     && /while not _moment\(\) and _total\(\) > CAP and _thinks\.size\(\) > 1:\n\t\t_thinks\.pop_back\(\)/.test(plan)
+     && /_landed\(_ply - 1\)\n\t\t\t_creep\(\)/.test(mainN) && /board\.crept\(/.test(gdFn(mainN, '_creep')) && /func crept\(white: bool\) -> Dictionary:\n\tvar s := pushed\(/.test(tb)
+     && /"spent"\]\)\),\n\t\t\t\t"secs": maxf\(hold \+ slide - GameClock\.PRESS_LAG/.test(castN),
+    '⭐ #7 a long think, felt: the hold before it grows, the clock runs its real minutes down over it, the camera creeps in straight, and his 75 seconds win over a second one');
+  ok(/while b < _moves\.size\(\) and str\(\(_moves\[b\] as Dictionary\)\.get\("cls", ""\)\) == "book":/.test(plan) && /if _ply == _plate_at:\n\t\t\t\t_plate_t = 0\.0/.test(mainN)
+     && num(tp, 'PLATE_Y') >= num(tp, 'TALK_Y') + num(tp, 'TALK_H') && /const CLEAR := Rect2\(48\.0, 288\.0, 840\.0, 960\.0\)/.test(tp) && num(tp, 'PLATE_Y') + num(tp, 'PLATE_H') <= 288 + 960
+     && /if c\.plate_a > 0\.0 and kind == "":\n\t\t_plate\(c, ci, k\)/.test(tp) && /if not _beat\.is_empty\(\) or _plate_t >= PLATE_SECS:/.test(gdFn(mainN, '_plate')),
+    '⭐ #6 the opening\'s name on its own plate once the book runs out, under the line being said, gone for any beat');
+  ok(/_first = \{ "shot": board\.now\(\), "pieces": _pieces_now\(\),/.test(gdFn(mainN, 'reset')) && /"end":\n\t\t\t_begin\("loop", LOOP_SECS/.test(mainN) && /return _shows\("loop"\) and not _first\.is_empty\(\)/.test(gdFn(mainN, '_loops'))
+     && /board\.mark\(_first\.get\("last", \[\]\)\)/.test(mainN)
+     && /board\.morph\(_first\.get\("pieces", \[\]\), secs \* 0\.72\)\n\t\t\tboard\.go\(_first\["shot"\], secs - 0\.1\)/.test(mainN) && /if _shows\("loop"\):\n\t\ts \+= LOOP_SECS/.test(gdFn(mainN, '_beat_secs'))
+     && /_bows = _bows\.filter/.test(gdFn(tb, 'morph')) && /ap\.play_backwards\(/.test(gdFn(tb, 'morph')) && /_unfade = _fading\.duplicate\(\)/.test(gdFn(tb, 'morph'))
+     && /\(t - float\(c\.beat\["secs"\]\) \+ 0\.35\) \/ 0\.3/.test(gdFn(tp, '_loop')),
+    '⭐ #5 the Short loops: the pieces go back to the first frame (taken ones grow back, the bow stands up), the camera to its first shot, and the first words come back');
+  ok(/func _beat_over\(\) -> void:\n\tvar kind := str\(_beat\["kind"\]\)\n(?:\t#[^\n]*\n)*\tif kind == "loop" or \(kind == "end" and not _loops\(\)\):\n\t\t_finished = true\n\t\t_playing = false\n\t\treturn\n\t_beat = \{\}/.test(mainN)
+     && /var s := \(SETTLE if _moment\(\) else _title_secs\(\)\) \+ _end_secs\(\)/.test(mainN),
+    '⚠ the video\'s last frame is its last beat\'s: cleared first, it lost the end card and showed the old score (12-01), and the plan counts the title as it runs');
+  {
+    const at = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcshop')), G0 = { moves: [{ san: 'e4' }, { san: 'c5' }] };
+    fs.writeFileSync(path.join(at, 'desk.txt'), 'workshop K\n');
+    const good = W.deskIn(at, G0, () => {}).workshop;
+    fs.writeFileSync(path.join(at, 'desk.txt'), 'workshop X\n');
+    let bad = '';
+    try { W.deskIn(at, G0, () => {}); } catch (e) { bad = e.message; }
+    fs.rmSync(at, { recursive: true, force: true });
+    ok(good === 'K' && /workshop takes one piece/.test(bad) && /const CREDIT := "Made by McPuppy"/.test(tp) && /if c\.beat\.has\("shop"\):\n\t\t_tagline\(ci, CREDIT, CREDIT_Y,/.test(tp) && num(tp, 'CREDIT_Y') < num(tp, 'PLATE_Y')
+       && /board\.spin\(shop, secs - SHOP_BACK\)/.test(mainN) && /return maxf\(s, SHOP_SECS\) if _shop_square\(\) != "" else s/.test(mainN),
+      '⭐ #4 from the workshop: his "workshop K" turns the new piece behind the title, "Made by McPuppy" under it  [' + good + ']');
+  }
+  ok(W.gamesIn('1-3,5').join() === '1,2,3,5' && typeof W.finale === 'function' && /if n <= 0 or _cli\.has\("finale"\):/.test(gdFn(mainN, '_record_said'))
+     && /if _cli\.has\("finale"\) and _cli\.has\("moment"\):\n\t\t_game\.erase\("find"\)/.test(mainN) && /game\.match\.next = 0;\n    game\.puzzle = false;/.test(bsrc)
+     && /record\('vertical', into, log, true, 'moment', \['--finale=' \+ which\]\)/.test(bsrc) && /'-f', 'concat', '-safe', '0'/.test(bsrc),
+    '⭐ #10 the whole match: each game\'s deciding moment back to back, no game\'s own ledger, puzzle or predictions touched');
   /* ⚠ 0.48 s to write a frame of it as a PNG, five times what it takes to draw */
   ok(/OS\.execute_with_pipe\("ffmpeg", \["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24"/.test(mainN) && /pipe\.store_buffer\(img\.get_data\(\)\)/.test(mainN)
      && /while OS\.is_process_running\(int\(ff\["pid"\]\)\):/.test(mainN) && /'-c:v', 'copy'/.test(bsrc),

@@ -18,6 +18,7 @@
        npm run wc -- --render --layouts vertical                    render only these cuts (comma list; default all three)
        npm run wc -- --video                                       only the video: /wc/ and the leaderboard are left alone
        npm run wc -- --site                                        chesswild.com/wc's match data, and results to the leaderboard
+       npm run wc -- --finale [--games 1-6]                        the whole match: every game's deciding moment, one after the other
 
    Fetch → grade → the board's data/game.json → (with --render) Godot records the square, the
    vertical (a YouTube Short) and the wide (16:9, a regular video) cut, ffmpeg stitches them, and
@@ -53,8 +54,9 @@ const TILT_FROM = 7;
 // ⭐ SLOW-ROLLED (his 11-30: "we're going to spend the break making this better and better, then we will slow-roll all of
 // these updates"): the first game each new thing is in. match.json's "roll" ({ "sound": 7, "bow": 0 }, 0 for never) is
 // HIS order and goes over these. --all: everything, to judge it by. He took this order 12-01 ("keep your recommendations"):
-// two a game, because from 4-2 the match can end at Game 10.
-const ROLL = { tilt: TILT_FROM, sound: 8, find: 8, open: 9, why: 9, bow: 10, moment: 10 };
+// two a game, because from 4-2 the match can end at Game 10. His 12-01 picks #6 #7 #5 ride with them (my placing, his to move):
+// the opening's name, a long think felt, the loop.
+const ROLL = { tilt: TILT_FROM, sound: 8, find: 8, plate: 8, open: 9, why: 9, think: 9, bow: 10, moment: 10, loop: 10 };
 // ⭐ AND THE SOUNDS ONE BY ONE (his 12-01: "Keep your stand-ins but REALLY slow-roll those. We'll start with just the pen
 // clicking the chess clock"). ⚠ The rest are in none until he says: match.json "sounds" ({ "knock": 9 }, 0 for never), or
 // --sounds to hear them all.
@@ -89,12 +91,25 @@ function args(a = process.argv.slice(2)) {
     else if (a[i] === '--pgn') o.pgn = a[++i];
     else if (a[i] === '--out') o.out = a[++i];
     else if (a[i] === '--layouts') o.layouts = String(a[++i] || '').split(',').map((s) => s.trim());
+    else if (a[i] === '--finale') o.finale = true;
+    else if (a[i] === '--games') o.games = gamesIn(a[++i]);
     else if (/^https?:\/\//.test(a[i]) || /^[A-Za-z0-9]{8}$/.test(a[i])) o.url = a[i];
   }
   // ⚠ main.gd draws a layout it does not know as the square one, so a typo would render the wrong cut under its own name
   const odd = (o.layouts || []).filter((l) => !LAYOUTS.includes(l));
   if (odd.length) throw new Error('--layouts takes ' + LAYOUTS.join(', ') + ' (not "' + odd.join('", "') + '")');
   return o;
+}
+
+/* "--games 1-6" or "--games 1,3,5": which games the finale takes. */
+function gamesIn(s) {
+  const out = [];
+  String(s || '').split(',').forEach((part) => {
+    const r = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(part);
+    if (!r) throw new Error('--games takes "1-6" or "1,3,5" (not "' + s + '")');
+    for (let n = +r[1]; n <= +(r[2] || r[1]); n++) out.push(n);
+  });
+  return out;
 }
 
 function readMatch() {
@@ -208,13 +223,13 @@ function half(x) { return Math.floor(x) + (x % 1 ? '½' : ''); }
    the board renders at its layout size and the recorder saves the viewport, not the window. */
 /* ⭐ THE TILTED CUT goes straight into ffmpeg as it is drawn (its wood makes a PNG of a frame cost five times the render),
    on Godot's better renderer: soft shadows, and the dark where a piece meets the board. */
-function record(layout, dir, log, tilt, cut) {
+function record(layout, dir, log, tilt, cut, more) {
   const t0 = Date.now();
   fs.mkdirSync(dir, { recursive: true });
   const at = dir.replace(/\\/g, '/');
   const r = spawnSync(GODOT, ['--path', BOARD].concat(tilt ? ['--rendering-method', 'forward_plus'] : ['--rendering-method', 'gl_compatibility'],
     ['--resolution', { vertical: '540x960', wide: '960x540' }[layout] || '720x720',
-      '--', '--capture', '--layout=' + layout, '--out=' + at], tilt ? ['--mp4=' + at + '/video.mp4'].concat(cut ? ['--cut=' + cut] : []) : []),
+      '--', '--capture', '--layout=' + layout, '--out=' + at], tilt ? ['--mp4=' + at + '/video.mp4'].concat(cut ? ['--cut=' + cut] : []) : [], more || []),
     { encoding: 'utf8', timeout: 30 * 60 * 1000 });
   const said = (r.stdout || '') + (r.stderr || '');
   const wrote = /wrote (\d+) frames/.exec(said);
@@ -297,7 +312,10 @@ function voiceIn(dir) {
        why 23... Na4                       after it, a line in see-through pieces (the engine's), or his own:
        why 25... Qxc4: Kxb2 d3+ Kc1 dxe2   checked legal and winning, or nothing renders
        end: Garrett: That's Game 4 in the books.     a closing line after the last move, before the end card
-       hook: He never castled                         the thumbnail's big words, and the title's (else the result) */
+       hook: He never castled                         the thumbnail's big words, and the title's (else the result)
+   ⭐ FROM THE WORKSHOP (his 12-01, #4): the new piece turns on its square behind the title, "Made by McPuppy" under it:
+       workshop K                          K Q R B N or P: the one nearest the camera at the start */
+const SHOP = 'KQRBNP';
 const VOICES = ['Garrett', 'Jacob'];   // booth.gd's VOICES: the board gate holds the two equal
 const FIELD = ['Dominic'];             // booth.gd's FIELD: on the field, speaks only when named (his 11-28)
 function deskIn(dir, game, log) {
@@ -321,6 +339,12 @@ function deskIn(dir, game, log) {
     if (!s || s[0] === '#') return;
     const hook = /^hook\s*:\s*(.+)$/i.exec(s);    // his words for the thumbnail and the title (wc-site.js hookOf)
     if (hook) { out.hook = hook[1].trim(); return; }
+    const shop = /^workshop\s+(\S+)$/i.exec(s);
+    if (shop) {
+      if (shop[1].length === 1 && SHOP.includes(shop[1].toUpperCase())) out.workshop = shop[1].toUpperCase();
+      else bad.push(at + 'workshop takes one piece, ' + SHOP.split('').join(' ') + ' — ' + s);
+      return;
+    }
     const mom = /^(open|find|why)\s+(?:none|(\d+)\s*(\.\.\.|\.)\s*([^\s:]+)\s*(?::\s*(.+))?)$/i.exec(s);
     if (mom) {
       const k = mom[1].toLowerCase();
@@ -357,7 +381,7 @@ function deskIn(dir, game, log) {
     if (m) say = voiced(m[2].trim());
     else {
       m = /^(\d+)\s*(\.\.\.|\.)\s*([^\s:]+)\s*:\s*(.+)$/.exec(s);
-      if (!m) { bad.push(at + 'not "new: …", "9. Bxe5: …", "end: …", "light a2 …", "shake …", "slow …", "fast …", "flat …", "open …", "find …" or "why …" — ' + s); return; }
+      if (!m) { bad.push(at + 'not "new: …", "9. Bxe5: …", "end: …", "light a2 …", "shake …", "slow …", "fast …", "flat …", "open …", "find …", "why …" or "workshop K" — ' + s); return; }
       const ply = (+m[1] - 1) * 2 + (m[2] === '.' ? 1 : 2), mv = game.moves[ply - 1];
       if (!mv || plain(mv.san) !== plain(m[3])) {
         bad.push(at + m[1] + m[2] + ' ' + m[3] + ', but the game has ' + (mv ? m[1] + m[2] + ' ' + mv.san : 'no such move'));
@@ -373,7 +397,8 @@ function deskIn(dir, game, log) {
   if (bad.length) throw new Error('desk.txt (' + f + ') has ' + bad.length + ' line(s) that would land wrong:\n    ' + bad.join('\n    '));
   const cues = ['lights', 'shakes', 'slows', 'fasts'].filter((k) => out[k]).map((k) => out[k].length + ' ' + k.slice(0, -1));
   log('  desk.txt: ' + (out.new ? 'what is new on our board, and ' : '') + out.lines.length + ' line(s) of his, each on its move'
-    + (out.end ? ', ' + out.end.length + ' closing' : '') + (cues.length ? '; ' + cues.join(', ') : ''));
+    + (out.end ? ', ' + out.end.length + ' closing' : '') + (cues.length ? '; ' + cues.join(', ') : '')
+    + (out.workshop ? '; the ' + { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' }[out.workshop] + ' turns behind the title' : ''));
   return out;
 }
 
@@ -441,8 +466,9 @@ async function one(games, pgn, match, o, log) {
   if (tilt) {
     game.look = 'tilt';
     game.key = M.keyPly(game);
-    game.show = { open: roll.on.open, find: roll.on.find, why: roll.on.why, bow: roll.on.bow };
-    const name = { tilt: 'the tilted board', sound: 'sound (' + (roll.sounds.length ? roll.sounds : FIRST).map((k) => HEARD[k] || k).join(', ') + ')', open: 'opening on the big moment', find: 'find the best move', why: 'show why', bow: 'the bow', moment: 'the second Short' };
+    game.show = { open: roll.on.open, find: roll.on.find, why: roll.on.why, bow: roll.on.bow, plate: roll.on.plate, think: roll.on.think, loop: roll.on.loop };
+    const name = { tilt: 'the tilted board', sound: 'sound (' + (roll.sounds.length ? roll.sounds : FIRST).map((k) => HEARD[k] || k).join(', ') + ')', open: 'opening on the big moment', find: 'find the best move', why: 'show why', bow: 'the bow', moment: 'the second Short',
+      plate: 'the opening\'s name', think: 'a long think, felt', loop: 'the loop' };
     const has = Object.keys(ROLL).filter((k) => roll.on[k]), later = Object.keys(ROLL).filter((k) => !roll.on[k]);
     log('  this video has ' + has.map((k) => name[k] + (roll.at[k] === m.game ? ' (NEW)' : '')).join(', ')
       + (later.length ? ' · not yet: ' + later.map((k) => name[k] + (roll.at[k] ? ' (Game ' + roll.at[k] + ')' : '')).join(', ') : ''));
@@ -499,6 +525,53 @@ async function one(games, pgn, match, o, log) {
   return times;
 }
 
+/* ⭐ THE WHOLE MATCH (his 12-01, #10: "let's set up number 10"): every finished game's deciding moment on the tilted board,
+   one after the other (its opening words, the move, the bow, the score), the first under the match's title and the last
+   under the final score. ⚠ No game's own video is touched: no puzzle, no predictions, no said.json (main.gd --finale), and
+   the moment is asked again here rather than written into a game's folder. */
+async function finale(games, match, o, log) {
+  const done = Object.values(finishedByNumber(games)).sort((a, b) => gameNo(a) - gameNo(b))
+    .filter((g) => !o.games || o.games.includes(gameNo(g)));
+  if (!done.length) throw new Error('no finished game' + (o.games ? ' among ' + o.games.join(', ') : '') + ' in the broadcast');
+  const out = path.join(o.out || VIDEOS, 'finale');
+  const last = gameNo(done[done.length - 1]);
+  const roll = rolled(o, match, last);
+  const parts = [];
+  let frames = 0;
+  for (const pgn of done) {
+    const { game } = await prepare(games, pgn, match, log);
+    const n = game.match.game;
+    try { game.desk = deskIn(folderOf(game, n, o), game, () => {}); } catch (e) {
+      game.desk = {};
+      log('  Game ' + n + ': its desk.txt does not read, so none of its lines (' + e.message.split('\n')[0] + ')');
+    }
+    game.point = n >= POINT_FROM;
+    game.look = 'tilt';
+    game.key = M.keyPly(game);
+    game.match.next = 0;
+    game.puzzle = false;
+    const cue = { find: 0, why: 0 };
+    ['open', 'openLines'].forEach((k) => { if (game.desk[k] !== undefined) cue[k] = game.desk[k]; });
+    await M.pick(game, cue, () => {}, null);
+    if (!game.open) { log('  Game ' + n + ': no one move decided it, left out'); continue; }
+    writeGame(game);
+    const into = path.join(out, 'game-' + n), mp4 = path.join(out, 'game-' + n + '.mp4');
+    const which = [parts.length === 0 ? 'first' : '', n === last ? 'last' : ''].filter(Boolean).join('+') || 'on';
+    const r = record('vertical', into, log, true, 'moment', ['--finale=' + which]);
+    joinSound(into, mp4, roll.on.sound ? soundOf(into, null, log, roll.sounds) : null);
+    parts.push(mp4);
+    frames += r.frames;
+    log('  Game ' + n + ': ' + (r.frames / FPS).toFixed(1) + 's, in ' + r.seconds.toFixed(0) + 's');
+  }
+  if (!parts.length) throw new Error('not one game had a deciding moment');
+  const list = path.join(out, 'parts.txt');
+  fs.writeFileSync(list, parts.map((p) => "file '" + p.replace(/\\/g, '/').replace(/'/g, "'\\''") + "'").join('\n'));
+  const mp4 = path.join(out, slug(match.title || 'the match') + '-every-game.mp4');
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', mp4]);
+  log('  the whole match: ' + parts.length + ' game(s), ' + (frames / FPS).toFixed(1) + 's → ' + mp4);
+  return mp4;
+}
+
 async function main() {
   const o = args();
   const match = readMatch();
@@ -533,6 +606,11 @@ async function main() {
     log('RESULT: DONE');
     return;
   }
+  if (o.finale) {
+    await finale(games, match, o, log);
+    log('RESULT: DONE');
+    return;
+  }
   if (!o.rehearse) {
     const t = await one(games, pick(games, o.game), match, o, log);
     log('RESULT: DONE in ' + (t.total / 60).toFixed(1) + ' min');
@@ -552,4 +630,4 @@ async function main() {
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
 if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
-  puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound };
+  puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, gamesIn, SHOP };
