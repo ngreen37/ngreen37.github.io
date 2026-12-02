@@ -687,12 +687,12 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /tilt \? \['--rendering-method', 'forward_plus'\] : \['--rendering-method', 'gl_compatibility'\]/.test(bsrc),
     '…in the vertical cut from Game 7 on, the square and wide cuts as they were');
   /* ⚠ his "the black pieces overlap each other too much": measured, how much of each piece shows in Game 6's 23. Qg4 —
-     the rooms' 54° at 1.06 hides 47% of the worst, this hides about a quarter */
+     the rooms' 54° at 1.06 hides 47% of the worst, 54° at 0.86 about a quarter (11-30; 50° since his 12-01, not measured) */
   const lens = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'pjcc-board3d.js'), 'utf8'), lensN = (n) => +((new RegExp('var ' + n + ' = ([\\d.]+);').exec(lens) || [])[1]);
   ok(num(tb, 'SIZE') > 0 && num(tb, 'SIZE') === lensN('SIZE') && Math.abs(lensN('TALLEST') - 1.43 * lensN('SIZE')) < 0.006,
     '⭐ one size of piece on every 3D board: the video\'s, the rooms\' and (test:board3d) the game\'s ("let\'s make everything uniform")  [' + [num(tb, 'SIZE'), lensN('SIZE'), lensN('TALLEST')].join(' ') + ']');
-  ok(num(tb, 'SIZE') <= 0.88 && num(tb, 'TILT') >= 52 && num(tb, 'TILT') <= 58,
-    '⚠ the pieces are small enough to the squares, and the camera high enough, that they do not stand in one heap  [' + num(tb, 'SIZE') + ' at ' + num(tb, 'TILT') + '°]');
+  ok(num(tb, 'SIZE') <= 0.88 && num(tb, 'TILT') >= 48 && num(tb, 'TILT') <= 52,
+    '⚠ the pieces are small enough to the squares, and the camera high enough, that they do not stand in one heap, and low enough to show their shapes (his 12-01: "tilt the board another 10%")  [' + num(tb, 'SIZE') + ' at ' + num(tb, 'TILT') + '°]');
   const rect = (n) => ((new RegExp('const ' + n + ' := Rect2\\(([^)]*)\\)').exec(tp) || [])[1] || '').split(',').map(Number);
   const clear = rect('CLEAR'), room3d = rect('BOARD'), y = (n) => num(tp, n);
   const endBox = (/Rect2\(CLEAR\.position\.x, ([\d.]+), CLEAR\.size\.x, ([\d.]+)\)/.exec(gdFn(tp, '_end')) || []).slice(1).map(Number);
