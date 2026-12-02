@@ -799,7 +799,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /\tvar s := _end_in\(\)\n/.test(gdFn(mainN, '_end_secs')) && /_beat\.get\("next", _end_in\(\)\)/.test(mainN) && !/_beat\.get\("next", END_IN\)/.test(mainN)
      && /_begin\("end", _end_secs\(\), \{ "short": _moment\(\), "card": _end_in\(\) - 0\.1 \}\)/.test(mainN)
      && /var a := clampf\(\(t - float\(c\.beat\.get\("card", 0\.9\)\)\) \/ 0\.35, 0\.0, 1\.0\) \* fade/.test(tp),
-    '⭐ his 12-02 "slim down those last few seconds": the closing waits on a bow only when somebody bows, and the result card is always up first ("the game end, show result, whilst the commentators wrap up")  [' + num(mainN, 'END_NO_BOW') + ' s, else ' + num(mainN, 'END_IN') + ']');
+    '⭐ his 12-02 "slim down those last few seconds": the closing waits on a bow only when somebody bows, and the result card is always up first (his "have the game end, show result", then the wrap-up)  [' + num(mainN, 'END_NO_BOW') + ' s, else ' + num(mainN, 'END_IN') + ']');
   ok(/func _moment\(\) -> bool:\n\treturn _cli\.has\("moment"\) and _game\.has\("open"\)/.test(mainN)
      && /\tcast\.mute = _moment\(\) and _ply \+ 1 != _m_to\(\)\n/.test(mainN) && /if not said\.is_empty\(\) and not mute:/.test(castN)
      && /if _moment\(\) and _ply < _moves\.size\(\):\n\t\t\t\t_jump\(_moves\.size\(\)\)/.test(mainN)
