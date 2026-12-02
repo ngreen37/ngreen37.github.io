@@ -34,8 +34,8 @@
   var TILT = 54.0;                 // degrees the camera looks down from the horizon
   var FOV = 24.0;                  // ⚠ a long lens: a short one drew the near pieces squat and the far ones as poles
   var EDGE = 0.985;                // how much of the view the board fills, at its widest or tallest
-  var TALLEST = 1.23;              // the far rank's king, which the view must not cut off
-  var SIZE = 0.86;                 // his pieces' canon heights (King 1.43) to the squares: the videos' (his 12-01 "uniform"; 1.06 overlapped)
+  var TALLEST = 1.42;              // the far rank's king, which the view must not cut off
+  var SIZE = 0.86;                 // his pieces' canon heights (King 1.65) to the squares: the videos' (his 12-01 "uniform"; 1.06 overlapped)
   var ARC = 0.6;                   // how high a moving piece rises, in squares, at its longest
   var TOPPLE = 0.32;               // seconds a taken piece takes to fall
   var SLIDE = 0.16;                // seconds a move takes to cross the board
@@ -48,7 +48,7 @@
     check: { secs: 0.45, zoom: 1.03685, push: 1.0879375, turn: 0.0, circle: 0.0 },
     mate: { secs: 1.60, zoom: 1.067, push: 1.125625, turn: 0.06, circle: 0.35 },
   };
-  var TALL = { K: 1.43, Q: 1.39, B: 1.34, N: 1.278, R: 1.07, P: 0.97 };
+  var TALL = { K: 1.65, Q: 1.39, B: 1.34, N: 1.278, R: 1.07, P: 0.97 };
   // ⭐ EACH MODEL IS ONE PIECE FOR BOTH SIDES, worn in LIGHT or DARK: his pawn that bows in defeat (11-18), his bishop and
   // knight (11-24), his rook (11-26), his queen (11-27), his king (11-30)
   var CODES = ['P', 'B', 'N', 'K', 'Q', 'R'];

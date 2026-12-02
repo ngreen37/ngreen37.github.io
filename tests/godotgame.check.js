@@ -689,8 +689,10 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
   /* ⚠ his "the black pieces overlap each other too much": measured, how much of each piece shows in Game 6's 23. Qg4 —
      the rooms' 54° at 1.06 hides 47% of the worst, 54° at 0.86 about a quarter (11-30; 50° since his 12-01, not measured) */
   const lens = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'pjcc-board3d.js'), 'utf8'), lensN = (n) => +((new RegExp('var ' + n + ' = ([\\d.]+);').exec(lens) || [])[1]);
-  ok(num(tb, 'SIZE') > 0 && num(tb, 'SIZE') === lensN('SIZE') && Math.abs(lensN('TALLEST') - 1.43 * lensN('SIZE')) < 0.006,
-    '⭐ one size of piece on every 3D board: the video\'s, the rooms\' and (test:board3d) the game\'s ("let\'s make everything uniform")  [' + [num(tb, 'SIZE'), lensN('SIZE'), lensN('TALLEST')].join(' ') + ']');
+  const kingT = +((/const TALL := \{[^}]*"K": ([\d.]+)/.exec(tb) || [])[1]), lensK = +((/var TALL = \{ K: ([\d.]+)/.exec(lens) || [])[1]);
+  ok(num(tb, 'SIZE') > 0 && num(tb, 'SIZE') === lensN('SIZE') && kingT > 0 && kingT === lensK && Math.abs(lensN('TALLEST') - kingT * lensN('SIZE')) < 0.006
+     && /pts\.append\(Vector3\(x \* 0\.78, TALL\["K"\] \* SIZE, -3\.5\)\)/.test(gdFn(tb, '_fit')),
+    '⭐ one size of piece on every 3D board: the video\'s, the rooms\' and (test:board3d) the game\'s ("let\'s make everything uniform"), and each frames the king it stands (his 12-02 "King7 at 1.65")  [' + [num(tb, 'SIZE'), lensN('SIZE'), lensN('TALLEST'), kingT].join(' ') + ']');
   ok(num(tb, 'SIZE') <= 0.88 && num(tb, 'TILT') >= 48 && num(tb, 'TILT') <= 52,
     '⚠ the pieces are small enough to the squares, and the camera high enough, that they do not stand in one heap, and low enough to show their shapes (his 12-01: "tilt the board another 10%")  [' + num(tb, 'SIZE') + ' at ' + num(tb, 'TILT') + '°]');
   const rect = (n) => ((new RegExp('const ' + n + ' := Rect2\\(([^)]*)\\)').exec(tp) || [])[1] || '').split(',').map(Number);

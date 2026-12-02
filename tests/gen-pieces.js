@@ -24,8 +24,8 @@ const WORD = { K: 'king', Q: 'queen', B: 'bishop', N: 'knight', R: 'rook', P: 'p
 // ⛑⛑ A LAPTOP SAVE SHIPS ONLY ONCE HE HAS OKED IT, BY NAME (his 11-25: "I made a queen but don't
 // add it yet"). His numbers count iterations: Queen1, Queen2 and King1 sat numbered, unfinished.
 // Checker Town's tests/gen_pieces3d.js keeps the same list; test:board3d holds them equal.
-// Queen3: his 11-27 "it's ready". King6: his 11-30 "for the whole site" — all six pieces are his.
-const APPROVED = { P: 'pawn4', B: 'bishop2', N: 'knight3', R: 'rook1', Q: 'Queen3', K: 'King6' };
+// Queen3: his 11-27 "it's ready". King6: his 11-30 "for the whole site". King7 + Queen4: his 12-02 "King7 at 1.65 and Queen".
+const APPROVED = { P: 'pawn4', B: 'bishop2', N: 'knight3', R: 'rook1', Q: 'Queen4', K: 'King7' };
 // ⚠ his knight looks along Blender +Y, straight at this camera: head-on it is a slab with
 // notches, a rook. Turned, it shows its profile facing left, as a printed diagram's does.
 const TURN = { N: 90 };
@@ -62,13 +62,13 @@ const TOWN = process.env.CHECKER_TOWN || 'C:/Users/Nate/Documents/checker-town';
 // 1.30 / 1.36 / 1.39 / 1.42 beside the board's pieces and King1 (11-27): above the bishop, under the king.
 // Checker Town's gen_pieces3d.js HEIGHT is the same column; test:board3d holds them equal.
 const PIECES = [
-  { out: 'wK', src: 'wk', h: 1.430 },
+  { out: 'wK', src: 'wk', h: 1.650 },
   { out: 'wQ', src: 'wq', h: 1.390 },
   { out: 'wB', src: 'wb', h: 1.340 },
   { out: 'wN', src: 'wn', h: 1.278 },
   { out: 'wR', src: 'wr', h: 1.070 },
   { out: 'wP', src: 'wp', h: 0.970 },
-  { out: 'bK', src: 'bk', h: 1.430 },
+  { out: 'bK', src: 'bk', h: 1.650 },
   { out: 'bQ', src: 'bq', h: 1.390 },
   { out: 'bB', src: 'bb', h: 1.340 },
   { out: 'bN', src: 'bn', h: 1.278 },
