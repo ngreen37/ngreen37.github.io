@@ -241,7 +241,7 @@ function joinSound(dir, mp4, wav) {
   return (Date.now() - t0) / 1000;
 }
 
-/* ⭐ HOW LONG IT WILL BE, before the minutes it takes to record (his 11-30: under 80 seconds, 60 if it can be). The board
+/* ⭐ HOW LONG IT WILL BE, before the minutes it takes to record (his 12-01: under 75 seconds if possible). The board
    answers with no window (main.gd plan_words). */
 function planned(log) {
   const r = spawnSync(GODOT, ['--headless', '--path', BOARD, '--', '--layout=vertical', '--plan'], { encoding: 'utf8', timeout: 120000 });
@@ -253,7 +253,7 @@ function planned(log) {
   // ⛑ a line of his that would never be seen stops the render: the hook's first version skipped his opening line (12-01)
   if (p.unsaid.length) throw new Error('these lines would never be on screen:\n    ' + p.unsaid.join('\n    '));
   p.short.forEach((s) => log('  ⚠ not up long enough to read: ' + s));
-  if (p.secs > 80) log('  ⚠ OVER 80 SECONDS. Everything is already at its fastest: take out or shorten a line or two (each is about 3 s).');
+  if (p.secs > 75) log('  ⚠ OVER 75 SECONDS. Everything is already at its fastest: take out or shorten a line or two (each is about 3 s).');
   return p;
 }
 

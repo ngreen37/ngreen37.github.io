@@ -744,12 +744,12 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /\(0\.40 if _flash > 0\.0 else 0\.30\) \* _flash/.test(tb),
     '⭐ the lightning is about a third as strong, black\'s purple much darker, and only their colors tell the two sides apart  [' + (bolts ? bolts[1] : 'no BOLTS') + ']');
   ok(num(mainN, 'WHY_SLIDE') >= 0.8 && num(mainN, 'WHY_HOLD') >= 0.7 && num(mainN, 'WHY_END') >= 2.4, '⭐ why resign is slow enough to follow (his 11-30)');
-  ok(num(mainN, 'CAP') < 80 && num(mainN, 'GOAL') === 60 && /const EASY := \[0\.46, 0\.46\]/.test(mainN) && /const RAPID := \[0\.09, 0\.16\]/.test(mainN) && /const SLOW := \[0\.95, 1\.10\]/.test(mainN)
+  ok(num(mainN, 'CAP') < 75 && num(mainN, 'GOAL') === 60 && /const EASY := \[0\.46, 0\.46\]/.test(mainN) && /const RAPID := \[0\.09, 0\.16\]/.test(mainN) && /const SLOW := \[0\.95, 1\.10\]/.test(mainN)
      && /if _tilted\(\):\n\t\t_plan_tilt\(\)\n\t\treturn\n/.test(mainN) && /for least in \[\[0\.70, 0\.92\], \[0\.55, 0\.82\]\]:\n\t\twhile not _moment\(\) and _total\(\) > CAP and \(_hurry > least\[0\] or _reads > least\[1\]\):/.test(mainN)
      && /"slow": maxf\(_hurry, 0\.9\) \}\.get\(_paces\[i\], _hurry\)/.test(mainN)
      && /if i \+ 1 == key or[^\n]*swung >= TURN[^\n]*:\n\t\treturn "slow"\n\tif i \+ 1 <= easy_to:\n\t\treturn "easy"\n\treturn "brisk" if cast\.desk\(\)\.has\(i \+ 1\) or swung >= STIR/.test(mainN),
-    '⭐ the pace: slow through the opening while they talk, rapid until something happens, slow for what matters, and under eighty seconds ("60 if possible")');
-  ok(/func plan_words\(\) -> String:/.test(mainN) && /if _cli\.has\("plan"\):\n\t\tprint\("PLAN " \+ plan_words\(\)\)/.test(mainN) && /if \(tilt\) planned\(log, o\.layouts\);/.test(bsrc) && /if \(p\.secs > 80\)/.test(bsrc),
+    '⭐ the pace: slow through the opening while they talk, rapid until something happens, slow for what matters, and under 75 seconds (his 12-01)');
+  ok(/func plan_words\(\) -> String:/.test(mainN) && /if _cli\.has\("plan"\):\n\t\tprint\("PLAN " \+ plan_words\(\)\)/.test(mainN) && /if \(tilt\) planned\(log, o\.layouts\);/.test(bsrc) && /if \(p\.secs > 75\)/.test(bsrc),
     '…and the machine says how long it will be before the minutes it takes to record it');
   // ⛑ 12-01: the hook had played to its move, so the video's first line was never said, in two cuts he was sent
   const reh = gdFn(mainN, '_rehearse'), began = gdFn(mainN, '_begin');
