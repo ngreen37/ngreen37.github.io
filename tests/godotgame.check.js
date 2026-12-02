@@ -665,11 +665,11 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
   /* ⭐ his 11-30: "confirm you are scaling the lightning effect based on how dramatically it changes by the move. Make it a
      black effect if black gets better and a white effect if white gets better" */
   const bolt3 = castN0.slice(castN0.indexOf('func _strike_at('), castN0.indexOf('func _strike_at(') + 420);
-  ok(/^const BOLT_FROM := 3\.0$/m.test(castN0) && /^const BOLT_FULL := 28\.0$/m.test(castN0)
-     && /if m\.get\("eval"\) != null:\n\t\t_strike_at\(win\(_eval_to\) - win\(was\), ply\)/.test(castN0)
-     && /if absf\(d\) < BOLT_FROM:\n\t\treturn/.test(bolt3) && /_bolt_power = clampf\(\(absf\(d\) - BOLT_FROM\) \/ \(BOLT_FULL - BOLT_FROM\), 0\.0, 1\.0\)/.test(bolt3)
+  ok(/^const BOLT_FROM := 3\.0$/m.test(castN0) && /^const BOLT_FULL := 28\.0$/m.test(castN0) && /^const BOLT_POINT := 100\.0$/m.test(castN0)
+     && /if m\.get\("eval"\) != null:\n\t\t_strike_at\(win\(_eval_to\) - win\(was\), _eval_to - was, ply\)/.test(castN0)
+     && /if absf\(d\) < BOLT_FROM or absf\(cp\) < BOLT_POINT:\n\t\treturn/.test(bolt3) && /_bolt_power = clampf\(\(absf\(d\) - BOLT_FROM\) \/ \(BOLT_FULL - BOLT_FROM\), 0\.0, 1\.0\)/.test(bolt3)
      && /_bolt_white = d > 0\.0/.test(bolt3) && /return 0\.42 \+ 0\.85 \* _bolt_power/.test(castN0) && /\tif _bolt >= 0\.0:\n\t\t_strike\(r\)\n/.test(castN0),
-    '⭐ the lightning is as big as the swing: nothing under 3 win% points, everything at 28, and it lasts as long as it is big');
+    '⭐ the lightning is as big as the swing: nothing under 3 win% points or a full point of eval (his 12-02 "one-point-or-more"), everything at 28, and it lasts as long as it is big');
   ok(!/Booth\.DESK|STYLE\["live"\]/.test(castN0) && !/const DESK/.test(boothL)
      && /\t_text\(f, "chesswild\.com", r\.get_center\(\) \+ Vector2\(0\.0, 11\.0 \* _k\), 30, STYLE\["ink"\], true\)/.test(fnGd(castN0, '_ticker')),
     '⭐ along the bottom only the site, centered, bigger and in ink: the CHESSWILD 24 bug is gone (his 11-26)');
