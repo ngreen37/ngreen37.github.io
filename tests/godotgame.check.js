@@ -795,6 +795,11 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /if str\(c\.beat\.get\("kind", ""\)\) == "end" and float\(c\.beat\.get\("t", 0\.0\)\) >= ROLLED:\n\t\t\t\tsc = m\.get\("after", sc\)/.test(tp)
      && num(tp, 'ROLL_AT') > num(mainN, 'END_IN') - 1 && /if _ply >= _moves\.size\(\) or \(_moment\(\) and _ply >= _m_to\(\)\):\n\t\t\t_begin\("end", _end_secs\(\), /.test(mainN),
     '⭐ #4 it ends on the bow: the loser\'s pawns (after a draw, both sides\'), on the recorder\'s clock, the new score rolling in over them and nowhere sooner');
+  ok(/func _end_in\(\) -> float:\n\treturn END_IN if _losers\(\) != "" else END_NO_BOW\n/.test(mainN) && num(mainN, 'END_NO_BOW') > 0 && num(mainN, 'END_NO_BOW') < num(mainN, 'END_IN')
+     && /\tvar s := _end_in\(\)\n/.test(gdFn(mainN, '_end_secs')) && /_beat\.get\("next", _end_in\(\)\)/.test(mainN) && !/_beat\.get\("next", END_IN\)/.test(mainN)
+     && /_begin\("end", _end_secs\(\), \{ "short": _moment\(\), "card": _end_in\(\) - 0\.1 \}\)/.test(mainN)
+     && /var a := clampf\(\(t - float\(c\.beat\.get\("card", 0\.9\)\)\) \/ 0\.35, 0\.0, 1\.0\) \* fade/.test(tp),
+    '⭐ his 12-02 "slim down those last few seconds": the closing waits on a bow only when somebody bows, and the result card is always up first ("the game end, show result, whilst the commentators wrap up")  [' + num(mainN, 'END_NO_BOW') + ' s, else ' + num(mainN, 'END_IN') + ']');
   ok(/func _moment\(\) -> bool:\n\treturn _cli\.has\("moment"\) and _game\.has\("open"\)/.test(mainN)
      && /\tcast\.mute = _moment\(\) and _ply \+ 1 != _m_to\(\)\n/.test(mainN) && /if not said\.is_empty\(\) and not mute:/.test(castN)
      && /if _moment\(\) and _ply < _moves\.size\(\):\n\t\t\t\t_jump\(_moves\.size\(\)\)/.test(mainN)
