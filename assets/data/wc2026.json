@@ -108,7 +108,22 @@
   },
   {
    "game": 7,
-   "starts": "2026-12-02T14:00:00.000Z"
+   "starts": "2026-12-02T14:00:00.000Z",
+   "white": "sindarov",
+   "black": "gukesh",
+   "result": "draw",
+   "plies": 96,
+   "puzzle": {
+    "ply": 83,
+    "move": 42,
+    "side": "w",
+    "fen": "5n2/1p3k2/p7/2P2r2/2pR2R1/P7/KPP2p2/6Br w - - 0 42",
+    "uci": "g1f2",
+    "san": "Bxf2",
+    "played": "Bxf2",
+    "found": true,
+    "gap": 818
+   }
   },
   {
    "game": 8,
