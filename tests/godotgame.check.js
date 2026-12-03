@@ -760,8 +760,8 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
   const endBox = (/Rect2\(CLEAR\.position\.x, ([\d.]+), CLEAR\.size\.x, ([\d.]+)\)/.exec(gdFn(tp, '_end')) || []).slice(1).map(Number);
   ok(clear.join() === '48,288,840,960' && y('ROWS_Y') >= 288 && y('ROWS_Y') + 2 * (y('ROW_H') + y('ROW_GAP')) <= y('BAR_Y') + 2
      && y('TALK_Y') + y('TALK_H') + 18 <= room3d[1] && /var r := Rect2\(CLEAR\.position\.x, CLEAR\.end\.y - tall, CLEAR\.size\.x, tall\)/.test(gdFn(tp, '_end'))
-     && room3d[0] + room3d[2] <= 960 && room3d[1] + room3d[3] <= 1540,
-    '⛑ every word stays inside what YouTube leaves clear of a Short (its own sheet: 288 top, 672 bottom, 48 left, 192 right), the board clear of its buttons: Games 1-6 had both clocks and chesswild.com under them');
+     && room3d[0] >= 0 && room3d[0] + room3d[2] <= 1060 && room3d[2] >= 1000 && room3d[1] + room3d[3] <= 1540,
+    '⛑ every word stays inside what YouTube leaves clear of a Short (its own sheet: 288 top, 672 bottom, 48 left, 192 right): Games 1-6 had both clocks and chesswild.com under them. ⭐ The board is grown down into the room his phone shows (12-03), inside the picture, only its right bevel under the buttons, clear of "Remix this scene"  [' + room3d.join(',') + ']');
   ok(/t\.text = "chesswild\.com"/.test(tb) && /EDGE \+ RAIL \* 0\.5/.test(tb), '…and the site is inlaid in the board\'s own front edge');
   /* #3 #4 #5 #6, the beats */
   ok(/_begin\("open", OPEN_IN \+ OPEN_SLIDE \+ OPEN_OUT, \{ "lines": _game\["open"\]\.get\("lines", \[\]\), "land": OPEN_IN \+ OPEN_SLIDE \}\)/.test(mainN)
