@@ -368,17 +368,23 @@ const MOMENTS = (async () => {
   const kinds = ['knock', 'capture', 'castle', 'press', 'tick', 'open', 'hit', 'title', 'why', 'ghost', 'told', 'bow', 'score', 'bolt'];
   ok(kinds.every((k) => typeof N.MAKE[k] === 'function' && (k === 'press' ? N.LOUD[k] === 0 : N.LOUD[k] > 0) && N.MAKE[k](N.rng(5)).every((v) => Number.isFinite(v) && Math.abs(v) < 4)),
     '…and every sound the board asks for exists, made from nothing and never a broken number, the pen silent (his 12-02: "way too much")  [' + kinds.length + ']');
-  // ⭐ his 12-03: "the lowest possible for basic opening moves then have the loudest moves for intense moves (critical plays, long
-  // pauses, capitalizing on mistakes, etc)". Six takes of his, each louder than the last.
+  // ⭐ his 12-03: "the loudest moves for intense moves (critical plays, long pauses, capitalizing on mistakes, etc)", and "Make silent
+  // the moves until they leave Book Moves". Six takes of his, each louder than the last.
   {
     const six = Array.from({ length: 6 }, (_, k) => Float32Array.from(N.MAKE.knock(N.rng(4)), (v) => v * 0.1 * (k + 1)));
     const at = (e) => { N.use({ knock: six }); const m = N.mix({ fps: 30, frames: 30, events: [Object.assign({ t: 0.1, kind: 'knock' }, e)] }); N.use({}); return loudest(m).p; };
-    const soft = at({ book: true }), mid = at({}), loud = ['slow', 'turn', 'mate'].map((k) => at({ [k]: true })).concat(at({ spent: 600 }), at({ spent: 600, book: true }));
+    const mid = at({}), loud = ['slow', 'turn', 'mate'].map((k) => at({ [k]: true })).concat(at({ spent: 600 }));
     const w = N.weightOf, b = (x) => N.band(six, x).map((c) => six.indexOf(c)).join('');
-    ok(soft < mid * 0.3 && loud.every((x) => x > mid * 1.4) && at({ spent: 599 }) === mid && b('soft') === '01' && b('mid') === '1234' && b('loud') === '45'
-       && w({ book: true, slow: true }) === 'loud' && w({ book: true }) === 'soft' && w({ check: true }) === 'mid',
-      '⭐ a book move lands softest, his quietest takes at half; a move played slow, ten minutes on the clock, a mistake or its punishment, or mate, loudest  ['
-      + [soft, mid].concat(loud).map((x) => x.toFixed(2)).join(' ') + ']');
+    // the opening: a book move, a long think still in book, a book capture, out of book, then back in book
+    const game = [{ book: true }, { book: true, spent: 900 }, { kind: 'capture', book: true }, {}, { book: true }];
+    N.use({ knock: six });
+    const g = N.mix({ fps: 30, frames: 180, events: game.map((e, k) => Object.assign({ t: 0.2 + k, kind: 'knock' }, e)) });
+    N.use({});
+    const heard = game.map((_, k) => { let p = 0; for (let i = Math.round((0.2 + k) * N.RATE); i < Math.round((0.9 + k) * N.RATE); i++) p = Math.max(p, Math.abs(g.left[i])); return p > 0.01; });
+    ok(heard.join() === 'false,false,false,true,true' && loud.every((x) => x > mid * 1.4) && at({ spent: 599 }) === mid && b('mid') === '1234' && b('loud') === '45'
+       && w({ book: true, slow: true }) === 'loud' && w({ book: true }) === 'mid' && w({ check: true }) === 'mid',
+      '⭐ the opening book is silent until the game leaves it, captures and long thinks too; a move played slow, ten minutes on the clock, a mistake or its punishment, or mate, loudest  ['
+      + heard.map((x) => (x ? 'on' : '-')).join(' ') + ' · ' + [mid].concat(loud).map((x) => x.toFixed(2)).join(' ') + ']');
   }
   ok(!/readFileSync\([^)]*\.(?:wav|mp3|ogg)/.test(board), '…none of them a recording of anybody else\'s');
   // ⚠ the number YouTube reads, held to the standard's own test tone: 997 Hz at full scale in both ears is 0.0

@@ -225,23 +225,23 @@ const his = (log) => HIS || (HIS = own(SOUNDS, log));
 const use = (x) => { HIS = x; };
 
 /* ── the mix ────────────────────────────────────────────────────────────────────────── */
-/* ⭐ How hard a move lands (his 12-03: "the lowest possible for basic opening moves then have the loudest moves for intense
-   moves (critical plays, long pauses, capitalizing on mistakes, etc)"): loud for a move the cut plays slow, ten minutes or more
-   on the clock, a graded mistake or the move that punishes it, mate; soft for the opening book; mid for the rest. */
-const LONG_PAUSE = 600, SOFT = 0.5, HARD = 1.35;
+/* ⭐ How hard a move lands (his 12-03: "the loudest moves for intense moves (critical plays, long pauses, capitalizing on
+   mistakes, etc)"): loud for a move the cut plays slow, ten minutes or more on the clock, a graded mistake or the move that
+   punishes it, mate; mid for the rest. ⭐ SILENT IN THE BOOK (his 12-03: "Make silent the moves until they leave Book Moves ...
+   We love opening theory here"): every move up to the first one that is not book. One back in book after that is heard. */
+const LONG_PAUSE = 600, HARD = 1.35, LANDS = ['knock', 'capture', 'castle'];
 function weightOf(e) {
-  if (e.slow || e.turn || e.mate || e.spent >= LONG_PAUSE) return 'loud';
-  return e.book ? 'soft' : 'mid';
+  return e.slow || e.turn || e.mate || e.spent >= LONG_PAUSE ? 'loud' : 'mid';
 }
-/* Which of his takes a weight draws on, softest first: the quietest third, the middle half, the loudest third. */
+/* Which of his takes a weight draws on, softest first: the middle half, or the loudest third. */
 function band(list, w) {
-  const n = list.length, third = Math.max(1, Math.ceil(n / 3)), q = Math.floor(n / 4);
-  return w === 'soft' ? list.slice(0, third) : w === 'loud' ? list.slice(n - third) : list.slice(q, n - q);
+  const n = list.length, q = Math.floor(n / 4);
+  return w === 'loud' ? list.slice(n - Math.max(1, Math.ceil(n / 3))) : list.slice(q, n - q);
 }
 function gainOf(e) {
   let g = LOUD[e.kind] === undefined ? 0 : LOUD[e.kind];
   if (e.fast) g *= 0.62;
-  g *= { soft: SOFT, loud: HARD, mid: 1 }[weightOf(e)];
+  if (weightOf(e) === 'loud') g *= HARD;
   if (e.check) g *= 1.12;
   if (e.kind === 'ghost' && e.capture) g *= 1.3;
   if (e.power !== undefined) g *= 0.18 + 1.25 * e.power;        // as loud as the swing was big
@@ -250,9 +250,10 @@ function gainOf(e) {
 /* Every event's sound at its own time: { left, right }, as long as the video. `only`: the kinds there are so far, or all. */
 function mix(data, log, only) {
   const secs = data.frames / data.fps, n = Math.ceil(secs * RATE), L = new Float32Array(n), R = new Float32Array(n), own = his(log);
-  let i = 0;
+  let i = 0, theory = true;
   for (const e of data.events) {
     i++;
+    if (LANDS.includes(e.kind) && (theory = theory && !!e.book)) continue;
     const g = gainOf(e);
     if (!g || (only && !only.includes(e.kind))) continue;
     const list = own[e.kind] && own[e.kind].length ? band(own[e.kind], weightOf(e)) : null;
