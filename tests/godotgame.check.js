@@ -366,8 +366,20 @@ const MOMENTS = (async () => {
     '⭐ a piece is heard on the frame it lands, lighter in rapid fire and heavier in slow motion  [' + [a.at, fast.p, a.p, slow.p].map((x) => x.toFixed(3)).join(' ') + ']');
   const board = fs.readFileSync(path.join(__dirname, 'wc-sound.js'), 'utf8');
   const kinds = ['knock', 'capture', 'castle', 'press', 'tick', 'open', 'hit', 'title', 'why', 'ghost', 'told', 'bow', 'score', 'bolt'];
-  ok(kinds.every((k) => typeof N.MAKE[k] === 'function' && N.LOUD[k] > 0 && N.MAKE[k](N.rng(5)).every((v) => Number.isFinite(v) && Math.abs(v) < 4)),
-    '…and every sound the board asks for exists, made from nothing and never a broken number  [' + kinds.length + ']');
+  ok(kinds.every((k) => typeof N.MAKE[k] === 'function' && (k === 'press' ? N.LOUD[k] === 0 : N.LOUD[k] > 0) && N.MAKE[k](N.rng(5)).every((v) => Number.isFinite(v) && Math.abs(v) < 4)),
+    '…and every sound the board asks for exists, made from nothing and never a broken number, the pen silent (his 12-02: "way too much")  [' + kinds.length + ']');
+  // ⭐ his 12-03: "the lowest possible for basic opening moves then have the loudest moves for intense moves (critical plays, long
+  // pauses, capitalizing on mistakes, etc)". Six takes of his, each louder than the last.
+  {
+    const six = Array.from({ length: 6 }, (_, k) => Float32Array.from(N.MAKE.knock(N.rng(4)), (v) => v * 0.1 * (k + 1)));
+    const at = (e) => { N.use({ knock: six }); const m = N.mix({ fps: 30, frames: 30, events: [Object.assign({ t: 0.1, kind: 'knock' }, e)] }); N.use({}); return loudest(m).p; };
+    const soft = at({ book: true }), mid = at({}), loud = ['slow', 'turn', 'mate'].map((k) => at({ [k]: true })).concat(at({ spent: 600 }), at({ spent: 600, book: true }));
+    const w = N.weightOf, b = (x) => N.band(six, x).map((c) => six.indexOf(c)).join('');
+    ok(soft < mid * 0.3 && loud.every((x) => x > mid * 1.4) && at({ spent: 599 }) === mid && b('soft') === '01' && b('mid') === '1234' && b('loud') === '45'
+       && w({ book: true, slow: true }) === 'loud' && w({ book: true }) === 'soft' && w({ check: true }) === 'mid',
+      '⭐ a book move lands softest, his quietest takes at half; a move played slow, ten minutes on the clock, a mistake or its punishment, or mate, loudest  ['
+      + [soft, mid].concat(loud).map((x) => x.toFixed(2)).join(' ') + ']');
+  }
   ok(!/readFileSync\([^)]*\.(?:wav|mp3|ogg)/.test(board), '…none of them a recording of anybody else\'s');
   // ⚠ the number YouTube reads, held to the standard's own test tone: 997 Hz at full scale in both ears is 0.0
   const tone = (amp) => { const x = new Float32Array(3 * N.RATE); for (let i = 0; i < x.length; i++) x[i] = amp * Math.sin(2 * Math.PI * 997 * i / N.RATE); return x; };
@@ -379,8 +391,8 @@ const MOMENTS = (async () => {
     N.level(m, 0.89);
     return [N.lufs(m.left, m.right), loudest({ left: Float32Array.from(m.left, (v, i) => Math.max(Math.abs(v), Math.abs(m.right[i]))) }).p, loudest({ left: m.left.slice(0, 5 * N.RATE) }).p];
   });
-  ok(N.LOUDNESS === -21 && levels.every((l) => Math.abs(l[0] - N.LOUDNESS) < 0.4 && l[1] <= 0.8901) && levels[1][2] > levels[0][2] * 0.6 && /const l = part \? quieter\(m, level\(mix\(data, null\), 0\.89\)\.drive, 0\.89\) : level\(m, 0\.89\);/.test(board),
-    '⭐ every cut is as loud as every other, at HIS -21 (12-03: "a bit too loud" at -17), nothing past the top, and one big hit does not hold the rest of it down  ['
+  ok(N.LOUDNESS === -23 && levels.every((l) => Math.abs(l[0] - N.LOUDNESS) < 0.4 && l[1] <= 0.8901) && levels[1][2] > levels[0][2] * 0.6 && /const l = part \? quieter\(m, level\(mix\(data, null\), 0\.89\)\.drive, 0\.89\) : level\(m, 0\.89\);/.test(board),
+    '⭐ every cut is as loud as every other, at HIS -23 (12-03: "a bit too loud" at -17, then "down another 2 dB" from -21), nothing past the top, and one big hit does not hold the rest of it down  ['
     + levels.map((l) => l.map((x) => x.toFixed(2)).join('/')).join(' ') + ']');
   const faint = (x) => Float32Array.from({ length: N.RATE }, (_, i) => x * Math.sin(i / 7));
   ok(N.level({ left: faint(1e-4), right: faint(1e-4) }, 0.89).drive === 14 && N.level({ left: faint(0.5), right: faint(0.5) }, 0.89).drive < 0.2,
@@ -398,10 +410,11 @@ const MOMENTS = (async () => {
       const pk = (t) => { let p = 0; for (let i = Math.round((t - 0.01) * N.RATE); i < (t + 0.15) * N.RATE; i++) p = Math.max(p, Math.abs(b.readInt16LE(44 + i * 4)) / 32767, Math.abs(b.readInt16LE(46 + i * 4)) / 32767); return p; };
       return [pk(1), pk(2), pk(3), pk(5), pk(6), n.events];
     };
-    const some = heard(['press']), all = heard(null);
+    const some = heard(['knock', 'capture', 'castle']), all = heard(null);
     fs.rmSync(at, { recursive: true, force: true });
-    ok(some[0] < 0.02 && some[1] < 0.02 && some[4] < 0.02 && some[2] > 0.08 && Math.abs(some[2] - all[2]) < 0.05 && Math.abs(some[3] - all[3]) < 0.05 && all[0] > 0.15 && some[5] === 2 && all[5] === 5,
-      '⭐ with one sound rolled out, the rest are silent, and it is as loud as it will be among them  [' + [some, all].map((x) => x.slice(0, 5).map((v) => v.toFixed(2)).join('/')).join(' · ') + ']');
+    ok(some[0] > 0.08 && some[1] > 0.08 && Math.abs(some[0] - all[0]) < 0.05 && Math.abs(some[1] - all[1]) < 0.05 && some[4] < 0.02 && all[4] > 0.15
+       && Math.max(some[2], some[3], all[2], all[3]) < 0.02 && some[5] === 2 && all[5] === 5,
+      '⭐ with his pieces rolled out, the rest are silent, the pieces as loud as they will be among them, and the pen never heard  [' + [some, all].map((x) => x.slice(0, 5).map((v) => v.toFixed(2)).join('/')).join(' · ') + ']');
     const pen = N.MAKE.press(N.rng(5)), top = (a, b) => { let p = 0; for (let i = Math.round(a * N.RATE); i < b * N.RATE; i++) p = Math.max(p, Math.abs(pen[i] || 0)); return p; };
     ok(top(0, 0.004) > 0.3 && top(0.009, 0.02) > 0.5 && top(0.030, 0.066) < 0.3 && top(0.068, 0.105) > 0.06 && pen.length / N.RATE < 0.3,
       '⭐ a pen on a chess clock: its tip, the button at the end of its travel, and the pen let go  [' + [top(0, 0.004), top(0.009, 0.02), top(0.030, 0.066), top(0.068, 0.105)].map((v) => v.toFixed(2)).join(' ') + ']');
@@ -439,16 +452,18 @@ const MOMENTS = (async () => {
     fs.rmSync(path.join(at, 'take.wav'));
     put('knock.wav', knocks);
     const alone = N.own(at);
-    // a press that rings like a knock, hard, soft, hard…: one gain for all of them, and as loud as the made-up press
+    // a knock that clicks like a pen, hard, soft, hard…: one gain for all of them, and as loud as the made-up knock. ⚠ His takes come
+    // back softest first, so they are matched to what was laid down by size, not by place.
     const amp = [0.6, 0.2, 0.6, 0.2, 0.45, 0.3], ring = new Float32Array(9 * N.RATE), top = (c) => c.reduce((p, v) => Math.max(p, Math.abs(v)), 0);
-    amp.forEach((g, i) => N.MAKE.knock(N.rng(i + 3)).forEach((v, j) => { ring[Math.round((0.5 + i * 1.3) * N.RATE) + j] += v * g; }));
-    put('press.wav', ring);
-    const rung = N.own(at).press, each = rung.map((c, i) => top(c) / (amp[i] * top(N.MAKE.knock(N.rng(i + 3)))));
-    const many = { fps: 30, frames: 360, events: Array.from({ length: 20 }, (_, i) => ({ t: 0.5 + i * 0.5, kind: 'press' })) };
+    amp.forEach((g, i) => N.MAKE.press(N.rng(i + 3)).forEach((v, j) => { ring[Math.round((0.5 + i * 1.3) * N.RATE) + j] += v * g; }));
+    put('knock.wav', ring);
+    const rung = N.own(at).knock, up = (a) => a.slice().sort((x, y) => x - y);
+    const want = up(amp.map((g, i) => g * top(N.MAKE.press(N.rng(i + 3))))), each = up(rung.map(top)).map((p, i) => p / want[i]);
+    const many = { fps: 30, frames: 360, events: Array.from({ length: 20 }, (_, i) => ({ t: 0.5 + i * 0.5, kind: 'knock' })) };
     const loud = (x) => { N.use(x); const m = N.mix(many); N.use({}); return N.lufs(m.left, m.right); };
-    const ours = loud({ press: rung }), made = loud({});
-    ok(rung.length === 6 && Math.max(...each) / Math.min(...each) < 1.05 && Math.abs(ours - made) < 0.5,
-      '⭐ his presses keep their own hard and soft (his 12-02: "use natural variety"), and together are as loud as the made-up press  ['
+    const ours = loud({ knock: rung }), made = loud({});
+    ok(rung.length === 6 && Math.max(...each) / Math.min(...each) < 1.05 && Math.abs(ours - made) < 0.5 && rung.every((c, i) => !i || top(c) >= top(rung[i - 1]) * 0.8),
+      '⭐ his takes keep their own hard and soft (his 12-02: "use natural variety"), together as loud as the made-up sound, softest first  ['
       + each.map((x) => x.toFixed(2)).join(' ') + ' · ' + ours.toFixed(1) + ' vs ' + made.toFixed(1) + ' LUFS]');
     fs.rmSync(at, { recursive: true, force: true });
     eq([t.knock, t.capture, t.press, both.knock, both.press, alone.capture, alone.press, alone.knock].map((x) => (x ? x.length : '-')).join(), '6,4,5,6,9,-,9,4',
@@ -811,13 +826,13 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /if not _cli\.has\("moment"\) and not bool\(show\.get\(k, true\)\):\n\t\t\t_game\.erase\(k\)/.test(mainN) && /if not bool\(_game\.get\("bow", true\)\):\n\t\treturn ""/.test(mainN)
      && /const wav = roll\.on\.sound \? soundOf\(into, voice, log, roll\.sounds\) : voice;/.test(bsrc) && /roll\.on\.sound \? soundOf\(into, null, log, roll\.sounds\) : null/.test(bsrc),
     '⭐ slow-rolled: each new thing is in from its own game on, the order he took (12-01), his match.json "roll" over it, 0 for never, --all to judge them by');
-  /* ⭐ his 12-01: "REALLY slow-roll those. We'll start with just the pen clicking the chess clock" */
+  /* ⭐ his 12-01: "REALLY slow-roll those"; 12-03, his pieces first: "The pieces sound great ... Then go" */
   const S0 = (flags, n, match) => W.rolled(W.args(flags), match || {}, n).sounds.join();
-  const every = Object.keys(require('./wc-sound.js').MAKE).length;
-  ok(S0([], 7) === '' && S0([], 8) === 'press' && S0([], 14) === 'press' && S0(['--all'], 1) === 'press' && W.FIRST.join() === 'press'
-     && S0([], 8, { sounds: { knock: 9 } }) === 'press' && S0([], 9, { sounds: { knock: 9 } }) === 'knock,press' && S0([], 9, { sounds: { press: 0 } }) === ''
-     && S0(['--sounds'], 1).split(',').length === every && R0([], 9, { sounds: { press: 0 } }).split(',').indexOf('sound') < 0,
-    '⭐ …and the sounds one by one: the pen on the clock from Game 8, no other until he says (match.json "sounds"), --sounds to hear them all  [' + every + ']');
+  const every = Object.keys(require('./wc-sound.js').MAKE).length, P3 = 'knock,capture,castle', off = { knock: 0, capture: 0, castle: 0 };
+  ok(S0([], 7) === '' && S0([], 8) === P3 && S0([], 14) === P3 && S0(['--all'], 1) === P3 && W.FIRST.join() === P3
+     && S0([], 8, { sounds: { bolt: 9 } }) === P3 && S0([], 9, { sounds: { bolt: 9 } }) === 'knock,capture,bolt,castle' && S0([], 9, { sounds: off }) === ''
+     && S0(['--sounds'], 1).split(',').length === every && R0([], 9, { sounds: off }).split(',').indexOf('sound') < 0,
+    '⭐ …and the sounds one by one: his pieces from Game 8 (set down, a capture, castling), no other until he says (match.json "sounds"), --sounds to hear them all  [' + every + ']');
   ok(/if not _found and _game\.has\("find"\) and _ply \+ 1 == int\(_game\["find"\]\["ply"\]\):\n\t\t\t_found = true\n\t\t\t_begin\("find", _find_secs\(\),/.test(mainN)
      && num(mainN, 'FIND_SECS') === 5 && /"FIND %s'S BEST MOVE" % \("BLACK" if/.test(tp) && /board\.option\(up, str\(opts\[up\]\["from"\]\), str\(opts\[up\]\["to"\]\)\)/.test(mainN)
      && /if int\(c\.get_meta\("option"\)\) != best:\n\t\t\tc\.visible = false/.test(tb) && /"find":\n\t\t\tboard\.options_gone\(\)\n\t\t\tboard\.ghost_end\(\)/.test(mainN)
@@ -920,6 +935,10 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /"t": snappedf\(_t_rec, 0\.001\)/.test(mainN) && /dir\.path_join\("sounds\.json"\)/.test(mainN)
      && [...new Set([...mainN.matchAll(/_hear\("(\w+)"/g)].map((m) => m[1]))].every((k) => typeof require('./wc-sound.js').MAKE[k] === 'function'),
     '⭐ #2 every landing, capture and press is written down as it is recorded, at its own time, and there is a sound for each');
+  ok(/"book": cls == "book", "spent": -1 if spent == null else int\(spent\),/.test(mainN)
+     && /"turn": bool\(_game\.get\("marks", false\)\) and \(cls in \["blunder", "mistake"\] or \(cls == "best" and was in \["blunder", "mistake"\]\)\) \}\)/.test(mainN)
+     && /var was := str\(\(_moves\[i - 1\] as Dictionary\)\.get\("cls", ""\)\) if i > 0 else ""/.test(mainN),
+    '⭐ …and each landing says what the mix weighs it by (his 12-03): an opening book move, the seconds thought on it, a graded mistake or the move punishing it');
   const same = ['K', 'Q', 'B', 'N', 'R', 'P'].filter((L) => {
     const a = path.join(TB, 'pieces3d', L + '.glb'), b = path.join(__dirname, '..', 'assets', 'models', 'pieces3d', L + '.glb');
     return !fs.existsSync(a) || !fs.readFileSync(a).equals(fs.readFileSync(b));

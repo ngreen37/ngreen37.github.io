@@ -149,8 +149,8 @@ MAKE.thunder = (r) => {
 };
 MAKE.castle = (r) => add(MAKE.knock(r), MAKE.knock(r), 0.17, 0.85);
 
-/* How loud each is beside the others, of 1. */
-const LOUD = { knock: 0.50, capture: 0.62, castle: 0.50, press: 0.27, tick: 0.46, open: 0.62, hit: 0.85, title: 0.62, why: 0.30,
+/* How loud each is beside the others, of 1. ⚑ The pen is 0 (his 12-02: "the pen clicking is way too much"). */
+const LOUD = { knock: 0.50, capture: 0.62, castle: 0.50, press: 0, tick: 0.46, open: 0.62, hit: 0.85, title: 0.62, why: 0.30,
   ghost: 0.62, told: 0.75, bow: 0.45, score: 0.80, bolt: 0.42, thunder: 0.50, option: 0.60 };
 
 /* ── his take ───────────────────────────────────────────────────────────────────────── */
@@ -216,6 +216,8 @@ function own(dir, log) {
   // ⚠ add() writes into its first array when the second ends inside it: unsliced, a long knock became a castle for every move
   if (out.knock) out.castle = out.knock.map((c, i) => add(c.slice(), out.knock[(i + 1) % out.knock.length], 0.17, 0.85));
   if (log && GROUPS.some((g) => out[g])) log('  his own sounds: ' + GROUPS.filter((g) => out[g]).map((g) => out[g].length + ' ' + g).join(', '));
+  // softest first: a move's weight picks its third (band)
+  Object.keys(out).forEach((k) => { out[k] = out[k].map((c) => [energy([c]), c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); });
   return out;
 }
 let HIS = null;
@@ -223,10 +225,23 @@ const his = (log) => HIS || (HIS = own(SOUNDS, log));
 const use = (x) => { HIS = x; };
 
 /* ── the mix ────────────────────────────────────────────────────────────────────────── */
+/* ⭐ How hard a move lands (his 12-03: "the lowest possible for basic opening moves then have the loudest moves for intense
+   moves (critical plays, long pauses, capitalizing on mistakes, etc)"): loud for a move the cut plays slow, ten minutes or more
+   on the clock, a graded mistake or the move that punishes it, mate; soft for the opening book; mid for the rest. */
+const LONG_PAUSE = 600, SOFT = 0.5, HARD = 1.35;
+function weightOf(e) {
+  if (e.slow || e.turn || e.mate || e.spent >= LONG_PAUSE) return 'loud';
+  return e.book ? 'soft' : 'mid';
+}
+/* Which of his takes a weight draws on, softest first: the quietest third, the middle half, the loudest third. */
+function band(list, w) {
+  const n = list.length, third = Math.max(1, Math.ceil(n / 3)), q = Math.floor(n / 4);
+  return w === 'soft' ? list.slice(0, third) : w === 'loud' ? list.slice(n - third) : list.slice(q, n - q);
+}
 function gainOf(e) {
   let g = LOUD[e.kind] === undefined ? 0 : LOUD[e.kind];
   if (e.fast) g *= 0.62;
-  if (e.slow) g *= 1.35;
+  g *= { soft: SOFT, loud: HARD, mid: 1 }[weightOf(e)];
   if (e.check) g *= 1.12;
   if (e.kind === 'ghost' && e.capture) g *= 1.3;
   if (e.power !== undefined) g *= 0.18 + 1.25 * e.power;        // as loud as the swing was big
@@ -240,7 +255,8 @@ function mix(data, log, only) {
     i++;
     const g = gainOf(e);
     if (!g || (only && !only.includes(e.kind))) continue;
-    const list = own[e.kind], s = list && list.length ? list[(i * 7) % list.length] : MAKE[e.kind] ? MAKE[e.kind](rng(i * 31 + 7)) : null;
+    const list = own[e.kind] && own[e.kind].length ? band(own[e.kind], weightOf(e)) : null;
+    const s = list ? list[(i * 7) % list.length] : MAKE[e.kind] ? MAKE[e.kind](rng(i * 31 + 7)) : null;
     if (!s) continue;
     const x = Math.max(-1, Math.min(1, e.x || 0)) * 0.35, gl = g * (1 - Math.max(0, x)), gr = g * (1 + Math.min(0, x)), o = Math.round(e.t * RATE);
     for (let k = 0; k < s.length && o + k < n; k++) { if (o + k < 0) continue; L[o + k] += s[k] * gl; R[o + k] += s[k] * gr; }
@@ -307,10 +323,10 @@ function limited(m, drive, to) {
   const turn = (c) => c.map((v, i) => { const b = Math.floor(i / step), f = i / step - b; return v * drive * (g[b] + (g[b + 1] - g[b]) * f); });
   return { left: turn(m.left), right: turn(m.right) };
 }
-/* Every cut is turned to the same number on the scale YouTube plays at -14. ⭐ -21, HIS EARS (12-03: at -17 his pieces were "a
-   bit too loud upon first listen"). ⚠ Until 11-30 the loudest hit set the level of the whole video: Game 6's long cut measured
-   -21 and its short one -18. */
-const LOUDNESS = -21, MOST = 14, LEAST = 0.05;
+/* Every cut is turned to the same number on the scale YouTube plays at -14. ⭐ -23, HIS EARS (12-03: at -17 his pieces were "a
+   bit too loud upon first listen", then "turn the whole video down another 2 dB" from -21). ⚠ Until 11-30 the loudest hit set
+   the level of the whole video: Game 6's long cut measured -21 and its short one -18. */
+const LOUDNESS = -23, MOST = 14, LEAST = 0.05;
 /* ⚠ Down as well as up: at -21 a mix with one big hit in it was already louder than that untouched, and only ever turned up
    it stayed 2.4 dB over. */
 function level(m, to) {
@@ -374,4 +390,4 @@ if (require.main === module) {
   else console.log('usage: node tests/wc-sound.js <sounds.json> <out.wav> [voice]  |  --try <folder>');
 }
 module.exports = { make: make, mix: mix, level: level, lufs: lufs, LOUDNESS: LOUDNESS, knocksIn: knocksIn, groupsOf: groupsOf, gainOf: gainOf, MAKE: MAKE, LOUD: LOUD, RATE: RATE, rng: rng,
-  own: own, use: use, wav: wav, decode: decode, SOUNDS: SOUNDS };
+  own: own, use: use, wav: wav, decode: decode, SOUNDS: SOUNDS, weightOf: weightOf, band: band };

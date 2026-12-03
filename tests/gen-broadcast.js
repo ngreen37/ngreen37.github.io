@@ -57,10 +57,10 @@ const TILT_FROM = 7;
 // two a game, because from 4-2 the match can end at Game 10. His 12-01 picks #6 #7 #5 ride with them (my placing, his to move):
 // the opening's name, a long think felt, the loop.
 const ROLL = { tilt: TILT_FROM, sound: 8, find: 8, plate: 8, open: 9, why: 9, think: 9, bow: 10, moment: 10, loop: 10 };
-// ⭐ AND THE SOUNDS ONE BY ONE (his 12-01: "Keep your stand-ins but REALLY slow-roll those. We'll start with just the pen
-// clicking the chess clock"). ⚠ The rest are in none until he says: match.json "sounds" ({ "knock": 9 }, 0 for never), or
-// --sounds to hear them all.
-const FIRST = ['press'];
+// ⭐ AND THE SOUNDS ONE BY ONE (his 12-01: "REALLY slow-roll those"). ⭐ HIS PIECES FIRST, his own recordings (12-03: "The pieces
+// sound great ... Then go"); the pen he started with is out ("way too much"). ⚠ The rest are in none until he says: match.json
+// "sounds" ({ "bolt": 9 }, 0 for never), or --sounds to hear them all.
+const FIRST = ['knock', 'capture', 'castle'];
 const HEARD = { press: 'the pen on the clock', knock: 'a piece set down', castle: 'castling', capture: 'a capture', tick: 'the seconds', bolt: 'White\'s lightning',
   thunder: 'Black\'s lightning', ghost: 'the see-through pieces', option: 'the choices', told: 'the answer', open: 'the opening', hit: 'the big move', title: 'the title',
   why: 'the why', bow: 'the bow', score: 'the score' };
