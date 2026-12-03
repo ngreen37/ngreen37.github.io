@@ -358,6 +358,7 @@ const MOMENTS = (async () => {
 /* ⭐ WHAT IT SOUNDS LIKE (wc-sound.js, his 11-30 #2) */
 {
   const N = require('./wc-sound.js');
+  N.use({});   // the stand-ins, whatever he has recorded into his sounds folder
   const loudest = (m) => { let p = 0, at = 0; m.left.forEach((v, i) => { if (Math.abs(v) > p) { p = Math.abs(v); at = i; } }); return { p, at: at / N.RATE }; };
   const one = (e) => loudest(N.mix({ fps: 30, frames: 60, events: [Object.assign({ t: 0.5, kind: 'knock' }, e)] }));
   const a = one({}), fast = one({ fast: true }), slow = one({ slow: true });
@@ -417,6 +418,26 @@ const MOMENTS = (async () => {
   at += 3;
   for (let i = 0; i < 6; i++, at += 1) put('press', at);
   eq(N.groupsOf(N.knocksIn(far)).map((g) => g.length).join(), '8,6,6', '⚠ …split at its two longest pauses, so one made slowly in a noisy room is three kinds and not nine');
+  // one kind on its own: nine pen clicks, each let go 0.3 s later · four knocks, long, short, long, short
+  {
+    const at = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcown')), put = (name, x) => N.wav(path.join(at, name), x, x);
+    const pen = new Float32Array(12 * N.RATE), knocks = new Float32Array(6 * N.RATE);
+    for (let i = 0; i < pen.length; i++) pen[i] = (r() - 0.5) * 0.004;
+    for (let i = 0; i < 9; i++) [0, 0.3].forEach((d, k) => N.MAKE.press(N.rng(i * 2 + k + 1)).forEach((v, j) => { pen[Math.round((1 + i * 1.1 + d) * N.RATE) + j] += v * (k ? 0.25 : 0.5); }));
+    for (let i = 0; i < 4; i++) { const o = Math.round((0.5 + i * 1.4) * N.RATE), n = (i % 2 ? 0.05 : 0.55) * N.RATE; for (let j = 0; j < n; j++) knocks[o + j] = 0.5 * Math.sin(j * 0.04) * (1 - j / n / 2); }
+    put('take.wav', take);
+    const t = N.own(at);
+    put('press.wav', pen);
+    const both = N.own(at);
+    fs.rmSync(path.join(at, 'take.wav'));
+    put('knock.wav', knocks);
+    const alone = N.own(at);
+    fs.rmSync(at, { recursive: true, force: true });
+    eq([t.knock, t.capture, t.press, both.knock, both.press, alone.capture, alone.press, alone.knock].map((x) => (x ? x.length : '-')).join(), '6,4,5,6,9,-,9,4',
+      '⭐ a kind recorded on its own (his pen click, 12-02) takes the place of its part of the take, a click and its release one sound, the rest left to the stand-ins');
+    ok((alone.castle || []).length === 4 && alone.castle.every((c, i) => c !== alone.knock[i] && c.length >= alone.knock[i].length),
+      '⚠ …and a castle made of a long knock and a short one is a new sound, never written into the knock every move plays');
+  }
 }
 
 /* ⭐ his 11-30: "stick to just video creation". Run for real, with the network, Stockfish and Godot stood in for, on a

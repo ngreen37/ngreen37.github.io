@@ -1,8 +1,9 @@
 /* wc-sound.js — what a match video sounds like (his 11-30 pick #2): every piece set down, every capture, every press of the
    clock, on its own frame. The board writes sounds.json as it records (main.gd _hear); this mixes it into one WAV.
    ⭐ HIS OWN KNOCKS FIRST: a take of his in Videos/ChessWild/sounds/take.wav is cut up and used, a piece set down several
-   times, a pause, two pieces knocked together several times, a pause, the clock pressed several times. Until there is
-   one, the sounds below stand in, made from nothing: no recording of anybody else's is in here.
+   times, a pause, two pieces knocked together several times, a pause, the clock pressed several times. One kind recorded
+   on its own (press.wav, knock.wav, capture.wav: his pen click came first, 12-02) wins over its part of the take. Until
+   there is one, the sounds below stand in, made from nothing: no recording of anybody else's is in here.
    usage: node tests/wc-sound.js <sounds.json> <out.wav> [voice.wav]        to hear one mix
           node tests/wc-sound.js --try <folder>                            every stand-in, as its own file */
 'use strict';
@@ -13,10 +14,11 @@ const { execFileSync } = require('child_process');
 
 const RATE = 48000;
 const VIDEOS = process.env.WC_OUT || path.join(os.homedir(), 'Videos', 'ChessWild');
-const TAKE = ['wav', 'm4a', 'mp3', 'aac', 'flac'].map((e) => path.join(VIDEOS, 'sounds', 'take.' + e));
+const SOUNDS = path.join(VIDEOS, 'sounds');
 const GROUPS = ['knock', 'capture', 'press'];     // the order he records them in
 const PAUSE = 1.4;                                // seconds of quiet between one kind and the next
 const GAP = 0.16;                                 // …and between one knock and the next
+const APART = 0.35;                               // …in a kind recorded on its own, a second apart: a click and its release are one sound
 
 /* ── a sound made from nothing ──────────────────────────────────────────────────────── */
 function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -157,8 +159,8 @@ function decode(file) {
   return new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength - raw.byteLength % 4));
 }
 /* A take cut into its knocks: [[start, end]…] in samples, by where it is quiet. The quiet is read off the take itself. */
-function knocksIn(s) {
-  const step = Math.round(0.005 * RATE), env = [];
+function knocksIn(s, gap) {
+  const step = Math.round(0.005 * RATE), env = [], apart = gap || GAP;
   for (let i = 0; i + step <= s.length; i += step) { let p = 0; for (let j = 0; j < step; j++) p = Math.max(p, Math.abs(s[i + j])); env.push(p); }
   const sorted = env.slice().sort((a, b) => a - b), floor = sorted[Math.floor(sorted.length * 0.5)] || 0, top = sorted[sorted.length - 1] || 0;
   const on = Math.max(floor * 4, top * 0.10);
@@ -166,7 +168,7 @@ function knocksIn(s) {
   let a = -1, quiet = 0;
   env.forEach((p, i) => {
     if (p >= on) { if (a < 0) a = i; quiet = 0; }
-    else if (a >= 0 && ++quiet * 0.005 >= GAP) { out.push([Math.max(0, a - 1) * step, (i - quiet + 24) * step]); a = -1; quiet = 0; }
+    else if (a >= 0 && ++quiet * 0.005 >= apart) { out.push([Math.max(0, a - 1) * step, (i - quiet + 24) * step]); a = -1; quiet = 0; }
   });
   if (a >= 0) out.push([Math.max(0, a - 1) * step, s.length]);
   return out;
@@ -180,30 +182,35 @@ function groupsOf(list) {
   list.forEach((k, i) => { if (rest.includes(i)) out.push([]); out[out.length - 1].push(k); });
   return out;
 }
-let HIS = null;
-function his(log) {
-  if (HIS) return HIS;
-  HIS = {};
-  const f = TAKE.filter((x) => fs.existsSync(x))[0];
-  if (!f) return HIS;
-  const s = decode(f), groups = groupsOf(knocksIn(s));
-  if (groups.length < 3) { if (log) log('  ⚠ ' + f + ' has ' + groups.length + ' group(s) of sounds, not three (pieces set down · pieces knocked together · the clock, '
-    + PAUSE + ' s of quiet between): the stand-ins are used'); return HIS; }
-  let top = 0;
-  GROUPS.forEach((g, gi) => {
-    HIS[g] = groups[gi].map(([a, b]) => {
-      const c = s.slice(a, Math.min(b, a + Math.round(0.6 * RATE)));
-      for (let i = 0; i < 400 && i < c.length; i++) c[c.length - 1 - i] *= i / 400;
-      return c;
-    });
-    HIS[g].forEach((c) => c.forEach((v) => { top = Math.max(top, Math.abs(v)); }));
+/* Each one at most 0.6 s, faded out, and as loud as the stand-in it takes the place of, so a hot microphone does not drown the bells. */
+function clips(s, list) {
+  return list.map(([a, b]) => {
+    const c = s.slice(a, Math.min(b, a + Math.round(0.6 * RATE)));
+    let p = 0;
+    for (let i = 0; i < 400 && i < c.length; i++) c[c.length - 1 - i] *= i / 400;
+    c.forEach((v) => { p = Math.max(p, Math.abs(v)); });
+    return p ? c.map((v) => v * 0.9 / p) : c;
   });
-  // each knock as loud as the stand-in it takes the place of, so a hot microphone does not drown the bells
-  GROUPS.forEach((g) => { HIS[g] = HIS[g].map((c) => { let p = 0; c.forEach((v) => { p = Math.max(p, Math.abs(v)); }); return p ? c.map((v) => v * 0.9 / p) : c; }); });
-  HIS.castle = HIS.knock.map((c, i) => add(c, HIS.knock[(i + 1) % HIS.knock.length], 0.17, 0.85));
-  if (log) log('  his own sounds: ' + GROUPS.map((g) => HIS[g].length + ' ' + g).join(', '));
-  return HIS;
 }
+const found = (dir, name) => ['wav', 'm4a', 'mp3', 'aac', 'flac'].map((e) => path.join(dir, name + '.' + e)).filter((x) => fs.existsSync(x))[0];
+/* His sounds in a folder: { kind: [clip…] }, the kinds he has not recorded left to the stand-ins. */
+function own(dir, log) {
+  const out = {}, f = found(dir, 'take');
+  if (f) {
+    const s = decode(f), groups = groupsOf(knocksIn(s));
+    if (groups.length >= 3) GROUPS.forEach((g, gi) => { out[g] = clips(s, groups[gi]); });
+    else if (log) log('  ⚠ ' + f + ' has ' + groups.length + ' group(s) of sounds, not three (pieces set down · pieces knocked together · the clock, '
+      + PAUSE + ' s of quiet between): the stand-ins are used');
+  }
+  GROUPS.forEach((g) => { const one = found(dir, g); if (one) { const s = decode(one); out[g] = clips(s, knocksIn(s, APART)); } });
+  // ⚠ add() writes into its first array when the second ends inside it: unsliced, a long knock became a castle for every move
+  if (out.knock) out.castle = out.knock.map((c, i) => add(c.slice(), out.knock[(i + 1) % out.knock.length], 0.17, 0.85));
+  if (log && GROUPS.some((g) => out[g])) log('  his own sounds: ' + GROUPS.filter((g) => out[g]).map((g) => out[g].length + ' ' + g).join(', '));
+  return out;
+}
+let HIS = null;
+const his = (log) => HIS || (HIS = own(SOUNDS, log));
+const use = (x) => { HIS = x; };
 
 /* ── the mix ────────────────────────────────────────────────────────────────────────── */
 function gainOf(e) {
@@ -354,4 +361,5 @@ if (require.main === module) {
   } else if (a.length >= 2) console.log(JSON.stringify(make(a[0], a[1], a[2], console.log)));
   else console.log('usage: node tests/wc-sound.js <sounds.json> <out.wav> [voice]  |  --try <folder>');
 }
-module.exports = { make: make, mix: mix, level: level, lufs: lufs, LOUDNESS: LOUDNESS, knocksIn: knocksIn, groupsOf: groupsOf, gainOf: gainOf, MAKE: MAKE, LOUD: LOUD, RATE: RATE, rng: rng, TAKE: TAKE };
+module.exports = { make: make, mix: mix, level: level, lufs: lufs, LOUDNESS: LOUDNESS, knocksIn: knocksIn, groupsOf: groupsOf, gainOf: gainOf, MAKE: MAKE, LOUD: LOUD, RATE: RATE, rng: rng,
+  own: own, use: use, wav: wav, decode: decode, SOUNDS: SOUNDS };
