@@ -828,7 +828,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
   const R0 = (flags, n, match) => { const x = W.rolled(W.args(flags), match || {}, n).on; return Object.keys(x).filter((k) => x[k]).join(); };
   ok(R0([], 6) === '' && R0([], 7) === 'tilt' && R0([], 8) === 'tilt,sound,find,plate' && R0([], 9) === 'tilt,sound,find,plate,open,why,think' && R0([], 10) === Object.keys(W.ROLL).join() && R0(['--all'], 1) === Object.keys(W.ROLL).join()
      && R0([], 7, { roll: { sound: 7, tilt: 7, open: 0 } }) === 'tilt,sound' && R0([], 14, { roll: { open: 0 } }).split(',').indexOf('open') < 0 && R0(['--flat'], 14).split(',').indexOf('tilt') < 0
-     && R0(['--tilt'], 1) === 'tilt' && /game\.show = \{ open: roll\.on\.open, find: roll\.on\.find, why: roll\.on\.why, bow: roll\.on\.bow, plate: roll\.on\.plate, think: roll\.on\.think, loop: roll\.on\.loop \};/.test(bsrc)
+     && R0(['--tilt'], 1) === 'tilt' && /game\.show = \{ open: roll\.on\.open, find: roll\.on\.find, why: roll\.on\.why, bow: roll\.on\.bow, plate: roll\.on\.plate, think: roll\.on\.think, loop: roll\.on\.loop, taken: roll\.on\.taken \};/.test(bsrc)
      && /if not _cli\.has\("moment"\) and not bool\(show\.get\(k, true\)\):\n\t\t\t_game\.erase\(k\)/.test(mainN) && /if not bool\(_game\.get\("bow", true\)\):\n\t\treturn ""/.test(mainN)
      && /const wav = roll\.on\.sound \? soundOf\(into, voice, log, roll\.sounds\) : voice;/.test(bsrc) && /roll\.on\.sound \? soundOf\(into, null, log, roll\.sounds\) : null/.test(bsrc),
     '⭐ slow-rolled: each new thing is in from its own game on, the order he took (12-01), his match.json "roll" over it, 0 for never, --all to judge them by');
@@ -877,6 +877,18 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && num(tp, 'PLATE_Y') >= num(tp, 'TALK_Y') + num(tp, 'TALK_H') && /const CLEAR := Rect2\(48\.0, 288\.0, 840\.0, 960\.0\)/.test(tp) && num(tp, 'PLATE_Y') + num(tp, 'PLATE_H') <= 288 + 960
      && /if c\.plate_a > 0\.0 and kind == "":\n\t\t_plate\(c, ci, k\)/.test(tp) && /if not _beat\.is_empty\(\) or _plate_t >= PLATE_SECS:/.test(gdFn(mainN, '_plate')),
     '⭐ #6 the opening\'s name on its own plate once the book runs out, under the line being said, gone for any beat');
+  /* ⭐ his 12-03: "captured pieces (#1) for the extra space", the room "Remix this scene" leaves, measured on his phone */
+  ok(/\tif m\.get\("capture"\) != null:\n\t\t\(_taken\[side\] as Array\)\.append\(str\(\(m\["capture"\] as Dictionary\)\.get\("piece", ""\)\)\)/.test(gdFn(castN, '_apply'))
+     && /_made\[side\] = int\(_made\[side\]\) \+ int\(WORTH\.get\(str\(m\["promo"\]\)\.to_lower\(\), 1\)\) - 1/.test(gdFn(castN, '_apply'))
+     && /\t_taken = \{ "w": \[\], "b": \[\] \}\n\t_made = \{ "w": 0, "b": 0 \}/.test(gdFn(castN, 'reset'))
+     && /const WORTH := \{ "p": 1, "n": 3, "b": 3, "r": 5, "q": 9, "k": 0 \}/.test(castN) && /return _worth\(side\) - _worth\(GameClock\.other\(side\)\)/.test(castN)
+     && /if c\.tray and c\.tray_a > 0\.0:\n\t\t\t_tray\(c, ci, k, chrome \* c\.tray_a\)/.test(tp) && /"res:\/\/pieces2d\/%s%s\.png"/.test(tp)
+     && num(tp, 'TRAY_Y') + num(tp, 'TRAY_H') <= 1564 && num(tp, 'TRAY_END') <= 965 - 12 && num(tp, 'TRAY_X') >= 0 && num(tp, 'TRAY_MID') > num(tp, 'TRAY_X')
+     && /\tboard\.step\(delta\)\n\t_tray\(delta\)\n/.test(mainN) && /var clear: bool = rest <= TiltPaint\.TRAY_Y and board\.front_y\(\) <= rest \+ TRAY_GAP/.test(gdFn(mainN, '_tray'))
+     && /\tcast\.tray = _shows\("taken"\)\n/.test(gdFn(mainN, 'reset')) && /"tray": seen\["tray"\]/.test(mainN)
+     && /func front_y\(s: Dictionary = \{\}\) -> float:/.test(tb) && /Vector3\(x, -deep, front\) - eye\.origin/.test(gdFn(tb, 'front_y')) && /cam\.transform = _where\(s\)/.test(gdFn(tb, '_pose'))
+     && 'taken' in W.ROLL && /if \(p\.tray === 0\) throw new Error\(/.test(bsrc),
+    '⭐ the captured pieces under the board (his 12-03): what each side took by its name, "+N" by whoever is ahead, his flat pieces; in the room his phone leaves (above "Remix this scene" from y 1564, left of the buttons from x 965); out of a close shot\'s way; a board resting over them stops the render  [' + ['TRAY_Y', 'TRAY_H', 'TRAY_END'].map((n) => num(tp, n)).join(' ') + ']');
   ok(/_first = \{ "shot": board\.now\(\), "pieces": _pieces_now\(\),/.test(gdFn(mainN, 'reset')) && /"end":\n\t\t\t_begin\("loop", LOOP_SECS/.test(mainN) && /return _shows\("loop"\) and not _first\.is_empty\(\)/.test(gdFn(mainN, '_loops'))
      && /board\.mark\(_first\.get\("last", \[\]\)\)/.test(mainN)
      && /board\.morph\(_first\.get\("pieces", \[\]\), secs \* 0\.72\)\n\t\t\tboard\.go\(_first\["shot"\], secs - 0\.1\)/.test(mainN) && /if _shows\("loop"\):\n\t\ts \+= LOOP_SECS/.test(gdFn(mainN, '_beat_secs'))

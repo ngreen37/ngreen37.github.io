@@ -55,8 +55,8 @@ const TILT_FROM = 7;
 // these updates"): the first game each new thing is in. match.json's "roll" ({ "sound": 7, "bow": 0 }, 0 for never) is
 // HIS order and goes over these. --all: everything, to judge it by. He took this order 12-01 ("keep your recommendations"):
 // two a game, because from 4-2 the match can end at Game 10. His 12-01 picks #6 #7 #5 ride with them (my placing, his to move):
-// the opening's name, a long think felt, the loop.
-const ROLL = { tilt: TILT_FROM, sound: 8, find: 8, plate: 8, open: 9, why: 9, think: 9, bow: 10, moment: 10, loop: 10 };
+// the opening's name, a long think felt, the loop. His 12-03 pick for the room "Remix this scene" left: the captured pieces.
+const ROLL = { tilt: TILT_FROM, sound: 8, find: 8, plate: 8, open: 9, why: 9, think: 9, bow: 10, moment: 10, loop: 10, taken: 10 };
 // ⭐ AND THE SOUNDS ONE BY ONE (his 12-01: "REALLY slow-roll those"). ⭐ HIS PIECES FIRST, his own recordings (12-03: "The pieces
 // sound great ... Then go"); the pen he started with is out ("way too much"). ⚠ The rest are in none until he says: match.json
 // "sounds" ({ "bolt": 9 }, 0 for never), or --sounds to hear them all.
@@ -264,9 +264,11 @@ function planned(log) {
   if (!said) return log('  (the board did not say how long it will be)');
   const p = JSON.parse(said[1]);
   log('  planned: ' + p.secs + ' s · the opening ' + p.opening + ' · moves ' + (p.fast + p.brisk + p.slow).toFixed(1) + ' (' + p.moves.rapid + ' in rapid fire, '
-    + p.moves.slow + ' slow) · find ' + p.find + ' · why ' + p.why + ' · the end ' + p.end);
+    + p.moves.slow + ' slow) · find ' + p.find + ' · why ' + p.why + ' · the end ' + p.end + (p.tray >= 0 ? ' · the captured pieces up ' + p.tray + ' s' : ''));
   // ⛑ a line of his that would never be seen stops the render: the hook's first version skipped his opening line (12-01)
   if (p.unsaid.length) throw new Error('these lines would never be on screen:\n    ' + p.unsaid.join('\n    '));
+  // ⛑ …and so do the captured pieces (his 12-03): a board at rest that comes down over TiltPaint.TRAY_Y hides them all video
+  if (p.tray === 0) throw new Error('the captured pieces would never be on screen: the board at rest reaches down over them (TiltPaint.TRAY_Y)');
   p.short.forEach((s) => log('  ⚠ not up long enough to read: ' + s));
   if (p.secs > 75) log('  ⚠ OVER 75 SECONDS. Everything is already at its fastest: take out or shorten a line or two (each is about 3 s).');
   return p;
@@ -466,9 +468,9 @@ async function one(games, pgn, match, o, log) {
   if (tilt) {
     game.look = 'tilt';
     game.key = M.keyPly(game);
-    game.show = { open: roll.on.open, find: roll.on.find, why: roll.on.why, bow: roll.on.bow, plate: roll.on.plate, think: roll.on.think, loop: roll.on.loop };
+    game.show = { open: roll.on.open, find: roll.on.find, why: roll.on.why, bow: roll.on.bow, plate: roll.on.plate, think: roll.on.think, loop: roll.on.loop, taken: roll.on.taken };
     const name = { tilt: 'the tilted board', sound: 'sound (' + (roll.sounds.length ? roll.sounds : FIRST).map((k) => HEARD[k] || k).join(', ') + ')', open: 'opening on the big moment', find: 'find the best move', why: 'show why', bow: 'the bow', moment: 'the second Short',
-      plate: 'the opening\'s name', think: 'a long think, felt', loop: 'the loop' };
+      plate: 'the opening\'s name', think: 'a long think, felt', loop: 'the loop', taken: 'the captured pieces' };
     const has = Object.keys(ROLL).filter((k) => roll.on[k]), later = Object.keys(ROLL).filter((k) => !roll.on[k]);
     log('  this video has ' + has.map((k) => name[k] + (roll.at[k] === m.game ? ' (NEW)' : '')).join(', ')
       + (later.length ? ' · not yet: ' + later.map((k) => name[k] + (roll.at[k] ? ' (Game ' + roll.at[k] + ')' : '')).join(', ') : ''));
