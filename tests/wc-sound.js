@@ -249,10 +249,10 @@ function mix(data, log, only) {
   return { left: L, right: R };
 }
 /* A room round it: without one, a knock made from nothing sounds like a knock made from nothing. Four delays feeding
-   themselves and each other, and the faint air of a hall so the quiet is never digital silence. */
+   themselves and each other. ⛑ NO HISS UNDER IT (his 12-03: "can you soften the background noise"): the faint air of a hall that
+   kept the quiet from being silent came out at -56 dB the whole video. */
 function room(L, R) {
-  const d = [1327, 1693, 2039, 2473].map((x) => ({ b: new Float32Array(x), i: 0, lp: 0 })), r = rng(1886);
-  let air = 0;
+  const d = [1327, 1693, 2039, 2473].map((x) => ({ b: new Float32Array(x), i: 0, lp: 0 }));
   for (let i = 0; i < L.length; i++) {
     const x = (L[i] + R[i]) * 0.5, o = d.map((q) => q.b[q.i]), sum = (o[0] + o[1] + o[2] + o[3]) * 0.5;
     d.forEach((q, k) => {
@@ -260,9 +260,8 @@ function room(L, R) {
       q.b[q.i] = x * 0.5 + q.lp * 0.70;
       q.i = (q.i + 1) % q.b.length;
     });
-    air += ((r() * 2 - 1) - air) * 0.015;
-    L[i] += (o[0] + o[2]) * 0.16 + air * 0.006;
-    R[i] += (o[1] + o[3]) * 0.16 + air * 0.006;
+    L[i] += (o[0] + o[2]) * 0.16;
+    R[i] += (o[1] + o[3]) * 0.16;
   }
 }
 /* How loud it is, by the number YouTube reads (BS.1770 at 48 kHz: weighed for the ear, the quiet left out). */
@@ -308,22 +307,25 @@ function limited(m, drive, to) {
   const turn = (c) => c.map((v, i) => { const b = Math.floor(i / step), f = i / step - b; return v * drive * (g[b] + (g[b + 1] - g[b]) * f); });
   return { left: turn(m.left), right: turn(m.right) };
 }
-/* ⚠ BROUGHT UP TO WHAT A PHONE CAN HEAR: knocks with quiet between them measure -23 on the scale YouTube plays at -14. Every
-   cut is turned up to the same number. ⚠ Until 11-30 the loudest hit set the level of the whole video: Game 6's long cut
-   measured -21 and its short one -18. */
-const LOUDNESS = -17, MOST = 14;
+/* Every cut is turned to the same number on the scale YouTube plays at -14. ⭐ -21, HIS EARS (12-03: at -17 his pieces were "a
+   bit too loud upon first listen"). ⚠ Until 11-30 the loudest hit set the level of the whole video: Game 6's long cut measured
+   -21 and its short one -18. */
+const LOUDNESS = -21, MOST = 14, LEAST = 0.05;
+/* ⚠ Down as well as up: at -21 a mix with one big hit in it was already louder than that untouched, and only ever turned up
+   it stayed 2.4 dB over. */
 function level(m, to) {
-  let lo = 1, hi = MOST, out = limited(m, hi, to);
+  let lo = LEAST, hi = MOST, drive = MOST, out = limited(m, hi, to);
   if (lufs(out.left, out.right) > LOUDNESS) {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       const mid = Math.sqrt(lo * hi), t = limited(m, mid, to);
       if (lufs(t.left, t.right) > LOUDNESS) hi = mid; else lo = mid;
     }
+    drive = lo;
     out = limited(m, lo, to);
   }
   m.left.set(out.left);
   m.right.set(out.right);
-  return { lufs: lufs(m.left, m.right), drive: lo };
+  return { lufs: lufs(m.left, m.right), drive: drive };
 }
 function quieter(m, drive, to) {
   const out = limited(m, drive, to);

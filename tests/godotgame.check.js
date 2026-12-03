@@ -379,8 +379,15 @@ const MOMENTS = (async () => {
     N.level(m, 0.89);
     return [N.lufs(m.left, m.right), loudest({ left: Float32Array.from(m.left, (v, i) => Math.max(Math.abs(v), Math.abs(m.right[i]))) }).p, loudest({ left: m.left.slice(0, 5 * N.RATE) }).p];
   });
-  ok(N.LOUDNESS >= -18 && N.LOUDNESS <= -14 && levels.every((l) => Math.abs(l[0] - N.LOUDNESS) < 0.4 && l[1] <= 0.8901) && levels[1][2] > levels[0][2] * 0.6 && /const l = part \? quieter\(m, level\(mix\(data, null\), 0\.89\)\.drive, 0\.89\) : level\(m, 0\.89\);/.test(board),
-    '⭐ every cut is as loud as every other, nothing past the top, and one big hit does not hold the rest of it down  [' + levels.map((l) => l.map((x) => x.toFixed(2)).join('/')).join(' ') + ']');
+  ok(N.LOUDNESS === -21 && levels.every((l) => Math.abs(l[0] - N.LOUDNESS) < 0.4 && l[1] <= 0.8901) && levels[1][2] > levels[0][2] * 0.6 && /const l = part \? quieter\(m, level\(mix\(data, null\), 0\.89\)\.drive, 0\.89\) : level\(m, 0\.89\);/.test(board),
+    '⭐ every cut is as loud as every other, at HIS -21 (12-03: "a bit too loud" at -17), nothing past the top, and one big hit does not hold the rest of it down  ['
+    + levels.map((l) => l.map((x) => x.toFixed(2)).join('/')).join(' ') + ']');
+  const faint = (x) => Float32Array.from({ length: N.RATE }, (_, i) => x * Math.sin(i / 7));
+  ok(N.level({ left: faint(1e-4), right: faint(1e-4) }, 0.89).drive === 14 && N.level({ left: faint(0.5), right: faint(0.5) }, 0.89).drive < 0.2,
+    '⚠ the volume a mix is turned to is the one it got: all the way up for a faint one, down for a loud one');
+  const hush = N.mix({ fps: 30, frames: 90, events: [{ t: 2, kind: 'knock' }] });
+  ok(hush.left.slice(0, Math.round(1.99 * N.RATE)).every((v) => v === 0) && hush.right.slice(0, Math.round(1.99 * N.RATE)).every((v) => v === 0),
+    '⛑ before the first sound the video is silent: no hiss under it (his 12-03: "can you soften the background noise")');
   // ⭐ only some of them, as loud as they will be among the rest (his 12-01)
   {
     const at = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcsnd')), f = path.join(at, 's.json');
@@ -393,7 +400,7 @@ const MOMENTS = (async () => {
     };
     const some = heard(['press']), all = heard(null);
     fs.rmSync(at, { recursive: true, force: true });
-    ok(some[0] < 0.02 && some[1] < 0.02 && some[4] < 0.02 && some[2] > 0.08 && Math.abs(some[2] - all[2]) < 0.05 && Math.abs(some[3] - all[3]) < 0.05 && all[0] > 0.3 && some[5] === 2 && all[5] === 5,
+    ok(some[0] < 0.02 && some[1] < 0.02 && some[4] < 0.02 && some[2] > 0.08 && Math.abs(some[2] - all[2]) < 0.05 && Math.abs(some[3] - all[3]) < 0.05 && all[0] > 0.15 && some[5] === 2 && all[5] === 5,
       '⭐ with one sound rolled out, the rest are silent, and it is as loud as it will be among them  [' + [some, all].map((x) => x.slice(0, 5).map((v) => v.toFixed(2)).join('/')).join(' · ') + ']');
     const pen = N.MAKE.press(N.rng(5)), top = (a, b) => { let p = 0; for (let i = Math.round(a * N.RATE); i < b * N.RATE; i++) p = Math.max(p, Math.abs(pen[i] || 0)); return p; };
     ok(top(0, 0.004) > 0.3 && top(0.009, 0.02) > 0.5 && top(0.030, 0.066) < 0.3 && top(0.068, 0.105) > 0.06 && pen.length / N.RATE < 0.3,
