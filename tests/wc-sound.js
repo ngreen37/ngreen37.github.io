@@ -182,15 +182,25 @@ function groupsOf(list) {
   list.forEach((k, i) => { if (rest.includes(i)) out.push([]); out[out.length - 1].push(k); });
   return out;
 }
-/* Each one at most 0.6 s, faded out, and as loud as the stand-in it takes the place of, so a hot microphone does not drown the bells. */
-function clips(s, list) {
-  return list.map(([a, b]) => {
+/* Each one at most 0.6 s and faded out, then all of them turned by ONE gain, so a soft press stays soft (his 12-02: "use natural
+   variety") and together they are as loud as the stand-in they take the place of. ⚠ By weighted energy, not by peak: a real click
+   is sharper than a made one, and matched by peak his pen came out 6 dB under the stand-in. */
+function clips(s, list, kind) {
+  const out = list.map(([a, b]) => {
     const c = s.slice(a, Math.min(b, a + Math.round(0.6 * RATE)));
-    let p = 0;
     for (let i = 0; i < 400 && i < c.length; i++) c[c.length - 1 - i] *= i / 400;
-    c.forEach((v) => { p = Math.max(p, Math.abs(v)); });
-    return p ? c.map((v) => v * 0.9 / p) : c;
+    return c;
   });
+  const g = Math.sqrt(energy(Array.from({ length: 8 }, (_, i) => MAKE[kind](rng(i * 31 + 7)))) / energy(out));
+  return Number.isFinite(g) ? out.map((c) => c.map((v) => v * g)) : out;
+}
+/* Their mean energy as the loudness meter weighs it, each padded so its last tenth of a second counts. */
+function energy(list) {
+  return list.reduce((sum, c) => {
+    const p = new Float32Array((Math.ceil(c.length / (RATE / 10)) + 1) * (RATE / 10));
+    p.set(c);
+    return sum + tenths(p).reduce((a, b) => a + b, 0);
+  }, 0) / list.length;
 }
 const found = (dir, name) => ['wav', 'm4a', 'mp3', 'aac', 'flac'].map((e) => path.join(dir, name + '.' + e)).filter((x) => fs.existsSync(x))[0];
 /* His sounds in a folder: { kind: [clip…] }, the kinds he has not recorded left to the stand-ins. */
@@ -198,11 +208,11 @@ function own(dir, log) {
   const out = {}, f = found(dir, 'take');
   if (f) {
     const s = decode(f), groups = groupsOf(knocksIn(s));
-    if (groups.length >= 3) GROUPS.forEach((g, gi) => { out[g] = clips(s, groups[gi]); });
+    if (groups.length >= 3) GROUPS.forEach((g, gi) => { out[g] = clips(s, groups[gi], g); });
     else if (log) log('  ⚠ ' + f + ' has ' + groups.length + ' group(s) of sounds, not three (pieces set down · pieces knocked together · the clock, '
       + PAUSE + ' s of quiet between): the stand-ins are used');
   }
-  GROUPS.forEach((g) => { const one = found(dir, g); if (one) { const s = decode(one); out[g] = clips(s, knocksIn(s, APART)); } });
+  GROUPS.forEach((g) => { const one = found(dir, g); if (one) { const s = decode(one); out[g] = clips(s, knocksIn(s, APART), g); } });
   // ⚠ add() writes into its first array when the second ends inside it: unsliced, a long knock became a castle for every move
   if (out.knock) out.castle = out.knock.map((c, i) => add(c.slice(), out.knock[(i + 1) % out.knock.length], 0.17, 0.85));
   if (log && GROUPS.some((g) => out[g])) log('  his own sounds: ' + GROUPS.filter((g) => out[g]).map((g) => out[g].length + ' ' + g).join(', '));

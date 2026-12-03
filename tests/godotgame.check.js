@@ -432,6 +432,17 @@ const MOMENTS = (async () => {
     fs.rmSync(path.join(at, 'take.wav'));
     put('knock.wav', knocks);
     const alone = N.own(at);
+    // a press that rings like a knock, hard, soft, hard…: one gain for all of them, and as loud as the made-up press
+    const amp = [0.6, 0.2, 0.6, 0.2, 0.45, 0.3], ring = new Float32Array(9 * N.RATE), top = (c) => c.reduce((p, v) => Math.max(p, Math.abs(v)), 0);
+    amp.forEach((g, i) => N.MAKE.knock(N.rng(i + 3)).forEach((v, j) => { ring[Math.round((0.5 + i * 1.3) * N.RATE) + j] += v * g; }));
+    put('press.wav', ring);
+    const rung = N.own(at).press, each = rung.map((c, i) => top(c) / (amp[i] * top(N.MAKE.knock(N.rng(i + 3)))));
+    const many = { fps: 30, frames: 360, events: Array.from({ length: 20 }, (_, i) => ({ t: 0.5 + i * 0.5, kind: 'press' })) };
+    const loud = (x) => { N.use(x); const m = N.mix(many); N.use({}); return N.lufs(m.left, m.right); };
+    const ours = loud({ press: rung }), made = loud({});
+    ok(rung.length === 6 && Math.max(...each) / Math.min(...each) < 1.05 && Math.abs(ours - made) < 0.5,
+      '⭐ his presses keep their own hard and soft (his 12-02: "use natural variety"), and together are as loud as the made-up press  ['
+      + each.map((x) => x.toFixed(2)).join(' ') + ' · ' + ours.toFixed(1) + ' vs ' + made.toFixed(1) + ' LUFS]');
     fs.rmSync(at, { recursive: true, force: true });
     eq([t.knock, t.capture, t.press, both.knock, both.press, alone.capture, alone.press, alone.knock].map((x) => (x ? x.length : '-')).join(), '6,4,5,6,9,-,9,4',
       '⭐ a kind recorded on its own (his pen click, 12-02) takes the place of its part of the take, a click and its release one sound, the rest left to the stand-ins');
