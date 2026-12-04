@@ -365,7 +365,7 @@ const MOMENTS = (async () => {
     for (let i = Math.round(0.8 * N.RATE); i < x.length; i++) x[i] = 0.4 * Math.sin(i * 0.06) * Math.exp(-(i / N.RATE - 0.8) / 2);
     N.wav(path.join(at, 'title.wav'), x, x);
     const c = (N.own(at).title || [])[0], top = c ? c.reduce((p, v) => Math.max(p, Math.abs(v)), 0) : 0;
-    ok(N.STINGS.join() === 'title,score' && c && c.length === N.STING_MAX * N.RATE && Math.abs(c[c.length - 1]) < 1e-3 && Math.abs(c[400]) > 1e-3 && Math.abs(top - 0.4) > 0.01,
+    ok(N.STINGS.join() === 'title,score' && c && c.length === N.STING_MAX * N.RATE && Math.abs(c[c.length - 1]) < 1e-3 && Math.abs(c[1000]) > 1e-3 && Math.abs(top - 0.4) > 0.01,
       '⭐ #9 his guitar: a title.wav or score.wav plays whole under the title and the score, from its first note, at most ' + N.STING_MAX + ' s, faded out, as loud as the stand-in');
     fs.rmSync(at, { recursive: true, force: true });
   }

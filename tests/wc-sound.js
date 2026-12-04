@@ -207,9 +207,13 @@ const found = (dir, name) => ['wav', 'm4a', 'mp3', 'aac', 'flac'].map((e) => pat
    at most STING_MAX, faded out, as loud as the stand-in it replaces. */
 const STINGS = ['title', 'score'], STING_MAX = 3.0;
 function whole(s, kind) {
-  const at = knocksIn(s, 1.5);
-  if (!at.length) return null;
-  const c = s.slice(at[0][0], Math.min(s.length, at[0][0] + Math.round(STING_MAX * RATE))), fade = Math.min(c.length, Math.round(0.25 * RATE));
+  // ⚠ from its first note by level, not knocksIn: a sting with no quiet in it (his first take) has no onset to find
+  let top = 0, a = 0;
+  for (const v of s) top = Math.max(top, Math.abs(v));
+  if (!top) return null;
+  while (a < s.length && Math.abs(s[a]) < top * 0.05) a++;
+  a = Math.max(0, a - Math.round(0.01 * RATE));
+  const c = s.slice(a, Math.min(s.length, a + Math.round(STING_MAX * RATE))), fade = Math.min(c.length, Math.round(0.25 * RATE));
   for (let i = 0; i < fade; i++) c[c.length - 1 - i] *= i / fade;
   const g = Math.sqrt(energy(Array.from({ length: 8 }, (_, i) => MAKE[kind](rng(i * 31 + 7)))) / energy([c]));
   return Number.isFinite(g) ? c.map((v) => v * g) : c;
