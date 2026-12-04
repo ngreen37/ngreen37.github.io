@@ -26,6 +26,7 @@
       { t: 'All Games',        s: 'The Arcade — the whole grid',          u: '/games/',                  ic: '♟', b: 'pjcc',    k: 'arcade play games blitz all hall grid' },
       { t: 'Academy',          s: 'Learn chess from the ground up',            u: '/academy/',            ic: '📖', b: 'pjcc', k: 'academy learn chess lessons pieces bootcamp curriculum' },
       { t: 'Leaderboards',     s: 'Top scores across the games',          u: '/leaderboards/',       ic: '🏆', b: 'pjcc', k: 'leaderboards standings scores rank high' },
+      { t: 'Watch',            s: 'Every ChessWild video',                u: '/watch/',              ic: '🎬', b: 'pjcc', k: 'watch videos youtube shorts recaps world championship clips' },
       // ⚑⚑ SLOW-ROLLED 2026-08-19 (Nate: "we’ll unveil that when PJCC is actually a
       //    thing"). COMMENTED OUT, NOT DELETED — restoring it is uncommenting one line,
       //    which is the same shape the Reading Room and Shogi Island use.

@@ -49,7 +49,7 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
   const home = read('index.md').replace(/\r\n/g, '\n');
   const grid = (/<div class="mc-doors">\n([\s\S]*?)\n<\/div>\n/.exec(home) || [])[1] || '';
   const gate = /<div class="mc-doors">\n[\s\S]*?\n<\/div>\n\n<script>([^\n]*)<\/script>\n/.exec(home);
-  const lead = /^\s*<a class="mc-door" href="\{\{ '([^']+)' \| relative_url \}\}" data-until="(\d{4})-(\d\d)-(\d\d)">/.exec(grid);
+  const lead = /^\s*<a class="mc-door" href="\{\{ '([^']+)' \| relative_url \}\}" data-until="(\d{4})-(\d\d)-(\d\d)"[^>]*>/.exec(grid);
   const cards = (grid.match(/data-until=/g) || []).length, wc = grid.indexOf("'/wc/' | relative_url") >= 0;
   const day = (n) => {
     const t = new Date(Date.UTC(+lead[2], lead[3] - 1, +lead[4] + n)), y = t.getUTCFullYear(), mo = t.getUTCMonth(), d = t.getUTCDate();

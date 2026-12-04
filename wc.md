@@ -11,6 +11,11 @@ body_class: theme-hall
 <div class="wc" id="wc" data-src="{{ '/assets/data/wc2026.json' | relative_url }}" data-bar="{{ '/assets/js/pjcc-profile-bar.js' | relative_url }}">
 <p class="wc-match"><span id="wc-p1">Gukesh</span> <span class="wc-vs">vs</span> <span id="wc-p2">Sindarov</span></p>
 <p class="wc-score" id="wc-score">Match score</p>
+<section class="wc-card wc-watch" id="watch">
+<h2>Watch Every Game</h2>
+<p class="wc-quiet">Each game in a minute or two, with Garrett, Jacob and Dominic in the booth.</p>
+<div class="vid-host" data-video-shelf="wc2026"></div>
+</section>
 <section class="wc-card wc-predict" id="wc-predict" hidden>
 <h2 id="wc-predict-h">Predict the Next Game</h2>
 <p class="wc-when" id="wc-when"></p>
@@ -37,3 +42,4 @@ body_class: theme-hall
 <script src="{{ '/assets/js/pjcc-chess.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/pjcc-pieces.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/pjcc-wc.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/pjcc-video.js' | relative_url }}" data-src="{{ '/assets/data/videos.json' | relative_url }}"></script>

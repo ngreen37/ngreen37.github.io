@@ -49,12 +49,14 @@
       if (g.result) {
         var r = g.result === 'draw' ? '½–½' : (g.result === g.white ? '1–0' : '0–1');
         line = '<span class="wc-g-who">' + esc(nameOf(g.white)) + ' – ' + esc(nameOf(g.black)) + '</span> <b class="wc-g-res">' + r + '</b>'
-          + (g.puzzle ? ' <a class="wc-g-pz" href="#game-' + g.game + '">puzzle</a>' : '');
+          + (g.puzzle ? ' <a class="wc-g-pz" href="#game-' + g.game + '">puzzle</a>' : '')
+          + ' <a class="wc-g-watch" href="#watch-' + g.game + '" data-video-game="' + g.game + '" hidden>watch</a>';
       } else if (over()) line = '<span class="wc-g-when">not played</span>';
       else if (started(g)) line = '<b class="wc-g-live">being played now</b>';
       else line = '<span class="wc-g-when">' + esc(when(g.starts)) + '</span>';
       return '<li class="wc-g' + (g.result ? ' done' : '') + '"><span class="wc-g-n">Game ' + g.game + '</span> ' + line + '</li>';
     }).join('');
+    if (window.PJCCVideo) PJCCVideo.mark(list);
   }
 
   /* ── a puzzle from every game: find the best move ──────────────────────────────── */

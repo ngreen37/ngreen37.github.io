@@ -520,7 +520,7 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
      {%- endcomment -%}
 <h2 class="mc-h2">More Ways In</h2>
 <div class="mc-doors">
-  <a class="mc-door" href="{{ '/wc/' | relative_url }}" data-until="2026-12-11">
+  <a class="mc-door" href="{{ '/wc/' | relative_url }}" data-until="2026-12-11" data-video-door="wc2026">
     <span class="mc-door-ico" aria-hidden="true">&#9818;&#xFE0E;</span>
     <b>World Championship</b>
     <small>Gukesh vs Sindarov. Predict every game.</small>
@@ -2174,6 +2174,7 @@ html.reduce-flourish .mc-bench-seat > a:focus-visible { transform: none; }
      The LOOK was already one file (_sass/_pjcc-21-gauntlet-door.scss); the STATE is now too.
      [[gauntlet-door-one-file]] · [[one-fix-every-instance]] {%- endcomment -%}
 <script src="{{ '/assets/js/pjcc-gauntlet-door.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/pjcc-video.js' | relative_url }}" data-src="{{ '/assets/data/videos.json' | relative_url }}" defer></script>
 
 <script>
 /* ══ PICK UP WHERE YOU LEFT OFF ══════════════════════════════════════════════════════

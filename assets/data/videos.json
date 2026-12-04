@@ -1,0 +1,112 @@
+{
+  "channel": "UCEhdmb41Nyuy1irk8lvs8eA",
+  "youtube": "https://youtube.com/@ChessWild_Official",
+  "series": [
+    {
+      "key": "wc2026",
+      "title": "2026 World Championships",
+      "about": "Gukesh vs Sindarov, every game in a minute or two, with Garrett, Jacob and Dominic.",
+      "page": "/wc/",
+      "match": "World Chess Championships?|World Championships?",
+      "page_label": "Predict the next game and solve a puzzle from each one."
+    }
+  ],
+  "videos": [
+    {
+      "id": "ufaksmi7YKs",
+      "kind": "short",
+      "date": "2026-12-03",
+      "series": "wc2026",
+      "game": 8,
+      "title": "Gukesh vs Sindarov - World Chess Championships Game 8 - ChessWild Recap #chess",
+      "label": "Game 8",
+      "note": "Drawn",
+      "secs": 68,
+      "poster": "/assets/img/videos/ufaksmi7YKs.jpg"
+    },
+    {
+      "id": "LRgwpAlEXmg",
+      "kind": "short",
+      "date": "2026-12-02",
+      "series": "wc2026",
+      "game": 7,
+      "title": "Gukesh vs Sindarov - World Chess Championship Game 7 - ChessWild Recap",
+      "label": "Game 7",
+      "note": "Drawn",
+      "secs": 74,
+      "poster": "/assets/img/videos/LRgwpAlEXmg.jpg"
+    },
+    {
+      "id": "NrkDDV0c4tE",
+      "kind": "short",
+      "date": "2026-11-30",
+      "series": "wc2026",
+      "game": 6,
+      "title": "Gukesh vs Sindarov Game 6 World Chess Championships - ChessWild Recap",
+      "label": "Game 6",
+      "note": "Sindarov wins",
+      "secs": 85,
+      "poster": "/assets/img/videos/NrkDDV0c4tE.jpg"
+    },
+    {
+      "id": "2nDDyEUKxCU",
+      "kind": "short",
+      "date": "2026-11-29",
+      "series": "wc2026",
+      "game": 5,
+      "title": "Gukesh vs. Sindarov Game 5 World Chess Championships - ChessWild recap",
+      "label": "Game 5",
+      "note": "Sindarov wins",
+      "secs": 116,
+      "poster": "/assets/img/videos/2nDDyEUKxCU.jpg"
+    },
+    {
+      "id": "U6rv_HYAjuU",
+      "kind": "short",
+      "date": "2026-11-28",
+      "series": "wc2026",
+      "game": 4,
+      "title": "Gukesh vs Sindarov Game 4 World Chess Championships - ChessWild recap",
+      "label": "Game 4",
+      "note": "Drawn",
+      "secs": 99,
+      "poster": "/assets/img/videos/U6rv_HYAjuU.jpg"
+    },
+    {
+      "id": "OVeaqYJKMh4",
+      "kind": "short",
+      "date": "2026-11-26",
+      "series": "wc2026",
+      "game": 3,
+      "title": "Gukesh vs Sindarov - Game 3 World Chess Championship 2026 Recap by ChessWild",
+      "label": "Game 3",
+      "note": "Drawn",
+      "secs": 104,
+      "poster": "/assets/img/videos/OVeaqYJKMh4.jpg"
+    },
+    {
+      "id": "2Tr4v5wFl6U",
+      "kind": "short",
+      "date": "2026-11-25",
+      "series": "wc2026",
+      "game": 2,
+      "title": "Gukesh vs Sindarov Game 2 of the World Chess Championships - A ChessWild Recap",
+      "label": "Game 2",
+      "note": "Drawn",
+      "secs": 71,
+      "poster": "/assets/img/videos/2Tr4v5wFl6U.jpg"
+    },
+    {
+      "id": "nlpcKv7_ypQ",
+      "kind": "short",
+      "date": "2026-11-24",
+      "series": "wc2026",
+      "game": 1,
+      "title": "ChessWild Game Recap: Sindarov vs. Gukesh: World Chess Championship 2026, Game 1",
+      "label": "Game 1",
+      "note": "Drawn",
+      "secs": 81,
+      "poster": "/assets/img/videos/nlpcKv7_ypQ.jpg"
+    }
+  ]
+}
