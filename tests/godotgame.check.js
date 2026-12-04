@@ -359,6 +359,16 @@ const MOMENTS = (async () => {
 {
   const N = require('./wc-sound.js');
   N.use({});   // the stand-ins, whatever he has recorded into his sounds folder
+  {
+    // ⭐ his 12-03 #9, his guitar: a title.wav that starts after 0.8 s of quiet and rings for 5 s more
+    const at = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcsting')), x = new Float32Array(6 * N.RATE);
+    for (let i = Math.round(0.8 * N.RATE); i < x.length; i++) x[i] = 0.4 * Math.sin(i * 0.06) * Math.exp(-(i / N.RATE - 0.8) / 2);
+    N.wav(path.join(at, 'title.wav'), x, x);
+    const c = (N.own(at).title || [])[0], top = c ? c.reduce((p, v) => Math.max(p, Math.abs(v)), 0) : 0;
+    ok(N.STINGS.join() === 'title,score' && c && c.length === N.STING_MAX * N.RATE && Math.abs(c[c.length - 1]) < 1e-3 && Math.abs(c[400]) > 1e-3 && Math.abs(top - 0.4) > 0.01,
+      '⭐ #9 his guitar: a title.wav or score.wav plays whole under the title and the score, from its first note, at most ' + N.STING_MAX + ' s, faded out, as loud as the stand-in');
+    fs.rmSync(at, { recursive: true, force: true });
+  }
   const loudest = (m) => { let p = 0, at = 0; m.left.forEach((v, i) => { if (Math.abs(v) > p) { p = Math.abs(v); at = i; } }); return { p, at: at / N.RATE }; };
   const one = (e) => loudest(N.mix({ fps: 30, frames: 60, events: [Object.assign({ t: 0.5, kind: 'knock' }, e)] }));
   const a = one({}), fast = one({ fast: true }), slow = one({ slow: true });
@@ -826,9 +836,10 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
     '…his sign-off standing under the score, one after the other, and not said: said, it cost six seconds');
   /* ⭐ "then we will slow-roll all of these updates" */
   const R0 = (flags, n, match) => { const x = W.rolled(W.args(flags), match || {}, n).on; return Object.keys(x).filter((k) => x[k]).join(); };
-  ok(R0([], 6) === '' && R0([], 7) === 'tilt' && R0([], 8) === 'tilt,sound,find,plate' && R0([], 9) === 'tilt,sound,find,plate,open,why,think' && R0([], 10) === Object.keys(W.ROLL).join() && R0(['--all'], 1) === Object.keys(W.ROLL).join()
+  ok(R0([], 6) === '' && R0([], 7) === 'tilt' && R0([], 8) === 'tilt,sound,find,plate' && R0([], 9) === 'tilt,sound,find,plate,open,why,think'
+     && R0([], 10) === Object.keys(W.ROLL).filter((k) => W.ROLL[k] <= 10).join() && R0([], 11) === Object.keys(W.ROLL).join() && R0(['--all'], 1) === Object.keys(W.ROLL).join()
      && R0([], 7, { roll: { sound: 7, tilt: 7, open: 0 } }) === 'tilt,sound' && R0([], 14, { roll: { open: 0 } }).split(',').indexOf('open') < 0 && R0(['--flat'], 14).split(',').indexOf('tilt') < 0
-     && R0(['--tilt'], 1) === 'tilt' && /game\.show = \{ open: roll\.on\.open, find: roll\.on\.find, why: roll\.on\.why, bow: roll\.on\.bow, plate: roll\.on\.plate, think: roll\.on\.think, loop: roll\.on\.loop, taken: roll\.on\.taken \};/.test(bsrc)
+     && R0(['--tilt'], 1) === 'tilt' && /game\.show = \{ open: roll\.on\.open, find: roll\.on\.find, why: roll\.on\.why, bow: roll\.on\.bow, plate: roll\.on\.plate, think: roll\.on\.think, loop: roll\.on\.loop, taken: roll\.on\.taken,\s*thought: roll\.on\.thought, records: roll\.on\.records, checks: roll\.on\.checks \};/.test(bsrc)
      && /if not _cli\.has\("moment"\) and not bool\(show\.get\(k, true\)\):\n\t\t\t_game\.erase\(k\)/.test(mainN) && /if not bool\(_game\.get\("bow", true\)\):\n\t\treturn ""/.test(mainN)
      && /const wav = roll\.on\.sound \? soundOf\(into, voice, log, roll\.sounds\) : voice;/.test(bsrc) && /roll\.on\.sound \? soundOf\(into, null, log, roll\.sounds\) : null/.test(bsrc),
     '⭐ slow-rolled: each new thing is in from its own game on, the order he took (12-01), his match.json "roll" over it, 0 for never, --all to judge them by');
@@ -873,7 +884,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /_landed\(_ply - 1\)\n\t\t\t_creep\(\)/.test(mainN) && /board\.crept\(/.test(gdFn(mainN, '_creep')) && /func crept\(white: bool\) -> Dictionary:\n\tvar s := pushed\(/.test(tb)
      && /"spent"\]\)\),\n\t\t\t\t"secs": maxf\(hold \+ slide - GameClock\.PRESS_LAG/.test(castN),
     '⭐ #7 a long think, felt: the hold before it grows, the clock runs its real minutes down over it, the camera creeps in straight, and his 75 seconds win over a second one');
-  ok(/while b < _moves\.size\(\) and str\(\(_moves\[b\] as Dictionary\)\.get\("cls", ""\)\) == "book":/.test(plan) && /if _ply == _plate_at:\n\t\t\t\t_plate_t = 0\.0/.test(mainN)
+  ok(/while b < _moves\.size\(\) and str\(\(_moves\[b\] as Dictionary\)\.get\("cls", ""\)\) == "book":/.test(plan) && /if _ply == _plate_at:\n\t\t\t\t_put_plate\(str\(_game\.get\("opening", ""\)\), false\)/.test(mainN)
      && num(tp, 'PLATE_Y') >= num(tp, 'TALK_Y') + num(tp, 'TALK_H') && /const CLEAR := Rect2\(48\.0, 288\.0, 840\.0, 960\.0\)/.test(tp) && num(tp, 'PLATE_Y') + num(tp, 'PLATE_H') <= 288 + 960
      && /if c\.plate_a > 0\.0 and kind == "":\n\t\t_plate\(c, ci, k\)/.test(tp) && /if not _beat\.is_empty\(\) or _plate_t >= PLATE_SECS:/.test(gdFn(mainN, '_plate')),
     '⭐ #6 the opening\'s name on its own plate once the book runs out, under the line being said, gone for any beat');
@@ -890,6 +901,27 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /func front_y\(s: Dictionary = \{\}\) -> float:/.test(tb) && /Vector3\(x, -deep, front\) - eye\.origin/.test(gdFn(tb, 'front_y')) && /cam\.transform = _where\(s\)/.test(gdFn(tb, '_pose'))
      && 'taken' in W.ROLL && /if \(p\.tray === 0\) throw new Error\(/.test(bsrc),
     '⭐ the captured pieces under the board (his 12-03): what each side took by its name, "+N" by whoever is ahead, his flat pieces on a strip of the other color ("the black rook was a bit ambiguous"); in the room his phone leaves (above "Remix this scene" from y 1564, left of the buttons from x 965); out of a close shot\'s way; a board resting over them stops the render  [' + ['TRAY_Y', 'TRAY_H', 'TRAY_END'].map((n) => num(tp, n)).join(' ') + ']');
+  /* ⭐ his 12-03 recap picks #6 #8 #10 */
+  ok(/_thought\[side\] = \[int\(round\(float\(spent\) \/ 60\.0\)\), 0\.0\] if thought and spent != null and int\(spent\) >= THOUGHT_FROM else \[0, -1\.0\]/.test(gdFn(castN, 'land'))
+     && num(castN, 'THOUGHT_FROM') === 600 && /var words := "%d MIN" % int\(tag\[0\]\)/.test(gdFn(tp, '_rows')) && /if pill\.position\.x > said:/.test(gdFn(tp, '_rows'))
+     && /\tcast\.thought = _shows\("thought"\)\n/.test(gdFn(mainN, 'reset')),
+    '⭐ #6 a think of ten minutes or more shows its minutes beside that player\'s last move, never over the name and score  [from ' + num(castN, 'THOUGHT_FROM') + ' s]');
+  ok(/if _shows\("checks"\):\n\t\tboard\.check\("" if board\.is_busy\(\) or str\(_beat\.get\("kind", ""\)\) in \["loop", "why"\] else _checked\(\)\)/.test(gdFn(mainN, '_light'))
+     && /var king := "k" if str\(\(_moves\[_ply - 1\] as Dictionary\)\.get\("side", "w"\)\) == "w" else "K"/.test(gdFn(mainN, '_checked'))
+     && /if _check != "":\n\t\t_quad\(_check, Color\(CHECK, /.test(gdFn(tb, '_paint_marks')),
+    '⭐ #10 the king a move checks glows red under it once the move lands, gone while the next one slides');
+  {
+    const mv = (san, o) => Object.assign({ san, to: '', capture: null, promo: null, spent: 60, clock: 3000 }, o || {});
+    const before = [{ moves: [mv('e4', { spent: 900, clock: 700 }), mv('e5'), mv('Nf3'), mv('Nc6')] }];
+    const now = { moves: [mv('c4'), mv('c5'), mv('Nc3', { spent: 1500 }), mv('O-O-O'), mv('exd6', { to: 'd6', capture: { sq: 'd5' } }),
+      mv('b1=Q', { promo: 'Q', clock: 90 }), mv('Kh1'), mv('Kh8')] };
+    const r = W.records(now, before), same = W.records({ moves: [mv('e4'), mv('e5'), mv('d4'), mv('d5')] }, before);
+    ok(r.map((x) => x.ply + ' ' + x.text).join(' | ') === '1 First 1. c4 of the match | 3 Longest think of the match: 25 minutes | 6 Lowest clock of the match: 1:30'
+       && !same.length && !W.records(now, []).length && !W.records({ moves: [mv('e4'), mv('e5'), mv('d4'), mv('O-O-O')] }, before).length
+       && /if _records\.has\(_ply\):\n\t\t\t\t_put_plate\(str\(_records\[_ply\]\), true\)/.test(mainN)
+       && /Broadcast\.STYLE\["ink"\] if c\.plate_record else Broadcast\.STYLE\["gold"\]/.test(gdFn(tp, '_plate')),
+      '⭐ #8 match records, facts against the earlier games, the three that tell most, never on the last two moves; nothing in Game 1  [' + r.map((x) => x.text).join(' · ') + ']');
+  }
   ok(/_first = \{ "shot": board\.now\(\), "pieces": _pieces_now\(\),/.test(gdFn(mainN, 'reset')) && /"end":\n\t\t\t_begin\("loop", LOOP_SECS/.test(mainN) && /return _shows\("loop"\) and not _first\.is_empty\(\)/.test(gdFn(mainN, '_loops'))
      && /board\.mark\(_first\.get\("last", \[\]\)\)/.test(mainN)
      && /board\.morph\(_first\.get\("pieces", \[\]\), secs \* 0\.72\)\n\t\t\tboard\.go\(_first\["shot"\], secs - 0\.1\)/.test(mainN) && /if _shows\("loop"\):\n\t\ts \+= LOOP_SECS/.test(gdFn(mainN, '_beat_secs'))

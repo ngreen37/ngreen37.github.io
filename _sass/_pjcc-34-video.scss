@@ -4,7 +4,7 @@
  * the first, and green means a game to play.
  * ========================================================================== */
 
-/* the shelf: 4.4 posters wide (2.35 on a phone), the peek of the next one is the only sign it scrolls on a phone */
+/* the shelf: 4.4 posters wide (1.75 on a phone: 2.35 was 95px each in /wc/'s nested cards), the peek says it scrolls */
 .vid-rail { position: relative; min-width: 0; }
 .vid-shelf { list-style: none; margin: 0; padding: 6px 2px 14px; display: grid; grid-auto-flow: column;
   grid-auto-columns: calc((100% - 4 * 14px) / 4.4); gap: 14px; min-width: 0;
@@ -12,7 +12,7 @@
   -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .vid-shelf::-webkit-scrollbar { display: none; }
 .vid-shelf > li { scroll-snap-align: start; min-width: 0; margin: 0; }
-@media (max-width: 600px) { .vid-shelf { grid-auto-columns: calc((100% - 2 * 12px) / 2.35); gap: 12px; } }
+@media (max-width: 600px) { .vid-shelf { grid-auto-columns: calc((100% - 12px) / 1.75); gap: 12px; } }
 
 .vid-card { position: relative; display: block; width: 100%; aspect-ratio: 9 / 16; margin: 0; padding: 0; border: 0;
   border-radius: 14px; overflow: hidden; cursor: pointer; background: #0d0f13; color: #eef1f5; text-align: left; font: inherit;

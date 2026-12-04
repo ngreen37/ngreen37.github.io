@@ -56,7 +56,8 @@ const TILT_FROM = 7;
 // HIS order and goes over these. --all: everything, to judge it by. He took this order 12-01 ("keep your recommendations"):
 // two a game, because from 4-2 the match can end at Game 10. His 12-01 picks #6 #7 #5 ride with them (my placing, his to move):
 // the opening's name, a long think felt, the loop. His 12-03 pick for the room "Remix this scene" left: the captured pieces.
-const ROLL = { tilt: TILT_FROM, sound: 8, find: 8, plate: 8, open: 9, why: 9, think: 9, bow: 10, moment: 10, loop: 10, taken: 10 };
+const ROLL = { tilt: TILT_FROM, sound: 8, find: 8, plate: 8, open: 9, why: 9, think: 9, bow: 10, moment: 10, loop: 10, taken: 10,
+  thought: 11, records: 11, checks: 11 };          // his 12-03 #6 #8 #10: my placing, his to move
 // ⭐ AND THE SOUNDS ONE BY ONE (his 12-01: "REALLY slow-roll those"). ⭐ HIS PIECES FIRST, his own recordings (12-03: "The pieces
 // sound great ... Then go"); the pen he started with is out ("way too much"). ⚠ The rest are in none until he says: match.json
 // "sounds" ({ "bolt": 9 }, 0 for never), or --sounds to hear them all.
@@ -159,6 +160,32 @@ function scoreBefore(games, n) {
     s[tag(g, 'Black')] = (s[tag(g, 'Black')] || 0) + p[1];
   });
   return s;
+}
+
+/* ⭐ MATCH RECORDS (his 12-03, #8): what this game did first, or most, against the match's earlier games, each on its move,
+   facts only. At most three, none on the last two moves: the result takes the screen there. */
+function records(game, earlier) {
+  if (!earlier.length) return [];
+  const ms = game.moves, n = ms.length, all = earlier.reduce((a, g) => a.concat(g.moves), []), out = [];
+  const add = (ply, text, rank) => { if (ply > 0 && ply < n - 1) out.push({ ply, text, rank }); };
+  const firstOf = (test, text, rank) => { const i = ms.findIndex(test); if (i >= 0 && !all.some(test)) add(i + 1, text, rank); };
+  if (ms[0] && earlier.every((g) => !g.moves[0] || g.moves[0].san !== ms[0].san)) add(1, 'First 1. ' + ms[0].san + ' of the match', 1);
+  const think = ms.reduce((b, m, i) => (m.spent != null && m.spent > b.s ? { s: m.spent, i } : b), { s: 0, i: -1 });
+  if (think.s >= 600 && all.every((m) => m.spent == null || m.spent < think.s)) {
+    add(think.i + 1, 'Longest think of the match: ' + Math.round(think.s / 60) + ' minutes', 2);
+  }
+  const low = ms.reduce((b, m, i) => (m.clock != null && m.clock < b.c ? { c: m.clock, i } : b), { c: Infinity, i: -1 });
+  if (low.c < 600 && all.every((m) => m.clock == null || m.clock > low.c)) {
+    add(low.i + 1, 'Lowest clock of the match: ' + (low.c < 60 ? low.c + ' seconds' : Math.floor(low.c / 60) + ':' + String(low.c % 60).padStart(2, '0')), 3);
+  }
+  const longest = Math.max(...earlier.map((g) => g.moves.length));
+  if (n > longest) add(longest + 1, 'Longest game of the match', 4);
+  firstOf((m) => /^O-O-O/.test(m.san), 'First queenside castling of the match', 5);
+  firstOf((m) => !!m.capture && m.capture.sq !== m.to, 'First en passant of the match', 6);
+  firstOf((m) => !!m.promo, 'First promotion of the match', 7);
+  const on = {};
+  return out.sort((a, b) => a.rank - b.rank).filter((r) => !on[r.ply] && (on[r.ply] = true)).slice(0, 3)
+    .sort((a, b) => a.ply - b.ply).map((r) => ({ ply: r.ply, text: r.text }));
 }
 
 /* Each finished game's PGN by its number (2026 tags Game 3 as round "3.1"). */
@@ -468,9 +495,14 @@ async function one(games, pgn, match, o, log) {
   if (tilt) {
     game.look = 'tilt';
     game.key = M.keyPly(game);
-    game.show = { open: roll.on.open, find: roll.on.find, why: roll.on.why, bow: roll.on.bow, plate: roll.on.plate, think: roll.on.think, loop: roll.on.loop, taken: roll.on.taken };
+    game.show = { open: roll.on.open, find: roll.on.find, why: roll.on.why, bow: roll.on.bow, plate: roll.on.plate, think: roll.on.think, loop: roll.on.loop, taken: roll.on.taken,
+      thought: roll.on.thought, records: roll.on.records, checks: roll.on.checks };
+    if (roll.on.records) {
+      game.records = records(game, Object.values(finishedByNumber(games)).filter((g) => gameNo(g) < m.game).map((g) => G.convert(g)));
+      game.records.forEach((r) => log('  record: ' + r.text + ' (ply ' + r.ply + ')'));
+    }
     const name = { tilt: 'the tilted board', sound: 'sound (' + (roll.sounds.length ? roll.sounds : FIRST).map((k) => HEARD[k] || k).join(', ') + ')', open: 'opening on the big moment', find: 'find the best move', why: 'show why', bow: 'the bow', moment: 'the second Short',
-      plate: 'the opening\'s name', think: 'a long think, felt', loop: 'the loop', taken: 'the captured pieces' };
+      plate: 'the opening\'s name', think: 'a long think, felt', loop: 'the loop', taken: 'the captured pieces', thought: 'a long think\'s minutes', records: 'match records', checks: 'a king in check, lit' };
     const has = Object.keys(ROLL).filter((k) => roll.on[k]), later = Object.keys(ROLL).filter((k) => !roll.on[k]);
     log('  this video has ' + has.map((k) => name[k] + (roll.at[k] === m.game ? ' (NEW)' : '')).join(', ')
       + (later.length ? ' · not yet: ' + later.map((k) => name[k] + (roll.at[k] ? ' (Game ' + roll.at[k] + ')' : '')).join(', ') : ''));
@@ -632,4 +664,4 @@ async function main() {
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
 if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
-  puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, gamesIn, SHOP };
+  puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, gamesIn, SHOP, records };

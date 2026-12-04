@@ -203,6 +203,17 @@ function energy(list) {
   }, 0) / list.length;
 }
 const found = (dir, name) => ['wav', 'm4a', 'mp3', 'aac', 'flac'].map((e) => path.join(dir, name + '.' + e)).filter((x) => fs.existsSync(x))[0];
+/* ⭐ HIS GUITAR (his 12-03, #9): title.wav / score.wav played whole under the title card and the score, from its first sound,
+   at most STING_MAX, faded out, as loud as the stand-in it replaces. */
+const STINGS = ['title', 'score'], STING_MAX = 3.0;
+function whole(s, kind) {
+  const at = knocksIn(s, 1.5);
+  if (!at.length) return null;
+  const c = s.slice(at[0][0], Math.min(s.length, at[0][0] + Math.round(STING_MAX * RATE))), fade = Math.min(c.length, Math.round(0.25 * RATE));
+  for (let i = 0; i < fade; i++) c[c.length - 1 - i] *= i / fade;
+  const g = Math.sqrt(energy(Array.from({ length: 8 }, (_, i) => MAKE[kind](rng(i * 31 + 7)))) / energy([c]));
+  return Number.isFinite(g) ? c.map((v) => v * g) : c;
+}
 /* His sounds in a folder: { kind: [clip…] }, the kinds he has not recorded left to the stand-ins. */
 function own(dir, log) {
   const out = {}, f = found(dir, 'take');
@@ -213,9 +224,11 @@ function own(dir, log) {
       + PAUSE + ' s of quiet between): the stand-ins are used');
   }
   GROUPS.forEach((g) => { const one = found(dir, g); if (one) { const s = decode(one); out[g] = clips(s, knocksIn(s, APART), g); } });
+  STINGS.forEach((k) => { const one = found(dir, k), c = one ? whole(decode(one), k) : null; if (c) out[k] = [c]; });
   // ⚠ add() writes into its first array when the second ends inside it: unsliced, a long knock became a castle for every move
   if (out.knock) out.castle = out.knock.map((c, i) => add(c.slice(), out.knock[(i + 1) % out.knock.length], 0.17, 0.85));
-  if (log && GROUPS.some((g) => out[g])) log('  his own sounds: ' + GROUPS.filter((g) => out[g]).map((g) => out[g].length + ' ' + g).join(', '));
+  const mine = GROUPS.concat(STINGS).filter((g) => out[g]);
+  if (log && mine.length) log('  his own sounds: ' + mine.map((g) => out[g].length + ' ' + g).join(', '));
   // softest first: a move's weight picks its third (band)
   Object.keys(out).forEach((k) => { out[k] = out[k].map((c) => [energy([c]), c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); });
   return out;
@@ -391,4 +404,4 @@ if (require.main === module) {
   else console.log('usage: node tests/wc-sound.js <sounds.json> <out.wav> [voice]  |  --try <folder>');
 }
 module.exports = { make: make, mix: mix, level: level, lufs: lufs, LOUDNESS: LOUDNESS, knocksIn: knocksIn, groupsOf: groupsOf, gainOf: gainOf, MAKE: MAKE, LOUD: LOUD, RATE: RATE, rng: rng,
-  own: own, use: use, wav: wav, decode: decode, SOUNDS: SOUNDS, weightOf: weightOf, band: band };
+  own: own, use: use, wav: wav, decode: decode, SOUNDS: SOUNDS, weightOf: weightOf, band: band, STINGS: STINGS, STING_MAX: STING_MAX };
