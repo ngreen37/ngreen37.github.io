@@ -6,6 +6,8 @@
   var SRC = (me && me.getAttribute('data-src')) || '/assets/data/videos.json';
   var BASE = SRC.replace(/\/assets\/data\/videos\.json.*$/, '');
   var NEW_DAYS = 3;
+  var CARD = { short: 'vid-card', long: 'vid-card vid-card--long' };
+  var FRAME = { short: 'vid-frame vid-frame--short', long: 'vid-frame vid-frame--long' };
   var data = null, box = null, list = [], at = 0, opener = null;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -23,7 +25,7 @@
 
   /* ── a shelf: posters in a row that a thumb swipes and a mouse steps through ───────── */
   function card(v, i) {
-    return '<li><button type="button" class="vid-card vid-card--' + esc(v.kind) + '" data-i="' + i + '" aria-label="Play ' + esc(named(v)) + '">'
+    return '<li><button type="button" class="' + CARD[v.kind] + '" data-i="' + i + '" aria-label="Play ' + esc(named(v)) + '">'
       + '<img src="' + esc(BASE + v.poster) + '" alt="" loading="lazy" decoding="async" width="' + (v.kind === 'short' ? '360" height="640' : '640" height="360') + '">'
       + '<span class="vid-go" aria-hidden="true"></span>'
       + (fresh(v) ? '<span class="vid-new" aria-hidden="true">New</span>' : '')
@@ -108,7 +110,7 @@
     at = i;
     var v = list[i];
     var frame = box.querySelector('.vid-frame');
-    frame.className = 'vid-frame vid-frame--' + v.kind;
+    frame.className = FRAME[v.kind];
     frame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?autoplay=1&playsinline=1&rel=0"'
       + ' title="' + esc(v.label) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
     box.querySelector('.vid-cap').innerHTML = '<b>' + esc(v.label) + '</b>' + (v.note ? ' · ' + esc(v.note) : '')
