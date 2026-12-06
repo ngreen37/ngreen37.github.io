@@ -146,11 +146,41 @@
   },
   {
    "game": 9,
-   "starts": "2026-12-04T14:00:00.000Z"
+   "starts": "2026-12-04T14:00:00.000Z",
+   "white": "sindarov",
+   "black": "gukesh",
+   "result": "draw",
+   "plies": 81,
+   "puzzle": {
+    "ply": 66,
+    "move": 33,
+    "side": "b",
+    "fen": "r6b/3k4/1q4p1/4p1Bn/1PQp4/p1P2P2/N7/1KR5 b - - 1 33",
+    "uci": "b6e6",
+    "san": "Qe6",
+    "played": "Qe6",
+    "found": true,
+    "gap": 414
+   }
   },
   {
    "game": 10,
-   "starts": "2026-12-06T14:00:00.000Z"
+   "starts": "2026-12-06T14:00:00.000Z",
+   "white": "gukesh",
+   "black": "sindarov",
+   "result": "draw",
+   "plies": 85,
+   "puzzle": {
+    "ply": 50,
+    "move": 25,
+    "side": "b",
+    "fen": "4rk2/ppp2pp1/2np4/4q3/4BP2/2P1Q3/PPP3P1/1K5R b - f3 0 25",
+    "uci": "e5e6",
+    "san": "Qe6",
+    "played": "Qe6",
+    "found": true,
+    "gap": 851
+   }
   },
   {
    "game": 11,
