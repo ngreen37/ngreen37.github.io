@@ -13,6 +13,30 @@
   ],
   "videos": [
     {
+      "id": "94ZpEMdvJjI",
+      "kind": "short",
+      "date": "2026-12-07",
+      "series": "wc2026",
+      "game": 10,
+      "title": "Gukesh vs Sindarov - Game 10 World Chess Championships - ChessWild Recap",
+      "label": "Game 10",
+      "note": "Drawn",
+      "secs": 69,
+      "poster": "/assets/img/videos/94ZpEMdvJjI.jpg"
+    },
+    {
+      "id": "IUjxsnPWnQE",
+      "kind": "short",
+      "date": "2026-12-04",
+      "series": "wc2026",
+      "game": 9,
+      "title": "Gukesh vs Sindarov Game 9 World Chess Championship - ChessWild Recap #chess",
+      "label": "Game 9",
+      "note": "Drawn",
+      "secs": 74,
+      "poster": "/assets/img/videos/IUjxsnPWnQE.jpg"
+    },
+    {
       "id": "ufaksmi7YKs",
       "kind": "short",
       "date": "2026-12-03",
