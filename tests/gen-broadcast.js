@@ -559,6 +559,20 @@ async function one(games, pgn, match, o, log) {
   return times;
 }
 
+/* ⭐ THE BIG MOVE IS HEARD IN THE WHOLE MATCH (his 12-07 "option A"): a part's only landing is `hit`, a stand-in never rolled
+   out, so 11 parts came out silent (-70 LUFS). It becomes his knock, clank or castling for that move, loud, written the
+   way main.gd `_landed` writes a landing (the WC board is never flipped). */
+function heardHit(dir, game) {
+  const f = path.join(dir, 'sounds.json'), m = game.open && game.moves[game.open.ply - 1];
+  if (!m || !fs.existsSync(f)) return;
+  const s = JSON.parse(fs.readFileSync(f, 'utf8'));
+  s.events = s.events.map((e) => e.kind !== 'hit' ? e : {
+    t: e.t, kind: m.capture ? 'capture' : m.rook ? 'castle' : 'knock', fast: false, slow: true, check: !!m.check, mate: !!m.mate,
+    side: m.side || 'w', x: ('abcdefgh'.indexOf(String(m.to || 'e')[0]) - 3.5) / 3.5, book: false, spent: m.spent == null ? -1 : m.spent,
+    turn: !!game.marks && ['blunder', 'mistake'].includes(m.cls) });
+  fs.writeFileSync(f, JSON.stringify(s, null, 1));
+}
+
 /* ⭐ THE WHOLE MATCH (his 12-01, #10: "let's set up number 10"): every finished game's deciding moment on the tilted board,
    one after the other (its opening words, the move, the bow, the score), the first under the match's title and the last
    under the final score. ⚠ No game's own video is touched: no puzzle, no predictions, no said.json (main.gd --finale), and
@@ -582,7 +596,8 @@ async function finale(games, match, o, log) {
     game.point = n >= POINT_FROM;
     game.look = 'tilt';
     game.key = M.keyPly(game);
-    game.match.next = 0;
+    // ⭐ the last part signs off like a game video, "Predict Game 13 at chesswild.com/wc." (his 12-07); none once the match is over
+    game.match.next = n === last ? WCS.nextGame(game.match) : 0;
     game.puzzle = false;
     const cue = { find: 0, why: 0 };
     ['open', 'openLines'].forEach((k) => { if (game.desk[k] !== undefined) cue[k] = game.desk[k]; });
@@ -594,6 +609,7 @@ async function finale(games, match, o, log) {
     const over = n === last && !WCS.nextGame(game.match);
     const which = [parts.length === 0 ? 'first' : '', over ? 'last' : ''].filter(Boolean).join('+') || 'on';
     const r = record('vertical', into, log, true, 'moment', ['--finale=' + which]);
+    heardHit(into, game);
     joinSound(into, mp4, roll.on.sound ? soundOf(into, null, log, roll.sounds) : null);
     parts.push(mp4);
     frames += r.frames;
@@ -666,4 +682,4 @@ async function main() {
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
 if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
-  puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, gamesIn, SHOP, records };
+  puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, gamesIn, SHOP, records, heardHit };

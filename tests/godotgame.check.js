@@ -944,13 +944,31 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
       '⭐ #4 from the workshop: his "workshop K" turns the new piece behind the title, "Made by McPuppy" under it  [' + good + ']');
   }
   ok(W.gamesIn('1-3,5').join() === '1,2,3,5' && typeof W.finale === 'function' && /if n <= 0 or _cli\.has\("finale"\):/.test(gdFn(mainN, '_record_said'))
-     && /if _cli\.has\("finale"\) and _cli\.has\("moment"\):\n\t\t_game\.erase\("find"\)/.test(mainN) && /game\.match\.next = 0;\n    game\.puzzle = false;/.test(bsrc)
+     && /if _cli\.has\("finale"\) and _cli\.has\("moment"\):\n\t\t_game\.erase\("find"\)/.test(mainN) && /game\.match\.next = n === last \? WCS\.nextGame\(game\.match\) : 0;\n    game\.puzzle = false;/.test(bsrc)
      && /record\('vertical', into, log, true, 'moment', \['--finale=' \+ which\]\)/.test(bsrc) && /'-f', 'concat', '-safe', '0'/.test(bsrc),
     '⭐ #10 the whole match: each game\'s deciding moment back to back, no game\'s own ledger, puzzle or predictions touched');
   ok(/const over = n === last && !WCS\.nextGame\(game\.match\);/.test(bsrc) && /over \? 'last' : ''/.test(bsrc)
      && require('./wc-site.js').nextGame({ game: 11, games: 14, after: [6, 5] }) === 12
      && require('./wc-site.js').nextGame({ game: 12, games: 14, after: [7.5, 4.5] }) === 0,
     '⭐ the match so far (his 12-07 rest day): FINAL SCORE only once no game is left; mid-match the last card says MATCH SCORE');
+  {
+    // ⭐ his 12-07 "option A": each part's big move lands with his own sound, loud; every other event untouched
+    const at = fs.mkdtempSync(path.join(require('os').tmpdir(), 'hit-')), f = path.join(at, 'sounds.json');
+    const hear = (m) => {
+      fs.writeFileSync(f, JSON.stringify({ fps: 30, frames: 90, events: [{ kind: 'open', t: 0 }, { kind: 'hit', t: 1.733 }, { kind: 'bow', t: 3.2 }] }));
+      W.heardHit(at, { marks: true, open: { ply: 1 }, moves: [m] });
+      return JSON.parse(fs.readFileSync(f, 'utf8')).events;
+    };
+    const take = hear({ side: 'b', to: 'e4', capture: { sq: 'e4', piece: 'P' }, rook: null, check: true, cls: 'blunder', spent: 20 });
+    const quiet = hear({ side: 'w', to: 'c4', capture: null, rook: null, cls: 'best' })[1];
+    const castle = hear({ side: 'w', to: 'g1', capture: null, rook: { from: 'h1', to: 'f1' } })[1];
+    fs.rmSync(at, { recursive: true, force: true });
+    ok(take.map((e) => e.kind).join() === 'open,capture,bow' && take[1].t === 1.733 && take[1].slow === true && take[1].book === false
+       && take[1].turn === true && take[1].check === true && Math.abs(take[1].x - 1 / 7) < 1e-9 && take[1].side === 'b'
+       && quiet.kind === 'knock' && quiet.turn === false && Math.abs(quiet.x + 3 / 7) < 1e-9 && castle.kind === 'castle'
+       && /\n    heardHit\(into, game\);\n    joinSound\(into, mp4,/.test(bsrc),
+      '⭐ the match so far: each big move lands with his knock, clank or castling, loud (his 12-07 "option A"; it was silent)');
+  }
   /* ⭐ HIS 12-02 GO ON #1 AND #2 */
   const rimL = num(tb, 'RIM_LAYER');
   ok(rimL > 1 && (rimL & (rimL - 1)) === 0 && /edge\.light_cull_mask = RIM_LAYER\n/.test(gdFn(tb, '_stage')) && /edge\.light_energy = BLACK_RIM\n/.test(gdFn(tb, '_stage'))
