@@ -40,7 +40,10 @@ const ROOT = path.join(__dirname, '..');
 const BOARD = process.env.BOARD_PROJECT || path.join(os.homedir(), 'Documents', 'chesswild-board');
 const MATCH_FILE = path.join(ROOT, 'private', 'docs', 'godot', 'tournament_board', 'match.json');
 const GODOT = process.env.GODOT || path.join(os.homedir(), 'Desktop', 'Godot', 'Godot_v4.7-stable_win64_console.exe');
-const VIDEOS = process.env.WC_OUT || path.join(os.homedir(), 'Videos', 'ChessWild');
+// ⭐ HIS 12-07 "make a WCC folder, then further organize shorts from longs": Shorts/ and Longs/ hold what he posts (each video
+// beside its YouTube text and thumbnail), Game Files/ what the machine reads back (his lines, the puzzle, the moments)
+const VIDEOS = process.env.WC_OUT || path.join(os.homedir(), 'Videos', 'ChessWild', 'WCC');
+const FILES = 'Game Files';
 const ENGINE_MS = 1000;            // the eval bar only — see `marks` in gen-godot-game.js
 const STRONG_MS = 500;             // …Stockfish 19's, whose grades may pick the moments (gen-godot-game.js gradeStrong)
 const FPS = 30;
@@ -431,9 +434,36 @@ function deskIn(dir, game, log) {
   return out;
 }
 
-/* Where a game's video lives: its cuts, desk.txt, voice.wav, youtube.txt and puzzle.json. */
+/* Where a game's files live: desk.txt, voice.wav, puzzle.json, moments.json and the frames ("Game 11 - Sindarov vs Gukesh").
+   Its finished cuts go to Shorts/ and Longs/ (fileCuts). */
 function folderOf(game, n, o) {
-  return path.join((o && o.out) || VIDEOS, slug(game.white_short + '-vs-' + game.black_short + '-game-' + n));
+  return path.join((o && o.out) || VIDEOS, FILES, titleOf(game, n));
+}
+function titleOf(game, n) {
+  return ('Game ' + n + ' - ' + game.white_short + ' vs ' + game.black_short).replace(/[<>:"/\\|?*]/g, '');
+}
+
+/* ⭐ EACH POST IN ONE PLACE (his 12-07): a finished cut leaves the game's folder for Shorts/ (vertical, square, the 15-second
+   moment) or Longs/ (wide), named for the game, its thumbnail and YouTube text beside it under the same name. A cut made
+   again replaces the one there. */
+function fileCuts(game, n, dir, base, log) {
+  const name = titleOf(game, n), had = (f) => fs.existsSync(path.join(dir, f));
+  const posts = [
+    { cut: 'vertical', to: 'Shorts', as: name, thumb: 'thumb-vertical.png' },
+    { cut: 'moment', to: 'Shorts', as: 'Game ' + n + ' - Find the Move' },
+    { cut: 'square', to: 'Shorts', as: name + ' (square)', thumb: 'thumb-square.png' },
+    { cut: 'wide', to: 'Longs', as: name, thumb: had('thumbnail.png') ? 'thumbnail.png' : 'thumb-wide.png' },
+  ].filter((p) => had('game-' + n + '-' + p.cut + '.mp4'));
+  const text = had('youtube.txt') ? fs.readFileSync(path.join(dir, 'youtube.txt')) : null;
+  for (const p of posts) {
+    const at = path.join(base, p.to);
+    fs.mkdirSync(at, { recursive: true });
+    fs.renameSync(path.join(dir, 'game-' + n + '-' + p.cut + '.mp4'), path.join(at, p.as + '.mp4'));
+    if (p.thumb && had(p.thumb)) fs.renameSync(path.join(dir, p.thumb), path.join(at, p.as + '.png'));
+    if (text && p.cut !== 'moment') fs.writeFileSync(path.join(at, p.as + '.txt'), text);
+    log('  → ' + p.to + '/' + p.as + '.mp4');
+  }
+  if (text && posts.length) fs.unlinkSync(path.join(dir, 'youtube.txt'));
 }
 
 /* ⭐ A GAME'S PUZZLE IS SEARCHED ONCE: the match data has it, else the video's folder does. ⚠ The search is timed, so a
@@ -555,6 +585,7 @@ async function one(games, pgn, match, o, log) {
       await WCS.thumbnail(game, dir, log);
     }
   }
+  if (o.render) fileCuts(game, m.game, dir, o.out || VIDEOS, log);
   times.total = (Date.now() - t0) / 1000;
   return times;
 }
@@ -581,11 +612,11 @@ async function finale(games, match, o, log) {
   const done = Object.values(finishedByNumber(games)).sort((a, b) => gameNo(a) - gameNo(b))
     .filter((g) => !o.games || o.games.includes(gameNo(g)));
   if (!done.length) throw new Error('no finished game' + (o.games ? ' among ' + o.games.join(', ') : '') + ' in the broadcast');
-  const out = path.join(o.out || VIDEOS, 'finale');
-  const last = gameNo(done[done.length - 1]);
+  const out = path.join(o.out || VIDEOS, FILES, 'Every Game');
+  const first = gameNo(done[0]), last = gameNo(done[done.length - 1]);
   const roll = rolled(o, match, last);
   const parts = [];
-  let frames = 0;
+  let frames = 0, ended = false;
   for (const pgn of done) {
     const { game } = await prepare(games, pgn, match, log);
     const n = game.match.game;
@@ -607,6 +638,7 @@ async function finale(games, match, o, log) {
     const into = path.join(out, 'game-' + n), mp4 = path.join(out, 'game-' + n + '.mp4');
     // ⚠ 'last' = FINAL SCORE: only when no game is left (his 12-07 rest-day "match so far" ends on MATCH SCORE)
     const over = n === last && !WCS.nextGame(game.match);
+    ended = ended || over;
     const which = [parts.length === 0 ? 'first' : '', over ? 'last' : ''].filter(Boolean).join('+') || 'on';
     const r = record('vertical', into, log, true, 'moment', ['--finale=' + which]);
     heardHit(into, game);
@@ -618,7 +650,10 @@ async function finale(games, match, o, log) {
   if (!parts.length) throw new Error('not one game had a deciding moment');
   const list = path.join(out, 'parts.txt');
   fs.writeFileSync(list, parts.map((p) => "file '" + p.replace(/\\/g, '/').replace(/'/g, "'\\''") + "'").join('\n'));
-  const mp4 = path.join(out, slug(match.title || 'the match') + '-every-game.mp4');
+  // ⭐ a Short is 3 minutes at most (YouTube's): past that the whole match is a long
+  const to = path.join(o.out || VIDEOS, frames / FPS > 180 ? 'Longs' : 'Shorts');
+  const mp4 = path.join(to, (ended ? 'Every Game' : 'Every Game So Far') + ' (Games ' + first + '-' + last + ').mp4');
+  fs.mkdirSync(to, { recursive: true });
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', mp4]);
   log('  the whole match: ' + parts.length + ' game(s), ' + (frames / FPS).toFixed(1) + 's → ' + mp4);
   return mp4;
@@ -682,4 +717,4 @@ async function main() {
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
 if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
-  puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, gamesIn, SHOP, records, heardHit };
+  puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, gamesIn, SHOP, records, heardHit, fileCuts, titleOf, folderOf };

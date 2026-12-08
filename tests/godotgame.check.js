@@ -525,7 +525,8 @@ const MOMENTS = (async () => {
       + 'const games = W.splitGames(fs.readFileSync("tests/fixtures/wc2024.pgn", "utf8")), o = Object.assign(W.args(["--tilt", "--pgn", "x"]), { layouts: ["vertical"] });'
       + 'W.one(games, games[0], {}, o, () => {}).then(() => { const g = JSON.parse(fs.readFileSync(path.join(process.env.BOARD_PROJECT, "data", "game.json"), "utf8"));'
       + ' console.log("GOT " + how + " " + g.find.options[0].san + " " + g.why.sans[0] + " " + g.open.ply); process.exit(0); }, (e) => { console.log("GOT FAILED " + e.message); process.exit(1); });';
-    const out = path.join(tmp, 'kept'), at = fs.existsSync(out) ? fs.readdirSync(out).map((d) => path.join(out, d))[0] : null;
+    const out = path.join(tmp, 'kept'), files = path.join(out, 'Game Files');
+    const at = fs.existsSync(files) ? fs.readdirSync(files).map((d) => path.join(files, d))[0] : null;
     if (deskLine && at) fs.writeFileSync(path.join(at, 'desk.txt'), deskLine + '\n');
     const r = spawnSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), encoding: 'utf8', timeout: 60000,
       env: Object.assign({}, process.env, { BOARD_PROJECT: path.join(tmp, 'board'), WC_OUT: out, GODOT: path.join(tmp, 'no-godot') }) });
@@ -968,6 +969,25 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
        && quiet.kind === 'knock' && quiet.turn === false && Math.abs(quiet.x + 3 / 7) < 1e-9 && castle.kind === 'castle'
        && /\n    heardHit\(into, game\);\n    joinSound\(into, mp4,/.test(bsrc),
       '⭐ the match so far: each big move lands with his knock, clank or castling, loud (his 12-07 "option A"; it was silent)');
+  }
+  {
+    // ⭐ his 12-07 "make a WCC folder, then further organize shorts from longs"
+    const base = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcc-')), g = { white_short: 'Sindarov', black_short: 'Gukesh' };
+    const dir = W.folderOf(g, 11, { out: base });
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of ['game-11-vertical.mp4', 'game-11-moment.mp4', 'game-11-wide.mp4', 'game-11-square.mp4', 'thumb-vertical.png',
+      'thumb-square.png', 'thumb-wide.png', 'thumbnail.png', 'youtube.txt', 'desk.txt', 'puzzle.json']) fs.writeFileSync(path.join(dir, f), f);
+    W.fileCuts(g, 11, dir, base, () => {});
+    const list = (d) => fs.existsSync(path.join(base, d)) ? fs.readdirSync(path.join(base, d)).sort().join(' | ') : '';
+    const shorts = list('Shorts'), longs = list('Longs'), left = list(path.join('Game Files', 'Game 11 - Sindarov vs Gukesh'));
+    fs.rmSync(base, { recursive: true, force: true });
+    eq([shorts, longs, left].join(' // '), 'Game 11 - Find the Move.mp4 | Game 11 - Sindarov vs Gukesh (square).mp4 | Game 11 - Sindarov vs Gukesh (square).png'
+      + ' | Game 11 - Sindarov vs Gukesh (square).txt | Game 11 - Sindarov vs Gukesh.mp4 | Game 11 - Sindarov vs Gukesh.png | Game 11 - Sindarov vs Gukesh.txt'
+      + ' // Game 11 - Sindarov vs Gukesh.mp4 | Game 11 - Sindarov vs Gukesh.png | Game 11 - Sindarov vs Gukesh.txt // desk.txt | puzzle.json | thumb-wide.png',
+      '⭐ WCC/ (his 12-07): each cut goes to Shorts/ or Longs/ under the game\'s name with its thumbnail and text; his lines and the puzzle stay in Game Files/');
+    ok(/      await WCS\.thumbnail\(game, dir, log\);\n    \}\n  \}\n  if \(o\.render\) fileCuts\(game, m\.game, dir, o\.out \|\| VIDEOS, log\);\n/.test(bsrc)
+       && /\n  const to = path\.join\(o\.out \|\| VIDEOS, frames \/ FPS > 180 \? 'Longs' : 'Shorts'\);\n/.test(bsrc),
+      '…a render files its own cuts once its text and thumbnail are written, and the whole match goes to Shorts/ under 3 minutes');
   }
   /* ⭐ HIS 12-02 GO ON #1 AND #2 */
   const rimL = num(tb, 'RIM_LAYER');

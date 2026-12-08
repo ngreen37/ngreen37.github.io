@@ -13,8 +13,9 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const RATE = 48000;
-const VIDEOS = process.env.WC_OUT || path.join(os.homedir(), 'Videos', 'ChessWild');
-const SOUNDS = path.join(VIDEOS, 'sounds');
+// ⚠ his recordings stay in ChessWild/sounds wherever a video goes (WC_OUT): a preview in a scratch folder used to fall back
+// to the stand-ins unless the sounds were copied in
+const SOUNDS = process.env.WC_SOUNDS || path.join(os.homedir(), 'Videos', 'ChessWild', 'sounds');
 const GROUPS = ['knock', 'capture', 'press'];     // the order he records them in
 const PAUSE = 1.4;                                // seconds of quiet between one kind and the next
 const GAP = 0.16;                                 // …and between one knock and the next
