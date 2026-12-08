@@ -977,15 +977,20 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
     fs.mkdirSync(dir, { recursive: true });
     for (const f of ['game-11-vertical.mp4', 'game-11-moment.mp4', 'game-11-wide.mp4', 'game-11-square.mp4', 'thumb-vertical.png',
       'thumb-square.png', 'thumb-wide.png', 'thumbnail.png', 'youtube.txt', 'desk.txt', 'puzzle.json']) fs.writeFileSync(path.join(dir, f), f);
-    W.fileCuts(g, 11, dir, base, () => {});
+    W.fileCuts(g, 11, dir, base, () => {}, path.join(base, 'To Post'));
     const list = (d) => fs.existsSync(path.join(base, d)) ? fs.readdirSync(path.join(base, d)).sort().join(' | ') : '';
-    const shorts = list('Shorts'), longs = list('Longs'), left = list(path.join('Game Files', 'Game 11 - Sindarov vs Gukesh'));
+    const shorts = list('Shorts'), longs = list('Longs'), left = list(path.join('Game Files', 'Game 11 - Sindarov vs Gukesh')), outbox = list('To Post');
+    const day = (k) => { const d = new Date(Date.now() + k * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     fs.rmSync(base, { recursive: true, force: true });
-    eq([shorts, longs, left].join(' // '), 'Game 11 - Find the Move.mp4 | Game 11 - Sindarov vs Gukesh (square).mp4 | Game 11 - Sindarov vs Gukesh (square).png'
+    eq([shorts, longs, left].join(' // '), 'Game 11 - Find the Move.mp4 | Game 11 - Find the Move.txt | Game 11 - Sindarov vs Gukesh (square).mp4 | Game 11 - Sindarov vs Gukesh (square).png'
       + ' | Game 11 - Sindarov vs Gukesh (square).txt | Game 11 - Sindarov vs Gukesh.mp4 | Game 11 - Sindarov vs Gukesh.png | Game 11 - Sindarov vs Gukesh.txt'
       + ' // Game 11 - Sindarov vs Gukesh.mp4 | Game 11 - Sindarov vs Gukesh.png | Game 11 - Sindarov vs Gukesh.txt // desk.txt | puzzle.json | thumb-wide.png',
       '⭐ WCC/ (his 12-07): each cut goes to Shorts/ or Longs/ under the game\'s name with its thumbnail and text; his lines and the puzzle stay in Game Files/');
-    ok(/      await WCS\.thumbnail\(game, dir, log\);\n    \}\n  \}\n  if \(o\.render\) fileCuts\(game, m\.game, dir, o\.out \|\| VIDEOS, log\);\n/.test(bsrc)
+    eq(outbox, [day(0) + ' Game 11 - Sindarov vs Gukesh.mp4', day(0) + ' Game 11 - Sindarov vs Gukesh.png', day(0) + ' Game 11 - Sindarov vs Gukesh.txt',
+      day(1) + ' Game 11 - Find the Move.mp4', day(1) + ' Game 11 - Find the Move.txt'].join(' | '),
+      '⭐ To Post (his 12-07 outbox): the Short under today\'s date, its Find the Move under tomorrow\'s, each with its text; no square, no wide');
+    ok(/      await WCS\.thumbnail\(game, dir, log\);\n    \}\n  \}\n  if \(o\.render\) fileCuts\(game, m\.game, dir, o\.out \|\| VIDEOS, log, TO_POST\);\n/.test(bsrc)
+       && /const TO_POST = process\.env\.WC_TO_POST \|\| \(process\.env\.WC_OUT \? '' : /.test(bsrc) && /\n  if \(TO_POST\) outbox\(\[mp4\], TO_POST, 0, log\);\n/.test(bsrc)
        && /\n  const to = path\.join\(o\.out \|\| VIDEOS, frames \/ FPS > 180 \? 'Longs' : 'Shorts'\);\n/.test(bsrc),
       '…a render files its own cuts once its text and thumbnail are written, and the whole match goes to Shorts/ under 3 minutes');
   }

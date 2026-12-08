@@ -446,24 +446,38 @@ function titleOf(game, n) {
 /* ⭐ EACH POST IN ONE PLACE (his 12-07): a finished cut leaves the game's folder for Shorts/ (vertical, square, the 15-second
    moment) or Longs/ (wide), named for the game, its thumbnail and YouTube text beside it under the same name. A cut made
    again replaces the one there. */
-function fileCuts(game, n, dir, base, log) {
+function fileCuts(game, n, dir, base, log, post) {
   const name = titleOf(game, n), had = (f) => fs.existsSync(path.join(dir, f));
+  // `day`: the post's place in To Post, days after today (one post a day: the moment the day after its game)
   const posts = [
-    { cut: 'vertical', to: 'Shorts', as: name, thumb: 'thumb-vertical.png' },
-    { cut: 'moment', to: 'Shorts', as: 'Game ' + n + ' - Find the Move' },
+    { cut: 'vertical', to: 'Shorts', as: name, thumb: 'thumb-vertical.png', day: 0 },
+    { cut: 'moment', to: 'Shorts', as: 'Game ' + n + ' - Find the Move', day: 1 },
     { cut: 'square', to: 'Shorts', as: name + ' (square)', thumb: 'thumb-square.png' },
     { cut: 'wide', to: 'Longs', as: name, thumb: had('thumbnail.png') ? 'thumbnail.png' : 'thumb-wide.png' },
   ].filter((p) => had('game-' + n + '-' + p.cut + '.mp4'));
   const text = had('youtube.txt') ? fs.readFileSync(path.join(dir, 'youtube.txt')) : null;
   for (const p of posts) {
-    const at = path.join(base, p.to);
+    const at = path.join(base, p.to), files = [[p.as + '.mp4', 'game-' + n + '-' + p.cut + '.mp4']];
     fs.mkdirSync(at, { recursive: true });
-    fs.renameSync(path.join(dir, 'game-' + n + '-' + p.cut + '.mp4'), path.join(at, p.as + '.mp4'));
-    if (p.thumb && had(p.thumb)) fs.renameSync(path.join(dir, p.thumb), path.join(at, p.as + '.png'));
-    if (text && p.cut !== 'moment') fs.writeFileSync(path.join(at, p.as + '.txt'), text);
+    fs.renameSync(path.join(dir, files[0][1]), path.join(at, files[0][0]));
+    if (p.thumb && had(p.thumb)) { fs.renameSync(path.join(dir, p.thumb), path.join(at, p.as + '.png')); files.push([p.as + '.png']); }
+    if (text) { fs.writeFileSync(path.join(at, p.as + '.txt'), text); files.push([p.as + '.txt']); }
     log('  → ' + p.to + '/' + p.as + '.mp4');
+    if (post && p.day !== undefined) outbox(files.map((f) => path.join(at, f[0])), post, p.day, log);
   }
   if (text && posts.length) fs.unlinkSync(path.join(dir, 'youtube.txt'));
+}
+
+/* ⭐ HIS 12-07 OUTBOX, OneDrive/ChessWild/To Post: each new post copied in under its post date ("2026-12-08 Game 12 - …"), so
+   the folder reads as his calendar; he deletes it once uploaded (the master stays in WCC/). The day is his to change. ⚠ Never
+   from a preview or a test (WC_OUT set) unless WC_TO_POST says where. */
+const TO_POST = process.env.WC_TO_POST || (process.env.WC_OUT ? '' : path.join(os.homedir(), 'OneDrive', 'ChessWild', 'To Post'));
+function outbox(files, post, day, log) {
+  const d = new Date(Date.now() + day * 864e5), pad = (x) => String(x).padStart(2, '0');
+  const date = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());      // ⚠ his day, not UTC's
+  fs.mkdirSync(post, { recursive: true });
+  for (const f of files) fs.copyFileSync(f, path.join(post, date + ' ' + path.basename(f)));
+  log('  → To Post/' + date + ' ' + path.basename(files[0]));
 }
 
 /* ⭐ A GAME'S PUZZLE IS SEARCHED ONCE: the match data has it, else the video's folder does. ⚠ The search is timed, so a
@@ -585,7 +599,7 @@ async function one(games, pgn, match, o, log) {
       await WCS.thumbnail(game, dir, log);
     }
   }
-  if (o.render) fileCuts(game, m.game, dir, o.out || VIDEOS, log);
+  if (o.render) fileCuts(game, m.game, dir, o.out || VIDEOS, log, TO_POST);
   times.total = (Date.now() - t0) / 1000;
   return times;
 }
@@ -656,6 +670,7 @@ async function finale(games, match, o, log) {
   fs.mkdirSync(to, { recursive: true });
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', mp4]);
   log('  the whole match: ' + parts.length + ' game(s), ' + (frames / FPS).toFixed(1) + 's → ' + mp4);
+  if (TO_POST) outbox([mp4], TO_POST, 0, log);
   return mp4;
 }
 

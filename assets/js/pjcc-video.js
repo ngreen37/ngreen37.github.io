@@ -158,7 +158,7 @@
 
   /* ── the front door's tournament card: the newest recap, "Watch Game 8 in 68 seconds." ─ */
   function door(a) {
-    var v = inSeries(a.getAttribute('data-video-door'))[0];
+    var v = inSeries(a.getAttribute('data-video-door')).filter(function (x) { return x.game; })[0];
     if (!v || !v.game || !v.secs) return;
     var ico = a.querySelector('.mc-door-ico'), say = a.querySelector('small');
     if (ico) ico.innerHTML = '<span class="vid-door"><img src="' + esc(BASE + v.poster) + '" alt="" width="40" height="71" decoding="async"></span>';

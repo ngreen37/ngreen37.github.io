@@ -40,13 +40,22 @@ const bad = vids.filter((v) => {
 ok(vids.length > 0 && !bad.length && new Set(vids.map((v) => v.id)).size === vids.length,
   'every listed video has its own id, a kind, a day and its poster beside it at the poster\'s size  [' + vids.length + ' videos]', bad.map((v) => v.id).join(' '));
 const wc = vids.filter((v) => v.series === 'wc2026');
-const wrong = wc.filter((v) => {
+// ⚠ a match-wide video (his 12-09 "Every Game So Far") joins the series with no game: it needs only a label
+const recaps = wc.filter((v) => v.game);
+const wrong = recaps.filter((v) => {
   const g = match.games.filter((x) => x.game === v.game)[0];
   return !g || !g.result || v.note !== V.wcWords(v.game, match).note || v.label !== 'Game ' + v.game;
 });
-ok(wc.length && !wrong.length && new Set(wc.map((v) => v.game)).size === wc.length,
-  '⭐ each World Championship recap is a played game\'s, once, and says that game\'s result  [' + wc.map((v) => v.game).join(',') + ']',
+ok(recaps.length && !wrong.length && new Set(recaps.map((v) => v.game)).size === recaps.length && wc.every((v) => v.game || v.label),
+  '⭐ each World Championship recap is a played game\'s, once, and says that game\'s result  [' + wc.map((v) => v.game || 'all').join(',') + ']',
   wrong.map((v) => 'Game ' + v.game + ' says ' + v.note).join(' · '));
+const auto = read('tests/videos-auto.js'), vjs = read('assets/js/pjcc-video.js');
+ok(/const PATHS = \['assets\/data\/videos\.json', 'assets\/img\/videos'\];/.test(auto) && /git\(\['add', '--', \.\.\.PATHS\]\);/.test(auto)
+  && /if \(pending\(\)\.some\(\(s\) => !s\.startsWith\(MARK\)\)\) return log\(/.test(auto) && /if \(git\(\['diff', '--cached', '--name-only'\]\)\) return log\(/.test(auto)
+  && /GCM_INTERACTIVE: 'never'/.test(auto),
+  '⭐ the hourly shelf update (his 12-07 #5) commits only the list and its posters, and never pushes anyone else\'s commit');
+ok(/var v = inSeries\(a\.getAttribute\('data-video-door'\)\)\.filter\(function \(x\) \{ return x\.game; \}\)\[0\];/.test(vjs),
+  '…and the front door\'s card stays on the newest recap when a match-wide video is newer');
 const dates = vids.map((v) => v.date);
 ok(dates.every((d, i) => i === 0 || dates[i - 1] >= d), 'the list runs newest first');
 
