@@ -1,38 +1,44 @@
 extends SceneTree
-## A PIECE'S HISTORY AS A SHORT (his 12-07, "a short for the King Development"): his saves of one piece, oldest first, each
-## falling onto its square on his board and turning once; then his set grows in round the newest and the camera settles where
-## the recaps rest; then back to the first frame, so the Short loops. tests/history.js runs this in a COPY of the board with
+## HIS PIECES, SAVE BY SAVE, AS A SHORT (his 12-07): the finished set under the hook; it un-builds; each save falls onto e1 of his
+## board, oldest first, a piece at a time (the earlier saves flip past, the newest turns once); the set grows back round the newest
+## king; both sites close it, and the last frame is the first. tests/history.js runs this in a COPY of the board with
 ## history/plan.json beside it. Frames go straight into ffmpeg; the landings go to sounds.json for tests/wc-sound.js.
 
-const HOOK := 2.0          ## the newest turning under the title: frame 0 is the Short's cover
-const DROP := 0.42         ## a save falls onto the square…
+const OPEN := 1.3          ## the finished set under the hook…
+const UNBUILD := 0.28      ## …goes a rank at a time, the far one first
+const SHRINK := 0.30
+const SWOOP := 0.95        ## the camera down to the first piece
+const FIRST := 2.2         ## when the first save starts falling
+const DROP := 0.34         ## a save falls onto the square…
 const FALL := 1.0          ## …from this high
-const GONE := 0.30         ## the one before fades as it falls
-const TURN := 3.8          ## one whole turn a save, easing in and out
-const FACE := 90.0         ## ⚠ his kings' crosses are flat: at the board's 0 the camera sees one EDGE-ON
-const SET := 3.0           ## the set grows in while the camera settles
-const WAVE := 0.38         ## a rank of the set after the one before
-const GROW := 0.36
-const CREDIT := 1.8
-const BACK := 1.4          ## back to the first frame
+const GONE := 0.25         ## the one before fades as it falls
+const FLIP := 0.68         ## an earlier save stays this long, turning a quarter…
+const NOTED := 1.25        ## …this long when it carries a note
+const TURN := 2.6          ## the newest of a piece turns once
+const GLIDE := 0.45        ## the camera to the next piece
+const WAVE := 0.30         ## the set grows back a rank at a time
+const GROW := 0.34
+const SETTLE := 2.0        ## the camera back to the recaps' view
+const OUTRO := 3.2
+const LOOP := 0.45         ## the hook comes back over the same picture frame 0 has
 const LABEL_Y := 370.0
 const DATE_Y := 494.0
 const PLATE_Y := 516.0
-const PLATE_FS := 44           ## the recaps' plates are 34: small on a phone for the one line that says what changed
-const WAVES := [["R a1", "N b1", "B c1", "Q d1", "B f1", "N g1", "R h1"], ["P a2", "P b2", "P c2", "P d2", "P e2", "P f2", "P g2", "P h2"],
+const PLATE_FS := 44       ## the recaps' plates are 34: small on a phone
+const FACE := { "K": 90.0 }    ## ⚠ his kings' crosses are flat: at 0 the camera sees one EDGE-ON
+const RANKS := [["R a1", "N b1", "B c1", "Q d1", "K e1", "B f1", "N g1", "R h1"], ["P a2", "P b2", "P c2", "P d2", "P e2", "P f2", "P g2", "P h2"],
 	["p a7", "p b7", "p c7", "p d7", "p e7", "p f7", "p g7", "p h7"], ["r a8", "n b8", "b c8", "q d8", "k e8", "b f8", "n g8", "r h8"]]
 
 var plan: Dictionary
 var board: TiltBoard
 var ink: Control
 var t := 0.0
-var shop := {}
-var hook: Node3D
-var saves: Array = []      ## [{ node, d (starts falling), out (the next one starts falling), label, date, note }]
-var men: Array = []        ## [{ node, wave }]
+var saves: Array = []      ## [{ node, piece, d (starts falling), land, out (the next one falls), final, file, date, note, face }]
+var pieces: Array = []     ## [{ word, from, to, shot }]
+var men: Array = []        ## [{ node, rank, back (grows back at the end) }]
 var events: Array = []
-var s0 := 0.0              ## the set starts growing
-var c1 := 0.0              ## the loop starts
+var s0 := 0.0              ## the set starts growing back
+var o0 := 0.0              ## the outro
 var total := 0.0
 
 
@@ -53,42 +59,49 @@ func _initialize() -> void:
 	layer.add_child(ink)
 	ink.draw.connect(_paint)
 
-	var sq := String(plan.get("square", "e1"))
-	var letter := String(plan.get("letter", "K"))
-	var shot: Dictionary = plan.get("shot", {})
-	shop = { "aim": board.world(sq) + Vector3(0.0, float(shot.get("aim_y", 0.70)), 0.0), "yaw": 0.0, "pitch": float(shot.get("pitch", 20.0)),
-		"dist": float(shot.get("dist", 3.1)), "at": Vector2(TiltPaint.CLEAR.get_center().x / 540.0 - 1.0, 1.0 - float(shot.get("at_y", 1080.0)) / 960.0),
-		"fov": TiltBoard.FOV }
-	var list: Array = plan["saves"]
-	var d := HOOK
-	for i in list.size():
-		var s: Dictionary = list[i]
-		board._scenes[letter] = load(String(s["scene"]))
-		var n := board._make(letter)
-		n.visible = false
-		board.add_child(n)
-		if i == list.size() - 1:
-			hook = board._make(letter)
-			board.add_child(hook)
-		saves.append({ "node": n, "d": d, "out": INF, "label": s["label"], "date": s["date"], "note": s.get("note", "") })
-		events.append({ "t": d + DROP, "kind": "knock", "slow": i == list.size() - 1, "x": 0.0 })
-		if i > 0:
-			saves[i - 1]["out"] = d
-		d += DROP + TURN
-	s0 = d
-	c1 = s0 + SET + CREDIT
-	total = c1 + BACK
-	board._scenes.erase(letter)
-	for w in WAVES.size():
-		for e in WAVES[w]:
+	for r in RANKS.size():
+		for e in RANKS[r]:
 			var code := String(e).get_slice(" ", 0)
 			var n := board._make(code)
 			n.position = board.world(String(e).get_slice(" ", 1))
+			n.rotation_degrees.y += float(FACE.get(code, 0.0))
+			board.add_child(n)
+			men.append({ "node": n, "rank": r, "back": code != "K" })
+	var shot: Dictionary = plan.get("shot", {})
+	var at := Vector2(TiltPaint.CLEAR.get_center().x / 540.0 - 1.0, 1.0 - float(shot.get("at_y", 1090.0)) / 960.0)
+	var d := FIRST
+	var list: Array = plan["pieces"]
+	for p in list.size():
+		var piece: Dictionary = list[p]
+		var L := String(piece["letter"])
+		var h := float(piece["tall"]) * TiltBoard.SIZE
+		var k := pow(float(piece["tall"]) / 1.65, 0.75)
+		pieces.append({ "word": piece["word"], "from": d, "shot": { "aim": board.world("e1") + Vector3(0.0, h * 0.49, 0.0), "yaw": 0.0,
+			"pitch": float(shot.get("pitch", 20.0)), "dist": float(shot.get("dist", 3.25)) * k, "at": at, "fov": TiltBoard.FOV } })
+		var ss: Array = piece["saves"]
+		for j in ss.size():
+			var s: Dictionary = ss[j]
+			board._scenes[L] = load(String(s["scene"]))
+			var n := board._make(L)
 			n.visible = false
 			board.add_child(n)
-			men.append({ "node": n, "wave": w })
-		events.append({ "t": s0 + 0.25 + float(w) * WAVE + GROW * 0.7, "kind": "knock", "x": 0.0 })
-	board.go(shop, 0.0)
+			var final := j == ss.size() - 1
+			var hold := TURN if final else (NOTED if String(s.get("note", "")) != "" else FLIP)
+			if not saves.is_empty():
+				saves[-1]["out"] = d
+			saves.append({ "node": n, "d": d, "land": d + DROP, "out": INF, "final": final, "file": s["file"], "date": s["date"],
+				"note": s.get("note", ""), "face": float(FACE.get(L, 0.0)) })
+			events.append({ "t": d + DROP, "kind": "knock", "slow": final and p == list.size() - 1, "x": 0.0 })
+			d += DROP + hold
+		board._scenes.erase(L)
+		pieces[-1]["to"] = d
+	s0 = d
+	o0 = s0 + 1.4
+	total = o0 + OUTRO
+	for r in RANKS.size():
+		events.append({ "t": s0 + 0.25 + float(r) * WAVE + GROW * 0.7, "kind": "knock", "x": 0.0 })
+	board.go(_pushed(1.0), 0.0)
+	board.go(_pushed(0.95), OPEN + 0.2)
 
 	var fps := int(plan.get("fps", 30))
 	var dt := 1.0 / float(fps)
@@ -108,23 +121,25 @@ func _initialize() -> void:
 	for i in 6:                                   # shadows and the contact dark settle before frame 0
 		ink.queue_redraw()
 		await RenderingServer.frame_post_draw
-	var glided := false
-	var back := false
+	var cue := 0                                  # the next camera move: the swoop, a glide a piece, the settle
 	var t0 := Time.get_ticks_msec()
 	for i in frames:
 		t = float(i) * dt
-		if not glided and t >= s0:
-			board.go(board.rest(), 2.2)
-			glided = true
-		if not back and t >= c1:
-			board.go(shop, BACK - 0.15)
-			back = true
+		if cue == 0 and t >= OPEN + 0.2:
+			board.go(pieces[0]["shot"], SWOOP)
+			cue = 1
+		while cue >= 1 and cue < pieces.size() and t >= float(pieces[cue]["from"]):
+			board.go(pieces[cue]["shot"], GLIDE)
+			cue += 1
+		if cue == pieces.size() and t >= s0:
+			board.go(board.rest(), SETTLE)
+			cue += 1
 		_pose_all()
 		board.step(dt)
 		ink.queue_redraw()
 		await RenderingServer.frame_post_draw
-		var want := pipe != null or i == 0 or stills.any(func(s: Variant) -> bool: return absf(float(s) - t) < dt * 0.5)
-		if not want:
+		var still := stills.any(func(s: Variant) -> bool: return roundi(float(s) * float(fps)) == i)
+		if pipe == null and i > 0 and not still:
 			continue
 		var img := root.get_texture().get_image()
 		if i == 0:
@@ -132,9 +147,9 @@ func _initialize() -> void:
 		if pipe != null:
 			img.convert(Image.FORMAT_RGB8)
 			pipe.store_buffer(img.get_data())
-		else:
+		elif still:
 			img.save_png(String(plan["dir"]).path_join("still-%05.2f.png" % t))
-		if i % 90 == 0:
+		if i % 150 == 0:
 			print("  … %d / %d frames (%d s)" % [i, frames, (Time.get_ticks_msec() - t0) / 1000])
 	if pipe != null:
 		pipe.close()
@@ -147,27 +162,35 @@ func _initialize() -> void:
 	quit(0)
 
 
+## The recaps' resting shot, this much nearer.
+func _pushed(k: float) -> Dictionary:
+	var s := board.rest().duplicate()
+	s["dist"] = float(s["dist"]) * k
+	return s
+
+
 func _ramp(a: float, b: float) -> float:
 	return clampf((t - a) / (b - a), 0.0, 1.0)
 
 
+func _ease(k: float) -> float:
+	return k * k * (3.0 - 2.0 * k)
+
+
 func _pose_all() -> void:
-	var at := board.world(String(plan.get("square", "e1")))
-	var hk := _ramp(HOOK, HOOK + GONE)
-	_show(hook, t < HOOK + GONE, at + Vector3(0.0, 0.25 * hk, 0.0), FACE + 15.0 * minf(t, HOOK), hk)
+	var e1 := board.world("e1")
 	for s in saves:
 		var d := float(s["d"])
-		var land := d + DROP
 		var out := float(s["out"])
-		var k := _ramp(d, land)
+		var k := _ramp(d, float(s["land"]))
 		var go := _ramp(out, out + GONE) if out < INF else 0.0
-		var y := FALL * (1.0 - k * k) + 0.25 * go
-		var turn := _ramp(land, land + TURN)
-		_show(s["node"], t >= d and t < out + GONE, at + Vector3(0.0, y, 0.0), FACE + 360.0 * turn * turn * (3.0 - 2.0 * turn), go)
+		var spin := 360.0 * _ease(_ramp(float(s["land"]), float(s["land"]) + TURN)) if bool(s["final"]) else 90.0 * _ease(_ramp(d, out))
+		_show(s["node"], t >= d and t < out + GONE, e1 + Vector3(0.0, FALL * (1.0 - k * k) + 0.25 * go, 0.0), float(s["face"]) + spin, go)
 	for m in men:
-		var a := s0 + 0.25 + float(m["wave"]) * WAVE
-		var g := _ramp(a, a + GROW)
-		var sc := g * g * (3.0 - 2.0 * g) * (1.0 - _ramp(c1, c1 + 0.5))
+		var r := int(m["rank"])
+		var u := OPEN + float(3 - r) * UNBUILD
+		var g := s0 + 0.25 + float(r) * WAVE
+		var sc := (1.0 - _ease(_ramp(u, u + SHRINK))) if t < s0 else (_ease(_ramp(g, g + GROW)) if bool(m["back"]) else 0.0)
 		var n: Node3D = m["node"]
 		n.visible = sc > 0.002
 		n.scale = Vector3.ONE * TiltBoard.SIZE * maxf(sc, 0.001)
@@ -188,28 +211,35 @@ func _paint() -> void:
 	var gold: Color = Broadcast.STYLE["gold"]
 	var words: Color = Broadcast.STYLE["ink"]
 	var x := TiltPaint.CLEAR.get_center().x
-	var hook_a := 1.0 - _ramp(HOOK - 0.25, HOOK)
-	var sub_a := maxf(hook_a, _ramp(total - 0.5, total - 0.15))
-	_slot(String(plan["title"]), String(plan["sub"]), maxf(hook_a, _ramp(s0 + 0.5, s0 + 0.8)), sub_a, gold, words, x)
-	for i in saves.size():
-		var s: Dictionary = saves[i]
+	var room := TiltPaint.CLEAR.size.x
+	var bold := TiltPaint.face("bold")
+	var hook: Array = plan["hook"]
+	var hook_a := maxf(1.0 - _ramp(OPEN + 0.5, OPEN + 0.8), _ramp(total - LOOP, total - 0.1))
+	if hook_a > 0.0:
+		var fs := TiltPaint._size(bold, String(hook[1]), 130, room)
+		TiltPaint._mid(ink, bold, String(hook[0]), Vector2(x, 384.0), fs, 1.0, TiltPaint._fade(words, hook_a), room)
+		TiltPaint._mid(ink, bold, String(hook[1]), Vector2(x, 384.0 + float(fs) * 1.05), fs, 1.0, TiltPaint._fade(gold, hook_a), room)
+		TiltPaint._mid(ink, TiltPaint.face("face"), String(plan["sub"]), Vector2(x, 384.0 + float(fs) * 1.05 + 86.0), 48, 1.0, TiltPaint._fade(words, hook_a))
+	for p in pieces:
+		var a := _ramp(float(p["from"]) + 0.1, float(p["from"]) + 0.3) * (1.0 - _ramp(float(p["to"]), float(p["to"]) + 0.2))
+		if a > 0.0:
+			TiltPaint._big(ink, String(p["word"]), Vector2(x, LABEL_Y), 150, 1.0, TiltPaint._fade(gold, a), 1, 1.0)
+	for s in saves:
 		var d := float(s["d"])
-		var out := float(s["out"]) if float(s["out"]) < INF else s0 + 0.1
-		var a := _ramp(d + 0.12, d + 0.32) * (1.0 - _ramp(out, out + 0.2))
-		_slot(String(s["label"]), String(s["date"]), a, a, gold, words, x)
-		var na := _ramp(d + DROP + 0.9, d + DROP + 1.15) * (1.0 - _ramp(out, out + 0.2))
+		var out := float(s["out"]) if float(s["out"]) < INF else s0
+		var a := _ramp(d + 0.08, d + 0.25) * (1.0 - _ramp(out, out + 0.15))
+		if a > 0.0:
+			TiltPaint._mid(ink, TiltPaint.face("face"), "%s  ·  %s" % [s["file"], s["date"]], Vector2(x, DATE_Y), 46, 1.0, TiltPaint._fade(words, a), room)
+		var on := float(s["land"]) + (0.9 if bool(s["final"]) else 0.12)
+		var na := _ramp(on, on + 0.2) * (1.0 - _ramp(out, out + 0.15))
 		if String(s["note"]) != "" and na > 0.0:
 			_plate(String(s["note"]), gold, gold, na)
-	var credit := _ramp(s0 + 1.2, s0 + 1.5) * (1.0 - _ramp(c1, c1 + 0.3))
-	if credit > 0.0:
-		_plate(String(plan["credit"]), words, Broadcast.STYLE["dim"], credit)
-
-
-func _slot(big: String, small: String, a: float, b: float, gold: Color, words: Color, x: float) -> void:
-	if a > 0.0:
-		TiltPaint._big(ink, big, Vector2(x, LABEL_Y), 150, 1.0, TiltPaint._fade(gold, a), 1, 1.0)
-	if b > 0.0 and small != "":
-		TiltPaint._mid(ink, TiltPaint.face("face"), small, Vector2(x, DATE_Y), 56, 1.0, TiltPaint._fade(words, b))
+	var outro: Dictionary = plan["outro"]
+	var oa := _ramp(o0, o0 + 0.3) * (1.0 - _ramp(total - LOOP, total - 0.1))
+	if oa > 0.0:
+		TiltPaint._mid(ink, bold, String(outro["url"]), Vector2(x, 410.0), TiltPaint._size(bold, String(outro["url"]), 124, room), 1.0, TiltPaint._fade(gold, oa), room)
+		TiltPaint._mid(ink, TiltPaint.face("face"), String(outro["line"]), Vector2(x, 484.0), 50, 1.0, TiltPaint._fade(words, oa), room)
+		_plate(String(outro["plate"]), words, Broadcast.STYLE["dim"], oa)
 
 
 func _plate(s: String, words: Color, edge: Color, a: float) -> void:
