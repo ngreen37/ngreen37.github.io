@@ -1,13 +1,16 @@
 #!/usr/bin/env node
-/* history.js — HIS PIECES, SAVE BY SAVE, AS A SHORT (his 12-07): name saves oldest first; consecutive saves of one piece are its
- * history. The finished set opens it, each save falls onto his board and turns, the set grows back, both sites close it, and the
- * Short loops. Ships nothing: it renders in a copy of the board.
- * Run:  npm run history -- wp_0.1 pawn4 knight3 wb_01 bishop2 Chess_Rook1 rook1 Queen1 Queen2 Queen4 King1 King6 King7
- *       … --stills 1,6,13   frames at those seconds only      --name "…"  --hook "I MODELED|EVERY PIECE"  --sub "…"
+/* history.js — WHAT HE MODELED, SAVE BY SAVE, AS A SHORT (his 12-07). Name saves oldest first: his boards (Chessboard3), his
+ * chess pieces (King7, wp_0.1, Chess_Rook1) or a character (Nate_1.3); consecutive saves of one thing are its history. A save
+ * may name a clip he animated to play: Nate_1.3:walk2. Ships nothing: it renders in a copy of the board.
+ * Run:  npm run history -- Chessboard1 Chessboard2 Chessboard3 Chessboard4 Chessboard5 wp_0.1 pawn4 knight3 wb_01 bishop2 Chess_Rook1 rook1 Queen1 Queen2 Queen3 Queen4 King1 King6 King7
+ *       npm run history -- character_0.1 character_0.2 character_0.3 enemy_0.4 Nate_0.5 Nate_0.7 Nate_0.8 Nate_0.9 Nate_1.3:walk2 Nate_1.5:Wave_1
+ *       … --stills 1,6,13 (frames only)   --name "…"   --hook "I MODELED|ALL OF THIS"   --sub "…"
  * ⛑ HIS RULE (12-07): "have any python scripted pieces stay out that were done by AI": a save carrying a script, or named for one,
- *   is refused (the May set embeds its build script; Chessboard_Claude1, Chessboard_Script_0).
- * ⚠ One scale for a piece's saves made in one stretch (a save he made taller stands taller); a save modeled at another scale
- *   (his September pawn, October rook) is stood at the piece's height instead. */
+ *   is refused (the May set embeds its build script; Chessboard_Claude1, Chessboard_Script_0, the Ocean boards).
+ * ⭐ HIS 12-07 ON QUEEN3, "it's a big difference before the smoothing": an earlier save is shown AS SAVED (his shading, faceted where
+ *   he never smoothed); the newest of a piece as the board shows it.
+ * ⚠ One scale for a piece's saves made in one stretch (a save he made taller stands taller); one modeled at another scale (his
+ *   September pawn, October rook) stands at the piece's height. A character always stands at a king's. */
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -16,38 +19,48 @@ const { execFileSync } = require('child_process');
 
 const BOARD = process.env.BOARD_PROJECT || path.join(os.homedir(), 'Documents', 'chesswild-board');
 const GAME = process.env.CHECKERTOWN_PROJECT || path.join(os.homedir(), 'Documents', 'checker-town');
-const FOLDERS = [process.env.LAPTOP_DIR || path.join(os.homedir(), 'Desktop', 'Blender_Laptop'), path.join(os.homedir(), 'Desktop', 'Personal', 'Blender', 'Pieces')];
-const GODOT = process.env.GODOT || path.join(os.homedir(), 'Desktop', 'Godot', 'Godot_v4.7-stable_win64_console.exe');
+const HOME = path.join(os.homedir(), 'Desktop');
+const FOLDERS = [process.env.LAPTOP_DIR || path.join(HOME, 'Blender_Laptop'), path.join(HOME, 'Personal', 'Blender', 'Pieces'), path.join(HOME, 'Personal', 'Blender', 'Characters')];
+const GODOT = process.env.GODOT || path.join(HOME, 'Godot', 'Godot_v4.7-stable_win64_console.exe');
 const OUT = process.env.HISTORY_OUT || path.join(os.homedir(), 'Videos', 'ChessWild', 'Making-of', 'Drafts');
 const COPY = path.join(os.tmpdir(), 'chesswild-history');
 const WORD = { K: 'king', Q: 'queen', B: 'bishop', N: 'knight', R: 'rook', P: 'pawn' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const SAME_SCALE = [0.8, 1.25];    // a save this near its newest's height was modeled at the same scale
+const BAKE = 2048;                 // his boards' wood: a square is ~195 px of it, more than the video shows
 const GEN = fs.readFileSync(path.join(GAME, 'tests', 'gen_pieces3d.js'), 'utf8');
 const table = (name) => Function('return ' + new RegExp('const ' + name + ' = (\\{[^}]*\\})').exec(GEN)[1])();
 const HEIGHT = table('HEIGHT');
 const TURN = table('TURN');
 const OUTWARD = table('OUTWARD');
-// ⚠ A SAVE LEFT IN EDIT MODE (King6, Queen3) exports FACETED: its edits reach the mesh only in Object Mode. ⛑ NOT THE KNIGHT: knight3's
-// carved planes are approved as the board shows them, and a mode switch smooths them away.
-const OBJECT_MODE = "import bpy\nob = bpy.context.view_layer.objects.active\nif ob and ob.mode != 'OBJECT':\n    bpy.ops.object.mode_set(mode='OBJECT')";
-const MEASURE = OBJECT_MODE + `
-import hashlib
+const MEASURE = `import bpy, hashlib
 from mathutils import Vector
+ob = bpy.context.view_layer.objects.active
+if ob and ob.mode != 'OBJECT':
+    bpy.ops.object.mode_set(mode='OBJECT')
 pal = bpy.data.collections.get("Palette")
 skip = set(pal.objects) if pal else set()
+ms = [o for o in bpy.context.scene.objects if o.type == 'MESH' and not o.hide_render and o not in skip]
 lo, hi, pts = 1e9, -1e9, []
-for o in bpy.context.scene.objects:
-    if o.type == 'MESH' and not o.hide_render and o not in skip:
-        for c in o.bound_box:
-            z = (o.matrix_world @ Vector(c)).z
-            lo, hi = min(lo, z), max(hi, z)
-        pts += [o.matrix_world @ v.co for v in o.data.vertices]
+for o in ms:
+    for c in o.bound_box:
+        z = (o.matrix_world @ Vector(c)).z
+        lo, hi = min(lo, z), max(hi, z)
+    pts += [o.matrix_world @ v.co for v in o.data.vertices]
 # the SHAPE, wherever it stands: King1 is Queen2 moved
 mn = [min(p[i] for p in pts) for i in range(3)] if pts else [0, 0, 0]
+faces = [p for o in ms for p in o.data.polygons]
 print("RAW %.5f" % (hi - lo))
 print("TEXTS %d" % len(bpy.data.texts))
-print("SIG " + hashlib.md5(str(sorted(tuple(round(p[i] - mn[i], 4) for i in range(3)) for p in pts)).encode()).hexdigest())`;
+print("SIG " + hashlib.md5(str(sorted(tuple(round(p[i] - mn[i], 4) for i in range(3)) for p in pts)).encode()).hexdigest())
+smooth = any(md.type == 'NODES' and 'smooth' in md.name.lower() for o in ms for md in o.modifiers)
+print("SMOOTH %d" % (smooth or sum(p.use_smooth for p in faces) * 2 > len(faces)))
+print("MATS %d" % len({m.name for o in ms for m in o.data.materials if m and m.name != 'Material'}))
+print("ARM %d" % sum(1 for o in bpy.context.scene.objects if o.type == 'ARMATURE'))`;
+// his first board has no material at all: Blender shows it gray, and the bake needs one. ⚠ Blender's own 0.8 bakes near-WHITE
+// under the board's lamp
+const GRAY = "import bpy\nfor o in bpy.context.scene.objects:\n    if o.type == 'MESH' and len(o.data.materials) == 0:\n        m = bpy.data.materials.new('Default')\n" +
+  "        m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.45, 0.45, 0.45, 1.0)\n        o.data.materials.append(m)";
 
 function findBlender() {
   if (process.env.BLENDER) return process.env.BLENDER;
@@ -57,18 +70,21 @@ function findBlender() {
   for (const v of vers) if (fs.existsSync(path.join(base, v, 'blender.exe'))) return path.join(base, v, 'blender.exe');
   throw new Error('Blender not found — set BLENDER=path/to/blender.exe');
 }
-/** King6 → K, Chess_Rook1 → R, his September per-side saves wp_0.1 / bb_01 → P / B. */
-function letterOf(base) {
+/** King6 → K, Chess_Rook1 → R, his September per-side saves wp_0.1 / bb_01 → P / B; Chessboard3 → a board; else a character. */
+function kindOf(base) {
+  if (/^chessboard_?\d+(\.\d+)*$/i.test(base)) return 'board';
   const w = /(king|queen|bishop|knight|rook|pawn)/i.exec(base);
   if (w) return Object.keys(WORD).find((k) => WORD[k] === w[1].toLowerCase());
   const s = /^[wb]([kqbnrp])_/i.exec(base);
-  return s ? s[1].toUpperCase() : null;
+  return s ? s[1].toUpperCase() : 'figure';
 }
 /** What a save is called on screen: Queen2 → QUEEN 2, wp_0.1 → PAWN 0.1. */
 function called(base, L) {
   const v = /(\d+(?:\.\d+)*)$/.exec(base);
   return (WORD[L] + (v ? ' ' + v[1].replace(/^0+(?=\d)/, '') : '')).toUpperCase();
 }
+const blend = (blender, file, more, env) => execFileSync(blender, ['-b', file, '--factory-startup'].concat(more), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  env: Object.assign({}, process.env, env || {}), maxBuffer: 1 << 26 });
 
 const args = process.argv.slice(2);
 const opt = {};
@@ -79,19 +95,16 @@ for (let i = 0; i < args.length; i++) {
 }
 if (!names.length) throw new Error('name saves, oldest first: npm run history -- King1 King6 King7');
 const saves = names.map((n) => {
-  const want = n.replace(/\.blend$/i, '').toLowerCase();
+  const [name, clip] = n.split(':');
+  const want = name.replace(/\.blend$/i, '').toLowerCase();
+  if (/claude|script/i.test(want)) throw new Error(`${name}: named for a script — scripted pieces stay out (his rule, 12-07)`);
   const dir = FOLDERS.find((d) => fs.existsSync(d) && fs.readdirSync(d).some((f) => f.toLowerCase() === want + '.blend'));
-  if (!dir) throw new Error(n + '.blend is in none of ' + FOLDERS.join(', '));
+  if (!dir) throw new Error(name + '.blend is in none of ' + FOLDERS.join(', '));
   const file = path.join(dir, fs.readdirSync(dir).find((f) => f.toLowerCase() === want + '.blend'));
   const base = path.basename(file, '.blend');
-  if (/claude|script/i.test(base)) throw new Error(`${base}: named for a script — scripted pieces stay out (his rule, 12-07)`);
-  const L = letterOf(base);
-  if (!L) throw new Error(base + ': not a chess piece save (King7, pawn4, wb_01, Chess_Rook1…)');
   const when = fs.statSync(file).mtime;
-  return { file, base, L, date: MONTHS[when.getMonth()] + ' ' + when.getDate() };
+  return { file, base, L: kindOf(base), clip: clip || '', when, date: MONTHS[when.getMonth()] + ' ' + when.getDate() };
 });
-const many = new Set(saves.map((s) => s.L)).size > 1;
-const name = opt.name || (many ? 'Every Piece' : WORD[saves[0].L][0].toUpperCase() + WORD[saves[0].L].slice(1) + ' Development');
 const t0 = Date.now();
 
 // ⛑ A COPY, NEVER HIS PROJECT: renamed, so nothing it runs writes where his board keeps its own
@@ -101,66 +114,104 @@ const pg = path.join(COPY, 'project.godot');
 fs.writeFileSync(pg, fs.readFileSync(pg, 'utf8').replace(/config\/name="[^"]*"/, 'config/name="chesswild board history"'));
 if (!fs.readFileSync(pg, 'utf8').includes('config/name="chesswild board history"')) throw new Error('could not rename the copy');
 const dir = path.join(COPY, 'history');
-fs.mkdirSync(dir, { recursive: true });
+fs.mkdirSync(path.join(dir, 'wood'), { recursive: true });
+fs.writeFileSync(path.join(dir, 'wood', '.gdignore'), '');   // ⚠ read off the disk as baked: an import would compress the wood
 
 const blender = findBlender();
 const seen = {};
 for (const s of saves) {
-  const said = execFileSync(blender, ['-b', s.file, '--factory-startup', '--python-expr', MEASURE], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  s.raw = parseFloat((/RAW ([\d.]+)/.exec(said) || [])[1]);
+  const said = blend(blender, s.file, ['--python-expr', MEASURE]);
+  const num = (k) => +(new RegExp(k + ' ([\\d.]+)').exec(said) || [0, NaN])[1];
+  if (num('TEXTS') !== 0) throw new Error(`${s.base}: carries a Python script — built by code, so it stays out (his rule, 12-07)`);
+  Object.assign(s, { raw: num('RAW'), smooth: num('SMOOTH') === 1, mats: num('MATS'), arm: num('ARM') > 0, sig: (/SIG (\w+)/.exec(said) || [])[1] });
   if (!(s.raw > 0)) throw new Error(s.base + ': no height measured');
-  if (+(/TEXTS (\d+)/.exec(said) || [0, 1])[1] > 0) throw new Error(`${s.base}: carries a Python script — built by code, so it stays out (his rule, 12-07)`);
-  const sig = (/SIG (\w+)/.exec(said) || [])[1];
-  s.note = seen[sig] && seen[sig].L !== s.L ? 'SAME AS ' + called(seen[sig].base, seen[sig].L) : '';
-  if (seen[sig] && seen[sig].L === s.L) console.log(`  ⚠ ${s.base} is the same shape as ${seen[sig].base}`);
-  seen[sig] = seen[sig] || s;
+  s.note = '';
+  if (WORD[s.L] && seen[s.sig] && seen[s.sig].L !== s.L) s.note = 'SAME AS ' + called(seen[s.sig].base, seen[s.sig].L);
+  seen[s.sig] = seen[s.sig] || s;
 }
 const groups = [];
 for (const s of saves) {
   if (!groups.length || groups[groups.length - 1].L !== s.L) groups.push({ L: s.L, saves: [] });
   groups[groups.length - 1].saves.push(s);
 }
+const boards = [];
+const parts = [];
 for (const g of groups) {
+  const gi = groups.indexOf(g);
   const last = g.saves[g.saves.length - 1];
+  if (g.L === 'board') {
+    if (boards.length || gi !== 0) throw new Error('the boards come first, all together');
+    for (const s of g.saves) {
+      // ⚠ a copy: Blender never opens his own file here
+      const at = path.join(dir, 'wood', String(boards.length));
+      fs.mkdirSync(at, { recursive: true });
+      fs.copyFileSync(s.file, path.join(at, 'board.blend'));
+      const said = blend(blender, path.join(at, 'board.blend'), ['--python-expr', GRAY, '--python', path.join(__dirname, 'blender-board.py'), '--', at, String(BAKE)]);
+      const line = (/^BOARD_(OK|FAIL) .*$/m.exec(said) || ['BOARD_FAIL no word from Blender'])[0];
+      if (!line.startsWith('BOARD_OK')) throw new Error(s.base + ': ' + line);
+      boards.push({ top: path.join(at, 'top.jpg').replace(/\\/g, '/'), edge: path.join(at, 'edge.jpg').replace(/\\/g, '/'), file: s.base + '.blend', date: s.date });
+      console.log(`  ${s.base.padEnd(14)} ${s.date.padEnd(6)} board baked`);
+    }
+    continue;
+  }
+  const out = [];
   g.saves.forEach((s, i) => {
-    const r = s.raw / last.raw;
-    s.same = r >= SAME_SCALE[0] && r <= SAME_SCALE[1];
-    s.tall = HEIGHT[g.L] * (s.same ? r : 1);
-    s.glb = path.join(dir, groups.indexOf(g) + '-' + i + '.glb');
-    const expr = g.L === 'N' ? [] : ['--python-expr', OBJECT_MODE];
-    const said = execFileSync(blender, ['-b', s.file, '--factory-startup'].concat(expr, ['--python', path.join(GAME, 'tests', 'blender_glb.py'),
-      '--', s.glb, s.tall.toFixed(4), String(TURN[g.L] || 0)]), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
-      env: Object.assign({}, process.env, { PIECE_OUTWARD: OUTWARD[g.L] ? '1' : '' }) });
-    const line = (said.match(/GLB_(OK|FAIL)[^\n]*/) || ['GLB_FAIL no word from Blender'])[0];
-    if (!line.startsWith('GLB_OK')) throw new Error(s.base + ': ' + line);
+    s.glb = path.join(dir, gi + '-' + i + '.glb');
     const prev = g.saves[i - 1];
-    const grew = prev && s === last && prev.same ? Math.round((s.raw / prev.raw - 1) * 100) : 0;
-    if (Math.abs(grew) >= 3) s.note = Math.abs(grew) + '% ' + (grew > 0 ? 'TALLER' : 'SHORTER');
-    console.log(`  ${s.base.padEnd(12)} ${s.date.padEnd(6)} ${(/tris=(\d+)/.exec(line) || [])[1].padStart(5)} tris · ${s.tall.toFixed(3)} tall` +
-      `${s.same ? '' : ' (modeled at another scale: stood at the ' + WORD[g.L] + '\'s height)'}${s.note ? ' · ' + s.note : ''}`);
+    if (g.L === 'figure') {
+      const said = blend(blender, s.file, ['--python', path.join(__dirname, 'blender-export.py'), '--', s.glb]);
+      if (!/EXPORTED/.test(said)) throw new Error(s.base + ': no export\n' + said.split('\n').slice(-8).join('\n'));
+      const first = (f) => g.saves.find(f) === s;
+      s.note = /walk/i.test(s.clip) ? 'WALKS' : /wave/i.test(s.clip) ? 'WAVES' : first((x) => x.arm) ? 'SKELETON' : first((x) => x.mats > 0) ? 'COLOR' : '';
+      console.log(`  ${s.base.padEnd(14)} ${s.date.padEnd(6)} his paint${s.arm ? ', his rig' : ''}${s.clip ? ', plays ' + s.clip : ''}${s.note ? ' · ' + s.note : ''}`);
+    } else {
+      const r = s.raw / last.raw;
+      s.same = r >= SAME_SCALE[0] && r <= SAME_SCALE[1];
+      s.tall = HEIGHT[g.L] * (s.same ? r : 1);
+      // the newest stands as the board shows it (its own export, the knight's carved planes kept); an earlier one as he saved it
+      const script = s === last ? path.join(GAME, 'tests', 'blender_glb.py') : path.join(__dirname, 'history-glb.py');
+      const said = blend(blender, s.file, ['--python', script, '--', s.glb, s.tall.toFixed(4), String(TURN[g.L] || 0)], { PIECE_OUTWARD: OUTWARD[g.L] ? '1' : '' });
+      const line = (said.match(/GLB_(OK|FAIL)[^\n]*/) || ['GLB_FAIL no word from Blender'])[0];
+      if (!line.startsWith('GLB_OK')) throw new Error(s.base + ': ' + line);
+      if (s === last && prev && prev.same) {
+        const grew = Math.round((s.raw / prev.raw - 1) * 100);
+        if (Math.abs(grew) >= 3) s.note = Math.abs(grew) + '% ' + (grew > 0 ? 'TALLER' : 'SHORTER');
+        else if (prev.sig === s.sig && s.smooth && !prev.smooth) s.note = 'SMOOTHED';
+      }
+      if (prev && prev.sig === s.sig && prev.smooth === s.smooth) console.log(`  ⚠ ${s.base} looks just like ${prev.base}`);
+      console.log(`  ${s.base.padEnd(14)} ${s.date.padEnd(6)} ${(/tris=(\d+)/.exec(line) || [0, '?'])[1].padStart(5)} tris · ${s.tall.toFixed(3)} tall` +
+        ` · ${s === last ? 'as the board shows it' : 'as saved, ' + (s.smooth ? 'smooth' : 'faceted')}` +
+        `${s.same ? '' : ' (modeled at another scale)'}${s.note ? ' · ' + s.note : ''}`);
+    }
+    out.push({ scene: 'res://history/' + gi + '-' + i + '.glb', file: s.base + '.blend', date: s.date, note: s.note, clip: s.clip });
   });
+  const word = g.L === 'figure' ? last.base.replace(/[_ ]?\d+(\.\d+)*$/, '').toUpperCase() : WORD[g.L].toUpperCase();
+  parts.push({ letter: g.L === 'figure' ? '' : g.L, word, tall: g.L === 'figure' ? HEIGHT.K : HEIGHT[g.L], saves: out });
 }
+if (!parts.length) throw new Error('name a piece or a character to stand on the board');
 
 const stills = opt.stills ? opt.stills.split(',').map(Number) : [];
 const silent = path.join(dir, 'silent.mp4');
 const thumb = path.join(dir, 'thumb.png');
-const span = saves[0].date + ' – ' + saves[saves.length - 1].date;
+const times = saves.map((s) => s.when);
+const fmt = (d) => MONTHS[d.getMonth()] + ' ' + d.getDate();
+const span = fmt(new Date(Math.min(...times))) + ' – ' + fmt(new Date(Math.max(...times)));
+const figure = parts.every((p) => p.letter === '');
+const name = opt.name || (figure ? parts[0].word[0] + parts[0].word.slice(1).toLowerCase() : 'Every Piece');
+const hook = opt.hook || (figure ? 'MEET|' + parts[0].word : boards.length ? 'I MODELED|ALL OF THIS' : 'I MODELED|EVERY PIECE');
 fs.writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({ dir: dir.replace(/\\/g, '/'), out: silent.replace(/\\/g, '/'), thumb: thumb.replace(/\\/g, '/'),
   fps: 30, stills, shot: { pitch: +(opt.pitch || 20), dist: +(opt.dist || 3.25), at_y: +(opt.at || 1090) },
-  hook: (opt.hook || (many ? 'I MODELED|EVERY PIECE' : 'THE|' + WORD[saves[0].L].toUpperCase())).split('|'),
-  sub: opt.sub || 'in Blender, ' + span,
-  outro: { url: 'chesswild.com', line: 'Free chess for everyone', plate: 'mcpuppystudios.com' },
-  pieces: groups.map((g, gi) => ({ letter: g.L, word: WORD[g.L].toUpperCase(), tall: HEIGHT[g.L],
-    saves: g.saves.map((s, i) => ({ scene: 'res://history/' + gi + '-' + i + '.glb', file: s.base + '.blend', date: s.date, note: s.note })) })) }));
+  intro: figure ? 'last' : 'set', hook: hook.split('|'), sub: opt.sub || 'in Blender, ' + span,
+  outro: { url: 'chesswild.com', line: 'Free chess for everyone', plate: 'mcpuppystudios.com' }, boards, groups: parts }));
 fs.copyFileSync(path.join(__dirname, 'history.gd'), path.join(dir, 'history.gd'));
 
 execFileSync(GODOT, ['--headless', '--path', COPY, '--import'], { stdio: 'ignore', timeout: 300000 });
 const ran = execFileSync(GODOT, ['--path', COPY, '--rendering-method', 'forward_plus', '--resolution', '540x960', '--script', 'res://history/history.gd'],
-  { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 900000 });
+  { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 1200000 });
 const done = /HISTORY (\d+) frames ([\d.]+) s/.exec(ran);
 if (!done) throw new Error('the board recorded nothing:\n' + ran.split('\n').slice(-15).join('\n'));
 if (stills.length) {
-  console.log('stills → ' + dir);
+  console.log(`stills → ${dir} (${done[2]} s planned)`);
   process.exit(0);
 }
 
@@ -178,7 +229,8 @@ fs.writeFileSync(path.join(OUT, name + '.txt'), [
   '⚠ DRAFT: the title and description are yours to write.',
   '',
   'TITLE',
-  many ? 'I modeled every piece on our chessboard, save by save #shorts' : `Our ${WORD[saves[0].L]}, save by save · Made in Blender #shorts`,
+  figure ? `Meet ${name}: how I made him in Blender, save by save #shorts`
+    : boards.length ? 'I modeled our chessboard and every piece, save by save #shorts' : 'I modeled every piece on our chessboard, save by save #shorts',
   '',
   'DESCRIPTION',
   'Oldest first: ' + groups.map((g) => g.saves.map((s) => `${s.base} (${s.date})`).join(' → ')).join(' · ') + '.',
