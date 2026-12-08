@@ -947,6 +947,10 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /if _cli\.has\("finale"\) and _cli\.has\("moment"\):\n\t\t_game\.erase\("find"\)/.test(mainN) && /game\.match\.next = 0;\n    game\.puzzle = false;/.test(bsrc)
      && /record\('vertical', into, log, true, 'moment', \['--finale=' \+ which\]\)/.test(bsrc) && /'-f', 'concat', '-safe', '0'/.test(bsrc),
     '⭐ #10 the whole match: each game\'s deciding moment back to back, no game\'s own ledger, puzzle or predictions touched');
+  ok(/const over = n === last && !WCS\.nextGame\(game\.match\);/.test(bsrc) && /over \? 'last' : ''/.test(bsrc)
+     && require('./wc-site.js').nextGame({ game: 11, games: 14, after: [6, 5] }) === 12
+     && require('./wc-site.js').nextGame({ game: 12, games: 14, after: [7.5, 4.5] }) === 0,
+    '⭐ the match so far (his 12-07 rest day): FINAL SCORE only once no game is left; mid-match the last card says MATCH SCORE');
   /* ⭐ HIS 12-02 GO ON #1 AND #2 */
   const rimL = num(tb, 'RIM_LAYER');
   ok(rimL > 1 && (rimL & (rimL - 1)) === 0 && /edge\.light_cull_mask = RIM_LAYER\n/.test(gdFn(tb, '_stage')) && /edge\.light_energy = BLACK_RIM\n/.test(gdFn(tb, '_stage'))

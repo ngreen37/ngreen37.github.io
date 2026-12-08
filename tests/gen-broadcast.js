@@ -590,7 +590,9 @@ async function finale(games, match, o, log) {
     if (!game.open) { log('  Game ' + n + ': no one move decided it, left out'); continue; }
     writeGame(game);
     const into = path.join(out, 'game-' + n), mp4 = path.join(out, 'game-' + n + '.mp4');
-    const which = [parts.length === 0 ? 'first' : '', n === last ? 'last' : ''].filter(Boolean).join('+') || 'on';
+    // ⚠ 'last' = FINAL SCORE: only when no game is left (his 12-07 rest-day "match so far" ends on MATCH SCORE)
+    const over = n === last && !WCS.nextGame(game.match);
+    const which = [parts.length === 0 ? 'first' : '', over ? 'last' : ''].filter(Boolean).join('+') || 'on';
     const r = record('vertical', into, log, true, 'moment', ['--finale=' + which]);
     joinSound(into, mp4, roll.on.sound ? soundOf(into, null, log, roll.sounds) : null);
     parts.push(mp4);
