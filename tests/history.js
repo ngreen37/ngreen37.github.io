@@ -6,7 +6,7 @@
  *       npm run history -- character_0.1 character_0.2 character_0.3 enemy_0.4 Nate_0.5 Nate_0.7 Nate_0.8 Nate_0.9 Nate_1.3:walk2 Nate_1.5:Wave_1
  *       … --stills 1,6,13 (frames only)   --name "…"   --hook "I MODELED|ALL OF THIS"   --sub "…"
  * ⛑ HIS RULE (12-07): "have any python scripted pieces stay out that were done by AI": a save carrying a script, or named for one,
- *   is refused (the May set embeds its build script; Chessboard_Claude1, Chessboard_Script_0, the Ocean boards).
+ *   is refused (the May set embeds its build script; Chessboard_Claude1, Chessboard_Script_0, the Ocean boards), and CubeChessboard_3 (his 12-08).
  * ⭐ HIS 12-07 ON QUEEN3, "it's a big difference before the smoothing": an earlier save is shown AS SAVED (his shading, faceted where
  *   he never smoothed); the newest of a piece as the board shows it.
  * ⚠ One scale for a piece's saves made in one stretch (a save he made taller stands taller); one modeled at another scale (his
@@ -98,6 +98,7 @@ const saves = names.map((n) => {
   const [name, clip] = n.split(':');
   const want = name.replace(/\.blend$/i, '').toLowerCase();
   if (/claude|script/i.test(want)) throw new Error(`${name}: named for a script — scripted pieces stay out (his rule, 12-07)`);
+  if (want === 'cubechessboard_3') throw new Error(`${name}: made the day of the scripted boards — out (his call, 12-08)`);
   const dir = FOLDERS.find((d) => fs.existsSync(d) && fs.readdirSync(d).some((f) => f.toLowerCase() === want + '.blend'));
   if (!dir) throw new Error(name + '.blend is in none of ' + FOLDERS.join(', '));
   const file = path.join(dir, fs.readdirSync(dir).find((f) => f.toLowerCase() === want + '.blend'));
