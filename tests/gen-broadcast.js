@@ -20,6 +20,7 @@
        npm run wc -- --site                                        chesswild.com/wc's match data, and results to the leaderboard
        npm run wc -- --finale [--games 1-6]                        the whole match: every game's deciding moment, one after the other
        npm run wc -- --dive --game 12 [--video --post 2026-12-11]  a deep dive on one moment, off the game folder's dive.txt
+       npm run wc -- --moment --game 12 --video                    only the Find the Move, made again (dated tomorrow in To Post)
 
    Fetch → grade → the board's data/game.json → (with --render) Godot records the square, the
    vertical (a YouTube Short) and the wide (16:9, a regular video) cut, ffmpeg stitches them, and
@@ -98,6 +99,7 @@ function args(a = process.argv.slice(2)) {
     else if (a[i] === '--layouts') o.layouts = String(a[++i] || '').split(',').map((s) => s.trim());
     else if (a[i] === '--finale') o.finale = true;
     else if (a[i] === '--dive') o.dive = true;
+    else if (a[i] === '--moment') o.moment = true;
     else if (a[i] === '--post') o.post = a[++i];
     else if (a[i] === '--games') o.games = gamesIn(a[++i]);
     else if (/^https?:\/\//.test(a[i]) || /^[A-Za-z0-9]{8}$/.test(a[i])) o.url = a[i];
@@ -383,9 +385,10 @@ function deskIn(dir, game, log, file) {
       else bad.push(at + 'workshop takes one piece, ' + SHOP.split('').join(' ') + ' — ' + s);
       return;
     }
-    const way = /^if\s+(\d+)\s*(\.\.\.|\.)\s*([^:]+?)\s*:\s*(.+)$/i.exec(s);      // a deep dive's way out: its moves, then what it comes to
+    const way = /^(if|not)\s+(\d+)\s*(\.\.\.|\.)\s*([^:]+?)\s*:\s*(.+)$/i.exec(s);      // a deep dive's way out, a wrong choice's line (nots)
     if (way) {
-      (out.ifs = out.ifs || []).push({ ply: (+way[1] - 1) * 2 + (way[2] === '.' ? 1 : 2), sans: way[3].replace(/\d+\.+/g, ' ').trim().split(/\s+/), text: way[4].trim(), at: at });
+      (out[way[1].toLowerCase() === 'if' ? 'ifs' : 'nots'] = out[way[1].toLowerCase() === 'if' ? 'ifs' : 'nots'] || [])
+        .push({ ply: (+way[2] - 1) * 2 + (way[3] === '.' ? 1 : 2), sans: way[4].replace(/\d+\.+/g, ' ').trim().split(/\s+/), text: way[5].trim(), at: at });
       return;
     }
     const mom = /^(open|find|why)\s+(?:none|(\d+)\s*(\.\.\.|\.)\s*([^\s:]+)\s*(?::\s*(.+))?)$/i.exec(s);
@@ -548,7 +551,7 @@ async function one(games, pgn, match, o, log) {
     puzzle = await puzzleFor(game, dir, match, log);
     game.puzzle = !!puzzle;
   }
-  const roll = rolled(o, match, m.game), tilt = roll.on.tilt && (o.layouts || LAYOUTS).includes('vertical');
+  const roll = rolled(o, match, m.game), tilt = roll.on.tilt && (o.moment || (o.layouts || LAYOUTS).includes('vertical'));
   if (tilt) {
     game.look = 'tilt';
     game.key = M.keyPly(game);
@@ -566,6 +569,7 @@ async function one(games, pgn, match, o, log) {
     const d = game.desk, cue = {};
     ['open', 'find', 'why', 'openLines', 'findMoves', 'whyMoves'].forEach((k) => { if (d[k] !== undefined) cue[k] = d[k]; });
     await moments(game, cue, dir, log);
+    if ((d.nots || []).length && game.find && game.find.options) await nots(game, d.nots, log);
   }
   const file = writeGame(game);
   if (tilt) planned(log, o.layouts);
@@ -577,7 +581,7 @@ async function one(games, pgn, match, o, log) {
   const times = { prepare: seconds };
   if (o.render) {
     const voice = voiceIn(dir);
-    for (const layout of o.layouts || LAYOUTS) {
+    for (const layout of o.moment ? [] : o.layouts || LAYOUTS) {
       const into = path.join(dir, layout), mp4 = path.join(dir, 'game-' + m.game + '-' + layout + '.mp4'), leaned = tilt && layout === 'vertical';
       const r = record(layout, into, log, leaned);
       times[layout] = r.seconds;
@@ -685,6 +689,35 @@ async function finale(games, match, o, log) {
   log('  the whole match: ' + parts.length + ' game(s), ' + (frames / FPS).toFixed(1) + 's → ' + mp4);
   if (TO_POST) outbox([mp4], TO_POST, 0, log);
   return mp4;
+}
+
+/* ⭐ WHY NOT THE OTHERS (his 12-09: "first explain why the first two DON'T work"): each wrong choice's line, from desk.txt
+   ("not 26... Bxf3 27. Rxf3: A bishop for one pawn."), played in the Find the Move before the right one is lit (main.gd).
+   ⛑ It starts with a wrong choice, every move is legal, and Stockfish has it at least 1.50 worse for the side to move than
+   the right one, or nothing renders. */
+async function nots(game, list, log) {
+  const C = require('../assets/js/pjcc-chess.js'), eng = M.engine(), f = game.find, S = M.states(game)[f.ply - 1];
+  if (!eng) throw new Error('a wrong choice\'s line is checked with Stockfish, and there is none at ' + M.EXE);
+  const plain = (san) => String(san).replace(/[+#!?]+$/, '');
+  const view = async (T) => { const r = await eng.look(C.toFEN(T), 3000, 1); return r[0] ? (T.turn === f.side ? r[0].cp : -r[0].cp) : 0; };
+  const best = await view(C.makeMove(S, M.bySan(S, f.answer.san)));
+  f.nots = [];
+  for (const w of list) {
+    const i = f.options.findIndex((o) => !o.best && plain(o.san) === plain(w.sans[0]));
+    if (w.ply !== f.ply || i < 0) throw new Error(w.at + 'a wrong choice\'s line starts with one of them: ' + f.options.filter((o) => !o.best).map((o) => o.san).join(' or '));
+    let T = S;
+    const moves = [];
+    for (const s of w.sans) {
+      const mv = M.bySan(T, s);
+      if (!mv) throw new Error(w.at + s + ' is not legal there (' + C.toFEN(T) + ')');
+      moves.push(M.drawn(T, mv));
+      T = C.makeMove(T, mv);
+    }
+    const end = await view(T);
+    if (best - end < 150) throw new Error(w.at + 'Stockfish has ' + w.sans.join(' ') + ' only ' + ((best - end) / 100).toFixed(2) + ' worse than ' + f.answer.san);
+    f.nots.push({ option: i, moves: moves, sans: M.written(moves, f.ply - 1), text: w.text });
+    log('  not ' + M.written(moves, f.ply - 1).join(' ') + ': "' + w.text + '" (' + ((best - end) / 100).toFixed(2) + ' worse than ' + f.answer.san + ')');
+  }
 }
 
 /* ⭐ A DEEP DIVE (his 12-08: "deep dive videos into the biggest blunders and greatest moves of the tournament. One situation per

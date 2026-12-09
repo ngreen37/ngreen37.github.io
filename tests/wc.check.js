@@ -305,7 +305,17 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
   const dv = W.deskIn(tmp, game, () => {}, 'dive.txt');
   ok(!!dv.ifs && dv.ifs.length === 2 && dv.ifs[0].ply === 53 && dv.ifs[0].sans.join(' ') === 'Kc1 hxg4 fxg4 f5' && dv.ifs[0].text === 'Too late: f5 opens it anyway.'
      && dv.ifs[1].ply === 54, '⭐ a deep dive\'s dive.txt (his 12-08): each "if" way out is its moves from the move it names, and what it comes to  ' + JSON.stringify(dv.ifs));
+  fs.writeFileSync(path.join(tmp, 'desk.txt'), 'not 26... Bxf3 27. Rxf3: A bishop for one pawn.\nnot 26... Bxd4: Even.\n');
+  const dn = W.deskIn(tmp, game, () => {});
+  ok(!!dn.nots && dn.nots.length === 2 && dn.nots[0].ply === 52 && dn.nots[0].sans.join(' ') === 'Bxf3 Rxf3' && dn.nots[0].text === 'A bishop for one pawn.'
+     && dn.nots[1].sans.join(' ') === 'Bxd4' && !dn.ifs, '⭐ a wrong choice\'s line in desk.txt (his 12-09): "not 26... Bxf3 27. Rxf3: why it fails"  ' + JSON.stringify(dn.nots));
+  ok(/const i = f\.options\.findIndex\(\(o\) => !o\.best && plain\(o\.san\) === plain\(w\.sans\[0\]\)\);/.test(gb) && /if \(best - end < 150\) throw new Error/.test(gb)
+     && /if \(\(d\.nots \|\| \[\]\)\.length && game\.find && game\.find\.options\) await nots\(game, d\.nots, log\);/.test(gb),
+    '⛑ every wrong choice\'s line is checked: it starts with a wrong choice, it is legal, and Stockfish has it 1.50 worse than the right one, or nothing renders');
   const mainGd = fs.readFileSync(path.join(ROOT, 'private/docs/godot/tournament_board/main.gd'), 'utf8').replace(/\r\n/g, '\n');
+  ok(/func _nots\(\) -> Array:\n\tif not _moment\(\) or not _game\.has\("find"\):\n\t\treturn \[\]/.test(mainGd) && /func _find_secs\(\) -> float:\n\treturn _tell_at\(\) \+ FIND_TELL/.test(mainGd)
+     && /if not _beat\.has\("told"\) and t >= tell:/.test(mainGd) && /board\.ghost_move\(list\[n\], DIVE_SLIDE, n == 0\)/.test(mainGd),
+    '⭐ …in the Find the Move only: once the seconds run out each wrong line plays, its own move in red, and the right one is lit after them');
   ok(/if n <= 0 or _cli\.has\("finale"\) or _cli\.has\("dive"\):/.test(mainGd) && /if frames_dir == "" or _moves\.is_empty\(\) or _dive\(\):/.test(mainGd),
     '⚠ a deep dive re-records an old game: it never writes over that game\'s line ledger (said.json) or its recap\'s thumbnail');
   ok(/const L = await M\.hisLine\(st\[d\.find\], d\.find, w\.sans, game, eng\);/.test(gb) && /if \(!eng\) throw new Error\('a deep dive checks every way out with Stockfish/.test(gb),

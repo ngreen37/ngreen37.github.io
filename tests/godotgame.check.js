@@ -236,8 +236,8 @@ ok(/title: match\.title \|\| 'The World Championship'/.test(bsrc) && !/title:[^\
   const refuses = (v) => { try { W.args(v); return false; } catch (e) { return /--layouts takes square, vertical, wide/.test(e.message); } };
   ok(W.args(['--render']).layouts === null && W.args(['--render', '--layouts', 'vertical']).layouts.join() === 'vertical'
      && W.args(['--layouts', 'wide, vertical']).layouts.join() === 'wide,vertical'
-     && /for \(const layout of o\.layouts \|\| LAYOUTS\) \{/.test(wsrc) && W.LAYOUTS.join() === 'square,vertical,wide',
-    '⭐ --layouts renders only the cuts it names; without it, all three');
+     && /for \(const layout of o\.moment \? \[\] : o\.layouts \|\| LAYOUTS\) \{/.test(wsrc) && W.LAYOUTS.join() === 'square,vertical,wide' && W.args(['--moment']).moment === true,
+    '⭐ --layouts renders only the cuts it names; without it, all three; --moment none of them, only the Find the Move (his 12-09)');
   ok(refuses(['--layouts', 'verticle']) && refuses(['--layouts', 'vertical,']) && refuses(['--layouts']),
     '⚠ …and a name that is no cut, or none at all, stops the render: the board would draw it square under the wrong name');
   ok(/WCS\.youtube\(game, data, dir, \(times\.wide_frames \|\| times\.vertical_frames \|\| times\.square_frames \|\| 0\) \/ FPS\);/.test(wsrc),
@@ -754,7 +754,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /var _at: Dictionary = \{\}/.test(tb) && !/legal|Stockfish|engine/i.test(bare3(tb)),
     '⭐ the tilted board answers every call the flat one does, and knows no chess either');
   ok(/func _tilted\(\) -> bool:\n\treturn _layout_mode == "vertical" and str\(_game\.get\("look", ""\)\) == "tilt" and not _cli\.has\("flat"\) and ResourceLoader\.exists\("res:\/\/pieces3d\/K\.glb"\)/.test(mainN)
-     && /^const TILT_FROM = 7;$/m.test(bsrc.replace(/\r/g, '')) && /const roll = rolled\(o, match, m\.game\), tilt = roll\.on\.tilt && \(o\.layouts \|\| LAYOUTS\)\.includes\('vertical'\);/.test(bsrc)
+     && /^const TILT_FROM = 7;$/m.test(bsrc.replace(/\r/g, '')) && /const roll = rolled\(o, match, m\.game\), tilt = roll\.on\.tilt && \(o\.moment \|\| \(o\.layouts \|\| LAYOUTS\)\.includes\('vertical'\)\);/.test(bsrc)
      && /tilt \? \['--rendering-method', 'forward_plus'\] : \['--rendering-method', 'gl_compatibility'\]/.test(bsrc),
     '…in the vertical cut from Game 7 on, the square and wide cuts as they were');
   /* ⚠ his "the black pieces overlap each other too much": measured, how much of each piece shows in Game 6's 23. Qg4 —
@@ -999,6 +999,10 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
        && /\n  const to = path\.join\(o\.out \|\| VIDEOS, frames \/ FPS > 180 \? 'Longs' : 'Shorts'\);\n/.test(bsrc),
       '…a render files its own cuts once its text and thumbnail are written, and the whole match goes to Shorts/ under 3 minutes');
   }
+  ok(/var told := c\.beat\.has\("told"\)/.test(gdFn(tp, '_find')) && /\tif out:/.test(gdFn(tp, '_find'))
+     && /ci\.draw_line\(\(b\.position \+ p\) \* k, \(b\.end - p\) \* k, _fade\(red, a\), 8\.0 \* k, true\)/.test(gdFn(tp, '_find'))
+     && /var k := "gr" if red else "gw" if white else "gb"/.test(gdFn(tb, '_ghost_skin')) && /_ghost_put\(code, a, b, red\)/.test(gdFn(tb, 'ghost_move')),
+    '⭐ his 12-09 "x\'s or red transparent light": a wrong choice is crossed out in red, and its own move is a red see-through piece');
   /* ⭐ HIS 12-02 GO ON #1 AND #2 */
   const rimL = num(tb, 'RIM_LAYER');
   ok(rimL > 1 && (rimL & (rimL - 1)) === 0 && /edge\.light_cull_mask = RIM_LAYER\n/.test(gdFn(tb, '_stage')) && /edge\.light_energy = BLACK_RIM\n/.test(gdFn(tb, '_stage'))
