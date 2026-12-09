@@ -859,7 +859,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
     '⭐ #6 find Black\'s (or White\'s) best move: the board stops for five seconds, three choices on it in their own colors, no clock running, then the right one lit');
   const ghost = ['ghost_move', '_ghost_lift', '_ghost_put', '_gone', '_dim', 'ghost_end', '_arrow', 'option', 'option_told', 'options_gone', '_draw_arrow'].map((f) => gdFn(tb, f)).join('\n');
   ok(ghost.length > 1500 && !/_at\[[^\]]+\]\s*=|_at\.erase|_at\.clear|begin_move|_last =/.test(ghost) && /transparency = 0\.0/.test(gdFn(tb, 'ghost_end'))
-     && /if not _whyed and not _moment\(\) and _game\.has\("why"\) and _ply == int\(_game\["why"\]\["ply"\]\):/.test(mainN) && /"why":\n\t\t\tboard\.ghost_end\(\)/.test(mainN),
+     && /if not _whyed and not _moment\(\) and not _dive\(\) and _game\.has\("why"\) and _ply == int\(_game\["why"\]\["ply"\]\):/.test(mainN) && /"why":\n\t\t\tboard\.ghost_end\(\)/.test(mainN),
     '⭐ #5 show why: see-through pieces play the line and are gone, and the real ones never move  (a line shown is not a move made)');
   ok(/return \{ "1-0": "b", "0-1": "w", "1\/2-1\/2": "wb" \}\.get\(str\(_game\.get\("result", "\*"\)\), ""\)/.test(mainN)
      && /board\.bow\(_losers\(\)\)/.test(mainN) && /ap\.play\(ap\.get_animation_list\(\)\[0\], 0\.0\)\n\t\t\tap\.advance\(delta\)/.test(tb)
@@ -930,7 +930,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /\(t - float\(c\.beat\["secs"\]\) \+ 0\.35\) \/ 0\.3/.test(gdFn(tp, '_loop')),
     '⭐ #5 the Short loops: the pieces go back to the first frame (taken ones grow back, the bow stands up), the camera to its first shot, and the first words come back');
   ok(/func _beat_over\(\) -> void:\n\tvar kind := str\(_beat\["kind"\]\)\n(?:\t#[^\n]*\n)*\tif kind == "loop" or \(kind == "end" and not _loops\(\)\):\n\t\t_finished = true\n\t\t_playing = false\n\t\treturn\n\t_beat = \{\}/.test(mainN)
-     && /var s := \(SETTLE if _moment\(\) else _title_secs\(\)\) \+ _end_secs\(\)/.test(mainN),
+     && /var s := \(SETTLE if _moment\(\) or _dive\(\) else _title_secs\(\)\) \+ _end_secs\(\)/.test(mainN),
     '⚠ the video\'s last frame is its last beat\'s: cleared first, it lost the end card and showed the old score (12-01), and the plan counts the title as it runs');
   {
     const at = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcshop')), G0 = { moves: [{ san: 'e4' }, { san: 'c5' }] };
@@ -944,7 +944,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
        && /board\.spin\(shop, secs - SHOP_BACK\)/.test(mainN) && /return maxf\(s, SHOP_SECS\) if _shop_square\(\) != "" else s/.test(mainN),
       '⭐ #4 from the workshop: his "workshop K" turns the new piece behind the title, "Made by McPuppy" under it  [' + good + ']');
   }
-  ok(W.gamesIn('1-3,5').join() === '1,2,3,5' && typeof W.finale === 'function' && /if n <= 0 or _cli\.has\("finale"\):/.test(gdFn(mainN, '_record_said'))
+  ok(W.gamesIn('1-3,5').join() === '1,2,3,5' && typeof W.finale === 'function' && /if n <= 0 or _cli\.has\("finale"\) or _cli\.has\("dive"\):/.test(gdFn(mainN, '_record_said'))
      && /if _cli\.has\("finale"\) and _cli\.has\("moment"\):\n\t\t_game\.erase\("find"\)/.test(mainN) && /game\.match\.next = n === last \? WCS\.nextGame\(game\.match\) : 0;\n    game\.puzzle = false;/.test(bsrc)
      && /record\('vertical', into, log, true, 'moment', \['--finale=' \+ which\]\)/.test(bsrc) && /'-f', 'concat', '-safe', '0'/.test(bsrc),
     '⭐ #10 the whole match: each game\'s deciding moment back to back, no game\'s own ledger, puzzle or predictions touched');
