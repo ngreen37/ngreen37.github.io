@@ -570,6 +570,11 @@ async function one(games, pgn, match, o, log) {
     ['open', 'find', 'why', 'openLines', 'findMoves', 'whyMoves'].forEach((k) => { if (d[k] !== undefined) cue[k] = d[k]; });
     await moments(game, cue, dir, log);
     if ((d.nots || []).length && game.find && game.find.options) await nots(game, d.nots, log);
+    else if (roll.on.moment && game.find && game.find.options) {      // his 12-09 "yes": every Find the Move explains them
+      const fen = require('../assets/js/pjcc-chess.js').toFEN(M.states(game)[game.find.ply - 1]);
+      log('  ⚠ the Find the Move explains no wrong choice: desk.txt has no "not" lines. Each one\'s line: node tests/wc-tries.js "' + fen + '" 8000 '
+        + game.find.options.filter((x) => !x.best).map((x) => x.san).join(' '));
+    }
   }
   const file = writeGame(game);
   if (tilt) planned(log, o.layouts);

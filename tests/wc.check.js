@@ -312,6 +312,8 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
   ok(/const i = f\.options\.findIndex\(\(o\) => !o\.best && plain\(o\.san\) === plain\(w\.sans\[0\]\)\);/.test(gb) && /if \(best - end < 150\) throw new Error/.test(gb)
      && /if \(\(d\.nots \|\| \[\]\)\.length && game\.find && game\.find\.options\) await nots\(game, d\.nots, log\);/.test(gb),
     '⛑ every wrong choice\'s line is checked: it starts with a wrong choice, it is legal, and Stockfish has it 1.50 worse than the right one, or nothing renders');
+  ok(/else if \(roll\.on\.moment && game\.find && game\.find\.options\) \{/.test(gb) && /log\('  ⚠ the Find the Move explains no wrong choice: desk\.txt has no "not" lines\. Each one\\'s line: node tests\/wc-tries\.js "' \+ fen/.test(gb),
+    '⭐ his 12-09 "yes": every Find the Move explains its wrong choices, so a desk.txt without them is called out, with the command that finds their lines');
   const mainGd = fs.readFileSync(path.join(ROOT, 'private/docs/godot/tournament_board/main.gd'), 'utf8').replace(/\r\n/g, '\n');
   ok(/func _nots\(\) -> Array:\n\tif not _moment\(\) or not _game\.has\("find"\):\n\t\treturn \[\]/.test(mainGd) && /func _find_secs\(\) -> float:\n\treturn _tell_at\(\) \+ FIND_TELL/.test(mainGd)
      && /if not _beat\.has\("told"\) and t >= tell:/.test(mainGd) && /board\.ghost_move\(list\[n\], DIVE_SLIDE, n == 0\)/.test(mainGd),
