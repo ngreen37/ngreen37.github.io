@@ -4,6 +4,8 @@ title: Auston's Bootcamp Basics
 permalink: /academy/bootcamp/
 own_title: true
 body_class: theme-academy
+locked: true      # his 12-09: behind the typed key (_layouts, test:proto)
+sitemap: false
 ---
 
 {% comment %} LESSON 1 of the rebuilt Academy (2026-07-15, Nate: "tear it down and build it

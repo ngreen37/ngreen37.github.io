@@ -1620,6 +1620,10 @@ pre code {
 .wm-go:hover { color: inherit; text-decoration: none; border-bottom-color: rgba(255, 255, 255, 0.85); }
 .wm-go:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.85); outline-offset: 3px; border-radius: 2px; }
 
+/* ⛑ A DOOR LEFT WHERE IT STOOD, PADLOCKED (his 12-09: "Put a lock on gauntlet and academy"): dimmed, no hover, no way in.
+   Every one is a span or a div, never an <a>: test:proto fails on any link to a locked page. */
+.is-locked { pointer-events: none; cursor: default; opacity: 0.55; }
+
 /* ═══ TOUCH ERGONOMICS (2026-07-13 phone/a11y sweep) ══════════════════════════
    Every control here measured UNDER 40px in a real 390px render — below the
    Apple(44)/Android(48) tap floors. `pointer: coarse` targets fingers only, so

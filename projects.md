@@ -361,7 +361,7 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
          ⚠ HOUSE SPELLING IS `ChessWild`, camel-cased — 81 occurrences to 4. {% endcomment %}
     <p class="project-desc">An All-Ages online Chess Academy, taught by Auston and Milo from the ChessWild site. Free, and open now.</p>
     <div class="project-links">
-      <a href="/academy/" class="project-link">Visit the Academy &rarr;</a>
+      <span class="project-link is-locked" aria-disabled="true">&#128274; Visit the Academy</span>
     </div>
   </div>
 

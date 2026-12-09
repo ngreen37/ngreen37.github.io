@@ -289,7 +289,18 @@
 
       <div id="pjcc-profile-bar"></div>
 
+      {%- comment -%} ⛑ `locked: true` (his 12-09): the page behind the typed key, as in _layouts/page.html. {%- endcomment -%}
+      {%- if page.locked %}
+      <div id="proto-gate" hidden>
       {{ content }}
+      </div>
+      <div id="proto-locked">
+        <p class="proto-shut">Building. Not open to visitors.</p>
+      </div>
+      {% include proto-lock.html %}
+      {%- else %}
+      {{ content }}
+      {%- endif %}
 
       <script id="town-start">
       /* ⛑ FROM CHECKER TOWN, A GAME STARTS (2026-10-12, his: "Sky Run in Checker Town, Princess Dungeon,

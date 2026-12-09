@@ -22,24 +22,10 @@
   ],
   "shortcuts": [
     {
-      "name": "The Gauntlet",
-      "short_name": "Gauntlet",
-      "description": "Climb the ladder of ten P&JCC opponents.",
-      "url": "/games/the-gauntlet/?source=pwa",
-      "icons": [{ "src": "/assets/images/pwa/icon-96.png", "sizes": "96x96", "type": "image/png" }]
-    },
-    {
       "name": "All Games",
       "short_name": "Games",
       "description": "The P&JCC arcade — choose your hall.",
       "url": "/games/?source=pwa",
-      "icons": [{ "src": "/assets/images/pwa/icon-96.png", "sizes": "96x96", "type": "image/png" }]
-    },
-    {
-      "name": "Academy",
-      "short_name": "Academy",
-      "description": "Learn chess, belt by belt.",
-      "url": "/academy/?source=pwa",
       "icons": [{ "src": "/assets/images/pwa/icon-96.png", "sizes": "96x96", "type": "image/png" }]
     },
     {

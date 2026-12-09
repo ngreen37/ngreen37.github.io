@@ -384,13 +384,9 @@ permalink: /dossier/
     // climb and the puzzle rating — which are the same question answered with numbers
     // instead of a diagram, and were always the part with a brag in them.
     var html = '<h2 class="dsr-h">The Journey</h2>';
-    // Keep the URL a plain literal — the link gate (tests/links.check.js) reads hrefs out of
-    // the source, and a path spliced together inside the attribute reads to it as a broken
-    // link. Build the fragment separately and append it.
-    var climbHref = '/games/the-gauntlet/';
-    if (gcur > 0) climbHref += '#climb';
-    html += '<a class="dsr-climb" href="' + climbHref + '">' +
-      '<span class="dsr-climb-glyph">♛</span><span>' + climbLine + '</span><span class="dsr-climb-go">▸</span></a>';
+    // ⛑ the Gauntlet is locked (his 12-09): the climb stands here, padlocked, leading nowhere
+    html += '<div class="dsr-climb is-locked" aria-disabled="true">' +
+      '<span class="dsr-climb-glyph">♛</span><span>' + climbLine + '</span><span class="dsr-climb-go">&#128274;</span></div>';
 
     /* ── THE PUZZLE RATING (2026-08-03, priority #2) ────────────────────────────────
        "'rated 1240 puzzles' is a far better brag than 'step 340'." So it sits right
@@ -442,9 +438,9 @@ permalink: /dossier/
       if (bKnown > 0) {
         var bLine = 'Your Book · <b>' + bKnown + ' line' + (bKnown === 1 ? '' : 's') + ' learned</b>' +
           (bHeld ? ' · <b>' + bHeld + ' held</b>, best against ' + bTop : '');
-        html += '<a class="dsr-climb" href="/academy/opening-trainer/">' +
+        html += '<div class="dsr-climb is-locked" aria-disabled="true">' +
           '<span class="dsr-climb-glyph">📖</span><span>' + bLine + '</span>' +
-          '<span class="dsr-climb-go">▸</span></a>';
+          '<span class="dsr-climb-go">&#128274;</span></div>';
       }
     } catch (e) {}
 

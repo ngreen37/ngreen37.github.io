@@ -27,11 +27,13 @@ window.PJCC_GAMES = [
   // Shogi island - it's time - let's just do it."*). It spent two months reachable only from a
   // floating 将 glyph on the splash, which meant the `isle` hall at /games/isle/ existed and was
   // EMPTY — both of its cards were these two lines. ⚠ Re-commenting them empties that hall again.
-  { slug:'shogi-island',      name:'Shogi Island',       cryptic:'Foreign rules. Familiar war',      icon:'将', accent:'#fcbcb0', cat:'isle',   score:['shogi-island','solved'] },
+  // ⛑ ON THE WORKBENCH AND SHUT, 2026-12-09 (his: "Put Shogi island and reading room down in the development section and put
+  // a lock on it"): listed with a padlock and no link, the page on the typed key (locked: true). /games/isle/ is empty again.
+  { slug:'shogi-island',      name:'Shogi Island',       cryptic:'Foreign rules. Familiar war',      icon:'将', accent:'#fcbcb0', cat:'dev', nolink:true, score:['shogi-island','solved'] },
   { slug:'clearance-delta',   name:'Clearance: DELTA',   cryptic:'Chess Trivia game',              icon:'Δ', accent:'#ff77a8', cat:'learn',  score:['clearance-delta','score'] },
   // ⛑ OPENED IN THE SAME BREATH, and `soon:true` came OFF with it — the room shipped
   // 2026-06-22 and a "coming soon" ribbon on a finished game is the card lying about itself.
-  { slug:'reading-room',      name:'The Reading Room',   cryptic:'Learn to read, one mark at a time',    icon:'あ', accent:'#ff5050', cat:'isle', score:['reading-room','score'] },
+  { slug:'reading-room',      name:'The Reading Room',   cryptic:'Learn to read, one mark at a time',    icon:'あ', accent:'#ff5050', cat:'dev', nolink:true, score:['reading-room','score'] },
   { slug:'sky-run',           name:'Sky Run',            cryptic:'Do a barrel roll!',              icon:'♞', accent:'#3cbcfc', cat:'arcade', score:['sky-run','score'] },
   // The Park Tables — LIVE, but NOT an arcade card (Nate 2026-07-14): it stands beside
   // the Gauntlet as a featured entrance on games.md and has its own splash glyph. Don't re-add here.

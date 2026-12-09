@@ -21,10 +21,11 @@
       //    restoring the world is uncommenting one line. /pjcc/ still answers by direct URL.
       // { t: 'PJCC',             s: 'The world — cast and places',          u: '/pjcc/',                   ic: '◆', b: 'pjcc',    k: 'pjcc world princess journey chess city landing series show' },
       { t: 'Play Now',         s: 'Sit at the Park Tables',               u: '/games/park-tables/',      ic: '▶', b: 'pjcc',    k: 'play now park tables live game match rated correspondence' },
-      { t: 'The Gauntlet',     s: 'Climb the tower of ten',               u: '/games/the-gauntlet/',     ic: '♛', b: 'pjcc',    k: 'gauntlet tower climb ladder ten floors bosses' },
+      // ⛑ LOCKED 2026-12-09 (his: "Put a lock on gauntlet and academy"): out of search while its page is shut. Put back when it opens.
+      // { t: 'The Gauntlet',     s: 'Climb the tower of ten',               u: '/games/the-gauntlet/',     ic: '♛', b: 'pjcc',    k: 'gauntlet tower climb ladder ten floors bosses' },
       { t: 'Puzzles',          s: 'Fork in the Road',                     u: '/games/fork-in-the-road/', ic: '♞', b: 'pjcc',    k: 'puzzles fork in the road tactics only move solve' },
       { t: 'All Games',        s: 'The Arcade — the whole grid',          u: '/games/',                  ic: '♟', b: 'pjcc',    k: 'arcade play games blitz all hall grid' },
-      { t: 'Academy',          s: 'Learn chess from the ground up',            u: '/academy/',            ic: '📖', b: 'pjcc', k: 'academy learn chess lessons pieces bootcamp curriculum' },
+      // { t: 'Academy',          s: 'Learn chess from the ground up',            u: '/academy/',            ic: '📖', b: 'pjcc', k: 'academy learn chess lessons pieces bootcamp curriculum' },
       { t: 'Leaderboards',     s: 'Top scores across the games',          u: '/leaderboards/',       ic: '🏆', b: 'pjcc', k: 'leaderboards standings scores rank high' },
       { t: 'Watch',            s: 'Every ChessWild video',                u: '/watch/',              ic: '🎬', b: 'pjcc', k: 'watch videos youtube shorts recaps world championship clips' },
       // ⚑⚑ SLOW-ROLLED 2026-08-19 (Nate: "we’ll unveil that when PJCC is actually a

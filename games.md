@@ -373,15 +373,15 @@ span.wb-chip { cursor: default; }
     {%- comment -%} The Gauntlet door anchors the LEFT (over the Pirc box), the trophy anchors
              the RIGHT (over Clearance) — spread apart, not clustered center.
              ⚠ PLATE PARITY: no plate, no "Begin the climb" caption. {%- endcomment -%}
-    <a class="gdoor" id="gauntlet-door" href="{{ '/games/the-gauntlet/' | relative_url }}"
-       aria-label="The Gauntlet — real chess vs a ladder of ten P&JCC rivals">
+    <div class="gdoor is-locked" id="gauntlet-door" aria-disabled="true"
+       aria-label="The Gauntlet — locked for now">
       <span class="gdoor-arch" aria-hidden="true">
-        <i class="gdoor-door"><b class="gdoor-glyph" id="gdoor-glyph">♟</b><u class="gdoor-knob"></u></i>
+        <i class="gdoor-door"><b class="gdoor-glyph" id="gdoor-glyph">&#128274;</b><u class="gdoor-knob"></u></i>
         <i class="gdoor-seam"></i>
       </span>
       <span class="gdoor-pips" id="gdoor-pips" aria-hidden="true"></span>
       <span class="gdoor-whisper" id="gdoor-whisper" aria-hidden="true"></span>
-    </a>
+    </div>
     <a class="ghub-trophy" href="{{ '/leaderboards/' | relative_url }}" aria-label="Leaderboards" title="Leaderboards">🏆</a>
 
 

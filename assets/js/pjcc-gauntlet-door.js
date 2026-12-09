@@ -55,7 +55,7 @@
   publish(localCleared());
 
   var door = document.getElementById('gauntlet-door');
-  if (!door) return;
+  if (!door || door.classList.contains('is-locked')) return;      // his 12-09: a locked door shows no climb
   var gd = door.classList.contains('gdoor') ? door : door.querySelector('.gdoor');
   if (!gd) return;
 

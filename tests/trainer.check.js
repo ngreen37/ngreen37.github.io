@@ -531,7 +531,11 @@ section('10 · the repertoire is a possession');
   ok(DOSS.indexOf('PJCC.trainerBook') > -1, 'the Dossier reads the book through the module');
   ok(/if \(bKnown > 0\)/.test(DOSS), '…and draws nothing until a line is actually learned',
      'a row saying "0 of 6" is an accusation');
-  ok(DOSS.indexOf("href=\"/academy/opening-trainer/\"") > -1, '…and links back to the room');
+  // ⛑ his 12-09 "Put a lock on gauntlet and academy": while the room says locked: true its row is padlocked and leads nowhere
+  const SHUT = /^locked:\s*true\b/m.test(read('academy-opening-trainer.html').split(/\r?\n---/)[0]);
+  ok(SHUT ? DOSS.indexOf('/academy/opening-trainer/') < 0 && /'<div class="dsr-climb is-locked" aria-disabled="true">' \+\s*'<span class="dsr-climb-glyph">📖<\/span>/.test(DOSS)
+    : DOSS.indexOf("href=\"/academy/opening-trainer/\"") > -1,
+    SHUT ? '…and, the room locked, shows the row padlocked with no way in' : '…and links back to the room');
 
   /* ⚠⚠ THE KEY IS SPELLED IN EXACTLY TWO FILES. A third copy is the drift this site has
      been bitten by more than once — the room that writes it and the module that merges it

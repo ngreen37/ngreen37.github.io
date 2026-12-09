@@ -556,29 +556,28 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
        de-brassed one would be a fifth door look on a site whose whole rule is that there is
        one. It is contained — a lit doorway sitting on paper, inside one card, at 46×60 instead
        of the canonical 78×100 so the row of four stays a row of four. {%- endcomment -%}
-  <a class="mc-door mc-door--gauntlet gdoor-host" id="gauntlet-door"
-     href="{{ '/games/the-gauntlet/' | relative_url }}"
-     aria-label="The Gauntlet — real chess against a ladder of ten P&JCC rivals">
+  <div class="mc-door mc-door--gauntlet gdoor-host is-locked" id="gauntlet-door" aria-disabled="true"
+     aria-label="The Gauntlet — locked for now">
     <span class="gdoor" aria-hidden="true">
       <span class="gdoor-arch">
-        <i class="gdoor-door"><b class="gdoor-glyph" id="gdoor-glyph">&#9823;</b><u class="gdoor-knob"></u></i>
+        <i class="gdoor-door"><b class="gdoor-glyph" id="gdoor-glyph">&#128274;</b><u class="gdoor-knob"></u></i>
         <i class="gdoor-seam"></i>
       </span>
       <span class="gdoor-pips" id="gdoor-pips"></span>
     </span>
     <b>The Gauntlet</b>
     <small>Ten floors. Ten rivals.</small>
-  </a>
+  </div>
   <a class="mc-door" href="{{ '/games/fork-in-the-road/' | relative_url }}">
     <span class="mc-door-ico" aria-hidden="true">&#9822;</span>
     <b>Puzzles</b>
     <small>One move wins. Miss it and it shows you why.</small>
   </a>
-  <a class="mc-door" href="{{ '/academy/' | relative_url }}">
-    <span class="mc-door-ico" aria-hidden="true">&#128214;</span>
+  <div class="mc-door is-locked" aria-disabled="true">
+    <span class="mc-door-ico" aria-hidden="true">&#128274;</span>
     <b>Academy</b>
     <small>Start at how the pieces move.</small>
-  </a>
+  </div>
   {%- comment -%} ══ TWO MORE THINGS TO DO, AND THEY ARE THE TWO FASTEST (2026-08-10) ═══════
        Nate: "think of more actionable items people will want to click right away."
 

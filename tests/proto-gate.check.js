@@ -51,7 +51,19 @@ const PROTOS = [
   /* The scroller. Not unfinished — SUPERSEDED: the name went to the Godot survivors run on
      2026-08-26 and the game came off the hall rather than being deleted. Same door either
      way, which is the point of there being only one door. */
-  { slug: 'murphys-law',    name: "Murphy's Law",   page: 'games/murphys-law/index.html' }
+  { slug: 'murphys-law',    name: "Murphy's Law",   page: 'games/murphys-law/index.html' },
+  /* ⛑ ON THE WORKBENCH AND SHUT, 2026-12-09 (his: "Put Shogi island and reading room down in the development section and put a
+     lock on it"). `layout` = the page says `locked: true` and its layout carries the gate (_includes/proto-lock.html, §9). */
+  { slug: 'shogi-island',   name: 'Shogi Island',     page: 'games/shogi-island/index.html', listed: true, layout: true },
+  { slug: 'reading-room',   name: 'The Reading Room', page: 'games/reading-room/index.html', listed: true, layout: true }
+];
+/* ⛑ PAGES LOCKED IN PLACE, 2026-12-09 (his: "Put a lock on gauntlet and academy on the website"): no card in the registry, so no
+   row above. `locked: true` puts the layout's gate on them; every door to one stays where it stood, padlocked, as no link (§9). */
+const LOCKED = [
+  { name: 'The Gauntlet',        page: 'games/the-gauntlet/index.html', url: '/games/the-gauntlet/' },
+  { name: 'The Academy',         page: 'academy.md',                    url: '/academy/' },
+  { name: "Auston's Bootcamp",   page: 'academy-bootcamp.md',           url: '/academy/bootcamp/' },
+  { name: 'The Opening Trainer', page: 'academy-opening-trainer.html',  url: '/academy/opening-trainer/' }
 ];
 
 /* ⛑⛑ THE OTHER SHAPE OF SHUT DOOR — 2026-09-07. Campaign and Checker Town left the table
@@ -87,7 +99,12 @@ for (const p of PROTOS) {
   else ok(!!line && /playable:\s*false/.test(line),
      p.name + ': carries playable:false in the registry, so the hall drops the card');
 
-  /* the page half */
+  /* the page half — or its layout's, for a page that says `locked: true` (§9 holds the layouts and the include) */
+  if (p.layout) {
+    ok(/^---[\s\S]*?^locked:\s*true\b[\s\S]*?^---/m.test(src) && /^---[\s\S]*?\bsitemap:\s*false[\s\S]*?^---/m.test(src),
+       p.name + ': says locked: true, so its layout shuts it, and sitemap: false');
+    continue;
+  }
   const m = src.match(/<script>[\s\S]*?pjcc\.proto\.key[\s\S]*?<\/script>/);
   ok(!!m, p.name + ': the page carries the soft gate');
   if (m) blocks.push({ name: p.name, body: m[0].trim() });
@@ -98,6 +115,13 @@ for (const p of PROTOS) {
      p.name + ': says his shut line, "Building. Not open to visitors.", in the shared style');
   ok(/^---[\s\S]*?\bsitemap:\s*false[\s\S]*?^---/m.test(src),
      p.name + ': sitemap: false — an unfinished game does not belong in a search result');
+}
+
+/* the layouts' copy (his 12-09), in the same drift check as the pages' */
+{
+  const inc = fs.readFileSync(path.join(ROOT, '_includes/proto-lock.html'), 'utf8').match(/<script>[\s\S]*?pjcc\.proto\.key[\s\S]*?<\/script>/);
+  ok(!!inc, '_includes/proto-lock.html carries the soft gate the locked pages\' layouts put on them');
+  if (inc) blocks.push({ name: '_includes/proto-lock.html', body: inc[0].trim() });
 }
 
 /* ── 2 · every copy is ONE copy ─────────────────────────────────────────────────── */
@@ -317,8 +341,8 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
 /* ── 8 · LISTED, NOT LINKED (his, 2026-12-01: "disable links for checker town, duel mode, and campaign") ──
    The hall itself is run, as a stranger and as somebody who earned the mark: three names, and not one link to any of them. */
 {
-  const SHUT = ['duel', 'marchland', 'checker-town'];
-  const NAMES = ['Duel Mode', 'ChessWild: Campaign', 'Checker Town'];
+  const SHUT = ['duel', 'marchland', 'checker-town', 'shogi-island', 'reading-room'];
+  const NAMES = ['Duel Mode', 'ChessWild: Campaign', 'Checker Town', 'Shogi Island', 'The Reading Room'];
   const runHall = (hall, earned) => {
     const el = () => ({ innerHTML: '', className: '', kids: [], appendChild(k) { this.kids.push(k); }, remove() {},
       querySelectorAll() { return []; }, querySelector() { return null; } });
@@ -338,7 +362,7 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
     const linked = SHUT.filter((s) => new RegExp('href="/games/(?:' + s + '|campaign)/"').test(html));
     const missing = NAMES.filter((n) => !html.includes('>' + n + '<'));
     ok(html.length > 500 && linked.length === 0 && missing.length === 0,
-       what + (earned ? ', the mark earned' : ', a stranger') + ': lists all three and links to none of them' +
+       what + (earned ? ', the mark earned' : ', a stranger') + ': lists all ' + NAMES.length + ' and links to none of them' +
        (linked.length ? '  -> linked: ' + linked.join(', ') : '') + (missing.length ? '  -> missing: ' + missing.join(', ') : ''));
   }
   ok(/href="\/games\/pirc-protocol\/"/.test(runHall('all', false)) && /href="\/games\/dungeon\/"/.test(runHall('all', false)),
@@ -348,9 +372,38 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
   const walk = (d, out) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     if (e.name.startsWith('.') || ['node_modules', 'private', '_site', 'tests', 'tools', 'docs', 'supabase', 'vendor', 'backups', 'checker-town'].includes(e.name)) continue;
     const f = path.join(d, e.name); if (e.isDirectory()) walk(f, out); else if (/\.(?:html|md|js|yml|json)$/.test(e.name)) out.push(f); } return out; };
-  const ins = walk(ROOT, []).filter((f) => /href=["'][^"']*\/games\/(?:duel|campaign|checker-town)\//.test(fs.readFileSync(f, 'utf8')))
+  // ⚠ a link written through Liquid, href="{{ '/games/duel/' | relative_url }}", counts as much as a plain one (12-09)
+  const ins = walk(ROOT, []).filter((f) => /href=["'](?:\{\{\s*['"])?[^"']*\/games\/(?:duel|campaign|checker-town|shogi-island|reading-room)\//.test(fs.readFileSync(f, 'utf8')))
     .map((f) => path.relative(ROOT, f).replace(/\\/g, '/'));
-  ok(ins.length === 0, 'no page of the site links to any of the three' + (ins.length ? '  -> ' + ins.join(', ') : ''));
+  ok(ins.length === 0, 'no page of the site links to any of the ' + NAMES.length + (ins.length ? '  -> ' + ins.join(', ') : ''));
+  globalThis.WALK = walk;
+}
+
+/* ── 9 · LOCKED IN PLACE (his 12-09: "Put a lock on gauntlet and academy on the website") ──────────────────────────────────
+   A page that says `locked: true` is shut by its layout with the one gate; every door to it stays where it stood, padlocked,
+   and is never a link: not in a page, the drawer, the search or the app's shortcuts. */
+{
+  for (const p of LOCKED) {
+    const file = path.join(ROOT, p.page);
+    if (!fs.existsSync(file)) { ok(false, p.name + ': ' + p.page + ' is missing'); continue; }
+    const src = fs.readFileSync(file, 'utf8');
+    ok(/^---[\s\S]*?^locked:\s*true\b[\s\S]*?^---/m.test(src) && /^---[\s\S]*?\bsitemap:\s*false[\s\S]*?^---/m.test(src),
+       p.name + ': says locked: true, so its layout shuts it, and sitemap: false');
+  }
+  for (const l of ['_layouts/page.html', '_layouts/game.html']) {
+    const src = fs.readFileSync(path.join(ROOT, l), 'utf8');
+    ok(/\{%-? if page\.locked %\}\s*<div id="proto-gate" hidden>\s*\{\{ content \}\}\s*<\/div>\s*<div id="proto-locked">\s*<p class="proto-shut">Building\. Not open to visitors\.<\/p>\s*<\/div>\s*\{% include proto-lock\.html %\}/.test(src),
+       l + ': a locked page\'s content starts HIDDEN under his shut line, with the one gate after it');
+  }
+  const urls = LOCKED.map((p) => p.url).concat(['/games/shogi-island/', '/games/reading-room/']);
+  const esc = (u) => u.replace(/[/.]/g, (c) => '\\' + c);
+  const way = new RegExp('(?:href=["\'](?:\\{\\{\\s*[\'"])?|\\bu:\\s*[\'"]|"url":\\s*")(?:' + urls.map((u) => esc(u.replace(/\/$/, ''))).join('|') + ')\\/');
+  const own = LOCKED.map((p) => p.page).concat(PROTOS.filter((p) => p.layout).map((p) => p.page));
+  const ins = WALK(ROOT, []).map((f) => path.relative(ROOT, f).replace(/\\/g, '/'))
+    .filter((f) => !own.includes(f) && way.test(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^\s*\/\/.*$/gm, '')));      // a search entry commented out is out
+  ok(ins.length === 0, 'no page, drawer, search entry or app shortcut leads to a locked page' + (ins.length ? '  -> ' + ins.join(', ') : ''));
+  const lock = fs.readFileSync(path.join(ROOT, '_sass/_pjcc-01-core.scss'), 'utf8');
+  ok(/\.is-locked \{ pointer-events: none; cursor: default; opacity: 0\.55; \}/.test(lock), 'a locked door is dimmed and takes no hover and no click (.is-locked)');
 }
 
 console.log('\n' + (FAIL === 0

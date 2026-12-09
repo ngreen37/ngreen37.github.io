@@ -49,7 +49,7 @@ description: "Access withheld. The ferry does not run for those who do not know 
       traveller the ferry takes.</p>
     </div>
 
-    <a class="sgate-cross" href="{{ '/games/shogi-island/' | relative_url }}">⛩ Cross to the Island ▸</a>
+    <span class="sgate-cross is-locked" aria-disabled="true">&#128274; Cross to the Island</span>
     <div class="sgate-frag" id="sgate-frag"></div>
   </div>
 

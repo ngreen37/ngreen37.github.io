@@ -15,7 +15,7 @@ permalink: /locations/chess-city/
     </div>
   </div>
   <div class="cc-gate-action" id="cc-gate-action">
-    <a class="cc-gate-btn cc-gate-link" href="{{ '/games/the-gauntlet/' | relative_url }}">▶ WIN THE GAUNTLET TO ENTER</a>
+    <span class="cc-gate-btn cc-gate-link is-locked" aria-disabled="true">&#128274; WIN THE GAUNTLET TO ENTER</span>
   </div>
   <div class="cc-gate-graffiti" id="cc-gate-graffiti" hidden>&ldquo;&hellip;or bribery.&rdquo; <span>— scratched into the booth wall</span></div>
 </div>

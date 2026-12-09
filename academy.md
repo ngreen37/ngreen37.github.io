@@ -5,6 +5,8 @@ permalink: /academy/
 own_title: true
 body_class: theme-academy
 description: The ChessWild Chess Academy — free, self-paced chess from the very first piece, on a real board. Taught by Auston and Milo from the P&JCC series.
+locked: true      # his 12-09: behind the typed key (_layouts, test:proto)
+sitemap: false
 ---
 
 {% comment %} THE ACADEMY, REBUILT FROM SCRATCH (2026-07-15, Nate: "tear it down and build

@@ -6,7 +6,7 @@ permalink: /educators/
 
 <div class="ed-hero selectable">
   <div class="ed-kicker">ChessWild Chess Academy · for classrooms &amp; curious minds of any age</div>
-  <p class="ed-sub">The <a href="{{ '/academy/' | relative_url }}">ChessWild Chess Academy</a> teaches chess the way anyone actually learns — through a cartoon they care about, with Auston and Milo from the P&JCC series doing the teaching. It's geared for kids and classrooms, but built to be genuinely enjoyable for <strong>all ages</strong>. Free to use today, and it drops straight into a classroom: offline, kid-safe, and standards-friendly.</p>
+  <p class="ed-sub">The ChessWild Chess Academy &#128274; teaches chess the way anyone actually learns — through a cartoon they care about, with Auston and Milo from the P&JCC series doing the teaching. It's geared for kids and classrooms, but built to be genuinely enjoyable for <strong>all ages</strong>. Free to use today, and it drops straight into a classroom: offline, kid-safe, and standards-friendly.</p>
 </div>
 
 <!-- WHY IT WORKS -->
@@ -25,7 +25,7 @@ permalink: /educators/
 <div class="ed-free">
   <p>Individual teachers can use the entire Academy and arcade with their class right now, at no cost. Open it, project it, assign it for homework — no sign-up.</p>
   <div class="ed-free-cta">
-    <a class="ed-btn ed-btn-gold" href="{{ '/academy/' | relative_url }}">Open the Academy →</a>
+    <span class="ed-btn ed-btn-gold is-locked" aria-disabled="true">&#128274; Open the Academy</span>
     <a class="ed-btn" href="{{ '/games/' | relative_url }}">Browse the games</a>
   </div>
 </div>

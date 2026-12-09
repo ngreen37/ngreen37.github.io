@@ -40,7 +40,19 @@ layout: default
        <h1 class="page-title">…</h1> in its own body or it ships headless. {%- endcomment -%}
   {%- unless page.own_title or page.title_outside -%}<h1 class="page-title">{{ page.title }}</h1>{%- endunless -%}
   <div class="page-body">
+    {%- comment -%} ⛑ `locked: true` (his 12-09: "Put a lock on gauntlet and academy"): the page behind the typed key,
+         the same soft gate as the shelved games (_includes/proto-lock.html; test:proto). {%- endcomment -%}
+    {%- if page.locked %}
+    <div id="proto-gate" hidden>
     {{ content }}
+    </div>
+    <div id="proto-locked">
+      <p class="proto-shut">Building. Not open to visitors.</p>
+    </div>
+    {% include proto-lock.html %}
+    {%- else %}
+    {{ content }}
+    {%- endif %}
   </div>
 </div>
 {%- comment -%} `sky_note` is one quiet line printed BELOW the card, standing on the town sky

@@ -299,10 +299,10 @@
           <span class="dl-ico dl-ico--play" aria-hidden="true">&#9654;&#xFE0E;</span>
           <span class="dl-txt"><b>Play Now</b><small>Sit at the Park Tables</small></span>
         </a>
-        <a class="page-link drawer-link" href="{{ '/games/the-gauntlet/' | relative_url }}">
-          <span class="dl-ico dl-ico--gauntlet" aria-hidden="true">&#9819;&#xFE0E;</span>
+        <span class="page-link drawer-link is-locked" aria-disabled="true">
+          <span class="dl-ico dl-ico--gauntlet" aria-hidden="true">&#128274;</span>
           <span class="dl-txt"><b>The Gauntlet</b><small>Climb the tower of ten</small></span>
-        </a>
+        </span>
         <a class="page-link drawer-link" href="{{ '/games/' | relative_url }}">
           {%- comment -%} 2026-07-27 (Nate): the arcade's icon is a game controller now, not a
                pawn. Every other rail icon is a chess glyph, which is exactly why this one
@@ -316,10 +316,10 @@
           <span class="dl-ico dl-ico--puzzles" aria-hidden="true">&#9822;&#xFE0E;</span>
           <span class="dl-txt"><b>Puzzles</b><small>Fork in the Road</small></span>
         </a>
-        <a class="page-link drawer-link" href="{{ '/academy/' | relative_url }}">
-          <span class="dl-ico" aria-hidden="true">&#128214;</span>
+        <span class="page-link drawer-link is-locked" aria-disabled="true">
+          <span class="dl-ico" aria-hidden="true">&#128274;</span>
           <span class="dl-txt"><b>Academy</b><small>Learn chess from scratch</small></span>
-        </a>
+        </span>
         {%- comment -%} ── THE P&JCC ROW CAME OFF THE RAIL (2026-08-25) ─────────────────
              Nate: "P&JCC is moving too slow compared to the website. We are going to hide it —
              slow reveal it with easter eggs … Remove the nav link to PJCC on the left … Keep the
