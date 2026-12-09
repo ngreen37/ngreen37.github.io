@@ -1305,7 +1305,7 @@ function copyPng(){
   const won = G.over && G.region>=lastRegion() && !G.endless;
   cx.fillText((won?'Reached Chess City ★':'Down over '+r.name) + (G.endless?(' · loop '+G.loop):''), cw/2, 224);
   cx.fillStyle='#cfe0ff'; cx.font='600 15px Trebuchet MS'; cx.fillText(won?'crowned the Queen':'rose to '+RANK_NAME[G.rank], cw/2, 248);
-  cx.fillStyle='#9fe8ff'; cx.font='600 15px Trebuchet MS'; cx.fillText('best '+G.best+'   ·   mcpuppystudios.com', cw/2, 270);
+  cx.fillStyle='#9fe8ff'; cx.font='600 15px Trebuchet MS'; cx.fillText('best '+G.best+'   ·   chesswild.com', cw/2, 270);
   cx.font='40px "Segoe UI Symbol","Noto Sans Symbols2",serif'; cx.fillStyle='#f0e6ff'; cx.fillText(RANK_GLYPH[G.rank], cw/2, 300);
   const btn=$('png-btn'), done=(t)=>{ btn.textContent=t; clearTimeout(copyPng.t); copyPng.t=setTimeout(()=>{ btn.textContent='📋 COPY PNG'; }, 1800); };
   const download=()=>{ const a=document.createElement('a'); a.download='sky-run-'+G.score+'.png'; a.href=cv.toDataURL('image/png'); a.click(); done('✓ SAVED'); };

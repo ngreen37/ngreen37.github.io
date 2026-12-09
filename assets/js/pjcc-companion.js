@@ -566,12 +566,12 @@
     g.fillStyle = '#F5C518'; g.font = 'bold 42px Poppins, system-ui, sans-serif'; g.fillText(displayName(s), 250, 110);
     g.fillStyle = '#cdbcf2'; g.font = '22px Inter, system-ui, sans-serif'; g.fillText(p.stages[bi.stage] + ' · ' + p.trait, 250, 152);
     g.fillStyle = '#6bffb8'; g.font = 'bold 30px Poppins, system-ui, sans-serif'; g.fillText('Bond ' + bi.level + ' / 10', 250, 200);
-    g.fillStyle = '#9a7fd4'; g.font = '16px Inter, system-ui, sans-serif'; g.fillText('mcpuppystudios.com · my PJCC companion', 30, 312);
+    g.fillStyle = '#9a7fd4'; g.font = '16px Inter, system-ui, sans-serif'; g.fillText('chesswild.com · my PJCC companion', 30, 312);
     c.toBlob(function (blob) {
       if (!blob) return;
       var file = new File([blob], 'pjcc-companion.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: 'My PJCC companion', text: displayName(s) + ' — mcpuppystudios.com' }).catch(function () {});
+        navigator.share({ files: [file], title: 'My PJCC companion', text: displayName(s) + ' — chesswild.com' }).catch(function () {});
       } else {
         var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pjcc-companion.png'; a.click();
       }

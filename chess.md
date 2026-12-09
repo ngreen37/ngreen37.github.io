@@ -68,7 +68,7 @@ description: ChessWild.com — free chess for everyone. Play a real game, solve 
   <meta property="og:title" content="ChessWild.com">
   <meta property="og:description" content="Free chess for everyone — play a real game, solve a puzzle, or learn from scratch.">
   <meta property="og:url" content="{{ '/' | absolute_url }}">
-  <meta property="og:image" content="{{ '/assets/images/pjcc-share-card.jpg' | absolute_url }}">
+  <meta property="og:image" content="{{ '/assets/images/chesswild-share-card.jpg' | absolute_url }}">
   <link rel="icon" href="{{ '/assets/images/favicon.svg' | relative_url }}">
   <style>
     html, body { height: 100%; margin: 0; background: #0a0714; }

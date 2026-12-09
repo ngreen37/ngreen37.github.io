@@ -634,12 +634,12 @@ permalink: /dossier/
     g.fillStyle = '#6bffb8'; g.font = 'bold 32px Poppins, system-ui, sans-serif';
     g.fillText(credits + ' credits', 110, 255);
     g.fillStyle = '#9a7fd4'; g.font = '16px Inter, system-ui, sans-serif';
-    g.fillText('mcpuppystudios.com · Princess and the Journey to Chess City', 30, 312);
+    g.fillText('chesswild.com · Princess and the Journey to Chess City', 30, 312);
     c.toBlob(function (blob) {
       if (!blob) return;
       var file = new File([blob], 'pjcc-player.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: 'My P&JCC player', text: 'Player ' + prof.codename + ' — mcpuppystudios.com' }).catch(function () {});
+        navigator.share({ files: [file], title: 'My P&JCC player', text: 'Player ' + prof.codename + ' — chesswild.com' }).catch(function () {});
       } else {
         var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pjcc-player.png'; a.click();
       }

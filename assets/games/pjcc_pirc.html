@@ -537,7 +537,7 @@ function metaFor(id){ return LINEMETA[id] || { eco:'', ref:'' }; }
 function pgnFor(id){
   const ln = LINES[id]; if (!ln) return '';
   const meta = metaFor(id);
-  let h = '[Event "P&JCC — Tabiya"]\n[Site "mcpuppystudios.com"]\n[White "?"]\n[Black "?"]\n[Result "*"]\n';
+  let h = '[Event "P&JCC — Tabiya"]\n[Site "chesswild.com"]\n[White "?"]\n[Black "?"]\n[Result "*"]\n';
   if (meta.eco) h += '[ECO "' + meta.eco + '"]\n';
   h += '[Opening "' + ln.name + '"]\n\n';
   let mt = '', n = 1;

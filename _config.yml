@@ -25,7 +25,7 @@
 # so the world page still introduces itself as the world.
 title: ChessWild.com
 description: Free chess for everyone — play a real game, solve a puzzle, or learn from scratch. No account needed. From McPuppy Studios.
-image: /assets/images/pjcc-share-card.jpg   # default social/share card (1200×630)
+image: /assets/images/chesswild-share-card.jpg   # default social/share card (1200×630)
 baseurl: ""        # leave empty for root
 url: "https://chesswild.com"
 permalink: /:year/:month/:day/:title/
