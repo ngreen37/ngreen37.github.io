@@ -385,7 +385,12 @@ function deskIn(dir, game, log, file) {
       else bad.push(at + 'workshop takes one piece, ' + SHOP.split('').join(' ') + ' — ' + s);
       return;
     }
-    const way = /^(if|not)\s+(\d+)\s*(\.\.\.|\.)\s*([^:]+?)\s*:\s*(.+)$/i.exec(s);      // a deep dive's way out, a wrong choice's line (nots)
+    const way = /^(if|not|yes)\s+(\d+)\s*(\.\.\.|\.)\s*([^:]+?)\s*:\s*(.+)$/i.exec(s);      // a deep dive's way out, a wrong choice's line (nots), the right one's
+    if (way && way[1].toLowerCase() === 'yes') {
+      if (out.yes) bad.push(at + 'one "yes" line: the right one is played out once — ' + s);
+      else out.yes = { ply: (+way[2] - 1) * 2 + (way[3] === '.' ? 1 : 2), sans: way[4].replace(/\d+\.+/g, ' ').trim().split(/\s+/), text: way[5].trim(), at: at };
+      return;
+    }
     if (way) {
       (out[way[1].toLowerCase() === 'if' ? 'ifs' : 'nots'] = out[way[1].toLowerCase() === 'if' ? 'ifs' : 'nots'] || [])
         .push({ ply: (+way[2] - 1) * 2 + (way[3] === '.' ? 1 : 2), sans: way[4].replace(/\d+\.+/g, ' ').trim().split(/\s+/), text: way[5].trim(), at: at });
@@ -575,6 +580,12 @@ async function one(games, pgn, match, o, log) {
       log('  ⚠ the Find the Move explains no wrong choice: desk.txt has no "not" lines. Each one\'s line: node tests/wc-tries.js "' + fen + '" 8000 '
         + game.find.options.filter((x) => !x.best).map((x) => x.san).join(' '));
     }
+    if (d.yes && game.find) await yes(game, d.yes, log);
+    else if (roll.on.moment && game.find) {      // his 12-09: "play out the correct scenario, as well, at the end"
+      const C = require('../assets/js/pjcc-chess.js'), S0 = M.states(game)[game.find.ply - 1], fen = C.toFEN(C.makeMove(S0, M.bySan(S0, game.find.answer.san)));
+      log('  ⚠ the Find the Move plays out no right answer: desk.txt has no "yes" line. Its line, after ' + game.find.answer.san + ': node tests/wc-tries.js "' + fen + '" 8000 null');
+    }
+    if (game.find) game.find.later = inTheGame(game);
   }
   const file = writeGame(game);
   if (tilt) planned(log, o.layouts);
@@ -601,6 +612,7 @@ async function one(games, pgn, match, o, log) {
       const into = path.join(dir, 'moment'), r = record('vertical', into, log, true, 'moment');
       joinSound(into, path.join(dir, 'game-' + m.game + '-moment.mp4'), roll.on.sound ? soundOf(into, null, log, roll.sounds) : null);
       log('  the moment: ' + (r.frames / FPS).toFixed(1) + 's of video in ' + r.seconds.toFixed(0) + 's');
+      if (r.frames / FPS > FIND_MOST) log('  ⚠ the Find the Move runs ' + (r.frames / FPS).toFixed(1) + ' s: his 12-09 "under 40 seconds". Shorter lines in desk.txt ("not", "yes") bring it in');
     }
     log('  → ' + dir + (voice ? '   (voice: ' + path.basename(voice) + ')' : '   (no voice file — drop voice.wav in the folder and run again)'));
   }
@@ -725,6 +737,51 @@ async function nots(game, list, log) {
   }
 }
 
+/* ⭐ THE RIGHT ONE, PLAYED OUT (his 12-09: "play out the correct scenario, as well, at the end ... The current video doesn't
+   really explain why this is a good move"): desk.txt "yes 26... Be5 27. c3 hxg4 28. fxg4 f5: why it works". ⛑ Checked like a wrong
+   choice's: it starts with the answer, every move is legal, and Stockfish has its end within YES_NEAR of the answer's own. Further
+   ahead, the other side went wrong in it; further behind, the line gives the answer away. Either way it explains nothing. */
+const YES_NEAR = 120;
+const FIND_MOST = 40;      // seconds: his 12-09 "Let's try and keep it under 40 seconds if we can, total"
+async function yes(game, w, log) {
+  const C = require('../assets/js/pjcc-chess.js'), eng = M.engine(), f = game.find, S = M.states(game)[f.ply - 1];
+  if (!eng) throw new Error('the right one\'s line is checked with Stockfish, and there is none at ' + M.EXE);
+  const plain = (san) => String(san).replace(/[+#!?]+$/, '');
+  const view = async (T) => {
+    if (!C.legalMoves(T).length) return C.inCheck(T, T.turn) ? (T.turn === f.side ? -10000 : 10000) : 0;
+    const r = await eng.look(C.toFEN(T), 3000, 1);
+    return r[0] ? (T.turn === f.side ? r[0].cp : -r[0].cp) : 0;
+  };
+  if (w.ply !== f.ply || plain(w.sans[0]) !== plain(f.answer.san)) throw new Error(w.at + 'the right one\'s line starts with it: ' + M.written([f.answer], f.ply - 1)[0]);
+  let T = S;
+  const moves = [];
+  for (const s of w.sans) {
+    const mv = M.bySan(T, s);
+    if (!mv) throw new Error(w.at + s + ' is not legal there (' + C.toFEN(T) + ')');
+    moves.push(M.drawn(T, mv));
+    T = C.makeMove(T, mv);
+  }
+  const best = await view(C.makeMove(S, M.bySan(S, f.answer.san))), end = await view(T);
+  if (Math.abs(end - best) > YES_NEAR) throw new Error(w.at + 'Stockfish has ' + w.sans.join(' ') + ' ' + ((end - best) / 100).toFixed(2) + ' from ' + f.answer.san + ' itself: '
+    + (end > best ? 'the other side goes wrong in it' : 'it gives the answer away'));
+  f.yes = { moves: moves, sans: M.written(moves, f.ply - 1), text: w.text };
+  log('  yes ' + f.yes.sans.join(' ') + ': "' + w.text + '" (' + ((end - best) / 100).toFixed(2) + ' from ' + f.answer.san + ')');
+}
+
+/* ⭐ IN THE GAME (his 12-09: "and then give the result of what happened in that game"): what was played on the move, and how the
+   game ended, from the moves and the result alone. ⚠ "won", never "resigned": the PGN does not say a loss was not on time. */
+const COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+function inTheGame(game) {
+  const f = game.find, m = game.moves[f.ply - 1], name = (side) => side === 'w' ? game.white_short : game.black_short;
+  const n = Math.ceil(game.moves.length / 2) - Math.ceil(f.ply / 2);
+  const when = n > 0 ? ' ' + (COUNT[n] || n) + (n === 1 ? ' move' : ' moves') + ' later' : '';
+  const said = name(m.side) + ' played ' + m.san + (f.mode === 'should' ? ' instead' : '');
+  const won = { '1-0': 'w', '0-1': 'b' }[game.result];
+  if (won) return said + (won === m.side ? ', and won' + when + '.' : '. ' + name(won) + ' won' + when + '.');
+  if (game.result === '1/2-1/2') return said + '. The game was drawn' + when + '.';
+  return said + '.';
+}
+
 /* ⭐ A DEEP DIVE (his 12-08: "deep dive videos into the biggest blunders and greatest moves of the tournament. One situation per
    short"), in his shape: what is at stake, the blunder with the eval bar swinging, find the best move, the answer, each way out
    and why none works ("multiple lines as applicable"), and what it led to: the rest of the game. Its words are the game folder's
@@ -828,4 +885,5 @@ async function main() {
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
 if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
+  inTheGame: inTheGame, YES_NEAR: YES_NEAR, FIND_MOST: FIND_MOST,
   puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, dive, gamesIn, SHOP, records, heardHit, fileCuts, titleOf, folderOf };

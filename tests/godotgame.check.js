@@ -873,10 +873,10 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /var a := clampf\(\(t - float\(c\.beat\.get\("card", 0\.9\)\)\) \/ 0\.35, 0\.0, 1\.0\) \* fade/.test(tp),
     '⭐ his 12-02 "slim down those last few seconds": the closing waits on a bow only when somebody bows, and the result card is always up first (his "have the game end, show result", then the wrap-up)  [' + num(mainN, 'END_NO_BOW') + ' s, else ' + num(mainN, 'END_IN') + ']');
   ok(/func _moment\(\) -> bool:\n\treturn _cli\.has\("moment"\) and _game\.has\("open"\)/.test(mainN)
-     && /\tcast\.mute = _moment\(\) and _ply \+ 1 != _m_to\(\)\n/.test(mainN) && /if not said\.is_empty\(\) and not mute:/.test(castN)
+     && /\tcast\.mute = _moment\(\) and _ply \+ 1 != _heard\(\)\n/.test(mainN) && /if not said\.is_empty\(\) and not mute:/.test(castN)
      && /if _moment\(\) and _ply < _moves\.size\(\):\n\t\t\t\t_jump\(_moves\.size\(\)\)/.test(mainN)
      && /if \(tilt && roll\.on\.moment && game\.open && M\.keyPly\(game\)\) \{/.test(bsrc) && /record\('vertical', into, log, true, 'moment'\)/.test(bsrc),
-    '⭐ #8 the second Short: the opening, the choice, the move and the bow, and no line flashing past');
+    '⭐ #8 the second Short: the opening, the choice, the move and the bow, and no line flashing past but the answer\'s (his 12-09: the rest of the game too, rapid)');
   /* ⭐ HIS 12-01 PICKS OF MY TEN (#5 #6 #7 built, #4 with "I go by the name McPuppy", #10 set up) */
   const plan = gdFn(mainN, '_plan_tilt'), lay = gdFn(mainN, '_lay');
   ok(num(mainN, 'THINK_SECS') >= 1.0 && num(mainN, 'THINKS') >= 1 && /int\(sp\) >= Booth\.LONG_THINK and not _rapid\(i\)/.test(plan)
@@ -1001,8 +1001,15 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
   }
   ok(/var told := c\.beat\.has\("told"\)/.test(gdFn(tp, '_find')) && /\tif out:/.test(gdFn(tp, '_find'))
      && /ci\.draw_line\(\(b\.position \+ p\) \* k, \(b\.end - p\) \* k, _fade\(red, a\), 8\.0 \* k, true\)/.test(gdFn(tp, '_find'))
-     && /var k := "gr" if red else "gw" if white else "gb"/.test(gdFn(tb, '_ghost_skin')) && /_ghost_put\(code, a, b, red\)/.test(gdFn(tb, 'ghost_move')),
+     && /var k := "g" \+ tint if TINTS\.has\(tint\) else "gw" if white else "gb"/.test(gdFn(tb, '_ghost_skin')) && /_ghost_put\(code, a, b, tint\)/.test(gdFn(tb, 'ghost_move'))
+     && /"red": \[Color\(1\.0, 0\.30, 0\.28, 0\.78\)/.test(tb),
     '⭐ his 12-09 "x\'s or red transparent light": a wrong choice is crossed out in red, and its own move is a red see-through piece');
+  ok(/"gold": \[Color\(/.test(tb) && /_draw_arrow\(a, b, TINTS\[tint\]\[2\] if TINTS\.has\(tint\)/.test(gdFn(tb, '_arrow'))
+     && /if c\.beat\.has\("yes_told"\):\n\t\t\t_left\(ci, face\("bold"\), str\(Y\["text"\]\), [^\n]*_fade\(gold, a\)/.test(gdFn(tp, '_find'))
+     && /\t\t\tif c\.line\(\) != "":\n\t\t\t\t_talk\(c, ci, k\)\n\t\t\telif c\.later != "":\n\t\t\t\t_later\(c, ci, k\)/.test(tp)
+     && /_tag\(ci, r, "IN THE GAME", k, col, a\)/.test(gdFn(tp, '_later')) && /_body\(ci, c\.later, /.test(gdFn(tp, '_later'))
+     && /var later := ""/.test(castN) && /\tcast\.later = ""\n\tcast\.later_t = 0\.0\n/.test(gdFn(mainN, 'reset')) && !/later/.test(gdFn(castN, 'reset')),
+    '⭐ his 12-09 "play out the correct scenario ... then give the result": the right one\'s move is a gold see-through piece and why it works is in gold; IN THE GAME stands over the rest of the game, only where nobody is speaking, and a jump to the last of it keeps it up');
   /* ⭐ HIS 12-02 GO ON #1 AND #2 */
   const rimL = num(tb, 'RIM_LAYER');
   ok(rimL > 1 && (rimL & (rimL - 1)) === 0 && /edge\.light_cull_mask = RIM_LAYER\n/.test(gdFn(tb, '_stage')) && /edge\.light_energy = BLACK_RIM\n/.test(gdFn(tb, '_stage'))

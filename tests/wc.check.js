@@ -316,8 +316,36 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     '⭐ his 12-09 "yes": every Find the Move explains its wrong choices, so a desk.txt without them is called out, with the command that finds their lines');
   const mainGd = fs.readFileSync(path.join(ROOT, 'private/docs/godot/tournament_board/main.gd'), 'utf8').replace(/\r\n/g, '\n');
   ok(/func _nots\(\) -> Array:\n\tif not _moment\(\) or not _game\.has\("find"\):\n\t\treturn \[\]/.test(mainGd) && /func _find_secs\(\) -> float:\n\treturn _tell_at\(\) \+ FIND_TELL/.test(mainGd)
-     && /if not _beat\.has\("told"\) and t >= tell:/.test(mainGd) && /board\.ghost_move\(list\[n\], DIVE_SLIDE, n == 0\)/.test(mainGd),
+     && /if not _beat\.has\("told"\) and t >= tell:/.test(mainGd) && /board\.ghost_move\(list\[n\], DIVE_SLIDE, "red" if n == 0 else ""\)/.test(mainGd),
     '⭐ …in the Find the Move only: once the seconds run out each wrong line plays, its own move in red, and the right one is lit after them');
+  /* ⭐ his 12-09: "play out the correct scenario, as well, at the end, and then give the result of what happened in that game" */
+  fs.writeFileSync(path.join(tmp, 'desk.txt'), 'yes 26... Be5 27. c3 hxg4 28. fxg4 f5: It frees the f-pawn for f5.\n');
+  const dy = W.deskIn(tmp, game, () => {});
+  ok(!!dy.yes && dy.yes.ply === 52 && dy.yes.sans.join(' ') === 'Be5 c3 hxg4 fxg4 f5' && dy.yes.text === 'It frees the f-pawn for f5.' && !dy.nots && !dy.ifs,
+    '⭐ the right one\'s line in desk.txt: "yes 26... Be5 27. c3 hxg4 28. fxg4 f5: why it works"  ' + JSON.stringify(dy.yes));
+  ok(/if \(w\.ply !== f\.ply \|\| plain\(w\.sans\[0\]\) !== plain\(f\.answer\.san\)\) throw new Error/.test(gb) && /if \(Math\.abs\(end - best\) > YES_NEAR\) throw new Error/.test(gb)
+     && W.YES_NEAR > 0 && W.YES_NEAR <= 150 && /if \(d\.yes && game\.find\) await yes\(game, d\.yes, log\);/.test(gb)
+     && /log\('  ⚠ the Find the Move plays out no right answer: desk\.txt has no "yes" line\./.test(gb),
+    '⛑ the right one\'s line is checked: it starts with the answer, it is legal, and Stockfish has its end within ' + (W.YES_NEAR / 100).toFixed(2) + ' of the answer\'s own (the other side never goes wrong in it, and it never gives the answer away); a Find the Move without one is called out');
+  const plies = (n, at) => new Array(n).fill(null).map((x, i) => ({ side: i % 2 ? 'b' : 'w', san: at[i] || 'x' }));
+  const ig = (over) => W.inTheGame(Object.assign({ white_short: 'Gukesh', black_short: 'Sindarov', result: '0-1', moves: plies(66, { 50: 'Kd2', 51: 'Be5', 65: 'Qe2+' }),
+    find: { ply: 52, mode: 'punish' } }, over));
+  const igs = [ig({}), ig({ find: { ply: 51, mode: 'should' } }), ig({ result: '1/2-1/2' }), ig({ find: { ply: 66, mode: 'punish' } }),
+    ig({ moves: plies(54, { 51: 'Be5' }) }), ig({ moves: plies(76, { 51: 'Be5' }) }), ig({ result: '1-0' }), ig({ result: '*' })];
+  ok(igs.join(' | ') === 'Sindarov played Be5, and won seven moves later. | Gukesh played Kd2 instead. Sindarov won seven moves later. | Sindarov played Be5. The game was drawn seven moves later. | '
+     + 'Sindarov played Qe2+, and won. | Sindarov played Be5, and won one move later. | Sindarov played Be5, and won 12 moves later. | Sindarov played Be5. Gukesh won seven moves later. | Sindarov played Be5.',
+    '⭐ IN THE GAME: what was played on the move and how the game ended, from the moves and the result alone ("won", never a "resigned" the PGN cannot back)  ' + JSON.stringify(igs));
+  ok(/func _plays_on\(\) -> bool:\n\treturn _moment\(\) and _game\.has\("find"\) and not _cli\.has\("finale"\)/.test(mainGd)
+     && /func _m_to\(\) -> int:\n\treturn _moves\.size\(\) if _plays_on\(\) else _heard\(\)/.test(mainGd)
+     && /if not _yes\(\)\.is_empty\(\) and t >= tell \+ FIND_TELL:\n\t\t\t\t_yes_step\(t - tell - FIND_TELL\)/.test(mainGd)
+     && /board\.ghost_move\(list\[n\], DIVE_SLIDE, "gold" if n == 0 else ""\)/.test(mainGd)
+     && /return _tell_at\(\) \+ FIND_TELL \+ _yes_secs\(\) \+ \(FIND_SHOW if _should\(\) and _yes\(\)\.is_empty\(\) else 0\.0\)/.test(mainGd)
+     && /cast\.later = str\(\(_game\["find"\] as Dictionary\)\.get\("later", ""\)\)/.test(mainGd) && /if _ply < _later_from\(\):\n\t\t\t\t_jump\(_later_from\(\)\)/.test(mainGd)
+     && /if _plays_on\(\) and i >= int\(_game\["find"\]\["ply"\]\):[^\n]*\n\t\t\t\t_slides\[i\] = float\(RAPID\[0\]\)/.test(mainGd)
+     && /plies = range\(_m_from\(\), int\(_game\["find"\]\["ply"\]\)\) \+ range\(_later_from\(\), _moves\.size\(\)\)/.test(mainGd)
+     && /if _plays_on\(\) and \(_should\(\) or not cast\.desk\(\)\.has\(_heard\(\)\)\):[^\n]*\n\t\t\t\t_say_later\(\)/.test(mainGd)
+     && W.FIND_MOST === 40 && /if \(r\.frames \/ FPS > FIND_MOST\) log\('  ⚠ the Find the Move runs /.test(gb),
+    '⭐ …once the right one is lit its line plays, its own move in gold, then the game goes on as it was played, rapid, to its end under IN THE GAME (up as the move is played, unless the move has a line); the whole match\'s moments still stop on their move; past his 40 seconds the render says so');
   ok(/if n <= 0 or _cli\.has\("finale"\) or _cli\.has\("dive"\):/.test(mainGd) && /if frames_dir == "" or _moves\.is_empty\(\) or _dive\(\):/.test(mainGd),
     '⚠ a deep dive re-records an old game: it never writes over that game\'s line ledger (said.json) or its recap\'s thumbnail');
   ok(/const L = await M\.hisLine\(st\[d\.find\], d\.find, w\.sans, game, eng\);/.test(gb) && /if \(!eng\) throw new Error\('a deep dive checks every way out with Stockfish/.test(gb),
