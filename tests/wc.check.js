@@ -301,6 +301,15 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
   const his = W.deskIn(tmp, game, () => {});
   ok(his.hook === 'He never castled' && S.hookOf(Object.assign({}, fake, { desk: his })) === 'He never castled',
     'his desk.txt "hook:" is the thumbnail\'s big words and the title\'s; without one, the result');
+  fs.writeFileSync(path.join(tmp, 'dive.txt'), 'if 27. Kc1 hxg4 28. fxg4 f5: Too late: f5 opens it anyway.\nif 27... Ke2: The queen falls.\n');
+  const dv = W.deskIn(tmp, game, () => {}, 'dive.txt');
+  ok(!!dv.ifs && dv.ifs.length === 2 && dv.ifs[0].ply === 53 && dv.ifs[0].sans.join(' ') === 'Kc1 hxg4 fxg4 f5' && dv.ifs[0].text === 'Too late: f5 opens it anyway.'
+     && dv.ifs[1].ply === 54, '⭐ a deep dive\'s dive.txt (his 12-08): each "if" way out is its moves from the move it names, and what it comes to  ' + JSON.stringify(dv.ifs));
+  const mainGd = fs.readFileSync(path.join(ROOT, 'private/docs/godot/tournament_board/main.gd'), 'utf8').replace(/\r\n/g, '\n');
+  ok(/if n <= 0 or _cli\.has\("finale"\) or _cli\.has\("dive"\):/.test(mainGd) && /if frames_dir == "" or _moves\.is_empty\(\) or _dive\(\):/.test(mainGd),
+    '⚠ a deep dive re-records an old game: it never writes over that game\'s line ledger (said.json) or its recap\'s thumbnail');
+  ok(/const L = await M\.hisLine\(st\[d\.find\], d\.find, w\.sans, game, eng\);/.test(gb) && /if \(!eng\) throw new Error\('a deep dive checks every way out with Stockfish/.test(gb),
+    '⛑ every way out a deep dive shows is checked: legal, and lost at its end for the side that tried it, or nothing renders');
   const yt = S.youtube(fake, data, tmp, 103.8).join('\n');
   const end = (n, after) => S.youtube(Object.assign({}, fake, { match: Object.assign({}, fake.match, { game: n, after: after }) }), FIX, tmp, 103.8).join('\n');
   const won = end(11, [7.5, 3.5]), last = end(14, [7, 7]), on = end(11, [7, 4]);

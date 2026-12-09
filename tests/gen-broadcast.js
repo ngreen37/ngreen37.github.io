@@ -19,6 +19,7 @@
        npm run wc -- --video                                       only the video: /wc/ and the leaderboard are left alone
        npm run wc -- --site                                        chesswild.com/wc's match data, and results to the leaderboard
        npm run wc -- --finale [--games 1-6]                        the whole match: every game's deciding moment, one after the other
+       npm run wc -- --dive --game 12 [--video --post 2026-12-11]  a deep dive on one moment, off the game folder's dive.txt
 
    Fetch → grade → the board's data/game.json → (with --render) Godot records the square, the
    vertical (a YouTube Short) and the wide (16:9, a regular video) cut, ffmpeg stitches them, and
@@ -96,12 +97,15 @@ function args(a = process.argv.slice(2)) {
     else if (a[i] === '--out') o.out = a[++i];
     else if (a[i] === '--layouts') o.layouts = String(a[++i] || '').split(',').map((s) => s.trim());
     else if (a[i] === '--finale') o.finale = true;
+    else if (a[i] === '--dive') o.dive = true;
+    else if (a[i] === '--post') o.post = a[++i];
     else if (a[i] === '--games') o.games = gamesIn(a[++i]);
     else if (/^https?:\/\//.test(a[i]) || /^[A-Za-z0-9]{8}$/.test(a[i])) o.url = a[i];
   }
   // ⚠ main.gd draws a layout it does not know as the square one, so a typo would render the wrong cut under its own name
   const odd = (o.layouts || []).filter((l) => !LAYOUTS.includes(l));
   if (odd.length) throw new Error('--layouts takes ' + LAYOUTS.join(', ') + ' (not "' + odd.join('", "') + '")');
+  if (o.post !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(o.post))) throw new Error('--post takes the day it posts, 2026-12-11 (not "' + o.post + '")');
   return o;
 }
 
@@ -288,13 +292,13 @@ function joinSound(dir, mp4, wav) {
 
 /* ⭐ HOW LONG IT WILL BE, before the minutes it takes to record (his 12-01: under 75 seconds if possible). The board
    answers with no window (main.gd plan_words). */
-function planned(log) {
-  const r = spawnSync(GODOT, ['--headless', '--path', BOARD, '--', '--layout=vertical', '--plan'], { encoding: 'utf8', timeout: 120000 });
+function planned(log, layouts, more) {
+  const r = spawnSync(GODOT, ['--headless', '--path', BOARD, '--', '--layout=vertical', '--plan'].concat(more || []), { encoding: 'utf8', timeout: 120000 });
   const said = /^PLAN (\{.*\})\s*$/m.exec(r.stdout || '');
   if (!said) return log('  (the board did not say how long it will be)');
   const p = JSON.parse(said[1]);
   log('  planned: ' + p.secs + ' s · the opening ' + p.opening + ' · moves ' + (p.fast + p.brisk + p.slow).toFixed(1) + ' (' + p.moves.rapid + ' in rapid fire, '
-    + p.moves.slow + ' slow) · find ' + p.find + ' · why ' + p.why + ' · the end ' + p.end + (p.tray >= 0 ? ' · the captured pieces up ' + p.tray + ' s' : ''));
+    + p.moves.slow + ' slow) · find ' + p.find + ' · why ' + p.why + (p.lines ? ' · the ways out ' + p.lines : '') + ' · the end ' + p.end + (p.tray >= 0 ? ' · the captured pieces up ' + p.tray + ' s' : ''));
   // ⛑ a line of his that would never be seen stops the render: the hook's first version skipped his opening line (12-01)
   if (p.unsaid.length) throw new Error('these lines would never be on screen:\n    ' + p.unsaid.join('\n    '));
   // ⛑ …and so do the captured pieces (his 12-03): a board at rest that comes down over TiltPaint.TRAY_Y hides them all video
@@ -346,13 +350,15 @@ function voiceIn(dir) {
        end: Garrett: That's Game 4 in the books.     a closing line after the last move, before the end card
        hook: He never castled                         the thumbnail's big words, and the title's (else the result)
    ⭐ FROM THE WORKSHOP (his 12-01, #4): the new piece turns on its square behind the title, "Made by McPuppy" under it:
-       workshop K                          K Q R B N or P: the one nearest the camera at the start */
+       workshop K                          K Q R B N or P: the one nearest the camera at the start
+   ⭐ A DEEP DIVE'S dive.txt (his 12-08) is the same, "open" its blunder and "find" the answer, and each way out after it:
+       if 27. Kc1 hxg4 28. fxg4 f5: Too late. f5 opens the board anyway.     checked legal and lost, or nothing renders */
 const SHOP = 'KQRBNP';
 const VOICES = ['Garrett', 'Jacob'];   // booth.gd's VOICES: the board gate holds the two equal
 const FIELD = ['Dominic'];             // booth.gd's FIELD: on the field, speaks only when named (his 11-28)
-function deskIn(dir, game, log) {
-  const f = path.join(dir, 'desk.txt');
-  if (!fs.existsSync(f)) { log('  (no desk.txt — his lines for this video go in ' + f + ')'); return {}; }
+function deskIn(dir, game, log, file) {
+  const name = file || 'desk.txt', f = path.join(dir, name);
+  if (!fs.existsSync(f)) { log('  (no ' + name + ' — his lines for this video go in ' + f + ')'); return {}; }
   const out = { lines: [] }, bad = [], taken = {};
   const voiced = (t) => {
     const all = VOICES.concat(FIELD);
@@ -375,6 +381,11 @@ function deskIn(dir, game, log) {
     if (shop) {
       if (shop[1].length === 1 && SHOP.includes(shop[1].toUpperCase())) out.workshop = shop[1].toUpperCase();
       else bad.push(at + 'workshop takes one piece, ' + SHOP.split('').join(' ') + ' — ' + s);
+      return;
+    }
+    const way = /^if\s+(\d+)\s*(\.\.\.|\.)\s*([^:]+?)\s*:\s*(.+)$/i.exec(s);      // a deep dive's way out: its moves, then what it comes to
+    if (way) {
+      (out.ifs = out.ifs || []).push({ ply: (+way[1] - 1) * 2 + (way[2] === '.' ? 1 : 2), sans: way[3].replace(/\d+\.+/g, ' ').trim().split(/\s+/), text: way[4].trim(), at: at });
       return;
     }
     const mom = /^(open|find|why)\s+(?:none|(\d+)\s*(\.\.\.|\.)\s*([^\s:]+)\s*(?::\s*(.+))?)$/i.exec(s);
@@ -413,7 +424,7 @@ function deskIn(dir, game, log) {
     if (m) say = voiced(m[2].trim());
     else {
       m = /^(\d+)\s*(\.\.\.|\.)\s*([^\s:]+)\s*:\s*(.+)$/.exec(s);
-      if (!m) { bad.push(at + 'not "new: …", "9. Bxe5: …", "end: …", "light a2 …", "shake …", "slow …", "fast …", "flat …", "open …", "find …", "why …" or "workshop K" — ' + s); return; }
+      if (!m) { bad.push(at + 'not "new: …", "9. Bxe5: …", "end: …", "light a2 …", "shake …", "slow …", "fast …", "flat …", "open …", "find …", "why …", "if …" or "workshop K" — ' + s); return; }
       const ply = (+m[1] - 1) * 2 + (m[2] === '.' ? 1 : 2), mv = game.moves[ply - 1];
       if (!mv || plain(mv.san) !== plain(m[3])) {
         bad.push(at + m[1] + m[2] + ' ' + m[3] + ', but the game has ' + (mv ? m[1] + m[2] + ' ' + mv.san : 'no such move'));
@@ -426,9 +437,9 @@ function deskIn(dir, game, log) {
     if (/^\[[^\]]*\]/.test(say.text)) { bad.push(at + 'the [BOX]es are gone (11-26): name who says it instead, "' + VOICES[0] + ': …"'); return; }
     if (say.ply) out.lines.push(say); else out.new = say.who ? { text: say.text, who: say.who } : { text: say.text };
   });
-  if (bad.length) throw new Error('desk.txt (' + f + ') has ' + bad.length + ' line(s) that would land wrong:\n    ' + bad.join('\n    '));
+  if (bad.length) throw new Error(name + ' (' + f + ') has ' + bad.length + ' line(s) that would land wrong:\n    ' + bad.join('\n    '));
   const cues = ['lights', 'shakes', 'slows', 'fasts'].filter((k) => out[k]).map((k) => out[k].length + ' ' + k.slice(0, -1));
-  log('  desk.txt: ' + (out.new ? 'what is new on our board, and ' : '') + out.lines.length + ' line(s) of his, each on its move'
+  log('  ' + name + ': ' + (out.new ? 'what is new on our board, and ' : '') + out.lines.length + ' line(s) of his, each on its move'
     + (out.end ? ', ' + out.end.length + ' closing' : '') + (cues.length ? '; ' + cues.join(', ') : '')
     + (out.workshop ? '; the ' + { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', P: 'pawn' }[out.workshop] + ' turns behind the title' : ''));
   return out;
@@ -473,8 +484,8 @@ function fileCuts(game, n, dir, base, log, post) {
    from a preview or a test (WC_OUT set) unless WC_TO_POST says where. */
 const TO_POST = process.env.WC_TO_POST || (process.env.WC_OUT ? '' : path.join(os.homedir(), 'OneDrive', 'ChessWild', 'To Post'));
 function outbox(files, post, day, log) {
-  const d = new Date(Date.now() + day * 864e5), pad = (x) => String(x).padStart(2, '0');
-  const date = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());      // ⚠ his day, not UTC's
+  const d = new Date(Date.now() + (typeof day === 'number' ? day : 0) * 864e5), pad = (x) => String(x).padStart(2, '0');
+  const date = typeof day === 'string' ? day : d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());      // ⚠ his day, not UTC's; a date: that day
   fs.mkdirSync(post, { recursive: true });
   for (const f of files) fs.copyFileSync(f, path.join(post, date + ' ' + path.basename(f)));
   log('  → To Post/' + date + ' ' + path.basename(files[0]));
@@ -674,6 +685,46 @@ async function finale(games, match, o, log) {
   return mp4;
 }
 
+/* ⭐ A DEEP DIVE (his 12-08: "deep dive videos into the biggest blunders and greatest moves of the tournament. One situation per
+   short"), in his shape: what is at stake, the blunder with the eval bar swinging, find the best move, the answer, each way out
+   and why none works ("multiple lines as applicable"), and what it led to: the rest of the game. Its words are the game folder's
+   dive.txt (deskIn). ⚠ The recap's files are not touched: its own dive/ folder, no said.json, no thumbnail (main.gd --cut=dive). */
+async function dive(games, pgn, match, o, log) {
+  const { game } = await prepare(games, pgn, match, log);
+  const n = game.match.game, dir = folderOf(game, n, o), d = deskIn(dir, game, log, 'dive.txt');
+  if (!d.open || !d.find) throw new Error('dive.txt names its blunder ("open 26. Kd2: … | …") and the move that answers it ("find 26... Be5")');
+  if (d.find !== d.open + 1) throw new Error('the move to find answers the blunder, so it is the very next move');
+  if (!(d.ifs || []).length) throw new Error('dive.txt has no way out to show ("if 27. Kc1 hxg4 28. fxg4 f5: what it comes to")');
+  const eng = M.engine();
+  if (!eng) throw new Error('a deep dive checks every way out with Stockfish, and there is none at ' + M.EXE);
+  game.desk = d;
+  game.look = 'tilt';
+  game.key = d.open;
+  game.point = n >= POINT_FROM;
+  game.match.next = 0;           // it posts after the match: nothing to predict
+  game.puzzle = false;
+  await M.pick(game, { open: d.open, openLines: d.openLines, find: d.find, findMoves: d.findMoves, why: 0 }, log, eng);
+  if (!game.find || !game.find.options) throw new Error('no three choices for ' + game.moves[d.find - 1].san);
+  const st = M.states(game);
+  game.dive = { from: d.open - 1, after: d.find, lines: [] };
+  for (const w of d.ifs) {
+    if (w.ply !== d.find + 1) throw new Error(w.at + 'a way out starts on the move after ' + game.moves[d.find - 1].san);
+    const L = await M.hisLine(st[d.find], d.find, w.sans, game, eng);      // ⛑ legal, and lost at its end for the side that tried it
+    game.dive.lines.push({ head: 'IF ' + L.sans[0], moves: L.moves, sans: L.sans, text: w.text });
+    log('  way out: ' + L.sans.join(' ') + '   "' + w.text + '"');
+  }
+  game.show = { open: true, find: true, why: false, bow: true, plate: false, think: false, loop: false, taken: true, thought: false, records: false, checks: true };
+  writeGame(game);
+  planned(log, ['vertical'], ['--cut=dive']);
+  if (!o.render) return;
+  const roll = rolled(o, match, n), into = path.join(dir, 'dive'), r = record('vertical', into, log, true, 'dive');
+  const at = path.join(o.out || VIDEOS, 'Shorts'), mp4 = path.join(at, 'Game ' + n + ' - Deep Dive.mp4');
+  fs.mkdirSync(at, { recursive: true });
+  joinSound(into, mp4, roll.on.sound ? soundOf(into, null, log, roll.sounds) : null);
+  log('  the deep dive: ' + (r.frames / FPS).toFixed(1) + 's of video in ' + r.seconds.toFixed(0) + 's → ' + mp4);
+  if (TO_POST && o.post) outbox([mp4], TO_POST, o.post, log);
+}
+
 async function main() {
   const o = args();
   const match = readMatch();
@@ -713,6 +764,11 @@ async function main() {
     log('RESULT: DONE');
     return;
   }
+  if (o.dive) {
+    await dive(games, pick(games, o.game), match, o, log);
+    log('RESULT: DONE');
+    return;
+  }
   if (!o.rehearse) {
     const t = await one(games, pick(games, o.game), match, o, log);
     log('RESULT: DONE in ' + (t.total / 60).toFixed(1) + ' min');
@@ -732,4 +788,4 @@ async function main() {
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
 if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
-  puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, gamesIn, SHOP, records, heardHit, fileCuts, titleOf, folderOf };
+  puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, dive, gamesIn, SHOP, records, heardHit, fileCuts, titleOf, folderOf };
