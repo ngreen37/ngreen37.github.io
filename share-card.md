@@ -11,7 +11,7 @@ brand: mcpuppy
   <p class="sc-eyebrow">◈ Utility — social preview image</p>
   <h1>Share Card Maker</h1>
   <p class="sc-sub">Draws the 1200×630 image that shows when someone shares a link to the site (the Open-Graph card). Click <b>Download</b> for an exact-size PNG, drop it in <code>/assets/images/</code>, and point <code>_config.yml</code> <code>image:</code> at it.</p>
-  <p class="sc-note">Open this <b>on the live site</b> (mcpuppystudios.com) so the Princess render loads and the export isn't blocked.</p>
+  <p class="sc-note">Open this <b>on the live site</b> (chesswild.com) so the Princess render loads and the export isn't blocked.</p>
 </div>
 
 <div class="sc-stage">

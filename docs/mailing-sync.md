@@ -62,7 +62,7 @@ Supabase → **Database → Webhooks** → **Create a new hook**:
 - Save.
 
 ## 6. Test
-1. Go to mcpuppystudios.com/mailing-list/ and subscribe a test email.
+1. Go to chesswild.com/mailing-list/ and subscribe a test email.
 2. Check Resend → Audiences → `PJCC Dispatch` — the contact should appear within
    a few seconds.
 3. If it doesn't: Supabase → Edge Functions → `sync-subscriber` → **Logs** shows

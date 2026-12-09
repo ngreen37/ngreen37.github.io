@@ -30,10 +30,10 @@ Glossary as you go:
 ### A2. Configure login (magic links)
 1. Left sidebar → **Authentication** → **Providers** → confirm **Email** is **Enabled**.
 2. **Authentication** → **URL Configuration**:
-   - **Site URL**: `https://mcpuppystudios.com`  ← your live custom domain
+   - **Site URL**: `https://chesswild.com`  ← your live custom domain
      (the site also answers at `ngreen37.github.io` and `www.`, but both
      301-redirect here, so this is the one that matters)
-   - **Redirect URLs** → Add URL: `https://mcpuppystudios.com/**`
+   - **Redirect URLs** → Add URL: `https://chesswild.com/**`
      (the `/**` lets the login link return a player to whatever game page they signed in from)
    - Optional belt-and-suspenders: also add `https://ngreen37.github.io/**`.
 3. Save.

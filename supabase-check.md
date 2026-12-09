@@ -20,8 +20,8 @@ brand: mcpuppy
   <h2>One thing this can't auto-test: Auth URL config</h2>
   <p>The sign-in link is the one piece a script can't check for you. In the Supabase dashboard → <b>Authentication → URL Configuration</b>, confirm:</p>
   <ul>
-    <li><b>Site URL</b> = <code>https://mcpuppystudios.com</code></li>
-    <li><b>Redirect URLs</b> includes <code>https://mcpuppystudios.com/**</code></li>
+    <li><b>Site URL</b> = <code>https://chesswild.com</code></li>
+    <li><b>Redirect URLs</b> includes <code>https://chesswild.com/**</code></li>
   </ul>
   <p class="hc-muted">If those are wrong, sign-in <em>looks</em> like it works but the email link bounces you out / lands you logged-out — the classic "it forgot me" bug.</p>
 </div>

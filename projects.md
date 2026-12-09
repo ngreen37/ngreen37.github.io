@@ -18,8 +18,8 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
 
      ⚠ THE ADDRESS DOES NOT CHANGE. /projects/ is referenced from _data/brands.yml,
      _layouts/default.html (the 🐾 badge and the McPuppy hop), _layouts/home.html,
-     assets/js/pjcc-nav.js and tests/perf.js, and mcpuppystudios.com 301s into it with
-     the path preserved. The identity changes; the URL never does.
+     assets/js/pjcc-nav.js and tests/perf.js, and every mcpuppystudios.com address 301s into it
+     (Squarespace, paths removed, his 12-08). The identity changes; the URL never does.
 
      `tab_title` is still set by hand. Left alone the tab would read "McPuppy Studios |
      P&JCC", which puts the studio UNDER its own property — the wrong way round for the
