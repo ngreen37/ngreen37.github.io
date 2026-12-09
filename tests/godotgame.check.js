@@ -976,12 +976,17 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
     const dir = W.folderOf(g, 11, { out: base });
     fs.mkdirSync(dir, { recursive: true });
     for (const f of ['game-11-vertical.mp4', 'game-11-moment.mp4', 'game-11-wide.mp4', 'game-11-square.mp4', 'thumb-vertical.png',
-      'thumb-square.png', 'thumb-wide.png', 'thumbnail.png', 'youtube.txt', 'desk.txt', 'puzzle.json']) fs.writeFileSync(path.join(dir, f), f);
+      'thumb-square.png', 'thumb-wide.png', 'thumbnail.png', 'youtube.txt', 'youtube-find.txt', 'desk.txt', 'puzzle.json']) fs.writeFileSync(path.join(dir, f), f);
     W.fileCuts(g, 11, dir, base, () => {}, path.join(base, 'To Post'));
     const list = (d) => fs.existsSync(path.join(base, d)) ? fs.readdirSync(path.join(base, d)).sort().join(' | ') : '';
     const shorts = list('Shorts'), longs = list('Longs'), left = list(path.join('Game Files', 'Game 11 - Sindarov vs Gukesh')), outbox = list('To Post');
     const day = (k) => { const d = new Date(Date.now() + k * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const said = (f) => fs.existsSync(path.join(base, f)) ? fs.readFileSync(path.join(base, f), 'utf8') : '(none)';
+    const texts = [said('Shorts/Game 11 - Find the Move.txt'), said('To Post/' + day(1) + ' Game 11 - Find the Move.txt'),
+      said('Shorts/Game 11 - Sindarov vs Gukesh.txt'), said('Longs/Game 11 - Sindarov vs Gukesh.txt')].join(' | ');
     fs.rmSync(base, { recursive: true, force: true });
+    eq(texts, 'youtube-find.txt | youtube-find.txt | youtube.txt | youtube.txt',
+      '⭐ the Find the Move posts with its own text, in Shorts/ and To Post (his 12-09); every other cut with the recap\'s');
     eq([shorts, longs, left].join(' // '), 'Game 11 - Find the Move.mp4 | Game 11 - Find the Move.txt | Game 11 - Sindarov vs Gukesh (square).mp4 | Game 11 - Sindarov vs Gukesh (square).png'
       + ' | Game 11 - Sindarov vs Gukesh (square).txt | Game 11 - Sindarov vs Gukesh.mp4 | Game 11 - Sindarov vs Gukesh.png | Game 11 - Sindarov vs Gukesh.txt'
       + ' // Game 11 - Sindarov vs Gukesh.mp4 | Game 11 - Sindarov vs Gukesh.png | Game 11 - Sindarov vs Gukesh.txt // desk.txt | puzzle.json | thumb-wide.png',

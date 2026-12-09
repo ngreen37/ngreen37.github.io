@@ -331,6 +331,29 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
   const shorts = [second({ look: 'tilt', find: { ply: 9 } }), second({ look: 'tilt' }), second({})];
   fs.rmSync(tmp2, { recursive: true, force: true });
   ok(shorts.join() === 'true,false,false', '⭐ the 15-second Short has its own title, in a game that has one (his 11-30, #8)');
+  /* ⭐ his 12-09 "yes to the description": Game 12's Find the Move posted with the recap's "in 75 seconds" and the whole booth */
+  const g12 = { white_short: 'Gukesh', black_short: 'Sindarov', result: '0-1', moves: new Array(66).fill({}), look: 'tilt', find: { ply: 52, mode: 'punish' },
+    match: { game: 12, games: 14, title: '2026 World Championships', after: [5, 7] }, desk: { hook: 'Sindarov is one draw from the title', lines: [{ ply: 51, who: 'Garrett' }] } };
+  const ft = (over, played) => S.findText(Object.assign({}, g12, over), { games: [{ game: 12, puzzle: {} }] }, played).join('\n');
+  ok(ft({}) === ['TITLE (the Short)', 'Find the move: Gukesh vs Sindarov, Game 12', '', 'DESCRIPTION',
+    'Find the move from Game 12 of the World Chess Championship 2026, Gukesh (White) vs Sindarov (Black). Sindarov is one draw from the title. Match score: Gukesh 5–7 Sindarov.',
+    '', 'Predict Game 13 (free): https://chesswild.com/wc/', 'Try a puzzle from this game\'s position: https://chesswild.com/wc/#game-12', 'Play chess free: https://chesswild.com',
+    '', 'Pieces modeled in Blender for ChessWild.', '', '#chess #WorldChessChampionship #Gukesh #Sindarov', ''].join('\n'),
+    '⭐ the Find the Move has its own text in his 12-09 words: no "in 75 seconds", and no booth credited when nobody speaks in it');
+  const heard = (lines, find) => (/^.*Pieces modeled.*$/m.exec(ft({ desk: { hook: g12.desk.hook, lines: lines }, find: find || g12.find })) || [''])[0];
+  const credits = [heard([{ ply: 52, who: 'Jacob' }]), heard([{ ply: 52, who: '' }]), heard([{ ply: 52, who: 'Dominic' }]),
+    heard([{ ply: 51, who: 'Garrett' }], { ply: 52, mode: 'should' })].map((l) => l.replace(' Pieces modeled in Blender for ChessWild.', ''));
+  ok(credits.join(' | ') === 'Commentary by Jacob in the ChessWild booth. | Commentary by the ChessWild booth. | Commentary by Dominic on the field. | Commentary by Garrett in the ChessWild booth.',
+    '…a line on the answer is heard (the cut mutes every other), so its speaker is credited  ' + JSON.stringify(credits));
+  const leads = [ft({ desk: { hook: 'Who blinks first?' } }), ft({ desk: { hook: 'e5 opens it' } }), ft({ desk: {} }), ft({ desk: {}, result: '1/2-1/2', moves: new Array(120).fill({}) })]
+    .map((t) => (/\(Black\)\. (.*) Match score/.exec(t) || [])[1]);
+  ok(leads.join(' | ') === 'Who blinks first? | e5 opens it. | Sindarov wins in 33 moves. | Drawn in 60 moves.',
+    '…its hook is a sentence of its own: a capital (a pawn move keeps its letter), one stop  ' + JSON.stringify(leads));
+  ok(!/Predict/.test(ft({}, 13)) && /Predict Game 13/.test(ft({}, 12)) && !/Predict/.test(ft({ match: Object.assign({}, g12.match, { game: 13, after: [5, 7.5] }) })),
+    '⚠ one post a day can put it days after its game: no Predict for a game already played, nor once the title is won');
+  const wrote = (over) => { const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcft-')); S.youtube(Object.assign({}, fake, over), FIX, d, 85);
+    const has = fs.existsSync(path.join(d, 'youtube-find.txt')); fs.rmSync(d, { recursive: true, force: true }); return has; };
+  ok([wrote({ look: 'tilt', find: { ply: 9 } }), wrote({ look: 'tilt' }), wrote({})].join() === 'true,false,false', '…written beside youtube.txt, in a game that has one');
   ok(said.join(' ') === 'Sindarov wins in 25 moves. drawn in 60 moves. he never castled. Qg4 loses the thread. Gukesh walks into it.',
     '⚠ in the description a hook that opens on a name or a move keeps its capital  ' + JSON.stringify(said));
   const docSql = read('docs/wc-predictions-setup.md');

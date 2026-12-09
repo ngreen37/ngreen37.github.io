@@ -145,6 +145,27 @@ function youtube(game, data, dir, secs) {
     (next ? 'Who wins Game ' + next + '? Predict it free at chesswild.com/wc' : 'Thanks for watching the whole match')
       + (pz && pz.puzzle ? ' — and try the puzzle from this game\'s position.' : next ? '.' : '!'), '');
   fs.writeFileSync(path.join(dir, 'youtube.txt'), lines.join('\n'));
+  if (game.look === 'tilt' && game.find) fs.writeFileSync(path.join(dir, 'youtube-find.txt'), findText(game, data).join('\n'));
+  return lines;
+}
+
+/* ⭐ THE FIND THE MOVE'S OWN TEXT (his 12-09, "yes to the description"): Game 12's said "in 75 seconds", the recap's. It credits
+   only who is heard: the cut mutes the booth but on the answer (main.gd `cast.mute`), and Game 12's says nothing.
+   ⚠ One post a day can put it days after its game: `played`, the last game with a result, so no Predict asks for a played one. */
+function findText(game, data, played) {
+  const m = game.match, W = game.white_short, B = game.black_short, hook = hookOf(game), next = nextGame(m);
+  const pz = data && (data.games || []).filter((g) => g.game === m.game)[0], FIELD = require('./gen-broadcast.js').FIELD;
+  const at = game.find.ply - (game.find.mode === 'should' ? 1 : 0);
+  const who = [...new Set(((game.desk || {}).lines || []).filter((l) => l.ply === at).map((l) => l.who || ''))]
+    .map((n) => !n ? 'the ChessWild booth' : n + (FIELD.includes(n) ? ' on the field' : ' in the ChessWild booth'));
+  const s = inSentence(game), lead = /^[a-h](?:x[a-h])?[1-8]/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1);
+  const lines = ['TITLE (the Short)', 'Find the move: ' + W + ' vs ' + B + ', Game ' + m.game, '', 'DESCRIPTION',
+    'Find the move from Game ' + m.game + ' of the ' + champ(m).trim() + ', ' + W + ' (White) vs ' + B + ' (Black).'
+      + (hook ? ' ' + (/[.!?]$/.test(lead) ? lead : lead + '.') : '') + ' Match score: ' + W + ' ' + half(m.after[0]) + '–' + half(m.after[1]) + ' ' + B + '.', ''];
+  if (next > (played || m.game)) lines.push('Predict Game ' + next + ' (free): ' + PAGE);
+  if (pz && pz.puzzle) lines.push('Try a puzzle from this game\'s position: ' + PAGE + '#game-' + m.game);
+  lines.push('Play chess free: ' + SITE, '', (who.length ? 'Commentary by ' + who.join(' and ') + '. ' : '') + 'Pieces modeled in Blender for ChessWild.',
+    '', '#chess #WorldChessChampionship #' + W.replace(/\s+/g, '') + ' #' + B.replace(/\s+/g, ''), '');
   return lines;
 }
 
@@ -188,5 +209,5 @@ async function thumbnail(game, dir, log) {
   } finally { await browser.close(); }
 }
 
-module.exports = { refresh: refresh, settle: settle, youtube: youtube, thumbnail: thumbnail, resultKey: resultKey,
+module.exports = { refresh: refresh, settle: settle, youtube: youtube, findText: findText, thumbnail: thumbnail, resultKey: resultKey,
   hookOf: hookOf, nextGame: nextGame, readData: readData, dataPath: dataPath, keyOf: keyOf, PAGE: PAGE, POINTS: POINTS };

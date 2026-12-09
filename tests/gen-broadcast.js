@@ -467,16 +467,18 @@ function fileCuts(game, n, dir, base, log, post) {
     { cut: 'wide', to: 'Longs', as: name, thumb: had('thumbnail.png') ? 'thumbnail.png' : 'thumb-wide.png' },
   ].filter((p) => had('game-' + n + '-' + p.cut + '.mp4'));
   const text = had('youtube.txt') ? fs.readFileSync(path.join(dir, 'youtube.txt')) : null;
+  const own = had('youtube-find.txt') ? fs.readFileSync(path.join(dir, 'youtube-find.txt')) : null;      // wc-site.js findText
   for (const p of posts) {
     const at = path.join(base, p.to), files = [[p.as + '.mp4', 'game-' + n + '-' + p.cut + '.mp4']];
     fs.mkdirSync(at, { recursive: true });
     fs.renameSync(path.join(dir, files[0][1]), path.join(at, files[0][0]));
     if (p.thumb && had(p.thumb)) { fs.renameSync(path.join(dir, p.thumb), path.join(at, p.as + '.png')); files.push([p.as + '.png']); }
-    if (text) { fs.writeFileSync(path.join(at, p.as + '.txt'), text); files.push([p.as + '.txt']); }
+    const t = (p.cut === 'moment' && own) || text;
+    if (t) { fs.writeFileSync(path.join(at, p.as + '.txt'), t); files.push([p.as + '.txt']); }
     log('  → ' + p.to + '/' + p.as + '.mp4');
     if (post && p.day !== undefined) outbox(files.map((f) => path.join(at, f[0])), post, p.day, log);
   }
-  if (text && posts.length) fs.unlinkSync(path.join(dir, 'youtube.txt'));
+  if (posts.length) for (const f of ['youtube.txt', 'youtube-find.txt']) if (had(f)) fs.unlinkSync(path.join(dir, f));
 }
 
 /* ⭐ HIS 12-07 OUTBOX, OneDrive/ChessWild/To Post: each new post copied in under its post date ("2026-12-08 Game 12 - …"), so
