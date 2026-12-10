@@ -475,12 +475,14 @@
      is a gift, tightening is a takeaway ([[sell-back-economy]]), and eight colors vanishing
      out of somebody's Forge would be the worst kind. */
   var AURA_MEANING = {
-    emerald:   { word: 'home',                        from: 'maxwell'  },
+    /* ⚑ THE BOOTH'S THREE, 12-10 (his: "Yes do all these"): the words were Maxwell's, Argus's and Robert's.
+       Mine, off what each seat plays and does; his to veto. */
+    emerald:   { word: 'showing up',                  from: 'maxwell'  },
     amber:     { word: 'gladness',                    from: 'crockett' },
-    ice:       { word: 'the kept word',               from: 'argus'    },
+    ice:       { word: 'composure',                   from: 'argus'    },
     jade:      { word: 'a dream carried for someone else', from: 'nate' },
     turquoise: { word: 'love and wisdom',             from: 'dad'      },
-    violet:    { word: 'certainty',                   from: 'robert'   },
+    violet:    { word: 'seeing both sides',           from: 'robert'   },
     sakura:    { word: 'the beginner\'s heart',       from: 'princess' },
     gold:      { word: 'appetite',                    from: 'ceo'      },
     crimson:   { word: 'nerve',                       from: null       },

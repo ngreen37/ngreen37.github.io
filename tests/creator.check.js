@@ -498,7 +498,7 @@ const CODE = CREATOR.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '
        moved because that is the half that matters — a locked swatch that will not say what
        it costs is a button that appears broken. */
     check('a locked swatch says the frequency AND the price, in words',
-      /certainty/.test(cold.label) && /Jacob/.test(cold.label), cold.label);
+      /seeing both sides/.test(cold.label) && /Jacob/.test(cold.label), cold.label);
 
     /* ⚠⚠ AND EVERY OWNED COLOR ACTUALLY SPEAKS. Nine words reach the screen through TWO
        render sites — the swatch labels and the caption under the row — and a check that
@@ -507,8 +507,8 @@ const CODE = CREATOR.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '
        nine at once, off the rendered page.
        ⭐ The four unowned colors (mono/azure/rose/lime) are NOT in this list and must not
        be: they carry no word on purpose, and their labels fall back to the color's name. */
-    const WORDS = ['home', 'gladness', 'the kept word', 'a dream carried for someone else',
-                   'love and wisdom', 'certainty', 'appetite', 'nerve'];
+    const WORDS = ['showing up', 'gladness', 'composure', 'a dream carried for someone else',
+                   'love and wisdom', 'seeing both sides', 'appetite', 'nerve'];
     const auraText = await page.evaluate(() =>
       [...document.querySelectorAll('[data-aura]')]
         .map((e) => (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || ''))
