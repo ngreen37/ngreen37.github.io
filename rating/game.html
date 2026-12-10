@@ -217,7 +217,7 @@ description: "Play one game of chess against an opponent that finds your level, 
   function think() {
     var tok = ++seq;
     thinking = true; tell('Thinking…'); paint();
-    E.move(S, { skill: E.skillForElo(level()), blunder: E.blunderForElo(level()), movetime: 380 })
+    E.move(S, { skill: E.skillForElo(level()), blunder: E.blunderForElo(level()), movetime: 380, elo: level() })
       .then(function (mv) {
         if (tok !== seq) return;                       // a restart happened mid-search
         thinking = false;

@@ -70,7 +70,7 @@
     larsen: { side: 'w', name: 'The Nimzo-Larsen Attack',
       moves: ['b2b3', 'c1b2', 'e2e3', 'g1f3', 'f1e2', 'e1g1', 'd2d4'] },
 
-    /* Argus, 1000. Quiet, structural, nothing given away — "the kept word" as a shape. */
+    /* Dominic, 1000. Quiet, structural, nothing given away — "composure" as a shape. */
     kia: { side: 'w', name: 'The King’s Indian Attack',
       moves: ['g1f3', 'g2g3', 'f1g2', 'e1g1', 'd2d3', 'b1d2', 'e2e4'] },
 
@@ -85,8 +85,8 @@
     italian: { side: 'w', name: 'The Italian Game',
       moves: ['e2e4', 'g1f3', 'f1c4', 'f1e2', 'd2d3', 'c2c3', 'e1g1', 'b1d2'] },
 
-    /* Robert, 1800. A plan you can memorize and execute, aimed at the king, played against
-       everything — his certainty as a set of squares. Against a Pirc it IS the 150 Attack,
+    /* Jacob, 1800. A plan you can memorize and execute, aimed at the king, played against
+       everything — "seeing both sides" as a set of squares. Against a Pirc it IS the 150 Attack,
        which is what keeps him preparable in the Academy. */
     samisch: { side: 'w', name: 'The 150 Attack', pirc: 'attack150',
       moves: ['e2e4', 'd2d4', 'b1c3', 'c1e3', 'd1d2', 'f2f3', 'e1c1'] },
@@ -196,9 +196,22 @@
     return worst > 1;
   }
 
+  /* ⛔ A TRADE HALF DONE (his 12-10: "bots … above like 800, to exchange minor and major pieces
+     almost all of the time"). hangs() prices what my next move drops, never what I just lost, so a
+     setup carried on building a piece down. The last move took something (a capture resets the
+     fifty-move count; a pawn move does too, so a pawn counts only when it changed file) and I can
+     take back on that square: the setup waits and the engine answers. */
+  function owed(S, movesArr) {
+    var last = movesArr && movesArr.length ? String(movesArr[movesArr.length - 1]) : '';
+    if (last.length < 4 || S.half !== 0) return false;
+    var to = C.sqFromName(last.slice(2, 4)), p = S.b[to];
+    if (!p || (p.toLowerCase() === 'p' && last.charAt(0) === last.charAt(2))) return false;
+    return C.legalMoves(S).some(function (m) { return m.to === to; });
+  }
+
   /* ⭐ THE WHOLE ALGORITHM. The first wanted square that is legal right now.
-     ⚠ `movesArr` is the game so far in UCI, used ONLY to read White's first move for the
-     Black branch — never as an index into the plan. An index is what a line has. */
+     ⚠ `movesArr` is the game so far in UCI: its FIRST move picks the Black branch and its LAST
+     says whether a trade is half done — never an index into the plan. An index is what a line has. */
   function next(id, S, movesArr, opts) {
     if (!C || !S || !SYS[id]) return null;
     var o = opts || {};
@@ -207,6 +220,7 @@
     /* ⚠ IN CHECK IS NOT A DEVELOPING POSITION. Handing this to the engine is both stronger
        and truer: nobody carries on with their setup while their king is being shouted at. */
     if (C.inCheck(S, S.turn)) return null;
+    if (owed(S, movesArr)) return null;
     for (var i = 0; i < list.length; i++) {
       var u = list[i];
       var mv = C.findMove(S, C.sqFromName(u.slice(0, 2)), C.sqFromName(u.slice(2, 4)));
@@ -239,6 +253,6 @@
     return out;
   }
 
-  return { get: get, all: all, plan: plan, next: next, depth: depth, hangs: hangs,
+  return { get: get, all: all, plan: plan, next: next, depth: depth, hangs: hangs, owed: owed,
            pircVariation: pircVariation, SYS: SYS };
 }));

@@ -205,6 +205,28 @@ const missed = WHITE.filter((w) => !SY.pircVariation(w)).filter((w) => {
 check('…and no unclaimed system quietly reaches one either', missed.length === 0,
       missed.join(', ') || 'the short list is the whole true list');
 
+/* ── 5 · A TRADE HALF DONE ─────────────────────────────────────────────────── */
+/* ⛔ his 12-10: "bots … above like 800, to exchange minor and major pieces almost all of the time".
+   Until then, after the London took on d6 the 1…e5 system played …c6 a bishop down, and after 3.cxd5 the Slav played …Nf6. */
+section('5 · a trade half done: the setup waits and the engine takes back');
+const after = (list) => { let S = C.parseFEN(C.START_FEN); for (const u of list) S = C.makeMove(S, C.findMove(S, C.sqFromName(u.slice(0, 2)), C.sqFromName(u.slice(2, 4)))); return S; };
+const tookB = ['d2d4', 'd7d5', 'c1f4', 'g8f6', 'e2e3', 'e7e6', 'g1f3', 'f8d6', 'f4d6'];
+const sB = SY.next('openb', after(tookB), tookB);
+check('a bishop taken on d6: 1…e5\'s system hands the move to the engine', sB === null,
+      sB ? 'it played ' + uci(sB) + ' a bishop down' : 'no setup move while d6 is owed');
+const tookP = ['d2d4', 'd7d5', 'c2c4', 'c7c6', 'c4d5'];
+const sP = SY.next('slav', after(tookP), tookP);
+check('…and a pawn taken on d5 the same: the Slav takes back before it develops', sP === null,
+      sP ? 'it played ' + uci(sP) : 'cxd5 is the engine\'s to play');
+const pushed = ['d2d4', 'd7d5', 'c2c4'];
+const sG = SY.next('slav', after(pushed), pushed);
+check('a pawn PUSH is not a trade: after 2.c4 the Slav still plays …c6', sG && uci(sG) === 'c7c6',
+      sG ? uci(sG) : 'it handed the move away, though nothing was taken');
+const walked = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f3g5'];
+const sW = SY.next('openb', after(walked), walked);
+check('…nor a piece that only walks onto a square I attack: after 3.Ng5 it still develops', sW && uci(sW) === 'g8f6',
+      sW ? uci(sW) : 'it handed the move away, though Ng5 took nothing');
+
 console.log('\n=== OPENING SYSTEMS — what each regular plays ===');
 console.log(results.join('\n'));
 console.log('\nRESULT: ' + (fail ? 'FAIL (' + fail + ')' : 'PASS (' + pass + ' checks)'));

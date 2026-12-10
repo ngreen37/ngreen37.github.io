@@ -292,23 +292,13 @@ const POOL = [
    character, assigned conservatively — and they shift strength by an unknown amount. A
    ladder verified on bare depth+noise is not a ladder verified on what ships.
    ⚠ Maxwell carries neverCastle (≈108 Elo at depth 2) and every seat carries its tilt, so
-   an inversion here is a REAL inversion a player could feel. */
-const SHIPPED_POOL = [
-  ['r350',  2, 220, 1.30, 0.30, 4, 0.00, false, 0.05],
-  ['r400',  2, 160, 1.00, 1.00, 0, 0.25, true,  0],
-  ['r500',  2,  90, 1.25, 0.40, 1, 0.50, false, 0],
-  ['r650',  2,  60, 1.00, 1.10, 0, 0.25, false, 0],
-  ['r750',  2,  30, 1.00, 0.90, 1, 0.50, false, 0],
-  ['r800',  3, 120, 1.00, 1.00, 2, 0.25, false, 0],
-  ['r950',  3,  90, 1.00, 1.00, 1, 0.25, false, 0],
-  ['r1000', 3,  60, 1.00, 1.00, 1, 0.25, false, 0],
-  ['r1100', 4,  45, 1.00, 1.05, 1, 0.00, false, 0],
-  ['r1150', 3,  30, 1.00, 1.00, 2, 0.00, false, 0],
-  ['r1200', 4,  30, 1.00, 1.00, 2, 0.00, false, 0],
-  ['r1250', 4,  15, 1.00, 1.00, 6, 0.00, false, 0]
-].map(([label, depth, noise, mat, pst, aggr, tilt, neverCastle, blunder]) => ({
-  label, persona: { depth, noise, mat, pst, aggr, tilt, neverCastle, blunder }
-}));
+   an inversion here is a REAL inversion a player could feel.
+   ⚠⚠ READ OFF personaForElo ITSELF since 12-10: a copy of the rows did not carry `trades`, so it priced a ladder
+   that no longer shipped. */
+const SHIP_ENG = {};
+new Function('self', fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-gauntlet-engine.js'), 'utf8'))(SHIP_ENG);
+const SHIPPED_POOL = [350, 400, 500, 650, 750, 800, 950, 1000, 1100, 1150, 1200, 1250]
+  .map((elo) => ({ label: 'r' + elo, persona: SHIP_ENG.PJCCGauntletEngine.personaForElo(elo) }));
 
 const GAP_POOL = [
   ['d4n0',   4,   0], ['d4n3',   4,   3], ['d4n6',   4,   6], ['d4n10',  4,  10],

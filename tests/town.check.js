@@ -7030,6 +7030,20 @@ const server = http.createServer((req, res) => {
             '…first, before Stockfish or the stand-in thinks, as the web brain plays it: fast but not instant (a third of their pace), and never in a study');
           ok(/^[^#\n]*bash "\$S\/engine\.sh"/m.test(suiteT) && /\btablesf\b/.test(suiteT) && /\btablesfnone\b/.test(suiteT),
             '…and the suite plays it: engine.sh against the real Stockfish (every pace branch, a mate in one, a stopped search, nothing left running), and a game at Robert\'s table with it and without it');
+          /* ⛔ FROM 800 A TRADE IS FINISHED, OFF THE WEB AS ON IT (his 12-10). The site's own: tests/takeback.check.js. */
+          const trJ = (/var TRADES_FROM = (\d+);/.exec(engT) || [])[1] || '', trG = (/const TRADES_FROM := (\d+)/.exec(aiT) || [])[1] || '';
+          const negaG = fnGd(aiT, '_nega'), bestG = fnGd(aiT, 'best_move');
+          ok(trJ !== '' && trJ === trG && /trades: row\[0\] >= TRADES_FROM \};/.test(engT) && /"trades": int\(row\[0\]\) >= TRADES_FROM \}/.test(aiT)
+             && /"took": to if capture else -1,/.test(ruT) && /var at := int\(S\.get\("took", -1\)\)\n\t\tif not bool\(P\.trades\) or at < 0 or sp >= beta:/.test(negaG)
+             && /var owed: bool = bool\(P\.trades\) and took >= 0 and/.test(bestG) && /if P\.tilt > 0\.0 and not owed:/.test(bestG)
+             && /var n: float = [^\n]* if P\.noise > 0\.0 and not owed else 0\.0\n\t+var sc := -_nega\([^\n]*, -\(alpha - n\), 1, P\) \+ n\n/.test(bestG)
+             && /if owed\(S, moves\):\n\t\treturn \{\}/.test(fnGd(tsT, 'next'))
+             && /if took >= 0 and elo >= ChessAI\.TRADES_FROM:/.test(thinkB)
+             && /if _sf_owe != "" and uci\.substr\(2, 2\) != _sf_owe and top\.length\(\) >= 4 and top\.substr\(2, 2\) == _sf_owe:\n\t+uci = top\n/.test(fnGd(brT, '_process'))
+             && /_pv_prev = _pv_last\n\t+_pv_last = w\[pv \+ 1\]\n/.test(fnGd(uciT, '_line')) && /_top = _pv_prev if _pv_prev != "" else _pv_last/.test(fnGd(uciT, '_line'))
+             && /_pv_last = ""\n\t_pv_prev = ""/.test(fnGd(uciT, 'go')),
+            '⛔ from ' + (trG || '?') + ' a trade is finished off the web as on it  (his 12-10: "above like 800, to exchange minor and major pieces almost all of the time")',
+            'one threshold: the referee\'s took, the search clean mid-trade, the systems waiting, Stockfish\'s own first choice over its dice');
           /* ⭐ THE STANDALONE WINDOWS BUILD  (his, 2026-10-28: "build a standalone windows build") */
           const presetT = gdTxt('export_presets.cfg'), projT = gdTxt('project.godot');
           const winP = (/\[preset\.\d+\]\n\nname="Windows Desktop"[\s\S]*?(?=\n\[preset\.\d+\]\n|$)/.exec(presetT) || [''])[0];

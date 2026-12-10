@@ -9,7 +9,9 @@
  *
  *  Board model: S.b is a length-64 array, index = rank*8 + file, rank 0 = the 8th
  *  rank (Black's back rank). Pieces are letters — UPPERCASE white, lowercase black,
- *  '' empty. State: { b, turn:'w'|'b', cast:{K,Q,k,q}, ep:index|-1, half, full }.
+ *  '' empty. State: { b, turn:'w'|'b', cast:{K,Q,k,q}, ep:index|-1, half, full, took }.
+ *  `took` is the square the move INTO this position captured on, or -1 (absent off a FEN): a trade half
+ *  done is answered on it (pjcc-chess-ai.js, pjcc-gauntlet-engine.js).
  *  Moves: { from, to, promo?, castle?, ep?, dbl? }.
  *
  *  Usable as a browser global (window.PJCCChess) or a Node module (require).
@@ -151,7 +153,7 @@ function makeMove(S, m){
   var ep=-1; if(m.dbl) ep=(((m.from/8)|0)+dir)*8 + (m.from%8);
   var half=(pl==='p'||capture) ? 0 : (S.half||0)+1;
   var full=(S.full||1) + (turn==='b'?1:0);
-  return { b:b, turn: turn==='w'?'b':'w', cast:cast, ep:ep, half:half, full:full };
+  return { b:b, turn: turn==='w'?'b':'w', cast:cast, ep:ep, half:half, full:full, took: capture ? m.to : -1 };
 }
 function legalMoves(S){
   var ps=genPseudo(S), out=[], me=S.turn;

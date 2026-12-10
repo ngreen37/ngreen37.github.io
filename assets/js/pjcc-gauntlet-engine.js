@@ -80,6 +80,14 @@
       return C().findMove(S, from, to, promo) || null;
     } catch (e) { return null; }
   }
+  /* The square a take-back is owed on, or -1: the move into S captured there (S.took, the referee's), a take-back
+     is legal, and the rung is TRADES_FROM or above — `opts.elo` when the room says, else any skill above 0 (1400+). */
+  function owedSquare(S, opts, lm) {
+    var rung = opts.elo != null ? +opts.elo : (clampSkill(opts.skill != null ? opts.skill : 0) > 0 ? 1400 : 0);
+    if (!(rung >= TRADES_FROM) || !(S && S.took >= 0)) return -1;
+    for (var i = 0; i < lm.length; i++) if (lm[i].to === S.took) return S.took;
+    return -1;
+  }
   function clampSkill(n) { n = Math.round(+n); if (!isFinite(n)) n = 10; return Math.max(0, Math.min(20, n)); }
 
   // ---- engine lifecycle ----
@@ -124,7 +132,8 @@
        board uses; kept here rather than shared because this bridge must not grow a
        dependency on an overlay module that most rooms never load. */
     if (pending && line.indexOf('info') === 0 && line.indexOf(' score ') > -1) {
-      var sc = line.match(/score (cp|mate) (-?\d+)/);
+      var sc = line.match(/score (cp|mate) (-?\d+)/), pv = line.match(/ pv (\S+)/);
+      if (pv) pending.top = pv[1];
       if (sc) {
         pending.score = sc[1] === 'mate'
           ? (parseInt(sc[2], 10) > 0 ? SCORE_CAP : -SCORE_CAP)   // mate folded, sign kept
@@ -167,6 +176,10 @@
     if (p.timer) clearTimeout(p.timer);
     if (p.grace) clearTimeout(p.grace);
     var mv = uci ? uciToMove(p.S, uci) : null;   // engine move, referee-checked
+    if (mv && p.owe >= 0 && mv.to !== p.owe) {
+      var back = uciToMove(p.S, p.top);
+      if (back && back.to === p.owe) mv = back;
+    }
     /* ⚠ THE SCORE RIDES ONLY ON A REAL ENGINE MOVE. If the referee rejected the engine's
        move, or there was no move at all, we fall back — and the score we collected
        describes a search whose conclusion we just threw away. Attaching it to a
@@ -176,7 +189,7 @@
     p.resolve(mv);
   }
 
-  function doSearch(S, opts) {
+  function doSearch(S, opts, owe) {
     return new Promise(function (resolve) {
       if (state !== 'ready' || !worker) { resolve(fallbackMove(S, opts)); return; }
       var skill = clampSkill(opts.skill != null ? opts.skill
@@ -187,7 +200,7 @@
       try { fen = C().toFEN(S); } catch (e) { resolve(fallbackMove(S, opts)); return; }
 
       pending = { token: ++searchSeq, S: S, opts: opts, resolve: resolve, done: false,
-                  timer: null, grace: null, score: null };
+                  timer: null, grace: null, score: null, owe: owe, top: null };
       // Watchdog: if the engine ever overruns its budget, stop it and fall back — no hangs.
       pending.timer = setTimeout(function () {
         post('stop');
@@ -225,14 +238,20 @@
       } catch (e) { /* fall through to the engine */ }
     }
 
+    /* ⛔ A TRADE HALF DONE IS FINISHED (his 12-10: "if they are above like 800, to exchange minor and major
+       pieces almost all of the time"). Measured on 270 take-backs Stockfish proves: at 1400 the skill dice skipped
+       one in eight while the engine's own top line had 99 in 100; at 800 the roll below is a random move one time in six.
+       So mid-trade the roll is not thrown, and the top line beats the dice when it takes back. ⚠ ONLY WHAT THE
+       ENGINE ALREADY RATES FIRST: a take-back it does not prefer is never forced. */
+    var owe = owedSquare(S, opts, lm);
     var blunder = opts.blunder != null ? opts.blunder
                 : (opts.persona && opts.persona.blunder) || 0;
-    if (blunder && Math.random() < blunder) {              // keep the low rungs beatable
+    if (blunder && owe < 0 && Math.random() < blunder) {   // keep the low rungs beatable
       return Promise.resolve(lm[(Math.random() * lm.length) | 0]);
     }
     var run = chain.then(function () {
       return ensureReady().then(function (ok) {
-        return ok ? doSearch(S, opts) : fallbackMove(S, opts);
+        return ok ? doSearch(S, opts, owe) : fallbackMove(S, opts);
       });
     }).catch(function () { return fallbackMove(S, opts); });
     chain = run.then(function () {}, function () {});       // keep the chain alive regardless
@@ -342,6 +361,11 @@
      (wobbles), 0.5 (comes apart). ⚠ The 350 seat gets 0: at depth 2 a dropped ply lands on
      depth 1, which is 660 points down and a pathological material-grabber. */
 
+  /* ⛔ FROM 800 A TRADE IS ALWAYS FINISHED (his 12-10: "It's important that bots automatically know, if they are
+     above like 800, to exchange minor and major pieces almost all of the time"). `trades` in pjcc-chess-ai.js; under
+     800 a beginner may still walk away from one. ⚠ test:town holds the town's copy of this number to it. */
+  var TRADES_FROM = 800;
+
   function personaForElo(elo) {
     elo = +elo || 0;
     var L = LADDER_1400;
@@ -349,7 +373,7 @@
     var row = L[0];
     for (var i = 0; i < L.length; i++) if (elo >= L[i][0]) row = L[i];
     var p = { depth: row[1], noise: row[2], mat: row[3], pst: row[4],
-              aggr: row[5], tilt: row[6], blunder: 0 };
+              aggr: row[5], tilt: row[6], blunder: 0, trades: row[0] >= TRADES_FROM };
     for (var k in row[7]) if (row[7].hasOwnProperty(k)) p[k] = row[7][k];
     return p;
   }
@@ -364,6 +388,7 @@
     blunderForElo: blunderForElo,
     // exposed for tests / debugging
     _state: function () { return state; },
-    _uciToMove: uciToMove
+    _uciToMove: uciToMove,
+    _owedSquare: owedSquare
   };
 })(typeof self !== 'undefined' ? self : this);

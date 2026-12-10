@@ -11,6 +11,7 @@
  *              character dial and wants to stay small. See the note in bestMove().
  *  - mat/pst : weights on material vs piece-square placement (mat-only = a greedy recruit)
  *  - aggr    : bonus for own pieces crowding the enemy king (an attacker's bias)
+ *  - trades  : a trade is finished before the board is judged (every rung from 800; see nega)
  *
  *  Browser: window.PJCCChessAI. Node: require (auto-loads ./pjcc-chess.js).
  */
@@ -80,7 +81,27 @@ function nega(S, depth, alpha, beta, ply, P){
   if((++NODES & 2047)===0 && Date.now()>DEADLINE) throw ABORT;
   var moves = E.legalMoves(S);
   if(!moves.length) return E.inCheck(S, S.turn) ? (-MATE + ply) : 0;
-  if(depth<=0){ var w = evalWhite(S, P); return S.turn==='w' ? w : -w; }
+  if(depth<=0){
+    var w = evalWhite(S, P), sp = S.turn==='w' ? w : -w;
+    /* ⛔ A TRADE IS FINISHED BEFORE THE BOARD IS JUDGED (his 12-10: "if they are above like 800, to exchange
+       minor and major pieces almost all of the time"). Without it the search stopped on its own capture —
+       Bxf4 Bxf4 Rxe8+ read a rook up, because …Kxe8 was past the horizon — and a 1000 skipped one simple
+       take-back in ten. Only captures back on the square the last capture landed on, and standing pat is
+       allowed: a trade resolved, not a search for tactics. */
+    var at = S.took;
+    if(!P.trades || !(at >= 0) || sp >= beta) return sp;
+    var back = [];
+    for(var j=0;j<moves.length;j++) if(moves[j].to===at) back.push(moves[j]);
+    order(back, S.b);
+    if(sp > alpha) alpha = sp;
+    for(var k=0;k<back.length;k++){
+      var bs = -nega(E.makeMove(S, back[k]), 0, -beta, -alpha, ply+1, P);
+      if(bs > sp) sp = bs;
+      if(sp > alpha) alpha = sp;
+      if(alpha >= beta) break;
+    }
+    return sp;
+  }
   order(moves, S.b);
   var best=-INF;
   for(var i=0;i<moves.length;i++){
@@ -95,7 +116,7 @@ function nega(S, depth, alpha, beta, ply, P){
 function norm(p){ p=p||{}; return {
   depth: p.depth||2, blunder: p.blunder||0,
   mat: p.mat==null?1:p.mat, pst: p.pst==null?1:p.pst, aggr: p.aggr||0,
-  noise: p.noise||0, tilt: p.tilt||0, neverCastle: !!p.neverCastle,
+  noise: p.noise||0, tilt: p.tilt||0, neverCastle: !!p.neverCastle, trades: !!p.trades,
   timeMs: p.timeMs||600, name: p.name||'' }; }
 
 /* ⭐ TILT — THEY FALL APART WHEN THEY ARE LOSING (2026-09-13).
@@ -146,8 +167,12 @@ function bestMove(S, persona){
          0 → 35.0%   ·   0.25 → 12.5%   ·   0.5 → 12.5%   ·   0.75 → 5.0%
      ⚠ Those bands are ±18%, so this buys about THREE honest settings (none / some / lots),
      not a continuum. Do not read 0.25 and 0.5 as different things. */
-  var useDepth = P.depth, useNoise = P.noise;
-  if(P.tilt){
+  /* ⛔ A TRADE HALF DONE IS SEARCHED CLEAN (from 800, his 12-10). Mid-trade the board reads a piece down, so
+     tilt dropped a ply on a quarter of take-backs; and the dice still flipped one simple take-back in
+     twenty. No tilt and no noise on that one move: the weakness stays in every other move. */
+  var owed = P.trades && S.took >= 0 && moves.some(function(m){ return m.to === S.took; });
+  var useDepth = P.depth, useNoise = owed ? 0 : P.noise;
+  if(P.tilt && !owed){
     var ev = evalWhite(S, P), mine = (S.turn==='w') ? ev : -ev;
     if(mine <= -TILT_CP && Math.random() < P.tilt) useDepth = Math.max(1, P.depth - 1);
   }
@@ -160,7 +185,8 @@ function bestMove(S, persona){
     moves.sort(function(a,b){ return (b===prev?1:0) - (a===prev?1:0); });
     try {
       for(var i=0;i<moves.length;i++){
-        var sc = -nega(E.makeMove(S, moves[i]), d-1, -INF, -alpha, 1, P);
+        var n = useNoise ? (Math.random()*2 - 1) * useNoise : 0;
+        var sc = -nega(E.makeMove(S, moves[i]), d-1, -INF, -(alpha - n), 1, P) + n;
         /* ⭐ MISJUDGEMENT, NOT DICE (2026-09-12). Nate: "re-calibrate so the bots
            consistently play at their level, not just best-move-or-blunder."
            `blunder` throws the position away and plays a RANDOM LEGAL MOVE, which does not
@@ -171,8 +197,10 @@ function bestMove(S, persona){
            has only five steps. It is judgment error, not a coin flip.
            ⚠ APPLIED AT THE ROOT ONLY. Inside `nega` the same position would score
            differently on every visit, which breaks alpha-beta's assumptions and makes the
-           search unstable rather than the judgment wrong. */
-        if(useNoise) sc += (Math.random()*2 - 1) * useNoise;
+           search unstable rather than the judgment wrong.
+           ⛔ THE DICE ARE THROWN BEFORE THE SEARCH, AND THE WINDOW MOVES WITH THEM (12-10). A move
+           that fails low returns a BOUND, not a score; noise added after the search let a refuted
+           move's bound outbid the real best move, and the deeper rungs stopped taking back. */
         if(sc > aScore){ aScore = sc; aBest = moves[i]; }
         if(sc > alpha) alpha = sc;
       }

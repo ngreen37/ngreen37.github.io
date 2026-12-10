@@ -62,14 +62,18 @@ function ask(cmds, until, ms) {
   });
 }
 let lastSkill = null;
-async function stockfishMove(S, seat) {
+async function stockfishMove(S, seat, owe) {
   const skill = ENG.skillForElo(seat.elo);
   const cmds = [];
   if (skill !== lastSkill) { cmds.push('setoption name Skill Level value ' + skill); lastSkill = skill; }
   cmds.push('position fen ' + C.toFEN(S), 'go movetime ' + seat.movetime);
   const lines = await ask(cmds, (l) => /^bestmove/.test(l), seat.movetime + 15000);
-  const m = /^bestmove ([a-h][1-8])([a-h][1-8])([qrbn])?/.exec(lines[lines.length - 1]);
-  return m ? C.findMove(S, C.sqFromName(m[1]), C.sqFromName(m[2]), m[3] ? m[3].toUpperCase() : undefined) : null;
+  const read = (u) => (u ? C.findMove(S, C.sqFromName(u.slice(0, 2)), C.sqFromName(u.slice(2, 4)), u[4] ? u[4].toUpperCase() : undefined) : null);
+  const mv = read((/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)/.exec(lines[lines.length - 1]) || [])[1]);
+  // ⛔ mid-trade its own top line beats its skill dice, as the bridge's finishSearch
+  const pv = lines.filter((l) => / pv /.test(l)).pop();
+  const top = owe >= 0 && mv && mv.to !== owe ? read((/ pv ([a-h][1-8][a-h][1-8][qrbn]?)/.exec(pv || '') || [])[1]) : null;
+  return top && top.to === owe ? top : mv;
 }
 
 // one move, in the Park Tables' order (botSystemMove, then botDial → PJCCGauntletEngine.move)
@@ -81,9 +85,10 @@ async function seatMove(S, seat, uci) {
   if (sys) return { mv: sys, by: 'system' };
   const persona = ENG.personaForElo(seat.elo);
   if (persona) return { mv: AI.bestMove(S, Object.assign(persona, { timeMs: THINK })), by: 'negamax' };
+  const owe = ENG._owedSquare(S, { elo: seat.elo }, lm);
   const blunder = ENG.blunderForElo(seat.elo);
-  if (blunder && Math.random() < blunder) return { mv: lm[(Math.random() * lm.length) | 0], by: 'blunder' };
-  const mv = await stockfishMove(S, seat);
+  if (blunder && owe < 0 && Math.random() < blunder) return { mv: lm[(Math.random() * lm.length) | 0], by: 'blunder' };
+  const mv = await stockfishMove(S, seat, owe);
   return { mv: mv || AI.bestMove(S, { depth: 3, timeMs: THINK }), by: mv ? 'stockfish' : 'fallback' };
 }
 

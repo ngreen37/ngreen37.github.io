@@ -259,7 +259,7 @@
       skill = elo < 1400 ? 0 : Math.min(20, Math.round(3 + (elo - 1400) * 0.017));
       blunder = blunderFallback(elo);
     }
-    return { skill: skill, blunder: blunder, movetime: movetime };
+    return { skill: skill, blunder: blunder, movetime: movetime, elo: elo };   // elo: the bridge finishes a trade from 800
   }
   function dial(level) {
     var L = null, i;
