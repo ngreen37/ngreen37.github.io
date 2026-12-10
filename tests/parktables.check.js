@@ -1282,6 +1282,84 @@ const BOT = 'maxwell';
                             localStorage.removeItem('pjcc.pt.side.v1'); });
   await pa.close();
 
+  /* ── 15. THE CHALLENGES WAITING ON HIM (his 12-09: "help make the challenge-me section more usable" · "Number 6") ──
+     A signed-in lobby needs an account, so this page is handed a fake one and a fake table list before its scripts
+     run; everything drawn is the page's own. Whose account it is comes from localStorage, like the coin above. */
+  const pc = await b.newPage();
+  await pc.setViewport({ width: 1000, height: 1250 });
+  pc.on('pageerror', e => { if (!BENIGN.test(String(e))) errs.push('challenge page: ' + String(e).slice(0, 200)); });
+  await pc.evaluateOnNewDocument(() => {
+    const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+    const OPEN = [   // oldest first, the way openTables() sorts them
+      { id: 't-zed', white: 'zed', white_name: 'Zed', rating_w: 900, status: 'open', vs_creator: false, rated: false, control_secs: 86400, created_at: ago(300) },
+      { id: 't-fan', white: 'fan', white_name: 'Fan', rating_w: 1200, status: 'open', vs_creator: true, rated: true, control_secs: 86400, created_at: ago(180) },
+      { id: 't-new', white: 'newbie', white_name: 'Newbie', rating_w: null, status: 'open', vs_creator: true, rated: true, control_secs: 86400, created_at: ago(20) },
+    ];
+    const DONE = [   // every finished game on the server: McPuppy (nate) is 2–1–1 against Fan
+      { white: 'nate', black: 'fan', result: '1-0', win_reason: 'checkmate' },
+      { white: 'fan', black: 'nate', result: '0-1', win_reason: 'resignation' },
+      { white: 'fan', black: 'nate', result: '1-0', win_reason: 'timeout' },
+      { white: 'nate', black: 'fan', result: '1/2-1/2', win_reason: 'stalemate' },
+      { white: 'fan', black: 'nate', result: '1/2-1/2', win_reason: 'withdrawn' },   // never played
+      { white: 'nate', black: 'fan', result: '1/2-1/2', win_reason: 'voided' },      // a damaged record
+      { white: 'fan', black: 'newbie', result: '1-0', win_reason: 'checkmate' },     // not his game
+    ];
+    const who = () => localStorage.getItem('__who') || 'nate';
+    const hook = (name, patch) => { let real; Object.defineProperty(window, name, { configurable: true,
+      get: () => real, set: (v) => { real = v; if (v) patch(v); } }); };
+    hook('PJCC', (P) => {
+      P.currentUser = () => ({ id: who() });
+      P.getProfile = () => ({ codename: who() === 'nate' ? 'McPuppy' : 'Fan' });
+      P.db = () => null;   // nothing here may reach the real server under a fake account
+    });
+    hook('PJCCMatch', (M) => {
+      M.ready = () => true;
+      M.creatorId = () => Promise.resolve('nate');
+      M.openTables = () => Promise.resolve({ rows: OPEN.slice() });
+      M.myTables = () => Promise.resolve({ rows: [] });
+      M.myFinished = () => Promise.resolve({ rows: [] });
+      M.myRating = () => Promise.resolve(null);
+      M.headToHead = (me, ids) => { const set = [me].concat(ids);   // the server's .in() filters
+        return Promise.resolve(DONE.filter((g) => set.includes(g.white) && set.includes(g.black))); };
+    });
+  });
+  const lobbyAs = async (who) => {
+    await pc.goto(URL, { waitUntil: 'networkidle2' });
+    await pc.evaluate((w) => localStorage.setItem('__who', w), who);
+    await pc.goto(URL, { waitUntil: 'networkidle2' });
+    await sleep(600);
+    return pc.evaluate(() => ({
+      heads: Array.from(document.querySelectorAll('#pt-app .pt-h')).map((h) => h.textContent.trim()),
+      rows: Array.from(document.querySelectorAll('#pt-app [data-claim]')).map((r) => {
+        const vs = r.querySelector('.pt-row-vs'), ch = vs.querySelector('.pt-row-chips');
+        return { id: r.getAttribute('data-claim'), name: vs.textContent.slice(0, vs.textContent.length - ch.textContent.length).trim(),
+                 chips: ch.textContent.trim() };
+      }) }));
+  };
+  const before = (heads, a, z) => heads.indexOf(a) > -1 && heads.indexOf(a) < heads.indexOf(z);
+  const his = await lobbyAs('nate');
+  ok('his lobby: the tables waiting on him come before the bench, challenges first',
+     before(his.heads, 'Waiting for the Creator', 'Play a Bot') && his.rows.map((r) => r.id).join() === 't-fan,t-new,t-zed',
+     his.heads.join(' › ') + ' · ' + his.rows.map((r) => r.id).join());
+  const row = (id) => his.rows.find((r) => r.id === id) || {};
+  ok('…each challenge says how long it has waited; an ordinary open table does not',
+     row('t-fan').name === '♛ Fan (1200) has waited 3 hours' && row('t-new').name === '♛ Newbie has waited 20 minutes' &&
+     row('t-zed').name === 'Zed (900) is waiting', [row('t-fan').name, row('t-new').name, row('t-zed').name].join(' | '));
+  ok('…and (#6) where he stands against each challenger: every game counted, a withdrawn or voided table not, a first game silent',
+     / · you 2–1–1$/.test(row('t-fan').chips) && !/you/.test(row('t-new').chips), row('t-fan').chips + ' | ' + row('t-new').chips);
+  const fan = await lobbyAs('fan');
+  ok('a challenger\'s lobby keeps its order, and shows neither their own table nor anyone else\'s challenge',
+     !fan.heads.includes('Waiting for the Creator') && before(fan.heads, 'Your Tables', 'Open tables') &&
+     before(fan.heads, 'Play a Bot', 'Open tables') && fan.rows.map((r) => r.id + ' ' + r.name).join() === 't-zed Zed (900) is waiting',
+     fan.heads.join(' › ') + ' · ' + fan.rows.map((r) => r.id + ' ' + r.name).join());
+  await pc.evaluate(() => document.getElementById('pt-new-creator').click());
+  await sleep(400);
+  const note = await pc.evaluate(() => { const n = document.querySelector('.pt-sheet .pt-adapt-note'); return n ? n.textContent : ''; });
+  ok('the challenge sheet says what happens next, and the challenger\'s record against him',
+     note === 'He plays back when he can. When he sits down, Play Chess in the menu says it’s your move. You’re 1–2–1 against him.', note);
+  await pc.evaluate(() => localStorage.removeItem('__who'));
+  await pc.close();
+
   ok('no runtime errors anywhere in the run', errs.length === 0, errs.slice(0, 3).join(' | '));
 
   console.log('\nRESULT: ' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');

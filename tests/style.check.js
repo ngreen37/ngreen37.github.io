@@ -83,6 +83,7 @@ const check = (n, c, d) => {
   if (c) { pass++; console.log('  ✓ ' + n + (d !== undefined ? '   ' + d : '')); }
   else { fail++; console.log('  ✗ ' + n + (d !== undefined ? '   ' + d : '')); }
 };
+const PENDING = [];   // ⚠ an async check goes in here, or the count prints before it has run
 
 function walk(d, out) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -1018,5 +1019,71 @@ console.log('\n── HOUSE RULES ───────────────�
     'resting spot = the t=0 spot on the 100vw → -440px path');
 }
 
-console.log(`\n  ${pass} passed, ${fail} failed\n`);
-process.exit(fail ? 1 : 0);
+/* ── HIS 12-09: "AM I GOING TO GET NOTIFIED SOMEHOW THAT SOMEONE CHALLENGES ME?" ─────────────────
+   On the site, yes: Play Chess in the menu counts the Challenge McPuppy tables waiting on the Creator.
+   pjcc-mymove.js runs here for real, against a fake account and a fake table list. */
+PENDING.push((async () => {
+  const vm = require('vm');
+  const src = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-mymove.js'), 'utf8');
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const visit = (uid, rows, store, configFails) => new Promise((done) => {
+    const asked = [];
+    const flags = () => { const s = new Set(); return { toggle: (c, on) => { if (on) s.add(c); else s.delete(c); }, contains: (c) => s.has(c) }; };
+    const txt = { kids: [], querySelector() { return this.kids[0] || null; },
+      appendChild(k) { this.kids.push(k); k.parentNode = this; }, removeChild(k) { this.kids = this.kids.filter((x) => x !== k); } };
+    const link = { classList: flags(), querySelector: () => txt }, tog = { classList: flags() };
+    const db = { from(table) {
+      const tests = [], b = {
+        select: () => b, limit: () => b, maybeSingle: () => b,
+        or(f) { const ps = f.split(',').map((p) => p.split('.eq.')); tests.push((r) => ps.some(([k, v]) => r[k] === v)); return b; },
+        eq(k, v) { tests.push((r) => r[k] === v); asked.push(table + ' ' + k + '=' + v); return b; },
+        then(ok, no) {
+          if (table === 'match_config') asked.push('match_config');
+          const res = table !== 'match_config' ? { data: rows.filter((r) => tests.every((t) => t(r))), error: null }
+            : configFails ? { data: null, error: { message: 'offline' } } : { data: { creator_id: 'nate' }, error: null };
+          return Promise.resolve(res).then(ok, no);
+        } };
+      return b; } };
+    const ctx = {
+      window: {},
+      document: { getElementById: (id) => (id === 'nav-toggle' ? tog : null), querySelector: () => link,
+                  createElement: () => ({ textContent: '' }) },
+      sessionStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); },
+                        removeItem: (k) => { delete store[k]; } },
+    };
+    ctx.window.PJCC = ctx.PJCC = { currentUser: () => ({ id: uid }), db: () => db, ready: Promise.resolve(), onChange() {} };
+    vm.runInNewContext(src, ctx);
+    setTimeout(() => done({ line: txt.kids[0] ? txt.kids[0].textContent : '', dot: tog.classList.contains('has-move'),
+                            lit: link.classList.contains('dl-move'), asked }), 30);
+  });
+  const C = (white, more) => Object.assign({ white, black: null, status: 'open', vs_creator: true }, more);
+
+  const s1 = {};
+  const a = await visit('nate', [C('fan'), C('zed'), C('nate'), C('kim', { vs_creator: false })], s1);
+  check('the Creator: Play Chess counts the challenges waiting on him, and his own test table is none',
+    a.line === '2 challenges waiting' && a.dot && a.lit, JSON.stringify(a.line));
+  const b = await visit('nate', [C('fan'), { white: 'nate', black: 'kim', status: 'active', fen: START }], {});
+  check('…a move to make and a challenge to answer share the one line', b.line === 'Your move · 1 challenge', JSON.stringify(b.line));
+  const a2 = await visit('nate', [], s1);
+  check('…and the next page within 90 s paints both counts from the session, asking nothing',
+    a2.line === a.line && a2.asked.length === 0, JSON.stringify(a2.line) + ' · ' + a2.asked.length + ' queries');
+  const f = await visit('fan', [C('fan'), { white: 'fan', black: 'nate', status: 'active', fen: START }], {});
+  check('a challenger sees their own move only, and pays no query for his count',
+    f.line === "It's your move" && !f.asked.some((q) => /vs_creator/.test(q)), JSON.stringify(f.line) + ' · ' + f.asked.join(', '));
+  const s5 = {};
+  await visit('nate', [C('fan')], s5, true);
+  check('a failed read of who the Creator is is not cached, or it would hide his challenges all session',
+    !('pjcc.pt.creator' in s5), JSON.stringify(Object.keys(s5)));
+  const many = [...Array(30)].map((_, i) => ({ white: 'nate', black: 'p' + i, status: 'active', fen: START }))
+    .concat([...Array(50)].map((_, i) => C('c' + i)));
+  const m1 = await visit('nate', many, {}), m2 = await visit('nate', many.slice(30), {});
+  const longest = "It's your move · 12 tables".length;
+  check('every line fits the rail: none longer than "It\'s your move · 12 tables"',
+    [a.line, b.line, m1.line, m2.line].every((l) => l.length <= longest) && m1.line === 'Your move · 50 challenges',
+    [m1.line, m2.line].join(' | '));
+})());
+
+Promise.all(PENDING).then(() => {
+  console.log(`\n  ${pass} passed, ${fail} failed\n`);
+  process.exit(fail ? 1 : 0);
+}, (e) => { console.error(e); process.exit(1); });

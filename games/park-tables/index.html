@@ -666,6 +666,27 @@ body_class: theme-hall
     c.push(M.controlLabel(m.control_secs || null));
     return c.join(' · ');
   }
+  // how long a table has stood open: "20 minutes", "3 hours", "2 days"
+  function since(t){
+    var s = t ? (Date.now() - Date.parse(t)) / 1000 : NaN;
+    if (!(s >= 0)) return '';
+    var n = s < 3600 ? [Math.max(1, Math.round(s / 60)), 'minute'] : s < 86400 ? [Math.round(s / 3600), 'hour'] : [Math.round(s / 86400), 'day'];
+    return n[0] + ' ' + n[1] + (n[0] === 1 ? '' : 's');
+  }
+  /* ⭐ #6, his 12-09: me against one opponent, in the bench's shape (wld), and silent before the first game.
+     ⚠ a withdrawn table was never played, and a voided one is a damaged record, not a draw. */
+  function record(rows, me, opp){
+    var r = { w: 0, l: 0, d: 0 };
+    rows.forEach(function (m) {
+      var white = m.white === me && m.black === opp;
+      if (!white && !(m.black === me && m.white === opp)) return;
+      if (m.win_reason === 'withdrawn' || m.win_reason === 'voided') return;
+      if (m.result === '1/2-1/2') r.d++;
+      else if (m.result === '1-0' || m.result === '0-1') r[(m.result === '1-0') === white ? 'w' : 'l']++;
+    });
+    return r.w + r.l + r.d ? wld(r) : '';
+  }
+  function wld(r){ return r.w + '–' + r.l + (r.d ? '–' + r.d : ''); }
   function oppRating(m, iAmWhite){
     var r = iAmWhite ? m.rating_b : m.rating_w;
     return (r == null) ? '' : ' (' + r + ')';
@@ -2548,7 +2569,7 @@ body_class: theme-hall
       if (!window.PJCCAuston || !PJCCAuston.vs) return '';
       var r = PJCCAuston.vs(botId);
       if (!r || !r.games) return '';
-      return r.w + '–' + r.l + (r.d ? '–' + r.d : '');
+      return wld(r);
     } catch (e) { return ''; }
   }
 
@@ -3484,6 +3505,33 @@ body_class: theme-hall
           '<button class="pt-card" id="pt-new-open"><span class="pt-card-icon">⚔</span>' +
           '<span class="pt-card-t">Open a table<br><i>Anyone can sit down.</i></span></button></div>';
 
+        /* ⭐ his 12-09: "help make the challenge-me section more usable". The tables waiting on HIM come before the
+           bench, challenges first, each saying how long it has waited and (#6) where the two of them stand. */
+        var claimable = open.rows.filter(function (m) {
+          if (m.white === me) return false;                 // you can't sit across from yourself
+          return m.vs_creator ? iAmCreator : true;
+        });
+        if (iAmCreator) claimable.sort(function (a, b) { return (b.vs_creator ? 1 : 0) - (a.vs_creator ? 1 : 0); });
+        var openH = claimable.map(function (m) {
+          var forMe = iAmCreator && m.vs_creator, waited = forMe ? since(m.created_at) : '';
+          return '<button class="pt-row pt-row--queued" data-claim="' + m.id + '">' +
+            queuedBoard() +
+            '<span class="pt-row-vs">' + (m.vs_creator ? '♛ ' : '') + '<b>' + esc(m.white_name) + (m.rating_w != null ? ' (' + m.rating_w + ')' : '') + '</b>' +
+            (waited ? ' has waited ' + waited : ' is waiting') +
+            '<i class="pt-row-chips">' + chips(m) + (forMe ? '<span data-h2h="' + esc(m.white) + '"></span>' : '') + '</i></span>' +
+            '<span class="pt-row-state go">SIT DOWN</span></button>';
+        }).join('');
+        // ⚑ THE EMPTY LINE FOLLOWS THE HEADING (2026-08-05, Nate: "Under Waiting for the
+        // Creator, it should be, instead of 'someone will find it', 'he will find it'").
+        // One string served both headings, and only one of them has an "anyone" in it: under
+        // "Open tables" any operative can sit down, but the seats under "Waiting for the
+        // Creator" are McPuppy's alone — nobody else is coming. Same voice as the table
+        // state further down, which already says "he'll play back."
+        var openSection = '<h2 class="pt-h">' + (iAmCreator ? 'Waiting for the Creator' : 'Open tables') + '</h2>' +
+          (openH || '<p class="lb-empty">No open seats right now — leave a table open and ' +
+            (iAmCreator ? 'he' : 'someone') + ' will find it.</p>');
+        if (iAmCreator) html += openSection;
+
         // the park regulars — three bots, always seated, instant game (Argus/Auston/Father)
         if (botsReady()) html += '<h2 class="pt-h">Play a Bot</h2>' + benchPanel();
 
@@ -3517,26 +3565,7 @@ body_class: theme-hall
         }).join('');
         html += '<h2 class="pt-h">Your Tables</h2>' + (minesH || '<p class="lb-empty">None yet — open one above. You can keep several going at once.</p>');
 
-        var claimable = open.rows.filter(function (m) {
-          if (m.white === me) return false;                 // you can't sit across from yourself
-          return m.vs_creator ? iAmCreator : true;
-        });
-        var openH = claimable.map(function (m) {
-          return '<button class="pt-row pt-row--queued" data-claim="' + m.id + '">' +
-            queuedBoard() +
-            '<span class="pt-row-vs">' + (m.vs_creator ? '♛ ' : '') + '<b>' + esc(m.white_name) + (m.rating_w != null ? ' (' + m.rating_w + ')' : '') + '</b> is waiting' +
-            '<i class="pt-row-chips">' + chips(m) + '</i></span>' +
-            '<span class="pt-row-state go">SIT DOWN</span></button>';
-        }).join('');
-        // ⚑ THE EMPTY LINE FOLLOWS THE HEADING (2026-08-05, Nate: "Under Waiting for the
-        // Creator, it should be, instead of 'someone will find it', 'he will find it'").
-        // One string served both headings, and only one of them has an "anyone" in it: under
-        // "Open tables" any operative can sit down, but the seats under "Waiting for the
-        // Creator" are McPuppy's alone — nobody else is coming. Same voice as the table
-        // state further down, which already says "he'll play back."
-        html += '<h2 class="pt-h">' + (iAmCreator ? 'Waiting for the Creator' : 'Open tables') + '</h2>' +
-          (openH || '<p class="lb-empty">No open seats right now — leave a table open and ' +
-            (iAmCreator ? 'he' : 'someone') + ' will find it.</p>');
+        if (!iAmCreator) html += openSection;
 
         var finished = r[3].rows.filter(function (m) { return m.win_reason !== 'withdrawn'; });
         var finishedById = {}, canReview = window.PJCCReview && PJCCReview.enabled();
@@ -3575,7 +3604,10 @@ body_class: theme-hall
         Array.prototype.forEach.call(app.querySelectorAll('[data-claim]'), function (b) {
           b.onclick = function(){
             b.disabled = true;
-            M.claim(b.getAttribute('data-claim')).then(function(){ openTable(b.getAttribute('data-claim')); })
+            M.claim(b.getAttribute('data-claim')).then(function(){
+              try { sessionStorage.removeItem('pjcc.pt.mymove'); } catch (e) {}   // ⚠ or the menu counts this challenge for 90 s more
+              openTable(b.getAttribute('data-claim'));
+            })
               .catch(function(e){ b.disabled = false; toast(e.message); lobby(); });
           };
         });
@@ -3607,6 +3639,12 @@ body_class: theme-hall
               subtitle: m.white_name + ' vs ' + m.black_name + ' · ' + (m.result || '') });
           };
         });
+        // ⭐ #6: each challenger's record against him. ⚠ M.headToHead may be missing for ten minutes after a deploy (a cached pjcc-match.js)
+        var slots = app.querySelectorAll('[data-h2h]');
+        if (slots.length && M.headToHead) M.headToHead(me, Array.prototype.map.call(slots, function (s) { return s.getAttribute('data-h2h'); }))
+          .then(function (rows) {
+            if (rows) Array.prototype.forEach.call(slots, function (s) { var w = record(rows, me, s.getAttribute('data-h2h')); if (w) s.textContent = ' · you ' + w; });
+          });
         /* ⛑⛑ THE 20-SECOND LOBBY REFRESH IS GONE — 2026-08-26. Nate: "Do we even need the
            refresh feature on Park Tables screen? It's not doing much currently."
 
@@ -3670,12 +3708,18 @@ body_class: theme-hall
           '<span class="pt-seat-t"><b>' + s.name + '</b><em>' + s.tag + '</em>' +
           '<small>' + s.line + '</small></span></button>';
       }).join('');
+      // ⭐ his 12-09: a challenger is told what happens next, and (#6) where they stand against him
       app.innerHTML = '<div class="pt-sheet">' +
         '<h2 class="pt-gate-h">' + head + '</h2>' +
+        (vsCreator ? '<p class="pt-adapt-note">He plays back when he can. When he sits down, Play Chess in the menu says it’s your move.<span data-h2h></span></p>' : '') +
         '<p class="pt-sheet-l">Pull up a seat</p>' +
         '<div class="pt-seats">' + seatsH + '</div>' +
         '<div class="pt-gate-row"><button class="pjcc-btn-ghost" id="pt-custom">Custom table…</button>' +
         '<button class="pjcc-btn-ghost" id="pt-cancel">← Back</button></div></div>';
+      var slot = app.querySelector('[data-h2h]'), me = uid();
+      if (slot && creatorId && M.headToHead) M.headToHead(me, [creatorId]).then(function (rows) {
+        var w = rows && record(rows, me, creatorId); if (w) slot.textContent = ' You’re ' + w + ' against him.';
+      });
       Array.prototype.forEach.call(app.querySelectorAll('[data-seat]'), function (b) {
         b.onclick = function () {
           var id = b.getAttribute('data-seat'), s = null;
@@ -3783,7 +3827,7 @@ body_class: theme-hall
 
     // status line
     var state;
-    if (m.status === 'open') state = m.vs_creator ? 'Challenge left for McPuppy — he\'ll play back. Check in later.' : 'Table is open — waiting for a challenger.';
+    if (m.status === 'open') state = m.vs_creator ? 'Challenge sent — he’ll play back. When he sits down it’s your move, and Play Chess in the menu will say so.' : 'Table is open — waiting for a challenger.';
     else if (m.status === 'done') state = 'Finished: ' + m.result + (m.win_reason ? ' · ' + esc(m.win_reason) : '') + myDelta(m, white);
     else if (g.result) state = 'Position is final — closing the table…';
     else if (myTurn) {

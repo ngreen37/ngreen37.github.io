@@ -167,6 +167,16 @@
         .eq('status', 'done').order('updated_at', { ascending: false }).limit(10)
         .then(function (r) { return { rows: (r.data || []) }; });
     },
+    /* ⭐ #6, his 12-09: every finished game between me and these players (myFinished keeps ten).
+       ⚠ null at the row cap, never a short count: a record missing games is a wrong record. */
+    headToHead: function (me, ids) {
+      var d = db(), set = [me].concat(ids || []);
+      if (!d || !me || !ids || !ids.length) return Promise.resolve([]);
+      return d.from('matches').select('white,black,result,win_reason')
+        .eq('status', 'done').in('white', set).in('black', set).limit(1000)
+        .then(function (r) { var rows = r.error ? null : r.data || []; return rows && rows.length < 1000 ? rows : null; },
+              function () { return null; });
+    },
     get: function (id) {
       var d = db();
       return d.from('matches').select('*').eq('id', id).maybeSingle()
