@@ -44,6 +44,50 @@ console.log('\n── THE DESK COVERS YOU ────────────�
 
 const HOME = read('_layouts/home.html');
 
+/* ── GARRETT HAS THE DAY DESK (his 12-09) ── his match lines are computed from wc2026.json, so they must add up to what
+   the file says on EVERY game day, not just today's: the checks recompute the score here and build the endings themselves. */
+{
+  const vm = require('vm');
+  const src = (/\nfunction wcDesk\(m, now\) \{[\s\S]*?\n\}\n/.exec(HOME) || [''])[0];
+  const ctx = {};
+  try { vm.runInNewContext(src + ';this.wcDesk = wcDesk;', ctx); } catch (e) { ctx.err = e.message; }
+  const desk = ctx.wcDesk || (() => []);
+  const M = JSON.parse(read('assets/data/wc2026.json'));
+  const pts = {}, played = M.games.filter((g) => g.result);
+  M.players.forEach((p) => { pts[p.key] = 0; });
+  played.forEach((g) => { if (g.result === 'draw') { pts[g.white] += 0.5; pts[g.black] += 0.5; } else pts[g.result] += 1; });
+  const [x, y] = M.players.map((p) => p.key), hi = pts[x] >= pts[y] ? x : y, lo = hi === x ? y : x;
+  const pt = (v) => Math.floor(v) + (v % 1 ? '½' : '');
+  const now = Date.parse(M.games[0].starts) + 86400e3 * 40, lines = desk(M, now);
+  const all = lines.join(' | ');
+  check('Garrett is on the badge, and the Night Desk still takes it from him at midnight',
+    /id="ticker-badge-name">CHECKER&nbsp;TOWN NEWS · WITH&nbsp;GARRETT</.test(HOME) && /nm\.innerHTML = 'CHECKER&nbsp;TOWN NIGHT&nbsp;DESK'/.test(HOME));
+  check('…and he files nothing on the night shift',
+    /var T = window\.PJCCTicker;\s*if \(!T \|\| T\.desk\.on/.test(HOME));
+  check('his first line is the match score wc2026.json adds up to, leader first',
+    played.length === 0 || (lines[0] || '').indexOf(pt(pts[hi]) + '–' + pt(pts[lo])) > 0 &&
+      (pts[x] === pts[y] || (lines[0] || '').indexOf(M.players.find((p) => p.key === hi).name.toUpperCase()) > 0),
+    lines[0] || (ctx.err || '(silent)'));
+  check('…and no line carries a hole', lines.length >= 2 && !/undefined|NaN|null/.test(all), all.slice(0, 160));
+  const end = (r1, r2) => { const m = JSON.parse(JSON.stringify(M)); const n = m.games.length;
+    m.games.forEach((g, i) => { if (!g.result) Object.assign(g, { white: i % 2 ? x : y, black: i % 2 ? y : x, plies: 80, result: 'draw' }); });
+    if (r1) m.games[n - 2].result = r1; if (r2) m.games[n - 1].result = r2; return desk(m, now)[0] || ''; };
+  const titled = end(null, null), level = (() => { /* a finish that ties it, whatever today's score */
+    const m = JSON.parse(JSON.stringify(M)); m.games.forEach((g) => { g.white = g.white || x; g.black = g.black || y; g.plies = g.plies || 80; g.result = 'draw'; });
+    return desk(m, now)[0] || ''; })();
+  check('a clinched match says who WINS THE TITLE; a level one after the last game says TIEBREAKS',
+    (/WINS THE TITLE|LEVEL AT/.test(titled)) && /TIEBREAKS DECIDE THE TITLE/.test(level), titled + ' | ' + level);
+  const next = M.games.find((g) => !g.result);
+  if (next) {
+    const nl = (t) => desk(M, t).filter((l) => l.indexOf('GAME ' + next.game) === 0).join('');
+    const s = Date.parse(next.starts);
+    check('the next game: a day and an ET time before it, UNDER WAY while it plays, then nothing until its result lands',
+      / AT \d{1,2}:\d\d [AP]M ET/.test(nl(s - 30 * 36e5)) && /IS UNDER WAY/.test(nl(s + 2 * 36e5)) && nl(s + 9 * 36e5) === '',
+      nl(s - 30 * 36e5) + ' | ' + nl(s + 2 * 36e5) + ' | ' + (nl(s + 9 * 36e5) || '(nothing)'));
+    check('…and says who has White only when the file does', !!next.white === /HAS WHITE/.test(nl(s - 30 * 36e5)));
+  }
+}
+
 /* ── the block itself is still on the page, and still wired to the wire ─────────────── */
 const a = HOME.indexOf('/* ═══ THE DESK COVERS YOU');
 const b = HOME.indexOf('// RECORD WATCH —');

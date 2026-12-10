@@ -287,40 +287,35 @@
              stood, four rows down. {%- endcomment -%}
         <a class="page-link drawer-link drawer-link--home" href="{{ '/' | relative_url }}">
           <span class="dl-ico" aria-hidden="true">&#9812;&#xFE0E;</span>
-          {%- comment -%} the sub said "ChessWild" directly under the drawer's own
-               "♛ ChessWild" brand — the same word twice, two lines apart. Nate picked
-               these three words (2026-08-04); they also match the front door's lede. {%- endcomment -%}
-          <span class="dl-txt"><b>Home</b><small>Play, Solve, Learn</small></span>
+          <span class="dl-txt"><b>Home</b></span>
         </a>
         {%- comment -%} 2026-07-25 (Nate: "switch the position of Play Now and Games. I want
              Play Now to be prominent."): Play Now rises to just under the home anchor; Games
              drops below the Gauntlet. Order is markup order — no nth-child depends on it. {%- endcomment -%}
         <a class="page-link drawer-link" href="{{ '/games/park-tables/' | relative_url }}">
           <span class="dl-ico dl-ico--play" aria-hidden="true">&#9654;&#xFE0E;</span>
-          <span class="dl-txt"><b>Play Now</b><small>Sit at the Park Tables</small></span>
+          <span class="dl-txt"><b>Play Chess</b></span>
         </a>
-        {%- comment -%} his 12-09: The Gauntlet, Games and Academy lost their subtitles and their
-             titles grew (`.dl-txt--solo`). The other four keep theirs. {%- endcomment -%}
         <span class="page-link drawer-link is-locked" aria-disabled="true">
           <span class="dl-ico dl-ico--gauntlet" aria-hidden="true">&#128274;</span>
-          <span class="dl-txt dl-txt--solo"><b>The Gauntlet</b></span>
+          <span class="dl-txt"><b>The Gauntlet</b></span>
         </span>
         <a class="page-link drawer-link" href="{{ '/games/' | relative_url }}">
           {%- comment -%} 2026-07-27 (Nate): the arcade's icon is a game controller now, not a
                pawn. Every other rail icon is a chess glyph, which is exactly why this one
                shouldn't be — the Arcade is the room that ISN'T only chess. {%- endcomment -%}
           <span class="dl-ico dl-ico--arcade" aria-hidden="true">&#127918;</span>
-          <span class="dl-txt dl-txt--solo"><b>Games</b></span>
+          <span class="dl-txt"><b>Games</b></span>
         </a>
         <a class="page-link drawer-link" href="{{ '/games/fork-in-the-road/' | relative_url }}">
           {%- comment -%} ♞ knight = the forking piece (2026-07-24 Nate: a "puzzle piece" without
                copying Chess.com's jigsaw — a chess piece glyph, the option we sat with earlier). {%- endcomment -%}
           <span class="dl-ico dl-ico--puzzles" aria-hidden="true">&#9822;&#xFE0E;</span>
-          <span class="dl-txt"><b>Puzzles</b><small>Fork in the Road</small></span>
+          <span class="dl-txt"><b>Puzzles</b></span>
         </a>
         <span class="page-link drawer-link is-locked" aria-disabled="true">
           <span class="dl-ico" aria-hidden="true">&#128274;</span>
-          <span class="dl-txt dl-txt--solo"><b>Academy</b></span>
+          <span class="dl-txt"><b>Academy</b></span>
         </span>
         {%- comment -%} ── THE P&JCC ROW CAME OFF THE RAIL (2026-08-25) ─────────────────
              Nate: "P&JCC is moving too slow compared to the website. We are going to hide it —
@@ -346,12 +341,7 @@
              {%- endcomment -%}
         <a class="page-link drawer-link" href="{{ '/projects/' | relative_url }}">
           <span class="dl-ico dl-ico--studio" aria-hidden="true">&#128062;</span>
-          {%- comment -%} 2026-08-10 (Nate: "Projects page → McPuppy Studios … and edit the nav
-               description too"). The sub had to move with the name: "Inside McPuppy Studios"
-               under a link CALLED McPuppy Studios is the same words twice, two lines apart —
-               the exact defect that got the Home sub rewritten on 2026-08-04. It says what the
-               page is for instead. {%- endcomment -%}
-          <span class="dl-txt"><b>McPuppy Studios</b><small>The studio, and what it's building</small></span>
+          <span class="dl-txt"><b>McPuppy Studios</b></span>
         </a>
 
         <div class="drawer-div" aria-hidden="true"></div>

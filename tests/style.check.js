@@ -982,26 +982,26 @@ console.log('\n── HOUSE RULES ───────────────�
     props > 20 && quoted.length === 0, quoted.length ? quoted.join('  |  ') : props + ' custom properties read');
 }
 
-/* ── HIS 12-09: THREE DRAWER ROWS STAND ALONE, AND THE STUDIO SKY DRIFTS IN BANDS ─────────────────
-   The Gauntlet, Games and Academy lost their subtitles and their titles grew; every hover chip on the
-   collapsed rail stays one size. The /projects/ clouds cross the sky on one shared path, so a cloud
+/* ── HIS 12-09: NO DRAWER ROW HAS A SUBTITLE, AND THE STUDIO SKY DRIFTS IN BANDS ─────────────────
+   Every row lost its subtitle and the titles grew; Play Now became Play Chess; the collapsed rail's
+   hover chips stay small. The /projects/ clouds cross the sky on one shared path, so a cloud
    wider than the path's 440px pops out while still on screen, and a cloud with no resting transform
    piles up at the left edge the moment reduced motion ends its animation. */
 {
   const header = fs.readFileSync(path.join(ROOT, '_includes/site-header.html'), 'utf8');
   const nav = fs.readFileSync(path.join(ROOT, '_sass/_pjcc-13-nav.scss'), 'utf8');
-  const SOLO = ['The Gauntlet', 'Games', 'Academy'];
-  const rows = [...header.matchAll(/<span class="dl-txt([^"]*)"><b>([^<]+)<\/b>(<small>)?/g)]
-    .map((m) => ({ name: m[2], solo: /\bdl-txt--solo\b/.test(m[1]), small: !!m[3] }));
-  const wrong = rows.filter((r) => (SOLO.includes(r.name) ? !r.solo || r.small : r.solo || !r.small)).map((r) => r.name);
-  check('the drawer: The Gauntlet, Games and Academy have no subtitle, every other row keeps one',
-    rows.length >= 5 && SOLO.every((n) => rows.some((r) => r.name === n)) && wrong.length === 0,
-    wrong.length ? 'wrong: ' + wrong.join(', ') : rows.length + ' rows read');
-  const base = +(nav.match(/^\.dl-txt b \{[^}]*font-size: ([\d.]+)rem/m) || [])[1];
-  const solo = +(nav.match(/^\.dl-txt--solo b \{ font-size: ([\d.]+)rem/m) || [])[1];
-  const chip = +(nav.match(/body\.nav-collapsed \.drawer-link \.dl-txt--solo b \{ font-size: ([\d.]+)rem/) || [])[1];
-  check('…their titles are bigger than the rest, and the collapsed rail\'s hover chip is not',
-    solo > base && chip === base, 'title ' + base + 'rem · alone ' + solo + 'rem · chip ' + chip + 'rem');
+  const rows = [...header.matchAll(/<span class="dl-txt[^"]*"><b>([^<]+)<\/b>(<small>)?/g)].map((m) => ({ name: m[1], small: !!m[2] }));
+  const subbed = rows.filter((r) => r.small).map((r) => r.name);
+  check('the drawer: no row has a subtitle, and the Park Tables row says Play Chess',
+    rows.length >= 7 && subbed.length === 0 && rows.some((r) => r.name === 'Play Chess') && !rows.some((r) => r.name === 'Play Now'),
+    subbed.length ? 'subtitled: ' + subbed.join(', ') : rows.map((r) => r.name).join(' · '));
+  const big = +(nav.match(/^\.dl-txt b \{[^}]*font-size: ([\d.]+)rem/m) || [])[1];
+  const chip = +(nav.match(/body\.nav-collapsed \.drawer-link \.dl-txt b \{ font-size: ([\d.]+)rem/) || [])[1];
+  check('…the titles grew to 1.2rem, and the collapsed rail\'s hover chip did not',
+    big >= 1.2 && chip > 0 && chip < big, 'title ' + big + 'rem · chip ' + chip + 'rem');
+  const mm = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-mymove.js'), 'utf8');
+  check('…and "It\'s your move" makes its own line under Play Chess, since the row has none to borrow',
+    /document\.createElement\('small'\)/.test(mm) && /removeChild\(small\)/.test(mm), 'pjcc-mymove.js');
 
   const sky = fs.readFileSync(path.join(ROOT, '_includes/town-sky.html'), 'utf8');
   const tss = fs.readFileSync(path.join(ROOT, '_sass/_pjcc-20-town-sky.scss'), 'utf8');

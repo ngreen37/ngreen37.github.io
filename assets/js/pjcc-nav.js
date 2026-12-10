@@ -15,30 +15,30 @@
 
     // Destinations (b = brand tag for the little pill).
     var DEST = [
-      { t: 'Home',             s: 'ChessWild.com — play, solve, learn',   u: '/',                        ic: '♔', b: 'pjcc',    k: 'home chesswild chess wild front door start play free mcpuppy' },
+      { t: 'Home',             u: '/',                        ic: '♔', b: 'pjcc',    k: 'home chesswild chess wild front door start play solve learn free mcpuppy' },
       // ⛑⛑ SLOW-ROLLED 2026-08-25 (Nate: "we are going to hide it — slow reveal it with
       //    easter eggs"). COMMENTED OUT, NOT DELETED — same shape as Fan Art below, and
       //    restoring the world is uncommenting one line. /pjcc/ still answers by direct URL.
-      // { t: 'PJCC',             s: 'The world — cast and places',          u: '/pjcc/',                   ic: '◆', b: 'pjcc',    k: 'pjcc world princess journey chess city landing series show' },
-      { t: 'Play Now',         s: 'Sit at the Park Tables',               u: '/games/park-tables/',      ic: '▶', b: 'pjcc',    k: 'play now park tables live game match rated correspondence' },
+      // { t: 'PJCC',             u: '/pjcc/',                   ic: '◆', b: 'pjcc',    k: 'pjcc world princess journey chess city landing series show' },
+      { t: 'Play Chess',       u: '/games/park-tables/',      ic: '▶', b: 'pjcc',    k: 'play chess now park tables sit live game match rated correspondence' },
       // ⛑ LOCKED 2026-12-09 (his: "Put a lock on gauntlet and academy"): out of search while its page is shut. Put back when it opens.
-      // { t: 'The Gauntlet',     s: 'Climb the tower of ten',               u: '/games/the-gauntlet/',     ic: '♛', b: 'pjcc',    k: 'gauntlet tower climb ladder ten floors bosses' },
-      { t: 'Puzzles',          s: 'Fork in the Road',                     u: '/games/fork-in-the-road/', ic: '♞', b: 'pjcc',    k: 'puzzles fork in the road tactics only move solve' },
-      { t: 'All Games',        s: 'The Arcade — the whole grid',          u: '/games/',                  ic: '♟', b: 'pjcc',    k: 'arcade play games blitz all hall grid' },
-      // { t: 'Academy',          s: 'Learn chess from the ground up',            u: '/academy/',            ic: '📖', b: 'pjcc', k: 'academy learn chess lessons pieces bootcamp curriculum' },
-      { t: 'Leaderboards',     s: 'Top scores across the games',          u: '/leaderboards/',       ic: '🏆', b: 'pjcc', k: 'leaderboards standings scores rank high' },
-      { t: 'Watch',            s: 'Every ChessWild video',                u: '/watch/',              ic: '🎬', b: 'pjcc', k: 'watch videos youtube shorts recaps world championship clips' },
+      // { t: 'The Gauntlet',     u: '/games/the-gauntlet/',     ic: '♛', b: 'pjcc',    k: 'gauntlet tower climb ladder ten floors bosses' },
+      { t: 'Puzzles',          u: '/games/fork-in-the-road/', ic: '♞', b: 'pjcc',    k: 'puzzles fork in the road tactics only move solve' },
+      { t: 'All Games',        u: '/games/',                  ic: '♟', b: 'pjcc',    k: 'arcade play games blitz all hall grid' },
+      // { t: 'Academy',          u: '/academy/',            ic: '📖', b: 'pjcc', k: 'academy learn chess lessons pieces bootcamp curriculum' },
+      { t: 'Leaderboards',     u: '/leaderboards/',       ic: '🏆', b: 'pjcc', k: 'leaderboards standings top scores rank high' },
+      { t: 'Watch',            u: '/watch/',              ic: '🎬', b: 'pjcc', k: 'watch chesswild videos youtube shorts recaps world championship clips' },
       // ⚑⚑ SLOW-ROLLED 2026-08-19 (Nate: "we’ll unveil that when PJCC is actually a
       //    thing"). COMMENTED OUT, NOT DELETED — restoring it is uncommenting one line,
       //    which is the same shape the Reading Room and Shogi Island use.
-      // { t: 'Fan Art',          s: 'The fan wall + a printable PJCC card',  u: '/fan-art/',            ic: '🎨', b: 'pjcc', k: 'fan art wall gallery printable card make picture upload print pdf submit' },
-      { t: 'The Gambit',       s: 'Lay down your best — the board decides', u: '/the-gambit/',       ic: '🎲', b: 'pjcc', k: 'gambit sacrifice offering altar wager risk reward credits collectables let go' },
-      { t: 'Merch',            s: 'Next up — the designs come first',     u: '/goods/',              ic: '🃏', b: 'mcpuppy', k: 'goods goal cards stationery merch follow the dog mindset physical' },
-      { t: 'The Direct Line',  s: 'Write to me directly',                 u: '/direct-line/',        ic: '✉️', b: 'mcpuppy', k: 'direct line suggestions patreon contact write feedback guaranteed response' },
-      { t: 'McPuppy Studios',  s: 'The studio, and what it\'s building', u: '/projects/',           ic: '🐾', b: 'mcpuppy', k: 'projects mcpuppy studio progress about who nate hub roadmap thanks counters' },
-      { t: 'Blog',             s: 'The build log — every post so far',      u: '/blog/',               ic: '✍', b: 'mcpuppy', k: 'blog build log episodes posts writing' },
-      { t: 'Mailing List',     s: 'Get updates by email',                 u: '/mailing-list/',       ic: '✉', b: 'mcpuppy', k: 'mailing list email subscribe newsletter' },
-      { t: 'For Educators',    s: 'Use PJCC in the classroom',            u: '/educators/',          ic: '🍎', b: 'mcpuppy', k: 'educators teachers classroom school lessons' },
+      // { t: 'Fan Art',          u: '/fan-art/',            ic: '🎨', b: 'pjcc', k: 'fan art wall gallery printable card make picture upload print pdf submit' },
+      { t: 'The Gambit',       u: '/the-gambit/',       ic: '🎲', b: 'pjcc', k: 'gambit sacrifice offering altar wager risk reward credits collectables let go' },
+      { t: 'Merch',            u: '/goods/',              ic: '🃏', b: 'mcpuppy', k: 'goods goal cards stationery merch designs follow the dog mindset physical' },
+      { t: 'The Direct Line',  u: '/direct-line/',        ic: '✉️', b: 'mcpuppy', k: 'direct line suggestions patreon contact write feedback guaranteed response' },
+      { t: 'McPuppy Studios',  u: '/projects/',           ic: '🐾', b: 'mcpuppy', k: 'projects mcpuppy studio progress about who nate hub roadmap thanks counters' },
+      { t: 'Blog',             u: '/blog/',               ic: '✍', b: 'mcpuppy', k: 'blog build log episodes posts writing' },
+      { t: 'Mailing List',     u: '/mailing-list/',       ic: '✉', b: 'mcpuppy', k: 'mailing list email updates subscribe newsletter' },
+      { t: 'For Educators',    u: '/educators/',          ic: '🍎', b: 'mcpuppy', k: 'educators teachers classroom school lessons pjcc' },
     ];
 
     var active = 0;
@@ -58,7 +58,7 @@
     function score(item, q) {
       if (!q) return 1;
       var title = item.t.toLowerCase();
-      var hay = (item.t + ' ' + item.s + ' ' + item.k).toLowerCase();
+      var hay = (item.t + ' ' + item.k).toLowerCase();
       if (title.indexOf(q) === 0) return 100;   // title prefix
       if (title.indexOf(q) > -1) return 60;      // title substring
       if (hay.indexOf(q) > -1) return 30;        // anywhere in keywords
@@ -79,7 +79,7 @@
 
       if (!results.length) {
         list.innerHTML = '<li class="cmdk-empty">Nothing matches “' + esc(q) +
-          '”. Try “games”, “academy”, or “blog”.</li>';
+          '”. Try “games”, “puzzles”, or “watch”.</li>';
         active = -1;
         return;
       }
@@ -88,8 +88,7 @@
         return '<li><a class="cmdk-item' + (i === 0 ? ' is-active' : '') +
           '" role="option" href="' + d.u + '" data-i="' + i + '">' +
           '<span class="cmdk-item-ico" aria-hidden="true">' + d.ic + '</span>' +
-          '<span class="cmdk-item-text"><span class="cmdk-item-title">' + esc(d.t) + '</span>' +
-          '<span class="cmdk-item-sub">' + esc(d.s) + '</span></span>' +
+          '<span class="cmdk-item-text"><span class="cmdk-item-title">' + esc(d.t) + '</span></span>' +
           brandTag(d.b) + '</a></li>';
       }).join('');
     }

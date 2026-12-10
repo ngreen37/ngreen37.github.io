@@ -181,7 +181,7 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
          is a control — it says "submit". A box is a DOOR, and the four things under it are
          doors, so a pill floating above four doors was the primary action wearing the wrong
          costume. Now the set is five doors and the first one is bigger, greener and named the
-         same thing the drawer names it: **Play Now**.
+         same thing the drawer named it then: **Play Now** (the drawer says Play Chess since 12-09).
 
          ⚠ THE PAGE'S ONE LAW SURVIVES THE RESHAPE. There is still exactly ONE filled green
          thing on this page and everything else is quieter than it. `.mc-lead` is the only

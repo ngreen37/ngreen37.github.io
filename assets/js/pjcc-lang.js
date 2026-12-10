@@ -54,7 +54,7 @@
     'Leaderboard': 'ランキング', 'Leaderboards': 'ランキング',
     'Home': 'ホーム', 'Patreon': 'Patreon', 'Coming Soon': '近日公開', 'The World': 'ザ・ワールド',
     'The Goods': 'グッズ', 'Merch': 'グッズ', 'The Direct Line': 'ダイレクトライン', 'Direct Line': 'ダイレクトライン',
-    'Podcast & Blog': 'ポッドキャスト・ブログ', 'Play Now': 'プレイ', 'Play': 'プレイ',
+    'Podcast & Blog': 'ポッドキャスト・ブログ', 'Play Now': 'プレイ', 'Play Chess': 'チェスを指す', 'Play': 'プレイ',
     'Read the Blog': 'ブログを読む', 'field notes': 'フィールドノート',
     'Princess and the Journey to Chess City': 'プリンセスとチェスシティへの旅',
     'Checker Town': 'チェッカータウン', 'Chess City': 'チェスシティ', 'Shogi Island': '将棋の島',

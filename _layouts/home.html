@@ -35,7 +35,7 @@ layout: default
 <div class="world-ticker-wrap"{% if site.data.breaking and site.data.breaking.message %} data-breaking-msg="{{ site.data.breaking.message | escape }}" data-breaking-until="{{ site.data.breaking.until }}"{% endif %}>
   <div class="ticker-badge" aria-hidden="true">
     <span class="ticker-badge-live"><i></i><b id="ticker-live-txt">LIVE</b></span>
-    <span class="ticker-badge-name" id="ticker-badge-name">CHECKER&nbsp;TOWN NEWS</span>
+    <span class="ticker-badge-name" id="ticker-badge-name">CHECKER&nbsp;TOWN NEWS · WITH&nbsp;GARRETT</span>
   </div>
   <div class="ticker-outer">
     <div class="ticker-track" id="world-ticker-track">
@@ -1225,6 +1225,61 @@ function ctParts() {
     slotAhead: slotAhead,
     span: function () { return track.children.length / 2; }
   };
+})();
+
+/* ═══ GARRETT HAS THE DAY DESK (his 12-09: "Garrett is the newscaster as well during waking hours. have him bring up
+   some of what happened in the WCC") ═══ His name is on the badge by day; midnight–6 the Night Desk takes the wire and
+   the badge as before, so he files nothing then. Every match line is COMPUTED from wc2026.json: the game-day push of
+   that file is the whole update, where a typed score would be wrong the morning after the next game. */
+function wcDesk(m, now) {
+  if (!m || !m.games || !m.players || m.players.length !== 2) return [];
+  var a = m.players[0].key, b = m.players[1].key, name = {}, pts = {};
+  m.players.forEach(function (p) { name[p.key] = String(p.name).toUpperCase(); pts[p.key] = 0; });
+  var played = m.games.filter(function (g) { return g.result && g.plies && g.white && g.black; });
+  if (!played.length) return [];
+  played.forEach(function (g) {
+    if (g.result === 'draw') { pts[g.white] += 0.5; pts[g.black] += 0.5; } else pts[g.result] += 1;
+  });
+  var pt = function (x) { return Math.floor(x) + (x % 1 ? '½' : ''); };
+  var mv = function (g) { return Math.ceil(g.plies / 2) + ' MOVES'; };
+  var won = function (k) { return played.filter(function (g) { return g.result === k; }).length; };
+  var lead = pts[a] === pts[b] ? null : pts[a] > pts[b] ? a : b, trail = lead === a ? b : a;
+  var need = m.games.length / 2 + 0.5, left = m.games.length - played.length, champ = lead && pts[lead] >= need;
+  var after = ' AFTER ' + played.length + ' GAMES', out = [];
+  if (champ) out.push('WORLD CHAMPIONSHIP — ' + name[lead] + ' WINS THE TITLE, ' + pt(pts[lead]) + '–' + pt(pts[trail]) + ' OVER ' + name[trail]);
+  else if (!lead) out.push('WORLD CHAMPIONSHIP — ' + name[a] + ' AND ' + name[b] + ' LEVEL AT ' + pt(pts[a]) + '–' + pt(pts[b]) + after +
+    (left ? '' : ' — TIEBREAKS DECIDE THE TITLE'));
+  else out.push('WORLD CHAMPIONSHIP — ' + name[lead] + ' LEADS ' + name[trail] + ' ' + pt(pts[lead]) + '–' + pt(pts[trail]) + after +
+    (need - pts[lead] === 0.5 ? ' — HALF A POINT FROM THE TITLE' : need - pts[lead] === 1 ? ' — ONE POINT FROM THE TITLE' : ''));
+  var g = played[played.length - 1];
+  out.push('GAME ' + g.game + ': ' + (g.result === 'draw' ? 'DRAWN IN ' + mv(g)
+    : name[g.result] + ' WINS WITH ' + (g.result === g.white ? 'WHITE' : 'BLACK') + ' IN ' + mv(g)));
+  if (played.length >= 3) {
+    var f = lead || a, s = f === a ? b : a, draws = played.length - won(a) - won(b);
+    out.push(played.length + ' GAMES, ' + draws + (draws === 1 ? ' DRAW' : ' DRAWS') + ' — ' + name[f] + ' HAS WON ' + won(f) + ', ' + name[s] + ' ' + won(s));
+    var longest = played.reduce(function (x, y) { return y.plies > x.plies ? y : x; });
+    out.push('LONGEST GAME SO FAR: GAME ' + longest.game + ', ' + mv(longest) + (longest.result === 'draw' ? ', DRAWN' : ', WON BY ' + name[longest.result]));
+  }
+  var next = m.games.filter(function (x) { return !x.result; })[0];
+  if (next && next.starts && !champ) {
+    var t = Date.parse(next.starts), day = function (ms) { return Date.parse(new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/New_York' })); };
+    var days = Math.round((day(t) - day(now)) / 864e5), et = { timeZone: 'America/New_York' };
+    // ⚠ a game past its start with no result yet is UNDER WAY for 8 hours, then unknown: no line beats a stale one
+    var when = now >= t ? (now - t < 8 * 36e5 ? 'UNDER WAY' : null)
+      : (days === 0 ? 'TODAY' : days === 1 ? 'TOMORROW' : new Date(t).toLocaleDateString('en-US', { weekday: 'long', timeZone: et.timeZone }).toUpperCase()) +
+        ' AT ' + new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: et.timeZone }).toUpperCase() + ' ET';
+    // a game the file has not given colors to yet says nothing about them
+    if (when) out.push('GAME ' + next.game + (when === 'UNDER WAY' ? ' IS UNDER WAY' : ': ' + when) + (name[next.white] ? ' — ' + name[next.white] + ' HAS WHITE' : ''));
+  }
+  return out;
+}
+(function () {
+  var T = window.PJCCTicker;
+  if (!T || T.desk.on || !window.fetch) return;
+  fetch('{{ "/assets/data/wc2026.json" | relative_url }}', { cache: 'no-cache' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (m) { var s = T.slotAhead(); wcDesk(m, Date.now()).forEach(function (l, i) { T.place(l, null, s + i); }); })
+    .catch(function () {});
 })();
 
 /* ═══ THE DESK COVERS YOU (2026-08-13) ══════════════════════════════════════════════

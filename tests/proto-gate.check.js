@@ -427,6 +427,19 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
   ok(/\.is-locked \{ pointer-events: none; cursor: default; opacity: 0\.55; \}/.test(lock), 'a locked door is dimmed and takes no hover and no click (.is-locked)');
 }
 
+/* ── NO LEADERBOARD FOR A LOCKED GAME (his 12-09: "Take out sand mine depths and Gauntlet and Delta Trivia and anything else
+   locked out of the leaderboards"). A game locked later loses its tab here, or this fails on it. */
+{
+  const lb = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-leaderboard.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+  const tabs = (((/var BOARDS = \[([\s\S]*?)\n\s*\];/.exec(lb) || [])[1] || '').match(/key: '[^']+'/g) || []).map((k) => k.slice(6, -1));
+  const shut = REGISTRY.split('\n').filter((l) => /nolink:\s*true/.test(l) && !/^\s*\/\//.test(l))
+    .map((l) => (l.match(/slug:'([^']+)'/) || [])[1]).filter(Boolean)
+    .concat(LOCKED.map((l) => l.url.split('/').filter(Boolean).pop()), ['sand-mine-depths']);
+  const left = tabs.filter((t) => shut.includes(t));
+  ok(tabs.length >= 4 && left.length === 0, 'no leaderboard tab for a locked game, nor Sand Mine Depths' +
+    (left.length ? '  -> ' + left.join(', ') : '  [' + tabs.join(', ') + ']'));
+}
+
 console.log('\n' + (FAIL === 0
   ? 'RESULT: PASS (' + PASS + ' checks)\n'
   : 'RESULT: FAIL (' + FAIL + '/' + (PASS + FAIL) + ')\n  ' + fails.join('\n  ') + '\n'));

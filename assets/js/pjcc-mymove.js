@@ -3,8 +3,8 @@
    "'It's your move at the park' is awesome. Let's smartly incorporate that.").
 
    When a signed-in operative has an ACTIVE Park Tables game that's waiting on
-   THEIR move, we light a small gold dot on the hamburger (always visible) and on
-   the drawer's "Play Now" link, and swap its subtitle to "It's your move" — so a
+   THEIR move, we light a small dot on the hamburger (always visible) and on
+   the drawer's "Play Chess" link, and add "It's your move" under its title — so a
    move left waiting pulls you back from anywhere, without opening anything.
 
    Smart about cost: this is the ONE thing site-wide that touches the tables, so it
@@ -26,13 +26,12 @@
     if (tog) tog.classList.toggle('has-move', n > 0);
     if (a){
       a.classList.toggle('dl-move', n > 0);
-      var small = a.querySelector('.dl-txt small');
-      if (small){
-        if (small.getAttribute('data-orig') == null) small.setAttribute('data-orig', small.textContent);
-        small.textContent = n > 0
-          ? ("It's your move" + (n > 1 ? ' · ' + n + ' tables' : ''))
-          : small.getAttribute('data-orig');
-      }
+      // ⚠ the row has no subtitle of its own since 12-09: the line is made here and taken away here
+      var txt = a.querySelector('.dl-txt'), small = txt && txt.querySelector('small');
+      if (n > 0 && txt){
+        if (!small) { small = document.createElement('small'); txt.appendChild(small); }
+        small.textContent = "It's your move" + (n > 1 ? ' · ' + n + ' tables' : '');
+      } else if (small) small.parentNode.removeChild(small);
     }
   }
 

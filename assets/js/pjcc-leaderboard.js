@@ -25,17 +25,17 @@
       // __rating__ = the PJCC Rating ladder from the Park Tables (profiles.pjcc_rating,
       // Elo, everyone starts 250). Only operatives with a finished rated game appear.
       { key: '__rating__',      label: 'PJCC Rating',      unit: 'rating'  },
-      { key: 'the-gauntlet',    label: 'The Gauntlet',     unit: 'cleared' },
       // restored 2026-07-14 with Fork's promotion to the main puzzle feature
       { key: 'fork-in-the-road', label: 'Fork in the Road', unit: 'solved' },
-      { key: 'clearance-delta', label: 'Clearance: DELTA', unit: 'score'   },
       { key: 'notation-run',    label: 'Notation Blitz',   unit: 'score'   },
-      { key: 'sand-mine-depths',label: 'Sand Mine Depths', unit: 'points'  },
       { key: 'siege',           label: 'Siege on Chess City', split: [
         { key: 'tower-defense', label: 'Campaign', unit: 'score' },
         { key: 'siege-endless', label: 'Endless',  unit: 'wave'  }
-      ] },
-      { key: 'sky-run',         label: 'Sky Run',             unit: 'score' }
+      ] }
+      // his 12-09: The Gauntlet, Clearance: DELTA, Sand Mine Depths and Sky Run came off ("anything else locked").
+      // Their scores stay in Supabase; putting one back is its line again:
+      // { key: 'the-gauntlet', label: 'The Gauntlet', unit: 'cleared' }, { key: 'clearance-delta', label: 'Clearance: DELTA', unit: 'score' },
+      // { key: 'sand-mine-depths', label: 'Sand Mine Depths', unit: 'points' }, { key: 'sky-run', label: 'Sky Run', unit: 'score' },
     ];
     var PAGE = 25;
     var active = '__overall__';
