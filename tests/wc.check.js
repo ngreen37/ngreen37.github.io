@@ -20,7 +20,9 @@ console.log('\n=== /wc/ — the World Championship ===');
 
 /* ── 1. the data file, and no puzzle anywhere (his 12-09: "the WCC puzzles create an overwhelming wall ... let's just get rid of them") ── */
 const data = JSON.parse(read('assets/data/wc2026.json'));
-ok(data.games.length === 14 && data.games.every((g) => g.starts), 'the match is 14 games, each with its start');
+ok(data.games.length === 14 && data.games.every((g) => g.starts)
+  && /if \(!games\.some\(\(x\) => x\.game === g\.game\)\) games\.push\(g\);/.test(read('tests/wc-site.js')),
+  'the match is 14 games, each with its start, and a game the broadcast drops stays as it was (Game 14, dropped once the match was won)');
 ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.result === g.white || g.result === g.black)
   && (data.players || []).length === 2,
   'every result is a draw or one of the two players, as predict_settle will take it');
@@ -230,8 +232,8 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
      && /if _plays_on\(\) and \(_should\(\) or not cast\.desk\(\)\.has\(_heard\(\)\)\):[^\n]*\n\t\t\t\t_say_later\(\)/.test(mainGd)
      && W.FIND_MOST === 40 && /if \(r\.frames \/ FPS > FIND_MOST\) log\('  ⚠ the Find the Move runs /.test(gb),
     '⭐ …once the right one is lit its line plays, its own move in gold, then the game goes on as it was played, rapid, to its end under IN THE GAME (up as the move is played, unless the move has a line); the whole match\'s moments still stop on their move; past his 40 seconds the render says so');
-  ok(/if n <= 0 or _cli\.has\("finale"\) or _cli\.has\("dive"\):/.test(mainGd) && /if frames_dir == "" or _moves\.is_empty\(\) or _dive\(\):/.test(mainGd),
-    '⚠ a deep dive re-records an old game: it never writes over that game\'s line ledger (said.json) or its recap\'s thumbnail');
+  ok(/if n <= 0 or _cli\.has\("finale"\) or _cli\.has\("dive"\):/.test(mainGd) && /if frames_dir == "" or _moves\.is_empty\(\) or _dive\(\) or _moment\(\):/.test(mainGd),
+    '⚠ a deep dive re-records an old game: it never writes over that game\'s line ledger (said.json) or its recap\'s thumbnail, nor does a Find the Move');
   ok(/const L = await M\.hisLine\(st\[d\.find\], d\.find, w\.sans, game, eng\);/.test(gb) && /if \(!eng\) throw new Error\('a deep dive checks every way out with Stockfish/.test(gb),
     '⛑ every way out a deep dive shows is checked: legal, and lost at its end for the side that tried it, or nothing renders');
   const yt = S.youtube(fake, tmp, 103.8).join('\n');

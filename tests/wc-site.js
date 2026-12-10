@@ -30,6 +30,11 @@ async function refresh(match, rounds, finished, log, G) {
     const n = +((/(\d+)/.exec(r.name || '') || [])[1] || i + 1);
     return { game: n, starts: r.startsAt ? new Date(r.startsAt).toISOString() : null };
   });
+  // ⚠ A GAME ONCE LISTED STAYS AS IT WAS: the broadcast dropped Game 14 once the match was won (12-10), and /wc/ says "not played"
+  try {
+    for (const g of JSON.parse(fs.readFileSync(dataPath(event), 'utf8')).games || []) if (!games.some((x) => x.game === g.game)) games.push(g);
+  } catch (e) {}
+  games.sort((a, b) => a.game - b.game);
   for (const g of games) {
     const pgn = finished[g.game];
     if (!pgn) continue;
