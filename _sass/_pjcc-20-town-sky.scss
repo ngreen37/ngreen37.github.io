@@ -1790,37 +1790,31 @@ html.sky-dusk  .ts-city-win--far { opacity: 0.26; }
 html.sky-dawn  .ts-city-win--far { opacity: 0.11; }
 
 /* ── PIECE CLOUDS, /projects/ only (body.studio-home) — see town-sky.html 4d ──────
-   ⚠⚠ TWO MOVING GROUPS, NEVER EIGHT MOVING SVGs. A transform animation on an SVG that
-   carries a filter is not composited: measured at 6x CPU throttle, eight swaying SVGs put
-   22-35% of frames over 32ms against 2-5% without them. Still SVGs inside two moving divs:
-   4-10%. The filter lives inside each SVG, so the groups only translate a finished layer.
-   They sway in the gutters rather than cross: the studio card is opaque and 1044px wide, and a
-   crossing cloud spent ~95% of its cycle behind it. --pc-gut = viewport − 66px rail − card, halved. */
-.ts-piece-sky { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; opacity: 0.42;
-  --pc-gut: max(0px, calc((100vw - 1110px) / 2)); }
-.ts-pcg { position: absolute; inset: 0; will-change: transform;
-  animation: ts-pc-sway 48s ease-in-out -12s infinite alternate; }
-.ts-pcg--r { animation-duration: 56s; animation-delay: -31s; }
-.ts-pc { position: absolute; top: var(--pc-top); overflow: visible; transform: translateX(-50%);
-  font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols2", serif; font-weight: 900; }
-.ts-pc--l { left: calc(66px + var(--pc-gut) / 2); }
-.ts-pc--r { left: calc(100vw - var(--pc-gut) / 2); }
-.ts-pc--queen  { --pc-top: 13%; }
-.ts-pc--rook   { --pc-top: 38%; }
-.ts-pc--pawn   { --pc-top: 60%; }
-.ts-pc--puff-b { --pc-top: 81%; }
-.ts-pc--knight { --pc-top: 17%; }
-.ts-pc--puff-a { --pc-top: 41%; }
-.ts-pc--king   { --pc-top: 57%; }
-.ts-pc--puff-c { --pc-top: 83%; }
-@keyframes ts-pc-sway {
-  from { transform: translate3d(-26px, 6px, 0); }
-  to   { transform: translate3d(26px, -6px, 0); }
+   ⚠⚠ MOVE THE DIV, NEVER THE SVG. A transform animation on an SVG that carries a filter is not
+   composited: eight moving SVGs put 22-35% of frames over 32ms at 6x CPU throttle (2026-09-14).
+   Same path for every cloud (100vw → -440px; none is wider than 440), so a band keeps its spacing
+   and the speed is the band's duration alone.
+   ⚠ THE RESTING TRANSFORM IS THE CLOUD'S SPOT AT t=0. Either quiet switch, or the global reduce
+   rule in _pjcc-10-a11y.scss, ends the animation; without it all twelve pile up at the left edge. */
+.ts-piece-sky { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.ts-pc { position: absolute; left: 0; top: var(--y); opacity: var(--a); will-change: transform;
+  font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols2", serif; font-weight: 900;
+  transform: translate3d(calc(100vw - var(--d) * (100vw + 440px)), 0, 0);
+  animation: ts-pc-cross var(--t) linear infinite;
+  animation-delay: calc(var(--d) * var(--t) * -1); }
+.ts-pc svg { display: block; overflow: visible; }
+.ts-pc--hi  { --t: 240s; --a: 0.42; }
+.ts-pc--mid { --t: 320s; --a: 0.36; }
+.ts-pc--lo  { --t: 420s; --a: 0.30; }
+.ts-pc--wisp { opacity: calc(var(--a) * 0.75); }
+@keyframes ts-pc-cross {
+  from { transform: translate3d(100vw, 0, 0); }
+  to   { transform: translate3d(-440px, 0, 0); }
 }
-/* no gutter to sway in */
+/* the card covers the whole width below this */
 @media (max-width: 1180px) { .ts-piece-sky { display: none; } }
-html.reduce-flourish .ts-pcg { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .ts-pcg { animation: none !important; } }
+html.reduce-flourish .ts-pc { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .ts-pc { animation: none !important; } }
 
 /* ── quiet it all down on request ─────────────────────────────────────────────
    The sky itself is PAINT, not motion — the gradient, the orb, the stars and the

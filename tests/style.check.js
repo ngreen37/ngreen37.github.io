@@ -982,5 +982,41 @@ console.log('\n── HOUSE RULES ───────────────�
     props > 20 && quoted.length === 0, quoted.length ? quoted.join('  |  ') : props + ' custom properties read');
 }
 
+/* ── HIS 12-09: THREE DRAWER ROWS STAND ALONE, AND THE STUDIO SKY DRIFTS IN BANDS ─────────────────
+   The Gauntlet, Games and Academy lost their subtitles and their titles grew; every hover chip on the
+   collapsed rail stays one size. The /projects/ clouds cross the sky on one shared path, so a cloud
+   wider than the path's 440px pops out while still on screen, and a cloud with no resting transform
+   piles up at the left edge the moment reduced motion ends its animation. */
+{
+  const header = fs.readFileSync(path.join(ROOT, '_includes/site-header.html'), 'utf8');
+  const nav = fs.readFileSync(path.join(ROOT, '_sass/_pjcc-13-nav.scss'), 'utf8');
+  const SOLO = ['The Gauntlet', 'Games', 'Academy'];
+  const rows = [...header.matchAll(/<span class="dl-txt([^"]*)"><b>([^<]+)<\/b>(<small>)?/g)]
+    .map((m) => ({ name: m[2], solo: /\bdl-txt--solo\b/.test(m[1]), small: !!m[3] }));
+  const wrong = rows.filter((r) => (SOLO.includes(r.name) ? !r.solo || r.small : r.solo || !r.small)).map((r) => r.name);
+  check('the drawer: The Gauntlet, Games and Academy have no subtitle, every other row keeps one',
+    rows.length >= 5 && SOLO.every((n) => rows.some((r) => r.name === n)) && wrong.length === 0,
+    wrong.length ? 'wrong: ' + wrong.join(', ') : rows.length + ' rows read');
+  const base = +(nav.match(/^\.dl-txt b \{[^}]*font-size: ([\d.]+)rem/m) || [])[1];
+  const solo = +(nav.match(/^\.dl-txt--solo b \{ font-size: ([\d.]+)rem/m) || [])[1];
+  const chip = +(nav.match(/body\.nav-collapsed \.drawer-link \.dl-txt--solo b \{ font-size: ([\d.]+)rem/) || [])[1];
+  check('…their titles are bigger than the rest, and the collapsed rail\'s hover chip is not',
+    solo > base && chip === base, 'title ' + base + 'rem · alone ' + solo + 'rem · chip ' + chip + 'rem');
+
+  const sky = fs.readFileSync(path.join(ROOT, '_includes/town-sky.html'), 'utf8');
+  const tss = fs.readFileSync(path.join(ROOT, '_sass/_pjcc-20-town-sky.scss'), 'utf8');
+  const clouds = [...sky.matchAll(/<(\w+) class="ts-pc ([^"]*)" style="([^"]*)"><svg width="(\d+)"/g)];
+  const badCloud = clouds.filter((m) => m[1] !== 'div' || !/--y:[\d.]+%/.test(m[3]) || !/--d:[\d.]+/.test(m[3]) || +m[4] > 440)
+    .map((m) => m[2] + ' ' + m[3] + ' w' + m[4]);
+  check('the studio sky: every cloud is a moving div with a band, a start and a width inside the 440px path',
+    clouds.length >= 8 && badCloud.length === 0, badCloud.length ? badCloud.join(' | ') : clouds.length + ' clouds');
+  const pc = (tss.match(/^\.ts-pc \{([^}]*)\}/m) || [])[1] || '';
+  check('…and each rests where it starts, so a stopped sky stays spread out',
+    /transform: translate3d\(calc\(100vw - var\(--d\) \* \(100vw \+ 440px\)\), 0, 0\)/.test(pc) &&
+    /animation-delay: calc\(var\(--d\) \* var\(--t\) \* -1\)/.test(pc) &&
+    /@keyframes ts-pc-cross \{\s*from \{ transform: translate3d\(100vw, 0, 0\); \}\s*to\s+\{ transform: translate3d\(-440px, 0, 0\); \}/.test(tss),
+    'resting spot = the t=0 spot on the 100vw → -440px path');
+}
+
 console.log(`\n  ${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

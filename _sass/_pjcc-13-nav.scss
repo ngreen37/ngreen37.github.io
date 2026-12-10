@@ -428,6 +428,7 @@ a.drawer-brand:hover, a.drawer-brand:focus-visible { text-decoration: none; opac
 .dl-txt { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; text-align: left; }
 .dl-txt b { font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 0.98rem; }
 .dl-txt small { font-size: 0.72rem; color: #98a0ad; }
+.dl-txt--solo b { font-size: 1.2rem; }   /* his 12-09: a title with no subtitle under it */
 
 /* ⚠⚠ THE CURRENT PAGE IS MARKED BY BRIGHTNESS, NOT BY HUE. A gold-and-purple gradient
    with a gold label is the loudest thing in the drawer, in two brand colors, to say something
@@ -604,6 +605,7 @@ body.theme-studio .site-header .site-nav.drawer .page-link.drawer-link:hover { b
     opacity: 0;
   }
   body.nav-collapsed .drawer-link .dl-txt small { display: none; }
+  body.nav-collapsed .drawer-link .dl-txt--solo b { font-size: 0.98rem; }   /* every hover chip one size */
   body.nav-collapsed .drawer-link:hover .dl-txt,
   body.nav-collapsed .drawer-link:focus-visible .dl-txt {
     opacity: 1; transform: translateY(-50%) translateX(0);

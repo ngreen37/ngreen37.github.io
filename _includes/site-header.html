@@ -299,16 +299,18 @@
           <span class="dl-ico dl-ico--play" aria-hidden="true">&#9654;&#xFE0E;</span>
           <span class="dl-txt"><b>Play Now</b><small>Sit at the Park Tables</small></span>
         </a>
+        {%- comment -%} his 12-09: The Gauntlet, Games and Academy lost their subtitles and their
+             titles grew (`.dl-txt--solo`). The other four keep theirs. {%- endcomment -%}
         <span class="page-link drawer-link is-locked" aria-disabled="true">
           <span class="dl-ico dl-ico--gauntlet" aria-hidden="true">&#128274;</span>
-          <span class="dl-txt"><b>The Gauntlet</b><small>Climb the tower of ten</small></span>
+          <span class="dl-txt dl-txt--solo"><b>The Gauntlet</b></span>
         </span>
         <a class="page-link drawer-link" href="{{ '/games/' | relative_url }}">
           {%- comment -%} 2026-07-27 (Nate): the arcade's icon is a game controller now, not a
                pawn. Every other rail icon is a chess glyph, which is exactly why this one
                shouldn't be — the Arcade is the room that ISN'T only chess. {%- endcomment -%}
           <span class="dl-ico dl-ico--arcade" aria-hidden="true">&#127918;</span>
-          <span class="dl-txt"><b>Games</b><small>The Arcade — the whole grid</small></span>
+          <span class="dl-txt dl-txt--solo"><b>Games</b></span>
         </a>
         <a class="page-link drawer-link" href="{{ '/games/fork-in-the-road/' | relative_url }}">
           {%- comment -%} ♞ knight = the forking piece (2026-07-24 Nate: a "puzzle piece" without
@@ -318,7 +320,7 @@
         </a>
         <span class="page-link drawer-link is-locked" aria-disabled="true">
           <span class="dl-ico" aria-hidden="true">&#128274;</span>
-          <span class="dl-txt"><b>Academy</b><small>Learn chess from scratch</small></span>
+          <span class="dl-txt dl-txt--solo"><b>Academy</b></span>
         </span>
         {%- comment -%} ── THE P&JCC ROW CAME OFF THE RAIL (2026-08-25) ─────────────────
              Nate: "P&JCC is moving too slow compared to the website. We are going to hide it —
