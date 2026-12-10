@@ -181,7 +181,7 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
          is a control — it says "submit". A box is a DOOR, and the four things under it are
          doors, so a pill floating above four doors was the primary action wearing the wrong
          costume. Now the set is five doors and the first one is bigger, greener and named the
-         same thing the drawer named it then: **Play Now** (the drawer says Play Chess since 12-09).
+         same thing the drawer names it: **Play Chess** (both said Play Now until 12-09; this door until 12-10).
 
          ⚠ THE PAGE'S ONE LAW SURVIVES THE RESHAPE. There is still exactly ONE filled green
          thing on this page and everything else is quieter than it. `.mc-lead` is the only
@@ -237,7 +237,7 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
          so they need no server and cannot be away. {%- endcomment -%}
     <a class="mc-door mc-lead" href="{{ '/games/park-tables/' | relative_url }}">
       <span class="mc-door-ico" aria-hidden="true">&#9822;</span>
-      <b>Play Now</b>
+      <b>Play Chess</b>
       {%- comment -%} ⚑ THE SUB-LABEL CAME OFF 2026-08-18 (Nate: "the Play Now doesn't NEED the
            '6 regulars at the table' description"), and it had become actively wrong the same
            day. It said SIX; the bench below it drew EIGHT, because it rendered the locked seats

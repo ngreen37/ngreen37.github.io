@@ -503,6 +503,9 @@ body.theme-studio .site-header .site-nav.drawer .page-link.drawer-link:hover { b
        Collapsing is purely a width change. */
   :root { --dl-h: 72px; --drawer-head-h: 66px; }   /* 72 = the tallest natural row (a two-line subtitle); below it that row still outgrew the rest */
   .site-header .site-nav.drawer .page-link.drawer-link { min-height: var(--dl-h); }
+  /* ⚑ "McPuppy Studios" on one line (his 12-10). At 1.2rem it needs 175px and the rail's label gets 141, so the studio's
+     own row is set smaller rather than the rail made wider: 134.7px at 0.98rem, 6px to spare, measured with Poppins 700. */
+  .dl-ico--studio + .dl-txt b { font-size: 0.98rem; letter-spacing: -0.02em; white-space: nowrap; }
   /* ⚑ 2026-08-31 — the head gives its RIGHT padding to the wordmark (see the sweep at
      `.drawer-brand`). 8px on the side nothing aligns to was the difference between the mark
      stopping at 1.35rem and reaching 1.55. Desktop only: below 901px the drawer is a wide

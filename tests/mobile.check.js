@@ -496,6 +496,30 @@ const WIDTHS = [320, 360, 390, 430];
                  : WIDTHS.join(', ') + 'px × ' + NAMES.length + ' pill states, nothing escapes or collides');
   }
 
+  /* ⚑ EVERY LABEL ON THE DESKTOP RAIL IS ONE LINE (his 12-10: "McPuppy Studios" wrapped once the labels went to
+     1.2rem). The docked rail, expanded as the markup ships, with Poppins loaded: a fallback face measures ~15% wide. */
+  {
+    const FONTS = siteCss.replace(/\/assets\/fonts\//g, 'file:///' + ROOT.replace(/\\/g, '/') + '/assets/fonts/');
+    const tmp = path.join(os.tmpdir(), 'pjcc_rail_labels_' + Date.now() + '.html');
+    fs.writeFileSync(tmp, '<!doctype html><html><head><meta charset="utf-8"><style>' + FONTS + '</style></head><body>' +
+      liquid(read('_includes/site-header.html')) + '</body></html>');
+    const bad = []; let seen = 0, face = false;
+    for (const w of [1280, 960]) {
+      await page.setViewport({ width: w, height: 900, deviceScaleFactor: 1 });
+      await page.goto('file:///' + tmp.split(path.sep).join('/'), { waitUntil: 'load' });
+      await page.evaluate(() => document.fonts.ready);
+      const m = await page.evaluate(() => ({ face: document.fonts.check('700 16px Poppins'),
+        rows: [...document.querySelectorAll('.site-nav.drawer .dl-txt b')].map((b) => ({ t: b.textContent.trim(),
+          lines: Math.round(b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).lineHeight)),
+          over: b.scrollWidth - b.clientWidth })) }));
+      seen = m.rows.length; face = m.face;
+      m.rows.forEach((r) => { if (r.lines !== 1 || r.over > 0) bad.push(w + 'px: "' + r.t + '" ' + r.lines + ' lines, ' + r.over + 'px over'); });
+    }
+    fs.unlinkSync(tmp);
+    check('⚑ every label on the desktop rail is one line, McPuppy Studios included  (his 12-10)',
+      seen >= 7 && face && bad.length === 0, bad.length ? bad.join(' · ') : seen + ' labels at 1280 and 960px, in Poppins');
+  }
+
   /* ══ PART 1e — THE TWO NEW SWIPE RAILS ════════════════════════════════════════════
      2026-08-20, Nate: *"The characters are still showing vertical"* (the Park Tables bench)
      and *"I want the achievements to be on one row, slide-able, on the mobile site too."*
