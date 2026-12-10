@@ -64,7 +64,8 @@
    *  three variants per kind is what keeps her from sounding like a vending machine.
    *
    *  Tokens get replaced with real values — leave the braces on:
-   *      {now} {was} {n} {who} {days} {games} {you}
+   *      {now} {was} {n} {who} {days} {games} {you} {rec}
+   *  {rec} is your record against McPuppy: wins–losses, and draws after when there are any.
    *  {you} is the player's codename, and it is the only one that can be missing: signed
    *  out there is no name, so any line using it is simply never offered.
    *
@@ -162,6 +163,12 @@
     shopping: [
       "You have {n} new things in your collection since last time. Show me after the game.",
       "Something new in your case, I see. {n} of them. After."
+    ],
+
+    // a game against McPuppy finished since she last saw you (his 12-10, #6 out loud)
+    vs_creator: [
+      "You are {rec} against McPuppy. I have watched every one of those.",
+      "{rec} against the Creator. He plays back slow. I play back now."
     ],
 
     // the fallback — she has nothing to report, and says so like a person would
@@ -310,6 +317,7 @@
   var LOG_KEY    = 'pjcc.pt.log.v1';   // every finished bot game, newest first
   var LOG_CAP    = 40;
   var RATING_KEY = 'pjcc.auston.rating.v1';   // {v, r, n, t} — her Elo against you
+  var CREATOR_KEY = 'pjcc.pt.vscreator.v1';   // {me, w, l, d}: you against McPuppy, as the lobby last read it
   var RATING_START = 1200, RATING_K = 32, RATING_FLOOR = 100;
   var SAID_CAP   = 5;                  // how many recent lines she avoids repeating
 
@@ -448,8 +456,18 @@
       puzzle:  typeof puzzle === 'number' ? puzzle : null,
       owned:   owned,
       beaten:  Array.isArray(beaten) ? beaten : [],
-      you:     myName()          // null when signed out — she then never reaches for it
+      you:     myName(),         // null when signed out — she then never reaches for it
+      creator: creatorRec(P)
     };
+  }
+
+  // ⚠ null unless it is THIS account's: another account signed in on the device reads nothing
+  function creatorRec(P) {
+    var r = readJSON(CREATOR_KEY, null), u = null;
+    try { u = P && P.currentUser ? P.currentUser() : null; } catch (e) {}
+    if (!r || !u || r.me !== u.id) return null;
+    var w = r.w | 0, l = r.l | 0, d = r.d | 0;
+    return w + l + d ? { n: w + l + d, rec: w + '–' + l + (d ? '–' + d : '') } : null;
   }
 
   function ledger() {
@@ -551,6 +569,9 @@
     /* — the two of you — */
     if (vs.streak >= 3)  add('streak_you', 760, { n: vs.streak });
     if (vs.streak <= -3) add('streak_her', 720, { n: -vs.streak });
+
+    /* — you and McPuppy: a game against him finished since she last saw you — */
+    if (now.creator && now.creator.n > ((then.creator && then.creator.n) || 0)) add('vs_creator', 860, { rec: now.creator.rec });
 
     if (vs.last) {
       if (vs.last.w === 'resignation')       add('last_resign', 660, { n: vs.last.n });
@@ -729,7 +750,7 @@
       var line = chosen ? render(chosen.kind, chosen.data, then && then.lastText) : null;
 
       var next = { v: 1, at: now.at, credits: now.credits, rating: now.rating,
-                   puzzle: now.puzzle, owned: now.owned, beaten: now.beaten,
+                   puzzle: now.puzzle, owned: now.owned, beaten: now.beaten, creator: now.creator,
                    said: [chosen ? chosen.kind : 'nothing'].concat(said).slice(0, SAID_CAP),
                    lastText: line, greets: ((then && then.greets) || 0) + 1 };
       writeJSON(LEDGER_KEY, next);
@@ -883,6 +904,15 @@
       var d = townDay();
       if (!d || missedDay() === d) return;
       writeJSON(MISS_KEY, d);
+    },
+
+    /* The lobby hands her your record against McPuppy each time it reads it off the matches
+       table: {w, l, d}. A copy of the server's, so it stays on this device and never syncs. */
+    creatorRecord: function (me, r) {
+      if (!me || !r) return;
+      var v = { me: me, w: r.w | 0, l: r.l | 0, d: r.d | 0 }, old = readJSON(CREATOR_KEY, null);
+      if (old && old.me === v.me && old.w === v.w && old.l === v.l && old.d === v.d) return;
+      try { localStorage.setItem(CREATOR_KEY, JSON.stringify(v)); } catch (e) {}
     },
 
     /* ── THE GLYPH TURNS OVER ──────────────────────────────────────────────────────

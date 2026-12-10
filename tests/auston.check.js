@@ -635,5 +635,25 @@ console.log('\n── AUSTON ─────────────────
     'writeJSON() is the one door her memory leaves by — hooking it means nothing is missed');
 }
 
+/* ══ YOU AND McPUPPY (#6 out loud, his 12-10) ═══════════════════════════════════════ */
+{
+  const { A, win } = world({ codename: 'Fan', credits: 100, pjcc_rating: 900 });
+  win.PJCC.currentUser = () => ({ id: 'fan' });
+  const heard = () => A.debug().observations.find((o) => o.kind === 'vs_creator');
+  A.greet('auston');
+  A.logGame({ bot: 'auston', result: '1-0', plies: 40, reason: 'checkmate' });
+  A.creatorRecord('fan', { w: 2, l: 1, d: 0 });
+  const g = A.greet('auston');
+  check('a game against McPuppy since she last saw you: she leads with the record',
+    !!g && g.kind === 'vs_creator' && /^(You are )?2–1 against/.test(g.text), g && '"' + g.text + '"');
+  check('…once: the same record is not news next time', !heard());
+  A.creatorRecord('fan', { w: 2, l: 1, d: 1 });
+  check('…a draw since is, and the record carries it', !!heard() && heard().data.rec === '2–1–1', heard() && heard().data.rec);
+  win.PJCC.currentUser = () => ({ id: 'someone-else' });
+  check('⚠ another account on this device hears nothing of it', !heard());
+  win.PJCC.currentUser = () => null;
+  check('⚠ …nor does anyone signed out', !heard());
+}
+
 console.log(`\n  ${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

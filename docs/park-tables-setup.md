@@ -255,6 +255,27 @@ McPuppy** creates a table only you can claim; they show under **Waiting for the 
 on your screen. Claim one, play a move whenever — it's correspondence, a move a day is
 plenty, and that's the charm: *the Creator plays back.*
 
+## v3 (2026-12-10) — a challenger says yes to a video
+
+Run once in the SQL Editor. Until it runs the room never shows the box: it offers it only on a
+match row that has `recap_ok`. The challenger ticks **He can make a video of this game** on
+their game; you see "✓ They said yes to a video of this game." on yours. It never touches
+`updated_at`, so ticking it does not reorder anyone's finished games.
+
+```sql
+alter table public.matches add column if not exists recap_ok boolean not null default false;
+
+create or replace function public.set_recap_ok(p_id uuid, p_ok boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  update matches set recap_ok = coalesce(p_ok, false)
+    where id = p_id and vs_creator and white = auth.uid() and coalesce(win_reason, '') <> 'withdrawn';
+  if not found then raise exception 'not your challenge'; end if;
+end $$;
+revoke all on function public.set_recap_ok(uuid, boolean) from public, anon;
+grant execute on function public.set_recap_ok(uuid, boolean) to authenticated;
+```
+
 ## v1 limits, on purpose
 
 Polling (~4s), not websockets — feels live enough, zero new infrastructure. Promotion is

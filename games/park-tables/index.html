@@ -675,7 +675,7 @@ body_class: theme-hall
   }
   /* ⭐ #6, his 12-09: me against one opponent, in the bench's shape (wld), and silent before the first game.
      ⚠ a withdrawn table was never played, and a voided one is a damaged record, not a draw. */
-  function record(rows, me, opp){
+  function tally(rows, me, opp){
     var r = { w: 0, l: 0, d: 0 };
     rows.forEach(function (m) {
       var white = m.white === me && m.black === opp;
@@ -684,8 +684,9 @@ body_class: theme-hall
       if (m.result === '1/2-1/2') r.d++;
       else if (m.result === '1-0' || m.result === '0-1') r[(m.result === '1-0') === white ? 'w' : 'l']++;
     });
-    return r.w + r.l + r.d ? wld(r) : '';
+    return r;
   }
+  function record(rows, me, opp){ var r = tally(rows, me, opp); return r.w + r.l + r.d ? wld(r) : ''; }
   function wld(r){ return r.w + '–' + r.l + (r.d ? '–' + r.d : ''); }
   function oppRating(m, iAmWhite){
     var r = iAmWhite ? m.rating_b : m.rating_w;
@@ -846,7 +847,7 @@ body_class: theme-hall
                    “the Slav or 1…e5 for black regardless of 1.e4 or 1.d4” */ },
     argus:    { name: 'Dominic',  icon: '♝', diff: 'Casual',   elo: 1000, movetime: 260,  aura: 'ice',
                 sysW: 'kia', sysB: 'caro' /* quiet, structural, nothing given away from
-                   either chair — “the kept word” as a shape */ },
+                   either chair — “composure” as a shape */ },
     /* ⚑⚑ NATE TOOK THE 1200 RUNG, 2026-08-19 (Nate: *"Make Nate the 1200 player to fill
        that spot — Nate replaces Auston's spot, and Auston has her own special spot."*).
        Auston vacated it because a seat that travels the whole road was never really a rung;
@@ -1798,7 +1799,7 @@ body_class: theme-hall
       ? 'He has watched you play the <b>' + esc(fav.name) + '</b> ' + fav.n +
         ' times. Sit down at his table and he will steer you somewhere else. ' +
         'Auston finds your level inside a game; he studies you between them.'
-      : 'Robert’s crony, and a rung below everyone he talks about. ' +
+      : 'A crony, and a rung below everyone he talks about. ' +
         'He does not study chess; he studies the people at these tables.';
     return '<h2 class="pt-h pt-h--adapt">' + esc(who) + '’s Table</h2>' +
       '<p class="pt-adapt-note">' + note + '</p>' +
@@ -3494,6 +3495,9 @@ body_class: theme-hall
         }
         var me = uid(), iAmCreator = creatorId && me === creatorId;
         var prof = PJCC.getProfile();
+        // ⭐ #6 out loud (his 12-10): Auston says your record against him at her table
+        if (me && creatorId && !iAmCreator && M.headToHead && window.PJCCAuston && PJCCAuston.creatorRecord)
+          M.headToHead(me, [creatorId]).then(function (rows) { if (rows) PJCCAuston.creatorRecord(me, tally(rows, me, creatorId)); });
 
         var html = '<div class="pt-me">♟ <b>' + esc(prof.codename) + '</b>' +
           (myRate ? '<span class="pt-rating-chip">Rated ' + myRate.rating + '</span>' : '') + '</div>';
@@ -3780,6 +3784,14 @@ body_class: theme-hall
     var them = (m.white === me) ? m.black_name : m.white_name;
     return them || 'The Park Tables';
   }
+  /* ⭐ #4, his 12-10: the challenger says yes to a video of their game against him, and he sees who did.
+     ⚠ a row without recap_ok means the v3 SQL has not run (docs/park-tables-setup.md): nothing is offered. */
+  function recapRow(m, white){
+    if (!m.vs_creator || typeof m.recap_ok !== 'boolean' || m.win_reason === 'withdrawn' || !M.setRecap) return '';
+    if (!white) return m.recap_ok ? '<p class="pt-recap-ok">✓ They said yes to a video of this game.</p>' : '';
+    return '<label class="pt-recap"><input type="checkbox" id="pt-recap"' + (m.recap_ok ? ' checked' : '') + '>' +
+      '<span><b>He can make a video of this game</b><small>A recap on his channel, with your codename in it. Untick it any time before it’s made.</small></span></label>';
+  }
 
   function schedulePoll(){
     stopPolling();
@@ -3881,6 +3893,7 @@ body_class: theme-hall
       '<div class="pt-table-head"><button class="pjcc-btn-ghost" id="pt-back">← The park</button>' +
       '<i class="pt-row-chips">' + chips(m) + '</i></div>' +
       '<p class="pt-state' + (myTurn ? ' go' : '') + '">' + state + '</p>' +
+      recapRow(m, white) +
       capsRail(openingCap(m.moves, (m && m.pc === 'b') ? 'b' : (m && m.pc === 'w') ? 'w' : null)) +
       (canClaim ? '<button class="pjcc-btn" id="pt-flag">⏱ Their time is up — claim the win</button>' : '') +
       // board (with nameplates + the chat line) LEFT, scoresheet RIGHT (2026-07-17 Nate)
@@ -3959,6 +3972,14 @@ body_class: theme-hall
     Array.prototype.forEach.call(app.querySelectorAll('[data-emote]'), function (b) {
       b.onclick = function(){ M.emote(m.id, +b.getAttribute('data-emote')).then(function(){ toast('Sent.'); }).catch(function(e){ toast(e.message); }); };
     });
+    var rc = document.getElementById('pt-recap');
+    if (rc) rc.onchange = function(){
+      var ok = rc.checked; rc.disabled = true;
+      M.setRecap(m.id, ok).then(function(){
+        if (cur && cur.id === m.id) { cur.recap_ok = ok; renderTable(); }
+        toast(ok ? 'He can make a video of it.' : 'No video of this game.');
+      }).catch(function(e){ rc.checked = !ok; rc.disabled = false; toast(e.message); });
+    };
     var rs = document.getElementById('pt-resign');
     if (rs) rs.onclick = function(){
       if (!confirm('Resign this game?')) return;
@@ -4536,6 +4557,11 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
   font-size: 0.72rem; letter-spacing: 0.06em; color: #8b93a1; }
 .pt-state { color: #8b93a1; font-size: 0.9rem; margin: 4px 0 10px; }
 .pt-state.go { color: #6bffb8; }
+.pt-recap { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 0 10px; max-width: 40em;
+  color: #c9cfd8; font-size: 0.9rem; cursor: pointer; }
+.pt-recap input { flex: none; width: 20px; height: 20px; margin: 0; }
+.pt-recap small { display: block; color: #8b93a1; font-size: 0.8rem; }
+.pt-recap-ok { color: #9fc0e6; font-size: 0.85rem; margin: 0 0 10px; }
 /* ⛑⛑ THE CAPTION RAIL — the reason the board stops moving (2026-09-02). See capsRail()
    for the argument; this is the half that does the work. It is in the layout from the first
    render with nothing in it, two rows tall, so the opening's name and the out-of-book alarm

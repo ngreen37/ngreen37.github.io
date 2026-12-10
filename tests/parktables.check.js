@@ -1321,6 +1321,13 @@ const BOT = 'maxwell';
       M.myRating = () => Promise.resolve(null);
       M.headToHead = (me, ids) => { const set = [me].concat(ids);   // the server's .in() filters
         return Promise.resolve(DONE.filter((g) => set.includes(g.white) && set.includes(g.black))); };
+      // a challenge in play, as get() returns it: with the v3 column, with it said yes, and from before it
+      const game = (id, extra) => Object.assign({ id, white: 'fan', white_name: 'Fan', black: 'nate', black_name: 'McPuppy',
+        vs_creator: true, status: 'active', rated: true, control_secs: null, rating_w: 1200, rating_b: 1500, moves: 'e2e4',
+        fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', created_at: ago(60), updated_at: ago(30), last_move_at: ago(30) }, extra);
+      const GAMES = { 'g-no': game('g-no', { recap_ok: false }), 'g-yes': game('g-yes', { recap_ok: true }), 'g-old': game('g-old', {}) };
+      M.get = (id) => Promise.resolve(GAMES[id] ? Object.assign({}, GAMES[id]) : null);
+      M.setRecap = (id, ok) => { (window.__recap = window.__recap || []).push(id + ' ' + ok); return Promise.resolve(); };
     });
   });
   const lobbyAs = async (who) => {
@@ -1348,6 +1355,9 @@ const BOT = 'maxwell';
   ok('…and (#6) where he stands against each challenger: every game counted, a withdrawn or voided table not, a first game silent',
      / · you 2–1–1$/.test(row('t-fan').chips) && !/you/.test(row('t-new').chips), row('t-fan').chips + ' | ' + row('t-new').chips);
   const fan = await lobbyAs('fan');
+  const kept = await pc.evaluate(() => localStorage.getItem('pjcc.pt.vscreator.v1'));
+  ok('⭐ (#6 out loud) the lobby hands Auston the challenger\'s record against him, for her table',
+     kept === JSON.stringify({ me: 'fan', w: 1, l: 2, d: 1 }), kept);
   ok('a challenger\'s lobby keeps its order, and shows neither their own table nor anyone else\'s challenge',
      !fan.heads.includes('Waiting for the Creator') && before(fan.heads, 'Your Tables', 'Open tables') &&
      before(fan.heads, 'Play a Bot', 'Open tables') && fan.rows.map((r) => r.id + ' ' + r.name).join() === 't-zed Zed (900) is waiting',
@@ -1357,6 +1367,27 @@ const BOT = 'maxwell';
   const note = await pc.evaluate(() => { const n = document.querySelector('.pt-sheet .pt-adapt-note'); return n ? n.textContent : ''; });
   ok('the challenge sheet says what happens next, and the challenger\'s record against him',
      note === 'He plays back when he can. When he sits down, Play Chess in the menu says it’s your move. You’re 1–2–1 against him.', note);
+  const tableAs = async (who, id) => {
+    await pc.evaluate((w) => localStorage.setItem('__who', w), who);
+    await pc.goto(URL + '?table=' + id, { waitUntil: 'networkidle2' });
+    await sleep(600);
+    return pc.evaluate(() => { const bx = document.getElementById('pt-recap'), said = document.querySelector('.pt-recap-ok');
+      return { box: !!bx, checked: !!(bx && bx.checked), said: said ? said.textContent : '', h: bx ? bx.closest('label').getBoundingClientRect().height : 0 }; });
+  };
+  const asked = await tableAs('fan', 'g-no');
+  if (SHOTS) await pc.screenshot({ path: path.join(SHOTDIR, 'recap_box.png') });
+  await pc.evaluate(() => document.getElementById('pt-recap').click());
+  await sleep(300);
+  const ticked = await pc.evaluate(() => ({ calls: (window.__recap || []).join(), checked: !!(document.getElementById('pt-recap') || {}).checked }));
+  ok('⭐ (#4) the challenger can say yes to a video of their game against him, and the box keeps it',
+     asked.box && !asked.checked && asked.h >= 44 && ticked.calls === 'g-no true' && ticked.checked, JSON.stringify([asked, ticked]));
+  const before3 = await tableAs('fan', 'g-old');
+  ok('…and before the v3 SQL (no recap_ok on the row) it is never offered', !before3.box && !before3.said, JSON.stringify(before3));
+  const hisSide = await tableAs('nate', 'g-yes');
+  if (SHOTS) await pc.screenshot({ path: path.join(SHOTDIR, 'recap_his.png') });
+  const hisNo = await tableAs('nate', 'g-no');
+  ok('…he sees who said yes, and has no box of his own',
+     !hisSide.box && hisSide.said === '✓ They said yes to a video of this game.' && !hisNo.box && !hisNo.said, JSON.stringify([hisSide, hisNo]));
   await pc.evaluate(() => localStorage.removeItem('__who'));
   await pc.close();
 

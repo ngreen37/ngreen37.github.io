@@ -115,6 +115,9 @@
     finish: function (id, result, reason) { return rpc('finish_match', { p_id: id, p_result: result, p_reason: reason }); },
     claimTimeout: function (id) { return rpc('claim_timeout', { p_id: id }); },
     emote:  function (id, code) { return rpc('send_emote', { p_id: id, p_code: code }); },
+    /* #4, his 12-10: the challenger says yes or no to a video of this game. v3 SQL (docs/park-tables-setup.md):
+       the room offers the box only once a match row carries recap_ok. */
+    setRecap: function (id, ok) { return rpc('set_recap_ok', { p_id: id, p_ok: !!ok }); },
 
     /* My PJCC Rating (250 until the first rated game settles). Tolerates the column
        not existing yet (pre-upgrade server) → null, and callers hide the chip. */
