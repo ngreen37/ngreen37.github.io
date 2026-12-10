@@ -549,7 +549,7 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
     if (!Array.isArray(reg)) return;
     var n = 0;
     for (var i = 0; i < reg.length; i++) {
-      if (reg[i].cat === 'learn' || reg[i].cat === 'arcade') n++;
+      if ((reg[i].cat === 'learn' || reg[i].cat === 'arcade') && !reg[i].nolink) n++;      // ⚠ a game locked in place (nolink) is not one you can play
     }
     var li = document.getElementById('pj-r-games');
     if (!li || !n) return;

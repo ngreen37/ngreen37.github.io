@@ -65,6 +65,12 @@ const LOCKED = [
   { name: "Auston's Bootcamp",   page: 'academy-bootcamp.md',           url: '/academy/bootcamp/' },
   { name: 'The Opening Trainer', page: 'academy-opening-trainer.html',  url: '/academy/opening-trainer/' }
 ];
+/* ⛑ LOCKED IN PLACE WITH THEIR CARDS, 2026-12-09 (his: "Let's lock down the Trivia game and the Sky Run game"): the page is shut
+   as the four above are (§9), and the card stays in its own row, padlocked, as no link (§8). */
+const CARDS = [
+  { slug: 'clearance-delta', name: 'Clearance: DELTA', page: 'games/clearance-delta/index.html', url: '/games/clearance-delta/', hall: 'learn' },
+  { slug: 'sky-run',         name: 'Sky Run',          page: 'games/sky-run/index.html',         url: '/games/sky-run/',         hall: 'arcade' }
+];
 
 /* ⛑⛑ THE OTHER SHAPE OF SHUT DOOR — 2026-09-07. Campaign and Checker Town left the table
    above and moved here: they are ON the games hall now (no `playable:false`, and `cat:'dev'`
@@ -367,6 +373,12 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
   }
   ok(/href="\/games\/pirc-protocol\/"/.test(runHall('all', false)) && /href="\/games\/dungeon\/"/.test(runHall('all', false)),
      '…and the other two on the row are still links');
+  for (const c of CARDS) {
+    const line = REGISTRY.split('\n').find((l) => l.includes("slug:'" + c.slug + "'")) || '';
+    const seen = ['all', c.hall].map((h) => runHall(h, true)).filter((html) => html.includes('>' + c.name + '<') && !html.includes('/games/' + c.slug + '/'));
+    ok(/nolink:\s*true/.test(line) && line.includes("cat:'" + c.hall + "'") && seen.length === 2,
+       c.name + ': padlocked in place, on the games hall and its own ' + c.hall + ' hall, and a link on neither');
+  }
   /* ⚠ AND NO OTHER PAGE IS A WAY IN. A game may send you BACK to the town it was opened from (`from=town`); a page may not
      carry a link to one of the three. */
   const walk = (d, out) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -383,7 +395,7 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
    A page that says `locked: true` is shut by its layout with the one gate; every door to it stays where it stood, padlocked,
    and is never a link: not in a page, the drawer, the search or the app's shortcuts. */
 {
-  for (const p of LOCKED) {
+  for (const p of LOCKED.concat(CARDS)) {
     const file = path.join(ROOT, p.page);
     if (!fs.existsSync(file)) { ok(false, p.name + ': ' + p.page + ' is missing'); continue; }
     const src = fs.readFileSync(file, 'utf8');
@@ -395,13 +407,22 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
     ok(/\{%-? if page\.locked %\}\s*<div id="proto-gate" hidden>\s*\{\{ content \}\}\s*<\/div>\s*<div id="proto-locked">\s*<p class="proto-shut">Building\. Not open to visitors\.<\/p>\s*<\/div>\s*\{% include proto-lock\.html %\}/.test(src),
        l + ': a locked page\'s content starts HIDDEN under his shut line, with the one gate after it');
   }
-  const urls = LOCKED.map((p) => p.url).concat(['/games/shogi-island/', '/games/reading-room/']);
+  const urls = LOCKED.concat(CARDS).map((p) => p.url).concat(['/games/shogi-island/', '/games/reading-room/']);
   const esc = (u) => u.replace(/[/.]/g, (c) => '\\' + c);
   const way = new RegExp('(?:href=["\'](?:\\{\\{\\s*[\'"])?|\\bu:\\s*[\'"]|"url":\\s*")(?:' + urls.map((u) => esc(u.replace(/\/$/, ''))).join('|') + ')\\/');
-  const own = LOCKED.map((p) => p.page).concat(PROTOS.filter((p) => p.layout).map((p) => p.page));
+  const own = LOCKED.concat(CARDS).map((p) => p.page).concat(PROTOS.filter((p) => p.layout).map((p) => p.page));
   const ins = WALK(ROOT, []).map((f) => path.relative(ROOT, f).replace(/\\/g, '/'))
     .filter((f) => !own.includes(f) && way.test(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^\s*\/\/.*$/gm, '')));      // a search entry commented out is out
   ok(ins.length === 0, 'no page, drawer, search entry or app shortcut leads to a locked page' + (ins.length ? '  -> ' + ins.join(', ') : ''));
+  const stops = ((/var JOURNEY = \[([\s\S]*?)\];/.exec(fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-profile.js'), 'utf8')) || [])[1] || '').match(/game: '[^']+'/g) || [];
+  const cut = stops.map((s) => s.slice(7, -1)).filter((g) => /nolink:\s*true|playable:\s*false/.test(REGISTRY.split('\n').find((l) => l.includes("slug:'" + g + "'")) || 'nolink: true'));
+  ok(stops.length >= 4 && cut.length === 0, '…no Globetrotter stop is a locked game: one would make "play every game" unwinnable' + (cut.length ? '  -> ' + cut.join(', ') : ''));
+  const pj = fs.readFileSync(path.join(ROOT, 'projects.md'), 'utf8').replace(/\r\n/g, '\n');
+  let n = null;
+  const li = { querySelector: () => ({ set textContent(v) { n = v; } }) };
+  try { vm.runInNewContext(((/\n  function games\(\) \{[\s\S]*?\n  \}\n/.exec(pj) || [''])[0]) + 'games();',
+    { window: { PJCC_GAMES: [{ cat: 'arcade' }, { cat: 'learn', nolink: true }, { cat: 'dev' }, { cat: 'learn' }] }, document: { getElementById: () => li } }); } catch (e) { n = e.message; }
+  ok(n === 2, '…and the Projects page counts no locked game among "games you can play"  [' + n + ' of 2]');
   const lock = fs.readFileSync(path.join(ROOT, '_sass/_pjcc-01-core.scss'), 'utf8');
   ok(/\.is-locked \{ pointer-events: none; cursor: default; opacity: 0\.55; \}/.test(lock), 'a locked door is dimmed and takes no hover and no click (.is-locked)');
 }

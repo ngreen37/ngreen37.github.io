@@ -30,11 +30,13 @@ window.PJCC_GAMES = [
   // ⛑ ON THE WORKBENCH AND SHUT, 2026-12-09 (his: "Put Shogi island and reading room down in the development section and put
   // a lock on it"): listed with a padlock and no link, the page on the typed key (locked: true). /games/isle/ is empty again.
   { slug:'shogi-island',      name:'Shogi Island',       cryptic:'Foreign rules. Familiar war',      icon:'将', accent:'#fcbcb0', cat:'dev', nolink:true, score:['shogi-island','solved'] },
-  { slug:'clearance-delta',   name:'Clearance: DELTA',   cryptic:'Chess Trivia game',              icon:'Δ', accent:'#ff77a8', cat:'learn',  score:['clearance-delta','score'] },
+  // ⛑ LOCKED IN PLACE, 2026-12-09 (his: "Let's lock down the Trivia game and the Sky Run game"), this and sky-run below: the
+  // card stays in its own row, padlocked and no link (nolink); the page is on the typed key (locked: true). test:proto.
+  { slug:'clearance-delta',   name:'Clearance: DELTA',   cryptic:'Chess Trivia game',              icon:'Δ', accent:'#ff77a8', cat:'learn', nolink:true, score:['clearance-delta','score'] },
   // ⛑ OPENED IN THE SAME BREATH, and `soon:true` came OFF with it — the room shipped
   // 2026-06-22 and a "coming soon" ribbon on a finished game is the card lying about itself.
   { slug:'reading-room',      name:'The Reading Room',   cryptic:'Learn to read, one mark at a time',    icon:'あ', accent:'#ff5050', cat:'dev', nolink:true, score:['reading-room','score'] },
-  { slug:'sky-run',           name:'Sky Run',            cryptic:'Do a barrel roll!',              icon:'♞', accent:'#3cbcfc', cat:'arcade', score:['sky-run','score'] },
+  { slug:'sky-run',           name:'Sky Run',            cryptic:'Do a barrel roll!',              icon:'♞', accent:'#3cbcfc', cat:'arcade', nolink:true, score:['sky-run','score'] },
   // The Park Tables — LIVE, but NOT an arcade card (Nate 2026-07-14): it stands beside
   // the Gauntlet as a featured entrance on games.md and has its own splash glyph. Don't re-add here.
   { slug:'sand-mine-depths',  name:'Sand Mine Depths',   cryptic:"Descend. Don't look back",         icon:'⛏', accent:'#fcbc3c', cat:'arcade', score:['sand-mine-depths','points'] },

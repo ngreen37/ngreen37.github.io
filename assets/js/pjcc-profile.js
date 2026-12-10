@@ -2127,12 +2127,11 @@
   // (Renamed from WORLDMAP / worldProgress 2026-08-03 when the real World Map page was
   // deleted — this was never that page, and the old name was the sort of ghost that gets a
   // working feature deleted by mistake.)
+  // ⚠ 12-09: Clearance HQ and The Updraft came off when he locked both games: a locked game is a stop nobody can light.
   var JOURNEY = [
     { name: 'Checker Town',     game: 'notation-run' },
     { name: 'The Sand Mines',   game: 'sand-mine-depths' },
     { name: 'Fork in the Road', game: 'fork-in-the-road' },
-    { name: 'Clearance HQ',     game: 'clearance-delta' },
-    { name: 'The Updraft',      game: 'sky-run' },
     { name: 'The City Walls',   game: 'tower-defense' },
     { name: 'Chess City',       game: null }
   ];
