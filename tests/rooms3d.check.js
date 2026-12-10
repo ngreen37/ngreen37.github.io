@@ -94,10 +94,11 @@ const ok = (cond, msg) => results.push({ pass: !!cond, msg });
     ok(pt && pt.bad.length === 0, 'Park Tables: every square of it is pressed where it is drawn  [' + ((pt && pt.bad.join(' ')) || 'all 64') + ']');
     await click(52); await sleep(150); await click(36); await sleep(1500);
     const mv = await page.evaluate(() => (JSON.parse(localStorage.getItem('pjcc.park.bot.v1')) || {}).moves || '');
-    ok(/^e2e4 \w{4}/.test(mv.trim()), 'Park Tables: two real clicks on the 3D board play e2-e4, and Maxwell answers  ["' + mv.trim() + '"]');
+    ok(/^e2e4 \w{4}/.test(mv.trim()), 'Park Tables: two real clicks on the 3D board play e2-e4, and Garrett answers  ["' + mv.trim() + '"]');
     const seatOf = () => page.evaluate(() => { const s = PJCCBoard3D.handles[0] && PJCCBoard3D.handles[0].seat(); return s ? { who: s.who, drawn: s.drawn } : null; });
     const ptSeat = await seatOf();
-    ok(ptSeat && ptSeat.who === 'Maxwell' && ptSeat.drawn === 'person', 'Park Tables: Maxwell sits across the 3D board, dressed as the town dresses him  ' + JSON.stringify(ptSeat));
+    // ⚑ his 12-10: Garrett has Maxwell's seat; the town has no clothes for him, so he wears the seat's aura (lookOf)
+    ok(ptSeat && ptSeat.who === 'Garrett' && ptSeat.drawn === 'person', 'Park Tables: Garrett sits across the 3D board, a person in his seat\'s color  ' + JSON.stringify(ptSeat));
     await shot('rooms3d-park-tables');
     // a cut stops the table's clock, and it starts again after
     const clk = () => page.evaluate(() => { const e = document.querySelector('.pt-plate--me [data-clock]'); return e ? e.textContent : null; });
