@@ -77,14 +77,25 @@ const HOME = read('_layouts/home.html');
     return desk(m, now)[0] || ''; })();
   check('a clinched match says who WINS THE TITLE; a level one after the last game says TIEBREAKS',
     (/WINS THE TITLE|LEVEL AT/.test(titled)) && /TIEBREAKS DECIDE THE TITLE/.test(level), titled + ' | ' + level);
-  const next = M.games.find((g) => !g.result);
+  const say = (m, g, t) => desk(m, t).filter((l) => l.indexOf('GAME ' + g.game) === 0).join('');
+  // ⚠ the match as it was while still open, the file cut to its first half (no score there has won it): Game 14
+  // came back with no result once the title was won (12-10), and the real file's next game is never announced
+  const open = JSON.parse(JSON.stringify(M));
+  open.games.forEach((g, i) => { if (i >= Math.floor(open.games.length / 2)) delete g.result; });
+  const next = open.games.find((g) => !g.result);
   if (next) {
-    const nl = (t) => desk(M, t).filter((l) => l.indexOf('GAME ' + next.game) === 0).join('');
+    const nl = (t) => say(open, next, t);
     const s = Date.parse(next.starts);
     check('the next game: a day and an ET time before it, UNDER WAY while it plays, then nothing until its result lands',
       / AT \d{1,2}:\d\d [AP]M ET/.test(nl(s - 30 * 36e5)) && /IS UNDER WAY/.test(nl(s + 2 * 36e5)) && nl(s + 9 * 36e5) === '',
       nl(s - 30 * 36e5) + ' | ' + nl(s + 2 * 36e5) + ' | ' + (nl(s + 9 * 36e5) || '(nothing)'));
     check('…and says who has White only when the file does', !!next.white === /HAS WHITE/.test(nl(s - 30 * 36e5)));
+  }
+  const unneeded = M.games.find((g) => !g.result);
+  if (unneeded && pts[hi] >= M.games.length / 2 + 0.5) {
+    const s = Date.parse(unneeded.starts);
+    check('…and once the title is won, a game it never needed is never announced',
+      say(M, unneeded, s - 30 * 36e5) === '' && say(M, unneeded, s + 2 * 36e5) === '', 'GAME ' + unneeded.game + ': ' + (say(M, unneeded, s - 30 * 36e5) || '(nothing)'));
   }
 }
 
