@@ -582,7 +582,8 @@ async function one(games, pgn, match, o, log) {
         + r.seconds.toFixed(0) + 's, stitched in ' + times[layout + '_mp4'].toFixed(0) + 's');
     }
     // ⭐ #8, the second Short: just the move that decided it, in about fifteen seconds
-    if (tilt && roll.on.moment && game.open && M.keyPly(game)) {
+    // ⭐ or the move his desk names (12-10, Game 13: a draw held by only moves has no graded mistake to key on)
+    if (tilt && roll.on.moment && game.open && (M.keyPly(game) || (game.desk.find && game.find))) {
       const into = path.join(dir, 'moment'), r = record('vertical', into, log, true, 'moment');
       joinSound(into, path.join(dir, 'game-' + m.game + '-moment.mp4'), roll.on.sound ? soundOf(into, null, log, roll.sounds) : null);
       log('  the moment: ' + (r.frames / FPS).toFixed(1) + 's of video in ' + r.seconds.toFixed(0) + 's');

@@ -868,8 +868,8 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
   ok(/func _moment\(\) -> bool:\n\treturn _cli\.has\("moment"\) and _game\.has\("open"\)/.test(mainN)
      && /\tcast\.mute = _moment\(\) and _ply \+ 1 != _heard\(\)\n/.test(mainN) && /if not said\.is_empty\(\) and not mute:/.test(castN)
      && /if _moment\(\) and _ply < _moves\.size\(\):\n\t\t\t\t_jump\(_moves\.size\(\)\)/.test(mainN)
-     && /if \(tilt && roll\.on\.moment && game\.open && M\.keyPly\(game\)\) \{/.test(bsrc) && /record\('vertical', into, log, true, 'moment'\)/.test(bsrc),
-    '⭐ #8 the second Short: the opening, the choice, the move and the bow, and no line flashing past but the answer\'s (his 12-09: the rest of the game too, rapid)');
+     && /if \(tilt && roll\.on\.moment && game\.open && \(M\.keyPly\(game\) \|\| \(game\.desk\.find && game\.find\)\)\) \{/.test(bsrc) && /record\('vertical', into, log, true, 'moment'\)/.test(bsrc),
+    '⭐ #8 the second Short: the opening, the choice, the move and the bow, and no line flashing past but the answer\'s (his 12-09: the rest of the game too, rapid), on a graded mistake or the move his desk names (12-10, Game 13: a draw held by only moves)');
   /* ⭐ HIS 12-01 PICKS OF MY TEN (#5 #6 #7 built, #4 with "I go by the name McPuppy", #10 set up) */
   const plan = gdFn(mainN, '_plan_tilt'), lay = gdFn(mainN, '_lay');
   ok(num(mainN, 'THINK_SECS') >= 1.0 && num(mainN, 'THINKS') >= 1 && /int\(sp\) >= Booth\.LONG_THINK and not _rapid\(i\)/.test(plan)
@@ -895,6 +895,9 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /func front_y\(s: Dictionary = \{\}\) -> float:/.test(tb) && /Vector3\(x, -deep, front\) - eye\.origin/.test(gdFn(tb, 'front_y')) && /cam\.transform = _where\(s\)/.test(gdFn(tb, '_pose'))
      && 'taken' in W.ROLL && /if \(p\.tray === 0\) throw new Error\(/.test(bsrc),
     '⭐ the captured pieces under the board (his 12-03): what each side took by its name, "+N" by whoever is ahead, his flat pieces on a strip of the other color ("the black rook was a bit ambiguous"); in the room his phone leaves (above "Remix this scene" from y 1564, left of the buttons from x 965); out of a close shot\'s way; a board resting over them stops the render  [' + ['TRAY_Y', 'TRAY_H', 'TRAY_END'].map((n) => num(tp, n)).join(' ') + ']');
+  ok(/\n\tif ply > _applied:\n\t\t_apply\(m\)\n\t\t_applied = ply\n/.test(gdFn(castN, 'land')) && /\n\t_applied = ply\n/.test(gdFn(castN, 'jump')) && /\n\t_applied = 0\n/.test(gdFn(castN, 'reset'))
+     && /if frames_dir == "" or _moves\.is_empty\(\) or _dive\(\) or _moment\(\):/.test(gdFn(mainN, '_thumbnail')),
+    '⚠ the Short\'s thumbnail is the recap\'s, its tray as played: a move lands once (Game 13\'s landed 55. Nxg5+ twice: six pawns taken, "+5"), and a Find the Move writes none (Game 13\'s put its answer card on the recap\'s)');
   /* ⭐ his 12-03 recap picks #6 #8 #10 */
   ok(/_thought\[side\] = \[int\(round\(float\(spent\) \/ 60\.0\)\), 0\.0\] if thought and spent != null and int\(spent\) >= THOUGHT_FROM else \[0, -1\.0\]/.test(gdFn(castN, 'land'))
      && num(castN, 'THOUGHT_FROM') === 600 && /var words := "%d MIN" % int\(tag\[0\]\)/.test(gdFn(tp, '_rows')) && /if pill\.position\.x > said:/.test(gdFn(tp, '_rows'))

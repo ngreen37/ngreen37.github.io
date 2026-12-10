@@ -110,11 +110,11 @@
   },
   {
    "game": 13,
-   "starts": "2026-12-10T14:00:00.000Z"
-  },
-  {
-   "game": 14,
-   "starts": "2026-12-11T14:00:00.000Z"
+   "starts": "2026-12-10T14:00:00.000Z",
+   "white": "sindarov",
+   "black": "gukesh",
+   "result": "draw",
+   "plies": 137
   }
  ]
 }
