@@ -149,7 +149,6 @@ const ok = (n, c, x) => { if (c) { pass++; console.log('  \u2713 PASS  ' + n); }
    guarding is worse than no gate. ══════════════════════════════════════════ */
 const CLOCK_SRC = fs.readFileSync(path.join(REPO, '_includes/pjcc-time.js'), 'utf8');
 const SKY_HTML = fs.readFileSync(path.join(REPO, '_includes/town-sky.html'), 'utf8');
-const CITY_SVG = fs.readFileSync(path.join(REPO, '_includes/town-city.svg'), 'utf8');
 const SKY_SCSS = fs.readFileSync(path.join(REPO, '_sass/_pjcc-20-town-sky.scss'), 'utf8');
 const TW_HTML = fs.readFileSync(path.join(REPO, '_includes/town-weather.html'), 'utf8');
 const HEAD_JS = (TW_HTML.match(/<script>try\{var T=window\.PJCC_TIME;[\s\S]*?<\/script>/) || [''])[0];
@@ -228,50 +227,16 @@ function loadClock(dateStr) {
 }
 
 {
-  console.log('\n  Chess City on the horizon:');
-  ok('the sky includes the city layer', /<div class="ts-city">\{% include town-city\.svg %\}<\/div>/.test(SKY_HTML));
-  ok('   and the city SVG exists', CITY_SVG.length > 2000, CITY_SVG.length + ' bytes');
-  /* ⚠ IT IS GENERATED. Re-run the generator into a temp file and compare: a hand-edit to
-     town-city.svg survives until the next `npm run gen:city` silently throws it away, and
-     that is the same trap as the front-door puzzle pool. */
-  {
-    const os = require('os');
-    const tmp = path.join(os.tmpdir(), 'pjcc_city_' + Date.now() + '.svg');
-    const gen = fs.readFileSync(path.join(REPO, 'tests/gen-city.js'), 'utf8')
-      .replace(/__dirname \+ '[^']*town-city\.svg'/, JSON.stringify(tmp));
-    const say = console.log; console.log = () => {};
-    try { new Function('require', '__dirname', gen)(require, path.join(REPO, 'tests')); }
-    finally { console.log = say; }
-    const fresh = fs.readFileSync(tmp, 'utf8');
-    fs.unlinkSync(tmp);
-    ok('   and it matches what the generator produces (no hand-edits)', fresh === CITY_SVG,
-       fresh === CITY_SVG ? '' : 'run `npm run gen:city` and commit the result');
-  }
-  /* ⚠⚠ BOTH TERMS OR THE KING LOSES HIS CROSS. `slice` scales the graphic to COVER its
-     box, so on a wide monitor a box sized only in `vh` is shorter than the graphic needs
-     and the crop eats the tallest towers. The `vw` term is the guard, and it is invisible
-     on the machine anybody develops on — which is exactly why it is asserted here. */
-  /* ⚠⚠ EVERY `.ts-city` HEIGHT RULE, NOT "the first one the regex happens to find".
-     Two drafts of this check failed to catch the deletion it exists for. The first was lazy
-     across newlines (`[\s\S]*?`) and ran straight past a vw-less `.ts-city` into the PHONE
-     media query below it. Scoping to `[^}]*` did not fix it either: with no `max()` left in
-     the desktop rule the engine simply BACKTRACKED to the media query's own `.ts-city {`,
-     which does still have both terms, and reported green. **A regex that can match a
-     DIFFERENT rule of the same name is not scoped, it is lucky.** So: collect every
-     `.ts-city { … }` block that sets a height and require all of them to carry both terms. */
-  const cityRules = [...SKY_SCSS.matchAll(/\.ts-city \{([^}]*)\}/g)]
-    .map((m) => m[1]).filter((body) => /height:/.test(body));
-  ok('there are .ts-city height rules to check', cityRules.length >= 2, cityRules.length + ' rules');
-  const cityTerms = cityRules.map((b) => b.match(/height: max\(([\d.]+)vh, ([\d.]+)vw\);/));
-  ok('EVERY city box is sized in BOTH vh and vw', cityTerms.every(Boolean),
-     cityRules.map((b) => (b.match(/height:[^;]*/) || [''])[0].trim()));
-  ok('   and every vw term clears the graphic\'s own aspect (>= 18.3vw)',
-     cityTerms.every((m) => m && +m[2] >= 18.3), cityTerms.map((m) => m && m[2] + 'vw'));
-  ok('   the monochrome studio pages do not get a chess skyline',
-     /body\.theme-bw \.ts-city,\s*\n\s*body\.theme-studio \.ts-city \{ display: none; \}/.test(SKY_SCSS));
-  /* It is PAINT, not motion. The moment anything in here grows an animation it starts
-     costing a compositor layer on every page of the site, forever. */
-  ok('   and nothing in the city layer animates', !/\.ts-city[\w-]*[^{]*\{[^}]*animation:/.test(SKY_SCSS));
+  /* his 12-10: "take out the buildings in the background of the website and work on those in
+     blender as well". The town sky and the /pjcc/ hero draw no building until his come back. */
+  console.log('\n  no buildings in the sky:');
+  const HOME = fs.readFileSync(path.join(REPO, '_layouts/home.html'), 'utf8');
+  const WX = fs.readFileSync(path.join(REPO, 'assets/js/pjcc-weather.js'), 'utf8');
+  ok('the town sky has no city layer', !/ts-city|town-city/.test(SKY_HTML));
+  ok('   no rule in its stylesheet draws one', !/\.ts-city/.test(SKY_SCSS));
+  ok('   its generated art and generator are gone',
+     !fs.existsSync(path.join(REPO, '_includes/town-city.svg')) && !fs.existsSync(path.join(REPO, 'tests/gen-city.js')));
+  ok('   and the /pjcc/ hero has no skyline for the lightning to light', !/hero-skyflash/.test(HOME + WX));
 }
 
 async function open(browser, startQuiet, opts) {
@@ -414,12 +379,11 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
      against DEPLOYED markup: the ray heights had just been trimmed in town-sky.html, the
      browser was still being served yesterday's, and the gate reported 103.8% on a file that
      says 97%. A harness that mixes two versions of the same feature is testing neither one.
-     The include is Liquid on disk, so its comments come out and its one `{% include %}` is
-     expanded here — the same reason assets/js/pjcc-time.js has to be a generated copy. */
+     The include is Liquid on disk, so its comments come out here — the same reason
+     assets/js/pjcc-time.js has to be a generated copy. */
   const skyLocal = (() => {
     let m = fs.readFileSync(path.join(REPO, '_includes/town-sky.html'), 'utf8');
     m = m.replace(/{%-?\s*comment\s*-?%}[\s\S]*?{%-?\s*endcomment\s*-?%}/g, '');
-    m = m.replace(/{%\s*include town-city\.svg\s*%}/, CITY_SVG);
     const a = m.indexOf('<div class="town-sky"');
     const e = m.lastIndexOf('<div class="ts-eclipse"></div>');
     return (a > -1 && e > a) ? m.slice(a, m.indexOf('</div>', e + 30) + 6) : null;
@@ -434,9 +398,6 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
       const e = h.indexOf('<div class="ts-eclipse"></div>');
       if (a > -1 && e > a) h = h.slice(0, a) + skyLocal + h.slice(h.indexOf('</div>', e + 30) + 6);
     }
-    if (!/class="ts-city"/.test(h))
-      h = h.replace('<div class="ts-horizon"></div>',
-        '<div class="ts-horizon"></div><div class="ts-city">' + CITY_SVG + '</div>');
     return h;
   };
 
@@ -452,13 +413,9 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
     await new Promise((r) => setTimeout(r, 900));
     const out = await pg.evaluate(() => {
       const R = document.documentElement, cl = document.querySelector('.ts-clouds');
-      const city = document.querySelector('.ts-city'), near = document.querySelector('.ts-city-near');
-      const cb = city && city.getBoundingClientRect(), nb = near && near.getBoundingClientRect();
       return {
         cover: (R.className.match(/cloud-(\d)/) || [])[1],
         deck: cl && getComputedStyle(cl).display,
-        cityTop: cb && cb.top, cityH: cb && cb.height,
-        nearTop: nb && nb.top, nearBottom: nb && nb.bottom,
         vh: innerHeight, vw: innerWidth
       };
     });
@@ -487,38 +444,6 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
   sk = await sky('mist');
   ok('?wx=mist — its own broken deck', sk.cover === '2', sk);
   ok('   and it is drawn', sk.deck === 'block', sk.deck);
-
-  /* CHESS CITY, MEASURED WHERE IT LANDS. `nearTop` is the geometric top of the tallest
-     tower in screen coordinates. Two things have to hold and they pull in opposite
-     directions: it must REACH the middle, and it must not be CROPPED getting there. */
-  sk = await sky('clear');
-  ok('the city stands on the bottom of the screen', Math.abs(sk.nearBottom - sk.vh) < 2,
-     { nearBottom: Math.round(sk.nearBottom), vh: sk.vh });
-  ok('   and its tallest tower reaches toward the middle',
-     sk.nearTop / sk.vh <= 0.60 && sk.nearTop / sk.vh >= 0.35,
-     (100 * sk.nearTop / sk.vh).toFixed(1) + '% down the screen');
-  /* ⚠ THE CROP TEST. `slice` scales to COVER the box, so a box that is too short pushes
-     the graphic's top ABOVE the box and the crown is cut off. If nearTop ever climbs above
-     cityTop, the king has lost his cross and nothing else on this page would say so. */
-  ok('   and nothing is cropped off the top of it', sk.nearTop >= sk.cityTop - 1,
-     { nearTop: Math.round(sk.nearTop), cityTop: Math.round(sk.cityTop) });
-  /* ⚠⚠ AND THE SAME AT 1920 WIDE, which is where the missing `vw` term used to bite:
-     every desktop under about 1240px wide looked perfect while a real monitor decapitated
-     the skyline. A check that only runs at the harness's default width cannot see it. */
-  sk = await sky('clear', { width: 1920, height: 1000 });
-  ok('   — still uncropped on a 1920-wide monitor', sk.nearTop >= sk.cityTop - 1,
-     { nearTop: Math.round(sk.nearTop), cityTop: Math.round(sk.cityTop) });
-  /* ⚠⚠ AND ON AN ULTRAWIDE, WHICH IS THE ONLY PLACE THE `vw` TERM EVER BINDS. Mutation-tested:
-     deleting the vw term and leaving `height: 52vh` passes at 1280, at 1920 and on a phone —
-     52% of a 16:9 screen is still taller than the graphic needs. It only crops past about
-     2.85:1, so 1920 was a check that could never have caught the thing it was written for. */
-  sk = await sky('clear', { width: 3440, height: 1080 });
-  ok('   — and on a 3440-wide ultrawide, where a vh-only box crops the crowns',
-     sk.nearTop >= sk.cityTop - 1,
-     { nearTop: Math.round(sk.nearTop), cityTop: Math.round(sk.cityTop) });
-  sk = await sky('clear', { width: 390, height: 844 });
-  ok('   — and on a phone, where it crops the SIDES instead', sk.nearTop >= sk.cityTop - 1,
-     { nearTop: Math.round(sk.nearTop), cityTop: Math.round(sk.cityTop) });
 
   /* ══ THE RARE SKY — 2026-08-20 ═════════════════════════════════════════════
      Nate asked for three things to "really pop": the total eclipse, the partial, and the

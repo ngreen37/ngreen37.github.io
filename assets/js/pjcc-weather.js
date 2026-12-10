@@ -341,8 +341,6 @@
     var bolt = document.createElement('div');
     bolt.className = 'tw-bolt';
     o.appendChild(bolt);
-    // the home hero keeps its own trick: rare strikes backlight the Chess City skyline
-    var sky = document.querySelector('.hero-skyflash');
     /* 9-26s → 24-64s (2026-07-28 pm, Nate: "take other steps to make it less
        distracting"). A full-screen flash every fifteen seconds on average is a metronome,
        and a metronome is the one thing peripheral vision cannot learn to ignore. At
@@ -353,9 +351,6 @@
       setTimeout(function () {
         if (idx === 2) {
           bolt.classList.remove('flash'); void bolt.offsetWidth; bolt.classList.add('flash');
-          if (sky && Math.random() < 0.25) {
-            sky.classList.remove('lit'); void sky.offsetWidth; sky.classList.add('lit');
-          }
         }
         strike();
       }, 24000 + Math.random() * 40000);

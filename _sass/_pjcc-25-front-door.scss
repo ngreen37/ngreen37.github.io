@@ -307,7 +307,9 @@ body.theme-chess {
      (top light · this sheet · a warm backlight radial · the sky), so composing it by hand
      silently skips two of them. Worst case is the card's FOOT on the NIGHT sky. */
   --surface:   rgba(251, 243, 224, 0.75);
-  /* ⚑⚑⚑ TENTH PASS — THE SHEET STOPPED BEING ONE ALPHA (2026-08-21). Nate, with a
+  /* ⚑ THE SKYLINE IS OFF THE SITE (his 12-10: he builds the buildings in Blender first). Every
+     city below is the one that was there; the ramp and its stops stay, ready for the new one.
+     ⚑⚑⚑ TENTH PASS — THE SHEET STOPPED BEING ONE ALPHA (2026-08-21). Nate, with a
      screenshot of the card's foot over the new chess-city skyline: "I don't like how much
      the lights show through the gray box — I understand I asked for the transparency but
      I'm wondering what we can do to fix it? Maybe a progressively transparent box from top
@@ -564,7 +566,7 @@ body.theme-chess {
                       rgba(255, 205, 138, 0.28), rgba(255, 205, 138, 0) 72%);
     background-attachment: scroll, var(--sheet-anchor, scroll), scroll;
   }
-  /* 701px is the city's own breakpoint (_pjcc-20-town-sky.scss) — above it the skyline is
+  /* 701px was the city's own breakpoint — above it the skyline was
      52vh tall and these stops are cut to fit it; below it phones keep the flat 0.75, for
      the iOS reason in the `--surface` note. One breakpoint, so the two never drift. */
   @media (min-width: 701px) {

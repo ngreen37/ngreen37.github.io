@@ -158,13 +158,9 @@ layout: default
   {% comment %} ⚠⚠ THE HERO PAINTS NO SKY OF ITS OWN — it is TRANSPARENT, and the ONE shared
          town sky (_pjcc-20-town-sky.scss: gradient + arcing sun/moon + stars + clouds) shows
          straight through it. Giving the hero its own sun/stars/gradient again is the two-sun
-         problem. The hero keeps only its foreground: the title, the Checker Town↔Chess City
-         skyline, and the rare lightning that backlights it. {% endcomment %}
+         problem. The hero keeps only its foreground: the title and the board. {% endcomment %}
   {% comment %} ⚠ The rain is NOT the hero's own — town weather falls on every page
-         (pjcc-weather.js → .town-weather-overlay), so a hero copy would double up. What
-         stays here is the hero's one exclusive trick: rare strikes backlight the distant
-         Chess City skyline. The town engine lights it. {% endcomment %}
-  <div class="hero-skyflash" aria-hidden="true"></div>
+         (pjcc-weather.js → .town-weather-overlay), so a hero copy would double up. {% endcomment %}
   {% comment %} The eyebrow is a DOOR — it leads to the studio. It is the only place the
          studio is credited up here; the tagline that also said "McPuppy Studios" is gone,
          so this must not be doubled. {% endcomment %}
@@ -448,24 +444,7 @@ html.reduce-flourish .hero-lede .tg-x-glyph { animation:none; opacity:1; }
    The rain, the mist, the intensity random-walk and the lightning flash are now
    TOWN-WIDE — they fall on every page from .town-weather-overlay (style.scss +
    assets/js/pjcc-weather.js), which also covers the hero. Keeping a second copy
-   here would just double the rain on this one page. Restore from git if missed.
-   The hero keeps exactly one exclusive trick, below: the skyline silhouette. ── */
-
-/* Every so often a strike backlights the distant Chess City skyline for a beat —
-   a dark silhouette in FRONT of the flash. Rare (1-in-4 heavy strikes), brief. */
-.hero-skyflash { position:absolute; left:0; right:0; bottom:0; height:52%; z-index:2; pointer-events:none; opacity:0;
-  background:linear-gradient(180deg, #08060f 0%, #08060f 74%, rgba(8,6,15,0.55) 100%);
-  clip-path:polygon(0% 100%,0% 60%,5% 60%,5% 47%,9% 47%,9% 60%,13% 60%,13% 52%,17% 52%,
-    17% 30%,20% 30%,20% 20%,22% 20%,22% 30%,25% 30%,25% 60%,31% 60%,31% 50%,35% 50%,35% 60%,
-    39% 60%,39% 40%,45% 40%,45% 60%,52% 60%,52% 48%,56% 48%,56% 60%,60% 60%,60% 52%,64% 52%,
-    64% 34%,67% 34%,67% 24%,69% 24%,69% 34%,72% 34%,72% 60%,80% 60%,80% 49%,84% 49%,84% 60%,
-    92% 60%,92% 54%,96% 54%,96% 60%,100% 60%,100% 100%); }
-.hero-skyflash.lit { animation:sky-silhouette 0.9s ease-out; }
-@keyframes sky-silhouette {
-  0% { opacity:0; } 6% { opacity:0.9; } 16% { opacity:0.18; }
-  26% { opacity:0.55; } 40% { opacity:0; } 100% { opacity:0; } }
-
-@media (prefers-reduced-motion: reduce) { .hero-skyflash { display:none; } }
+   here would just double the rain on this one page. Restore from git if missed. ── */
 
 
 

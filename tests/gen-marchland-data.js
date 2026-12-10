@@ -19,7 +19,7 @@
    ⚠ THE JSON IS DERIVED, NEVER AUTHORED. The game is the source of truth. Hand-editing the
    JSON would put the two out of step silently, so `tests/marchland.check.js` fails if the
    file on disk does not match what this generator would produce right now. Same shape as
-   gen:clock and gen:city — generate, commit, and let a gate catch the staleness.
+   gen:clock — generate, commit, and let a gate catch the staleness.
    ══════════════════════════════════════════════════════════════════════════════════════ */
 'use strict';
 const fs = require('fs');

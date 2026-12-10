@@ -188,6 +188,27 @@ if (!/\[hidden\]\{display:none ?!important\}/.test(min)) {
   process.exit(1);
 }
 console.log('  ✓ PASS  [hidden] always hides (global !important guard)');
+/* ⚠ A selector list that ends in a comma before a blank line has lost the rule that closed it,
+   and runs on into the NEXT rule: c6fd177 did that to Reduce flourish, and the ribbon took the
+   footer toggle's border instead of stopping. Valid CSS, so the compile above stays green. */
+const runOn = [];
+for (const f of fs.readdirSync(path.join(ROOT, '_sass')).filter((n) => n.endsWith('.scss'))) {
+  const s = fs.readFileSync(path.join(ROOT, '_sass', f), 'utf8').replace(/\r\n/g, '\n')
+    .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  for (const m of s.matchAll(/,[ \t]*\n[ \t]*\n/g)) {
+    const head = s.slice(0, m.index);
+    const stmt = head.slice(Math.max(head.lastIndexOf('{'), head.lastIndexOf('}'), head.lastIndexOf(';')) + 1).trim();
+    if ((stmt.match(/\(/g) || []).length > (stmt.match(/\)/g) || []).length) continue;   // inside a function's arguments
+    if (/^[\w-]+\s*:\s|^\$[\w-]+\s*:|^@/.test(stmt)) continue;                          // a value list, a variable, an at-rule
+    runOn.push(f + ':' + head.split('\n').length);
+  }
+}
+if (runOn.length) {
+  console.error('  ✗ FAIL  a selector list runs on into the next rule: ' + runOn.join(', '));
+  console.error('\nRESULT: FAIL\n');
+  process.exit(1);
+}
+console.log('  ✓ PASS  no selector list runs on into the next rule');
 console.log('  ✓ PASS  expanded:   ' + (out.css.length / 1024).toFixed(1) + ' KB');
 console.log('  ✓ PASS  compressed: ' + (min.length / 1024).toFixed(1) + ' KB   ← what visitors download');
 

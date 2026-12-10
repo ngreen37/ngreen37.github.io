@@ -367,9 +367,7 @@
 /* ── "Reduce flourish" (#16) — a manual still-site preference (footer toggle),
    like prefers-reduced-motion but opt-in. Quiets the AMBIENT, looping motion
    site-wide; the news ticker + one-shot entrances stay. Class rides on <html>. ── */
-.reduce-flourish .ribbon-track,
-.reduce-flourish .hero-skyflash,
-.reduce-flourish .studio-drift-sigil,
+.reduce-flourish .ribbon-track { animation: none !important; }
 /* (the town weather layer hides itself entirely under reduce-flourish — see the
    .town-weather-overlay block; the hero no longer carries its own rain.) */
 
