@@ -1,7 +1,9 @@
 // Regression check for Sand Mine Depths (assets/games/pjcc_sandmine.html).
 // Locks in:
-//   - Princess always starts on the top row and descends.
-//   - Early floors (1–2) gather the pawns up top with her (rows 1–2).
+//   - Princess always starts on row 0, and the view draws row 0 at the BOTTOM (his 12-09 flip): a tap
+//     is read as the square drawn under it, both board loops agree with center(), and a pawn's
+//     chevron points up the screen, the way it marches.
+//   - Early floors (1–2) gather the pawns just ahead of her (rows 1–2).
 //   - Threatened squares are computed (drives the clearer red telegraph).
 //   - SPACE arms/disarms the shovel.
 //   - v3.0 points: captures pay piece value (+ streak) in points AND camp gold,
@@ -74,35 +76,35 @@ window.__t = {
 
     let s = await G();
     ok(s && s.floor === 1, 'a run starts on floor 1  [floor=' + (s && s.floor) + ']');
-    ok(s && s.princess.y === 0, 'Princess starts on the TOP row (y=0)  [y=' + (s && s.princess.y) + ']');
+    ok(s && s.princess.y === 0, 'Princess starts on row 0  [y=' + (s && s.princess.y) + ']');
     ok(s && s.floorHops === 0 && s.floorShovel === false, 'per-floor scoring trackers start clean');
 
-    // Floor 1 is all pawns — they must gather up top (rows 1–2) with Princess.
+    // Floor 1 is all pawns — they must gather just ahead of Princess (rows 1–2).
     // Regenerate the floor many times (normal mode uses Math.random) so the band
     // constraint is exercised, not just one lucky layout.
-    let allPawnsTop = true, sawEnemies = false, botStat = { min: 99, max: 0 };
+    let allPawnsNear = true, sawEnemies = false, botStat = { min: 99, max: 0 };
     for (let i = 0; i < 16; i++) {
       await page.evaluate(() => window.__t.regenFloor(1));
       const f = await G();
       f.enemies.forEach(e => {
         sawEnemies = true;
-        if (e.t !== 'P') allPawnsTop = false;      // floor 1 pool is pawns only
-        if (e.y > 2 || e.y < 1) allPawnsTop = false;
+        if (e.t !== 'P') allPawnsNear = false;      // floor 1 pool is pawns only
+        if (e.y > 2 || e.y < 1) allPawnsNear = false;
         botStat.min = Math.min(botStat.min, e.y);
         botStat.max = Math.max(botStat.max, e.y);
       });
     }
     ok(sawEnemies, 'floor 1 spawns enemies to test against');
-    ok(allPawnsTop, 'floor 1 pawns all start up top in rows 1–2  [y-range ' + botStat.min + '–' + botStat.max + ']');
+    ok(allPawnsNear, 'floor 1 pawns all start in rows 1–2, just ahead of her  [y-range ' + botStat.min + '–' + botStat.max + ']');
 
-    // Princess re-enters at the top on every floor she reaches.
-    let princessAlwaysTop = true;
+    // Princess re-enters on row 0 on every floor she reaches.
+    let princessAlwaysRow0 = true;
     for (const fl of [1, 3, 5, 7, 9]) {
       await page.evaluate(f => window.__t.regenFloor(f), fl);
       const f = await G();
-      if (f.princess.y !== 0) princessAlwaysTop = false;
+      if (f.princess.y !== 0) princessAlwaysRow0 = false;
     }
-    ok(princessAlwaysTop, 'Princess always re-enters on the top row on deeper floors too');
+    ok(princessAlwaysRow0, 'Princess always re-enters on row 0 on deeper floors too');
 
     // Threats are computed so the clearer red telegraph has something to draw.
     await page.evaluate(() => window.__t.regenFloor(1));
@@ -204,6 +206,49 @@ window.__t = {
       return [lum(a.x, a.y), lum(b.x, b.y)];
     });
     ok(lums[0] < lums[1] * 0.9, 'the sand behind a pawn lies in its shadow, darker than open sand as far from her torch  [' + lums.map((v) => v.toFixed(1)).join(' < ') + ']');
+    // ⭐ THE VIEW IS FLIPPED (his 12-09: "flip the view ... so the Knight is moving up instead of down"): row 0 is drawn at
+    // the bottom, a tap is read as the square drawn under it, and both board loops (the live floor, and the floors the drop
+    // draws) put a pit where center() says. Drawn and sampled in one evaluate, so no frame paints between.
+    await lay([4, 3], [7, 7], [], [[1, 0]]);
+    const view = await page.evaluate(() => {
+      const r = canvas.getBoundingClientRect(), k = canvas.width / W, bad = [];
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+        const c = center(x, y), back = cellFromXY(r.left + c.x * r.width / W, r.top + c.y * r.height / H);
+        if (!back || back.x !== x || back.y !== y) bad.push(x + ',' + y + '>' + (back ? back.x + ',' + back.y : 'none'));
+      }
+      const lum = (p) => {
+        const d = ctx.getImageData(Math.round(p.x * k) - 2, Math.round(p.y * k) - 2, 5, 5).data;
+        let t = 0;
+        for (let i = 0; i < d.length; i += 4) t += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        return t / (d.length / 4);
+      };
+      const pit = center(1, 0), sand = center(1, ROWS - 1);
+      render();
+      const live = [lum(pit), lum(sand)];
+      ctx.clearRect(0, 0, W, H);
+      drawFloor({ holes: S.holes, enemies: [], gold: [], relics: [], shaft: S.shaft }, 0);
+      const drop = [lum(pit), lum(sand)];
+      return { foot: Math.abs(center(0, 0).y - (BY + ROWS * TILE - TILE / 2)) < 0.01, head: Math.abs(center(0, ROWS - 1).y - (BY + TILE / 2)) < 0.01, bad, live, drop };
+    });
+    ok(view.foot && view.head, 'row 0, where she comes in, is drawn at the bottom, and the last row at the top');
+    ok(view.bad.length === 0, 'a tap on any square is read as the square drawn under it  [' + view.bad.slice(0, 4).join(' ') + ']');
+    ok(view.live[0] < view.live[1] * 0.5, 'a pit on row 0 is drawn at the bottom, where center() puts it  [' + view.live.map((v) => v.toFixed(1)).join(' < ') + ']');
+    ok(view.drop[0] < view.drop[1] * 0.5, '…and the same on the floors the drop draws  [' + view.drop.map((v) => v.toFixed(1)).join(' < ') + ']');
+    const heading = await page.evaluate(() => {
+      const pts = [], m = ctx.moveTo, l = ctx.lineTo;
+      ctx.moveTo = function (x, y) { pts.push([x, y]); return m.apply(this, arguments); };
+      ctx.lineTo = function (x, y) { pts.push([x, y]); return l.apply(this, arguments); };
+      drawPawnHeading(100, 200, false, false);
+      const free = pts.splice(0);
+      drawPawnHeading(100, 200, false, true);
+      const pinned = pts.splice(0);
+      ctx.moveTo = m; ctx.lineTo = l;
+      return { free, pinned };
+    });
+    ok(heading.free.length >= 3 && heading.free.every((p) => p[1] < 200) && heading.free[1][1] < heading.free[0][1],
+       'a pawn\'s chevron points up the screen, the way it marches  [' + JSON.stringify(heading.free.slice(0, 3)) + ']');
+    ok(heading.pinned.length >= 2 && heading.pinned[0][1] < 200 && heading.pinned[1][1] === heading.pinned[0][1],
+       '…and a pinned pawn\'s stop bar sits above it, between it and her  [' + JSON.stringify(heading.pinned.slice(0, 2)) + ']');
     await lay([1, 0], [7, 7], [], [[0, 2], [3, 1], [0, 1], [0, 3], [1, 4], [3, 0], [3, 4], [4, 1], [4, 3]]);
     const hp0 = (await G()).hp;
     await page.evaluate(() => window.__t.hop(2, 2));

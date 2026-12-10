@@ -251,9 +251,9 @@ function pickRelic(f, rnd){
 function newFloor(){
   const rnd = S.rng;
   S.holes = new Set();
-  S.princess = { x: (rnd()*COLS)|0, y: 0 };   // Princess always enters at the top row and digs DOWN
+  S.princess = { x: (rnd()*COLS)|0, y: 0 };   // Princess always enters on row 0, the bottom of the screen (center())
   const f = S.floor;
-  // shaft in the bottom two rows, reachable-ish
+  // the exit in the last two rows, the top of the screen, reachable-ish
   let sx, sy, tries = 0;
   do { sx = (rnd()*COLS)|0; sy = ROWS - 1 - ((rnd()*2)|0); tries++; } while (sx === S.princess.x && sy === 0 && tries < 20);
   S.shaft = { x: sx, y: sy };
@@ -268,7 +268,7 @@ function newFloor(){
   const count = Math.min(3 + Math.floor(f / 2), 8);
   S.enemies = [];
   const taken = new Set([key(S.princess.x, S.princess.y), key(sx, sy)]);
-  // Early floors gather the pieces up top with Princess (rows 1–2) so the pawn
+  // Early floors gather the pieces just ahead of Princess (rows 1–2) so the pawn
   // threat reads immediately as she starts her descent; deeper floors let them
   // spawn through the whole shaft.
   const bandLo = 1, bandHi = f <= 2 ? 2 : (ROWS - 2);
@@ -335,7 +335,7 @@ function enemyCandidates(e){
   const px = S.princess.x, py = S.princess.y;
   const out = [];
   if (e.t === 'P'){
-    // Chess pawn: marches straight DOWN, but can only CAPTURE diagonally — never forward.
+    // Chess pawn: marches toward the exit (UP the screen), but can only CAPTURE diagonally — never forward.
     if (px === e.x - 1 && py === e.y + 1) out.push({ x: e.x - 1, y: e.y + 1 });
     if (px === e.x + 1 && py === e.y + 1) out.push({ x: e.x + 1, y: e.y + 1 });
     // forward step only into a truly empty square — Princess parked in front blocks it cold (pin).
@@ -625,7 +625,7 @@ function cellFromXY(cx, cy){
   const mx = (cx - r.left) * (W / r.width), my = (cy - r.top) * (H / r.height);
   const col = Math.floor((mx - BX) / TILE), row = Math.floor((my - BY) / TILE);
   if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return null;
-  return { x: col, y: row };
+  return { x: col, y: ROWS - 1 - row };
 }
 canvas.addEventListener('pointerdown', e => {
   if (!S || S.phase !== 'await') return;
@@ -640,7 +640,9 @@ canvas.addEventListener('pointerdown', e => {
 });
 
 // ---- Effects ----
-function center(x, y){ return { x: BX + x*TILE + TILE/2, y: BY + y*TILE + TILE/2 }; }
+// ⭐ ROW 0 IS DRAWN AT THE BOTTOM (his 12-09: "flip the view ... so the Knight is moving up instead of down"): center()
+// and cellFromXY() turn it, and the two board loops walk the screen's rows. The rules never see it.
+function center(x, y){ return { x: BX + x*TILE + TILE/2, y: BY + (ROWS - 1 - y)*TILE + TILE/2 }; }
 function puff(p, col){ for (let i=0;i<8;i++){ const a=Math.random()*Math.PI*2, s=0.5+Math.random()*2; dust.push({ x:p.x, y:p.y, vx:Math.cos(a)*s, vy:Math.sin(a)*s-0.5, col, sz:2+Math.random()*3, life:24+Math.random()*10, max:34 }); } }
 function burst(p, col){ for (let i=0;i<14;i++){ const a=Math.random()*Math.PI*2, s=1.5+Math.random()*3.5; dust.push({ x:p.x, y:p.y, vx:Math.cos(a)*s, vy:Math.sin(a)*s-1.5, col:(typeof col==='string'?col:'#F5C518'), sz:2+Math.random()*3, life:30+Math.random()*16, max:48 }); } }
 function floater(txt, p, col){ floaters.push({ txt, x: p.x, y: p.y - 10, col, life: 52, max: 52, drift: (Math.random() - 0.5) * 12 }); }
@@ -690,11 +692,11 @@ function drawBoard(){
   ctx.fillStyle = '#1c1206'; roundRect(BX-6, BY-6, COLS*TILE+12, ROWS*TILE+12, 9); ctx.fill();
   ctx.strokeStyle = C.gold; ctx.lineWidth = 3; roundRect(BX-6, BY-6, COLS*TILE+12, ROWS*TILE+12, 9); ctx.stroke();
   const threatPulse = 0.5 + 0.5 * Math.sin(Date.now()/300);
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++){
-    const px = BX + x*TILE, py = BY + y*TILE;
+  for (let r = 0; r < ROWS; r++) for (let x = 0; x < COLS; x++){
+    const y = ROWS - 1 - r, px = BX + x*TILE, py = BY + r*TILE;      // r on the screen, y on the board
     const hole = S.holes.has(key(x, y));
-    if (hole) drawHole(px, py, x, y);
-    else drawSand(px, py, x, y);
+    if (hole) drawHole(px, py, x, r);
+    else drawSand(px, py, x, r);
     // threat heat — any square a piece covers gets a red wash, a clear inset
     // outline, and corner ticks so the danger reads at a glance (not just on
     // the squares Princess can hop to).
@@ -820,9 +822,9 @@ function drawShadows(L){
 function drawFloor(f, dy){
   ctx.save(); ctx.translate(0, dy);
   ctx.fillStyle = '#1c1206'; roundRect(BX-6, BY-6, COLS*TILE+12, ROWS*TILE+12, 9); ctx.fill();
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++){
-    const px = BX + x*TILE, py = BY + y*TILE;
-    if (f.holes.has(key(x, y))) drawHole(px, py, x, y); else drawSand(px, py, x, y);
+  for (let r = 0; r < ROWS; r++) for (let x = 0; x < COLS; x++){
+    const y = ROWS - 1 - r, px = BX + x*TILE, py = BY + r*TILE;
+    if (f.holes.has(key(x, y))) drawHole(px, py, x, r); else drawSand(px, py, x, r);
   }
   drawShaft(f.shaft);
   f.gold.forEach(g => drawNugget(center(g.x, g.y)));
@@ -1022,25 +1024,25 @@ function drawToken0(c, type, isPrincess, scaleIn, attacking, blocked){
     drawPawnHeading(cx, cy, !!attacking, blocked);
   }
 }
-// Pawns only ever march straight DOWN and bite the two squares diagonally ahead — they
-// can't capture forward. A down-chevron makes their heading obvious; when Princess is
+// Pawns only ever march UP the screen and bite the two squares diagonally ahead — they
+// can't capture forward. An up-chevron makes their heading obvious; when Princess is
 // parked directly in front, it flips to a calm "blocked" stop-bar so the pin reads clearly.
 function drawPawnHeading(cx, cy, hot, blocked){
   const tt = Date.now()/300, pulse = 0.5 + 0.5*Math.sin(tt);
-  const ay = cy + TILE*0.30, aw = TILE*0.13, ah = TILE*0.11;
+  const ay = cy - TILE*0.30, aw = TILE*0.13, ah = TILE*0.11;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (blocked){
     ctx.strokeStyle = 'rgba(91,224,192,' + (0.7 + 0.3*pulse) + ')'; ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.moveTo(cx - aw, ay); ctx.lineTo(cx + aw, ay); ctx.stroke();             // stop bar — it can't advance
     ctx.globalAlpha = 0.5; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(cx - aw*0.7, ay - ah - 1); ctx.lineTo(cx, ay - 2); ctx.lineTo(cx + aw*0.7, ay - ah - 1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - aw*0.7, ay + ah + 1); ctx.lineTo(cx, ay + 2); ctx.lineTo(cx + aw*0.7, ay + ah + 1); ctx.stroke();
     ctx.globalAlpha = 1;
   } else {
     const col = hot ? 'rgba(255,95,80,' : 'rgba(255,150,70,';
     ctx.strokeStyle = col + (0.55 + 0.4*pulse) + ')'; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(cx - aw, ay - ah); ctx.lineTo(cx, ay); ctx.lineTo(cx + aw, ay - ah); ctx.stroke();               // down-chevron (heading)
+    ctx.beginPath(); ctx.moveTo(cx - aw, ay + ah); ctx.lineTo(cx, ay); ctx.lineTo(cx + aw, ay + ah); ctx.stroke();               // up-chevron (heading)
     ctx.globalAlpha = 0.45; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(cx - aw*0.7, ay - ah + 5); ctx.lineTo(cx, ay + 5); ctx.lineTo(cx + aw*0.7, ay - ah + 5); ctx.stroke();  // motion echo
+    ctx.beginPath(); ctx.moveTo(cx - aw*0.7, ay + ah - 5); ctx.lineTo(cx, ay - 5); ctx.lineTo(cx + aw*0.7, ay + ah - 5); ctx.stroke();  // motion echo
     ctx.globalAlpha = 1;
   }
   ctx.restore();
