@@ -68,6 +68,10 @@ const at = e.map((x) => V.place(x, data.series));
 ok(e.length === 2 && e[0].kind === 'short' && e[1].kind === 'long' && e[0].title.includes('& more') && e[0].date === '2026-12-08'
   && at[0].series === 'wc2026' && at[0].game === 12 && !at[1].series,
   'the feed reads as the updater needs it: a Short from a wide video, its game from its title, a stream in no series (/watch/\'s More Videos)');
+const ftm = { title: 'Find the Move - Game 12 World Chess Championships - ChessWild Breakdown' };
+const held = V.placeNew(ftm, { series: data.series, videos: [{ series: 'wc2026', game: 12 }] }), free = V.placeNew(ftm, { series: data.series, videos: [] });
+ok(!held.series && !held.game && free.series === 'wc2026' && free.game === 12 && /for \(const f of feed\.slice\(\)\.reverse\(\)\)/.test(read('tests/videos.js')),
+  '⭐ a game keeps one video on its shelf, the first posted (the feed is read oldest first): a later one naming it (12-09\'s Find the Move) goes to More Videos');
 
 const wcmd = read('wc.md'), watch = read('watch.md'), home = read('index.md'), scss = read('assets/css/style.scss'), nav = read('assets/js/pjcc-nav.js');
 ok(/<section class="wc-card wc-watch" id="watch">[\s\S]*?data-video-shelf="wc2026"/.test(wcmd) && /pjcc-video\.js' \| relative_url \}\}" data-src=/.test(wcmd)

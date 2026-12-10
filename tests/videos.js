@@ -39,6 +39,13 @@ function place(v, series) {
   return {};
 }
 
+/* ⚠ ONE VIDEO A GAME ON ITS SHELF: the recap, which posts first. A later one naming the same game (a Find the Move, a Deep
+   Dive) goes to /watch/'s More Videos: two in one slot failed test:videos and held the hourly push from 12-09 15:05. */
+function placeNew(f, list) {
+  const p = place(f, list.series);
+  return p.game && list.videos.some((x) => x.series === p.series && x.game === p.game) ? {} : p;
+}
+
 function wcWords(game, match) {
   const g = (match.games || []).filter((x) => x.game === game)[0];
   const name = (k) => ((match.players || []).filter((p) => p.key === k)[0] || {}).name || k;
@@ -86,10 +93,10 @@ async function main(o) {
   const feed = entries(await r.text());
   const had = {}, added = [];
   list.videos.forEach((v) => { had[v.id] = v; });
-  for (const f of feed) {
+  for (const f of feed.slice().reverse()) {       // oldest first: the feed runs newest first, and the first posted holds a slot
     let v = had[f.id];
     if (!v) {
-      v = Object.assign({ id: f.id, kind: f.kind, date: f.date }, place(f, list.series));
+      v = Object.assign({ id: f.id, kind: f.kind, date: f.date }, placeNew(f, list));
       added.push(v);
       list.videos.push(v);
     }
@@ -114,4 +121,4 @@ async function main(o) {
 if (require.main === module) {
   main({ dry: process.argv.includes('--dry') }).then(() => process.exit(0), (e) => { console.error('FAILED — ' + e.message); process.exit(1); });
 }
-module.exports = { entries, place, wcWords };
+module.exports = { entries, place, placeNew, wcWords };
