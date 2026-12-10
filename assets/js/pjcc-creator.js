@@ -154,8 +154,8 @@
   /* the regulars, by the id the aura table names them with. ⚠ A COPY, and a small one —
      the Forge does not load the Park Tables. `npm run test:regulars` fails if a name here
      stops matching the real BOTS object. */
-  var BOT_NAMES = { maxwell: 'Maxwell', crockett: 'Milo', argus: 'Argus', nate: 'Jay',
-                    dad: 'Kedar', robert: 'Robert', princess: 'Princess', ceo: 'The CEO' };
+  var BOT_NAMES = { maxwell: 'Garrett', crockett: 'Milo', argus: 'Dominic', nate: 'Jay',
+                    dad: 'Kedar', robert: 'Jacob', princess: 'Princess', ceo: 'The CEO' };
   var P = window.PJCC || {};
   function accountProfile() { try { return P.getProfile ? P.getProfile() : null; } catch (e) { return null; } }
   /* Tapped a locked color: say what it costs, where the thumb already is. No alert, no

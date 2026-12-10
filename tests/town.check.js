@@ -1811,11 +1811,14 @@ const server = http.createServer((req, res) => {
       const renamedGd = Object.fromEntries([...((/const RENAMED := \{([^}]*)\}/.exec(gs) || [0, ''])[1])
         .matchAll(/"([^"]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]]));
       const ahead = [];
+      /* ⚑ his 12-10: the SITE's bench seats the booth in three seats and the town keeps its people there.
+         Only these names may differ, and only this way round; rating and piece still match. */
+      const BOOTH = { maxwell: ['Garrett', 'Maxwell'], argus: ['Dominic', 'Argus'], robert: ['Jacob', 'Robert'] };
       const wrong = rows.filter(([, k, who, elo, pc]) => {
         const r = ymlRows[k];
         /* ⚠ AUSTON'S 1200 IS THE DIAL'S INVISIBLE SEED, not a rating. */
         if (!r) return true;
-        if (r.name !== who) {
+        if (r.name !== who && !(BOOTH[k] && BOOTH[k][0] === r.name && BOOTH[k][1] === who)) {
           if (renamedGd[r.name] !== who) return true;
           ahead.push(r.name + ' is ' + who + ' in town');
         }
@@ -7285,7 +7288,9 @@ const server = http.createServer((req, res) => {
           for (const chunk of fs.readFileSync(path.join(ROOT, '_data/regulars.yml'), 'utf8').replace(/\r\n/g, '\n').split(/\n- key:/).slice(1)) {
             const g = (k) => ((new RegExp('\\n\\s+' + k + ':\\s*"?([^"\\n]*)"?')).exec('\n' + chunk) || [])[1];
             const ln = g('sys_w') ? SYSP.pircVariation(g('sys_w')) : null;
-            if (ln) prepS.push([chunk.trim().split(/\s/)[0], g('name'), +g('elo'), ln]);
+            const key = chunk.trim().split(/\s/)[0];   // the town's own name for the seat, as gen_pirc.js writes it
+            const townWho = ((new RegExp('"who": "([^"]+)",\\s*"key": "' + key + '"')).exec(gdTxt('core/state/state_board.gd')) || [])[1];
+            if (ln) prepS.push([key, townWho || g('name'), +g('elo'), ln]);
           }
           ok(linesG.length === 6 && JSON.stringify(linesG) === JSON.stringify(linesS) && JSON.stringify(levelsG) === JSON.stringify(levelsS)
              && JSON.stringify(prepG) === JSON.stringify(prepS) && prepS.length >= 1

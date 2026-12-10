@@ -498,7 +498,7 @@ const CODE = CREATOR.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '
        moved because that is the half that matters — a locked swatch that will not say what
        it costs is a button that appears broken. */
     check('a locked swatch says the frequency AND the price, in words',
-      /certainty/.test(cold.label) && /Robert/.test(cold.label), cold.label);
+      /certainty/.test(cold.label) && /Jacob/.test(cold.label), cold.label);
 
     /* ⚠⚠ AND EVERY OWNED COLOR ACTUALLY SPEAKS. Nine words reach the screen through TWO
        render sites — the swatch labels and the caption under the row — and a check that
@@ -566,7 +566,7 @@ const CODE = CREATOR.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '
     check('…and now it can actually be worn',
       (await page.evaluate(() => PJCCForge.identity().aura)) === 'violet', 'violet');
     check('…and the caption names who it was won from',
-      /won from Robert/.test((await row()).caption), (await row()).caption);
+      /won from Jacob/.test((await row()).caption), (await row()).caption);
 
     /* ⚠⚠ THE CAPTION HAS TWO JOBS AND THE SECOND ONE MUST OVERWRITE THE FIRST. It prints
        the selected color's frequency, AND nudgeLocked() prints the PRICE there when you tap
@@ -578,12 +578,12 @@ const CODE = CREATOR.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '
     await page.evaluate(() => document.querySelector('[data-aura="turquoise"]').click());
     await new Promise((r) => setTimeout(r, 150));
     check('tapping a LOCKED color replaces the caption with the price',
-      /locked/.test((await row()).caption) && !/won from Robert/.test((await row()).caption),
+      /locked/.test((await row()).caption) && !/won from Jacob/.test((await row()).caption),
       (await row()).caption);
     await page.evaluate(() => document.querySelector('[data-aura="violet"]').click());
     await new Promise((r) => setTimeout(r, 150));
     check('…and picking one you HAVE won puts its own word back',
-      /won from Robert/.test((await row()).caption) && !/locked/.test((await row()).caption),
+      /won from Jacob/.test((await row()).caption) && !/locked/.test((await row()).caption),
       (await row()).caption);
 
     await page.evaluate(() => localStorage.removeItem('pjcc.pt.stars.v1'));

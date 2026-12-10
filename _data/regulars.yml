@@ -39,7 +39,7 @@
 # ══════════════════════════════════════════════════════════════════════════════════════
 
 - key: maxwell
-  name: Maxwell
+  name: Garrett
   icon: "♖"
   elo: 400
   movetime: 120
@@ -57,7 +57,7 @@
   open: true
 
 - key: argus
-  name: Argus
+  name: Dominic
   icon: "♝"
   elo: 1000
   movetime: 260
@@ -84,7 +84,7 @@
   open: true
 
 - key: robert
-  name: Robert
+  name: Jacob
   icon: "♜"
   elo: 1800
   movetime: 950

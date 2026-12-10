@@ -245,10 +245,10 @@ ok(SEATS.length >= 3 && seatBad.length === 0,
   `every seat matches the park's own roster (${SEATS.map(s => s.name + ' ' + s.elo).join(' · ')})` +
   (seatBad.length ? ' -> ' + seatBad.join(' | ') : ''));
 
-/* the sweep sends people to Robert, and the copy prints his rating — derive it too */
-const robertM = /Robert plays at (\d+)/.exec(SRC);
+/* the sweep sends people to the 1800 seat, and the copy prints its name and rating — derive both */
+const robertM = new RegExp((BOTS.robert ? BOTS.robert.name : '?') + ' plays at (\\d+)').exec(SRC);
 ok(!!robertM && BOTS.robert && +robertM[1] === BOTS.robert.elo,
-  `the "ran out of road" line prints Robert's real rating (${robertM ? robertM[1] : '?'} vs ${BOTS.robert ? BOTS.robert.elo : '?'})`);
+  `the "ran out of road" line prints the 1800 seat's real name and rating (${robertM ? robertM[1] : '?'} vs ${BOTS.robert ? BOTS.robert.elo : '?'})`);
 
 /* ══ 6 · the page actually runs ═══════════════════════════════════════════════════════
    A Jekyll page is Liquid on disk, so the raw file cannot be loaded. Rather than trust a
@@ -394,7 +394,7 @@ function serve(html) {
              file, found in the same hour. The rule is what matters and the rule does not
              change: a sweep is sent to the TOP seat the run offers, and a blank to the
              BOTTOM one. Both ends are read from the page's own SEATS table. */
-          const expectSeat = mode === 'right' ? 'Robert' : SEATS[0].name;
+          const expectSeat = mode === 'right' ? SEATS[SEATS.length - 1].name : SEATS[0].name;
           ok((out.seatLabel || '').indexOf(expectSeat) >= 0,
             `${w}: it offers ${expectSeat} (${out.seatLabel})`);
           if (mode === 'right') {

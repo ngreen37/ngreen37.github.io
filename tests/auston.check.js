@@ -49,8 +49,8 @@ function world(profile) {
       puzzleRating: () => ({ rating: (profile && profile.puzzle_rating) || 700, solved: 0 })
     },
     PJCCParkBots: {
-      maxwell: { name: 'Maxwell' }, crockett: { name: 'Milo' }, argus: { name: 'Argus' },
-      auston: { name: 'Auston' }, dad: { name: 'Kedar' }, robert: { name: 'Robert' },
+      maxwell: { name: 'Garrett' }, crockett: { name: 'Milo' }, argus: { name: 'Dominic' },
+      auston: { name: 'Auston' }, dad: { name: 'Kedar' }, robert: { name: 'Jacob' },
       princess: { name: 'Princess' }, ceo: { name: 'The CEO' }
     }
   };
@@ -139,7 +139,7 @@ console.log('\n── AUSTON ─────────────────
   for (let i = 0; i < 40 && !seen; i++) { const g = A.greet('auston'); if (/unlocked|beat_someone/.test(g.kind)) seen = g; }
   check('she hears about a win at somebody ELSE\'s table', !!seen, seen && seen.kind);
   check('…and names them, from the room\'s roster rather than her own copy',
-    !!seen && seen.text.includes('Robert'), seen && '"' + seen.text + '"');
+    !!seen && seen.text.includes('Jacob'), seen && '"' + seen.text + '"');
 }
 
 /* ── 6. THE HEAD-TO-HEAD IS DERIVED, AND CANNOT DOUBLE-COUNT ─────────────────────── */
