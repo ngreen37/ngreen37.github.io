@@ -240,7 +240,7 @@ ok(/title: match\.title \|\| 'The World Championship'/.test(bsrc) && !/title:[^\
     '⭐ --layouts renders only the cuts it names; without it, all three; --moment none of them, only the Find the Move (his 12-09)');
   ok(refuses(['--layouts', 'verticle']) && refuses(['--layouts', 'vertical,']) && refuses(['--layouts']),
     '⚠ …and a name that is no cut, or none at all, stops the render: the board would draw it square under the wrong name');
-  ok(/WCS\.youtube\(game, data, dir, \(times\.wide_frames \|\| times\.vertical_frames \|\| times\.square_frames \|\| 0\) \/ FPS\);/.test(wsrc),
+  ok(/WCS\.youtube\(game, dir, \(times\.wide_frames \|\| times\.vertical_frames \|\| times\.square_frames \|\| 0\) \/ FPS\);/.test(wsrc),
     '⚠ …the title\'s seconds come from a cut that was rendered, never "in 0 seconds"');
 }
 
@@ -494,14 +494,12 @@ const MOMENTS = (async () => {
 {
   const { spawnSync } = require('child_process');
   const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcvideo-'));
-  const run = (flags, found) => {
-    const code = 'const W = require("./tests/gen-broadcast.js"), S = require("./tests/wc-site.js"), P = require("./tests/wc-puzzle.js"), G = require("./tests/gen-godot-game.js"), fs = require("fs");'
+  const run = (flags) => {
+    const code = 'const W = require("./tests/gen-broadcast.js"), S = require("./tests/wc-site.js"), G = require("./tests/gen-godot-game.js"), fs = require("fs");'
       + 'const did = []; G.engine = () => null;'
-      + 'S.readData = () => ({ games: [] });'
-      + 'S.refresh = async (m, r, done, e, l, g, known) => { did.push("refresh " + JSON.stringify(known)); return { games: [] }; };'
+      + 'S.refresh = async () => { did.push("refresh"); return { games: [] }; };'
       + 'S.settle = async () => { did.push("settle"); return true; };'
-      + 'S.youtube = (g, d) => { did.push("youtube " + JSON.stringify(d.games)); }; S.thumbnail = async () => { did.push("thumbnail"); };'
-      + 'P.findPuzzle = async () => { did.push("searched"); return ' + JSON.stringify(found) + '; };'
+      + 'S.youtube = () => { did.push("youtube"); }; S.thumbnail = async () => { did.push("thumbnail"); };'
       + 'global.fetch = async () => ({ ok: true, json: async () => ({ rounds: [] }) });'
       + 'const games = W.splitGames(fs.readFileSync("tests/fixtures/wc2024.pgn", "utf8"));'
       + 'const o = Object.assign(W.args(' + JSON.stringify(flags) + '), { layouts: [] });'
@@ -510,10 +508,9 @@ const MOMENTS = (async () => {
       env: Object.assign({}, process.env, { BOARD_PROJECT: path.join(tmp, 'board'), WC_OUT: path.join(tmp, 'out') }) });
     return ((/^DID (.*)$/m.exec(r.stdout || '') || [])[1]) || ('no word: ' + (r.stderr || '').slice(0, 200));
   };
-  eq(run(['--video'], { ply: 20, move: 10 }), 'searched | youtube [{"game":1,"puzzle":{"ply":20,"move":10}}] | thumbnail',
+  eq(run(['--video']), 'youtube | thumbnail',
     '⭐ --video makes the video and its text and publishes nothing: no match data, no result to the leaderboard');
-  eq(run(['--render'], null), 'refresh {"1":{"ply":20,"move":10}} | settle | youtube [] | thumbnail',
-    '⚠ …and the run that does publish uses the puzzle the video was told about, never a second search');
+  eq(run(['--render']), 'refresh | settle | youtube | thumbnail', '…and a plain --render publishes both');
   ok(W.args(['--video']).render === true && W.args(['--video']).video === true && !W.args(['--render']).video,
     '…--video is a render by itself, and a plain --render still publishes');
   /* ⭐ THE VIDEO HE APPROVED IS THE ONE HE GETS: the engine is timed, and asked twice it named other choices */
@@ -535,10 +532,6 @@ const MOMENTS = (async () => {
   const g1 = asks(), g2 = asks(), g3 = asks('new: Garrett: A word changed.'), g4 = asks('why none');
   ok(/^picked N0\.\d+ x0\.\d+ 9$/.test(g1) && g2 === g1.replace('picked', 'opened') && g3 === g2 && /^picked N0\.\d+ /.test(g4) && g4.split(' ')[1] !== g1.split(' ')[1],
     '⭐ the choices and the line are picked once: changing a word keeps them, changing what he asks for picks again  [' + [g1, g2, g3, g4].map((x) => x.split(' ')[0] + ' ' + String(x.split(' ')[1]).slice(0, 6)).join(' · ') + ']');
-  const gbs = fs.readFileSync(path.join(__dirname, 'gen-broadcast.js'), 'utf8').replace(/\r\n/g, '\n');
-  ok(/const p = puzzlePublished\(match, \+n\) \? undefined : puzzleKept\(folderOf\(G\.convert\(done\[n\]\), n, o\)\);\n      if \(p !== undefined\) kept\[n\] = p;/.test(gbs)
-     && /done, G\.engine\(\), log, G, kept\);/.test(gbs),
-    '…--site, which publishes it later, reads the folder\'s puzzle too, and never over one already published');
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
@@ -832,7 +825,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
      && /var seen := _rehearse\(\)\n/.test(gdFn(mainN, 'plan_words')) && /"secs": seen\["secs"\]/.test(mainN) && /"unsaid": seen\["unsaid"\], "short": seen\["short"\]/.test(mainN)
      && /if \(p\.unsaid\.length\) throw new Error\(/.test(bsrc) && /p\.short\.forEach\(\(s\) => log\(/.test(bsrc) && /n \+= 1 \+ _whole\(float\(_slides\[i\]\)\) \+ _whole\(float\(_holds\[i\]\)\)/.test(mainN),
     '⛑ the cut is played through before it is recorded: its length to the frame, every line of his on screen and long enough to read, or nothing renders');
-  ok(/static func sign_off\(game: Dictionary\) -> PackedStringArray:/.test(tp) && /Booth\.SIGN_OFF\[0\]/.test(tp) && /Booth\.SIGN_OFF\[1\]/.test(tp)
+  ok(/static func sign_off\(game: Dictionary\) -> PackedStringArray:/.test(tp) && /Booth\.SIGN_OFF\[0\]/.test(tp)
      && /str\(\(cast\.desk\(\)\[p\] as Dictionary\)\.get\("kind", ""\)\) == "end"\)/.test(mainN),
     '…his sign-off standing under the score, one after the other, and not said: said, it cost six seconds');
   /* ⭐ "then we will slow-roll all of these updates" */
@@ -945,9 +938,9 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
       '⭐ #4 from the workshop: his "workshop K" turns the new piece behind the title, "Made by McPuppy" under it  [' + good + ']');
   }
   ok(W.gamesIn('1-3,5').join() === '1,2,3,5' && typeof W.finale === 'function' && /if n <= 0 or _cli\.has\("finale"\) or _cli\.has\("dive"\):/.test(gdFn(mainN, '_record_said'))
-     && /if _cli\.has\("finale"\) and _cli\.has\("moment"\):\n\t\t_game\.erase\("find"\)/.test(mainN) && /game\.match\.next = n === last \? WCS\.nextGame\(game\.match\) : 0;\n    game\.puzzle = false;/.test(bsrc)
+     && /if _cli\.has\("finale"\) and _cli\.has\("moment"\):\n\t\t_game\.erase\("find"\)/.test(mainN) && /game\.match\.next = n === last \? WCS\.nextGame\(game\.match\) : 0;\n/.test(bsrc)
      && /record\('vertical', into, log, true, 'moment', \['--finale=' \+ which\]\)/.test(bsrc) && /'-f', 'concat', '-safe', '0'/.test(bsrc),
-    '⭐ #10 the whole match: each game\'s deciding moment back to back, no game\'s own ledger, puzzle or predictions touched');
+    '⭐ #10 the whole match: each game\'s deciding moment back to back, no game\'s own ledger or predictions touched');
   ok(/const over = n === last && !WCS\.nextGame\(game\.match\);/.test(bsrc) && /over \? 'last' : ''/.test(bsrc)
      && require('./wc-site.js').nextGame({ game: 11, games: 14, after: [6, 5] }) === 12
      && require('./wc-site.js').nextGame({ game: 12, games: 14, after: [7.5, 4.5] }) === 0,
@@ -976,7 +969,7 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
     const dir = W.folderOf(g, 11, { out: base });
     fs.mkdirSync(dir, { recursive: true });
     for (const f of ['game-11-vertical.mp4', 'game-11-moment.mp4', 'game-11-wide.mp4', 'game-11-square.mp4', 'thumb-vertical.png',
-      'thumb-square.png', 'thumb-wide.png', 'thumbnail.png', 'youtube.txt', 'youtube-find.txt', 'desk.txt', 'puzzle.json']) fs.writeFileSync(path.join(dir, f), f);
+      'thumb-square.png', 'thumb-wide.png', 'thumbnail.png', 'youtube.txt', 'youtube-find.txt', 'desk.txt', 'moments.json']) fs.writeFileSync(path.join(dir, f), f);
     W.fileCuts(g, 11, dir, base, () => {}, path.join(base, 'To Post'));
     const list = (d) => fs.existsSync(path.join(base, d)) ? fs.readdirSync(path.join(base, d)).sort().join(' | ') : '';
     const shorts = list('Shorts'), longs = list('Longs'), left = list(path.join('Game Files', 'Game 11 - Sindarov vs Gukesh')), outbox = list('To Post');
@@ -989,8 +982,8 @@ if (fs.existsSync(path.join(TB, 'booth.gd'))) {
       '⭐ the Find the Move posts with its own text, in Shorts/ and To Post (his 12-09); every other cut with the recap\'s');
     eq([shorts, longs, left].join(' // '), 'Game 11 - Find the Move.mp4 | Game 11 - Find the Move.txt | Game 11 - Sindarov vs Gukesh (square).mp4 | Game 11 - Sindarov vs Gukesh (square).png'
       + ' | Game 11 - Sindarov vs Gukesh (square).txt | Game 11 - Sindarov vs Gukesh.mp4 | Game 11 - Sindarov vs Gukesh.png | Game 11 - Sindarov vs Gukesh.txt'
-      + ' // Game 11 - Sindarov vs Gukesh.mp4 | Game 11 - Sindarov vs Gukesh.png | Game 11 - Sindarov vs Gukesh.txt // desk.txt | puzzle.json | thumb-wide.png',
-      '⭐ WCC/ (his 12-07): each cut goes to Shorts/ or Longs/ under the game\'s name with its thumbnail and text; his lines and the puzzle stay in Game Files/');
+      + ' // Game 11 - Sindarov vs Gukesh.mp4 | Game 11 - Sindarov vs Gukesh.png | Game 11 - Sindarov vs Gukesh.txt // desk.txt | moments.json | thumb-wide.png',
+      '⭐ WCC/ (his 12-07): each cut goes to Shorts/ or Longs/ under the game\'s name with its thumbnail and text; his lines and the moments stay in Game Files/');
     eq(outbox, [day(0) + ' Game 11 - Sindarov vs Gukesh.mp4', day(0) + ' Game 11 - Sindarov vs Gukesh.png', day(0) + ' Game 11 - Sindarov vs Gukesh.txt',
       day(1) + ' Game 11 - Find the Move.mp4', day(1) + ' Game 11 - Find the Move.txt'].join(' | '),
       '⭐ To Post (his 12-07 outbox): the Short under today\'s date, its Find the Move under tomorrow\'s, each with its text; no square, no wide');

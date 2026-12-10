@@ -1,13 +1,10 @@
 /* wc-site.js — what the clip machine leaves on chesswild.com and for YouTube, each game day (his 11-26 picks #1 #2 #3 #5).
-     · assets/data/<event>.json  the match for /wc/: schedule, results, and each game's puzzle (wc-puzzle.js)
+     · assets/data/<event>.json  the match for /wc/: schedule and results
      · predict_settle            the result, to the server, so the predictions leaderboard can score it
-     · youtube.txt + thumbnail.png  one title, description, pinned comment and thumbnail pattern, every game
-   ⚠ The puzzle search is a minute of Stockfish a game, so a game's puzzle is searched once: "puzzle": null in the
-   file means searched and none found (Game 2, a quiet 20-move draw), and is not searched again. */
+     · youtube.txt + thumbnail.png  one title, description, pinned comment and thumbnail pattern, every game */
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const P = require('./wc-puzzle.js');
 
 const ROOT = path.join(__dirname, '..');
 const SITE = 'https://chesswild.com';
@@ -15,7 +12,6 @@ const PAGE = SITE + '/wc/';
 const POINTS = { '1-0': 1, '0-1': 1, '1/2-1/2': 1 };
 
 function dataPath(event) { return path.join(ROOT, 'assets', 'data', event + '.json'); }
-function readData(event) { try { return JSON.parse(fs.readFileSync(dataPath(event), 'utf8')); } catch (e) { return null; } }
 function keyOf(name) { return String(name || '').toLowerCase().replace(/[^a-z]/g, ''); }
 
 /* The result as /wc/ and the server name it: the winner's key, or 'draw'. */
@@ -27,11 +23,8 @@ function resultKey(game) {
 }
 
 /* ⭐ The match for /wc/, from Lichess's own schedule and the finished games. */
-async function refresh(match, rounds, finished, eng, log, G, known) {
+async function refresh(match, rounds, finished, log, G) {
   const event = match.event || 'wc2026';
-  const was = readData(event) || {};
-  const old = {};
-  (was.games || []).forEach((g) => { old[g.game] = g; });
   const players = {};
   const games = rounds.map((r, i) => {
     const n = +((/(\d+)/.exec(r.name || '') || [])[1] || i + 1);
@@ -45,19 +38,12 @@ async function refresh(match, rounds, finished, eng, log, G, known) {
     players[keyOf(game.black_short)] = game.black_short;
     Object.assign(g, { white: keyOf(game.white_short), black: keyOf(game.black_short), result: resultKey(game),
       plies: game.moves.length });
-    if (known && known[g.game] !== undefined) g.puzzle = known[g.game];
-    else if (old[g.game] && 'puzzle' in old[g.game]) g.puzzle = old[g.game].puzzle;
-    else if (eng) {
-      log('  Game ' + g.game + ': looking for its puzzle');
-      g.puzzle = await P.findPuzzle(game, eng, log);
-    }
   }
   const data = { event: event, title: match.title || 'World Championship',
     players: Object.keys(players).sort().map((k) => ({ key: k, name: players[k] })), games: games };
   fs.mkdirSync(path.dirname(dataPath(event)), { recursive: true });
   fs.writeFileSync(dataPath(event), JSON.stringify(data, null, 1) + '\n');
-  log('  → ' + path.relative(ROOT, dataPath(event)) + ': ' + games.filter((g) => g.result).length + ' result(s), '
-    + games.filter((g) => g.puzzle).length + ' puzzle(s)');
+  log('  → ' + path.relative(ROOT, dataPath(event)) + ': ' + games.filter((g) => g.result).length + ' result(s)');
   return data;
 }
 
@@ -114,10 +100,9 @@ function nextGame(m) {
   return m.game < n && Math.max.apply(null, m.after || [0]) <= n / 2 ? m.game + 1 : 0;
 }
 
-function youtube(game, data, dir, secs) {
+function youtube(game, dir, secs) {
   const m = game.match, W = game.white_short, B = game.black_short, hook = hookOf(game);
   const next = nextGame(m);
-  const pz = data && (data.games || []).filter((g) => g.game === m.game)[0];
   const score = W + ' ' + half(m.after[0]) + '–' + half(m.after[1]) + ' ' + B;
   // ⭐ Dominic is credited only in a video he speaks in (his 11-28)
   const desk = game.desk || {}, FIELD = require('./gen-broadcast.js').FIELD;
@@ -137,24 +122,22 @@ function youtube(game, data, dir, secs) {
     '',
   ]);
   if (next) lines.push('Predict Game ' + next + ' (free): ' + PAGE);
-  if (pz && pz.puzzle) lines.push('Try a puzzle from this game\'s position: ' + PAGE + '#game-' + m.game);
   lines.push('Play chess free: ' + SITE, '', 'Commentary by Garrett and Jacob in the ChessWild booth' + (field.length ? ', and ' + field[0] + ' on the field' : '')
     + '. Pieces modeled in Blender for ChessWild.',
     '', '#chess #WorldChessChampionship #' + W.replace(/\s+/g, '') + ' #' + B.replace(/\s+/g, ''), '',
     'PINNED COMMENT (the wide video)',
-    (next ? 'Who wins Game ' + next + '? Predict it free at chesswild.com/wc' : 'Thanks for watching the whole match')
-      + (pz && pz.puzzle ? ' — and try the puzzle from this game\'s position.' : next ? '.' : '!'), '');
+    next ? 'Who wins Game ' + next + '? Predict it free at chesswild.com/wc.' : 'Thanks for watching the whole match!', '');
   fs.writeFileSync(path.join(dir, 'youtube.txt'), lines.join('\n'));
-  if (game.look === 'tilt' && game.find) fs.writeFileSync(path.join(dir, 'youtube-find.txt'), findText(game, data).join('\n'));
+  if (game.look === 'tilt' && game.find) fs.writeFileSync(path.join(dir, 'youtube-find.txt'), findText(game).join('\n'));
   return lines;
 }
 
 /* ⭐ THE FIND THE MOVE'S OWN TEXT (his 12-09, "yes to the description"): Game 12's said "in 75 seconds", the recap's. It credits
    only who is heard: the cut mutes the booth but on the answer (main.gd `cast.mute`), and Game 12's says nothing.
    ⚠ One post a day can put it days after its game: `played`, the last game with a result, so no Predict asks for a played one. */
-function findText(game, data, played) {
+function findText(game, played) {
   const m = game.match, W = game.white_short, B = game.black_short, hook = hookOf(game), next = nextGame(m);
-  const pz = data && (data.games || []).filter((g) => g.game === m.game)[0], FIELD = require('./gen-broadcast.js').FIELD;
+  const FIELD = require('./gen-broadcast.js').FIELD;
   const at = game.find.ply - (game.find.mode === 'should' ? 1 : 0);
   const who = [...new Set(((game.desk || {}).lines || []).filter((l) => l.ply === at).map((l) => l.who || ''))]
     .map((n) => !n ? 'the ChessWild booth' : n + (FIELD.includes(n) ? ' on the field' : ' in the ChessWild booth'));
@@ -163,7 +146,6 @@ function findText(game, data, played) {
     'Find the move from Game ' + m.game + ' of the ' + champ(m).trim() + ', ' + W + ' (White) vs ' + B + ' (Black).'
       + (hook ? ' ' + (/[.!?]$/.test(lead) ? lead : lead + '.') : '') + ' Match score: ' + W + ' ' + half(m.after[0]) + '–' + half(m.after[1]) + ' ' + B + '.', ''];
   if (next > (played || m.game)) lines.push('Predict Game ' + next + ' (free): ' + PAGE);
-  if (pz && pz.puzzle) lines.push('Try a puzzle from this game\'s position: ' + PAGE + '#game-' + m.game);
   lines.push('Play chess free: ' + SITE, '', (who.length ? 'Commentary by ' + who.join(' and ') + '. ' : '') + 'Pieces modeled in Blender for ChessWild.',
     '', '#chess #WorldChessChampionship #' + W.replace(/\s+/g, '') + ' #' + B.replace(/\s+/g, ''), '');
   return lines;
@@ -210,4 +192,4 @@ async function thumbnail(game, dir, log) {
 }
 
 module.exports = { refresh: refresh, settle: settle, youtube: youtube, findText: findText, thumbnail: thumbnail, resultKey: resultKey,
-  hookOf: hookOf, nextGame: nextGame, readData: readData, dataPath: dataPath, keyOf: keyOf, PAGE: PAGE, POINTS: POINTS };
+  hookOf: hookOf, nextGame: nextGame, dataPath: dataPath, keyOf: keyOf, PAGE: PAGE, POINTS: POINTS };

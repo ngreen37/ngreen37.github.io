@@ -143,7 +143,6 @@ const CANVAS = {
   'academy-bootcamp.md': [/PJCCPieces\.draw\(ctx, mid, mid, PC_PX \* 0\.8125/, /PJCCPieces\.ready\(function \(\) \{ if \(current\) render\(\); \}\)/],
   'academy-opening-trainer.html': [/PJCCPieces\.draw\(ctx, mid, mid, PC_PX \* 0\.8125/, /PJCCPieces\.ready\(paintPieces\)/],
   'games/free-play/index.html': [/PJCCPieces\.draw\(cv\.getContext\('2d'\), 80, 80, 130,/, /PJCCPieces\.ready\(draw\)/],
-  'assets/js/pjcc-wc.js': [/PJCCPieces\.draw\(ctx, mid, mid, PC_PX \* 0\.8125/, /PJCCPieces\.ready\(men\)/],
   'assets/js/pjcc-game-review.js': [/PJCCPieces\.draw\([^\n]*tile \* PJCCPieces\.FIT/, /PJCCPieces\.ready\(again, true\)/],
   'assets/js/pjcc-analysis.js': [/PJCCPieces\.draw\([^\n]*t \* PJCCPieces\.FIT/, /PJCCPieces\.ready\(again, true\)/],
   'assets/js/pjcc-banner.js': [/P\.draw\(g, cx, cy, cell \* P\.FIT/, /P\.ready\(again, true\)/],
@@ -158,7 +157,7 @@ ok(/var SET_TOP = \{[^}]*wEdge:'#3d2a10'[^}]*bEdge:'#ffe6a6' \};/.test(text('ass
 ok(/'\/assets\/images\/pieces\/flat\.webp',/.test(text('sw.js')) && /'\/assets\/css\/men\.css', '\/assets\/images\/pieces\/raw\.webp',/.test(text('sw.js')), 'the installed app has them with no signal');
 
 /* ── 5 · a chess symbol anywhere else is an icon, a word, or an arcade game's own creature ── */
-const UNDER = ['index.md', 'rating/game.html', 'academy-bootcamp.md', 'academy-opening-trainer.html', 'games/park-tables/index.html', 'games/free-play/index.html', 'assets/js/pjcc-pieces.js', 'assets/js/pjcc-wc.js',
+const UNDER = ['index.md', 'rating/game.html', 'academy-bootcamp.md', 'academy-opening-trainer.html', 'games/park-tables/index.html', 'games/free-play/index.html', 'assets/js/pjcc-pieces.js',
   'assets/js/pjcc-analysis.js', 'assets/js/pjcc-game-review.js'].concat('blindfold clearance duel fork gauntlet marchland pirc'.split(' ').map((g) => 'assets/games/pjcc_' + g + '.html'));
 const CREATURES = ['sky_run', 'tower_defense', 'chess_city', 'space_run'].map((g) => 'assets/games/pjcc_' + g + '.html');
 const ICONS = ['assets/games/pjcc_princess_dungeon.html', 'assets/games/pjcc_battle_room.html', 'assets/games/pjcc_sandmine.html', 'assets/games/notation_run.html', 'assets/js/pjcc-gauntlet-door.js', 'assets/js/pjcc-flair.js',

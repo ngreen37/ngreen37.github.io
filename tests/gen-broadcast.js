@@ -34,7 +34,6 @@ const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 const G = require('./gen-godot-game.js');
 const WCS = require('./wc-site.js');
-const P = require('./wc-puzzle.js');
 const M = require('./wc-moments.js');
 const SND = require('./wc-sound.js');
 
@@ -43,7 +42,7 @@ const BOARD = process.env.BOARD_PROJECT || path.join(os.homedir(), 'Documents', 
 const MATCH_FILE = path.join(ROOT, 'private', 'docs', 'godot', 'tournament_board', 'match.json');
 const GODOT = process.env.GODOT || path.join(os.homedir(), 'Desktop', 'Godot', 'Godot_v4.7-stable_win64_console.exe');
 // ⭐ HIS 12-07 "make a WCC folder, then further organize shorts from longs": Shorts/ and Longs/ hold what he posts (each video
-// beside its YouTube text and thumbnail), Game Files/ what the machine reads back (his lines, the puzzle, the moments)
+// beside its YouTube text and thumbnail), Game Files/ what the machine reads back (his lines, the moments)
 const VIDEOS = process.env.WC_OUT || path.join(os.homedir(), 'Videos', 'ChessWild', 'WCC');
 const FILES = 'Game Files';
 const ENGINE_MS = 1000;            // the eval bar only — see `marks` in gen-godot-game.js
@@ -453,7 +452,7 @@ function deskIn(dir, game, log, file) {
   return out;
 }
 
-/* Where a game's files live: desk.txt, voice.wav, puzzle.json, moments.json and the frames ("Game 11 - Sindarov vs Gukesh").
+/* Where a game's files live: desk.txt, voice.wav, moments.json and the frames ("Game 11 - Sindarov vs Gukesh").
    Its finished cuts go to Shorts/ and Longs/ (fileCuts). */
 function folderOf(game, n, o) {
   return path.join((o && o.out) || VIDEOS, FILES, titleOf(game, n));
@@ -501,26 +500,7 @@ function outbox(files, post, day, log) {
   log('  → To Post/' + date + ' ' + path.basename(files[0]));
 }
 
-/* ⭐ A GAME'S PUZZLE IS SEARCHED ONCE: the match data has it, else the video's folder does. ⚠ The search is timed, so a
-   second one can find another position, or none, after a --video cut has told people there is one. */
-function puzzleKept(dir) {
-  try { return JSON.parse(fs.readFileSync(path.join(dir, 'puzzle.json'), 'utf8')); } catch (e) { return undefined; }
-}
-function puzzlePublished(match, n) {
-  return ((WCS.readData(match.event || 'wc2026') || {}).games || []).filter((g) => g.game === n && 'puzzle' in g)[0];
-}
-async function puzzleFor(game, dir, match, log) {
-  const had = puzzlePublished(match, game.match.game);
-  if (had) return had.puzzle;
-  const kept = puzzleKept(dir);
-  if (kept !== undefined) return kept;
-  const puzzle = await P.findPuzzle(game, G.engine(), log);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'puzzle.json'), JSON.stringify(puzzle));
-  return puzzle;
-}
-
-/* ⭐ THE MOMENTS ARE PICKED ONCE, like the puzzle: the engine is timed, so a second look can name other choices, and a video
+/* ⭐ THE MOMENTS ARE PICKED ONCE: the engine is timed, so a second look can name other choices, and a video
    made again for one word would not be the one he saw. Picked again when the game, its grades or his cues change. */
 async function moments(game, cue, dir, log) {
   const f = path.join(dir, 'moments.json');
@@ -548,14 +528,8 @@ async function one(games, pgn, match, o, log) {
   game.desk = deskIn(dir, game, log);
   game.point = !!(o.point || m.game >= POINT_FROM);
   if (game.point) log('  the board lights the pieces the desk names' + (m.game < POINT_FROM ? ' (--point: early, a preview)' : ''));
-  // ⭐ HIS 11-26 #2 #3: the closing sends people to chesswild.com/wc — the next game to predict, and this game's puzzle
-  // when it has one (booth.gd SIGN_OFF reads game.puzzle and match.next). A puzzle is searched once (wc-site.js).
+  // ⭐ HIS 11-26 #3: the closing sends people to chesswild.com/wc, to predict the next game (booth.gd SIGN_OFF reads match.next)
   m.next = WCS.nextGame(m);
-  let puzzle;
-  if (POINTS[game.result] && !o.pgn) {
-    puzzle = await puzzleFor(game, dir, match, log);
-    game.puzzle = !!puzzle;
-  }
   const roll = rolled(o, match, m.game), tilt = roll.on.tilt && (o.moment || (o.layouts || LAYOUTS).includes('vertical'));
   if (tilt) {
     game.look = 'tilt';
@@ -619,17 +593,15 @@ async function one(games, pgn, match, o, log) {
   // ⭐ HIS 11-26 #1 #2 #5: the match on chesswild.com/wc, the result for the predictions leaderboard, and the video's
   // title, description, pinned comment and thumbnail.
   if (POINTS[game.result] && !o.pgn && match.tour) {
-    let data = { games: [{ game: m.game, puzzle: puzzle }] };
     // ⚠ "STICK TO JUST VIDEO CREATION" (his 11-30): --video publishes nothing. Until then every render settled the
     // predictions and rewrote the match data, asked for or not.
     if (o.video) log('  --video: chesswild.com/wc and the leaderboard are as they were. For those: npm run wc -- --site');
     else {
-      data = await WCS.refresh(match, (await get('https://lichess.org/api/broadcast/' + match.tour, 'json')).rounds || [],
-        finishedByNumber(games), G.engine(), log, G, { [m.game]: puzzle });
+      await WCS.refresh(match, (await get('https://lichess.org/api/broadcast/' + match.tour, 'json')).rounds || [], finishedByNumber(games), log, G);
       await WCS.settle(match, m.game, WCS.resultKey(game), log);
     }
     if (o.render) {
-      WCS.youtube(game, data, dir, (times.wide_frames || times.vertical_frames || times.square_frames || 0) / FPS);
+      WCS.youtube(game, dir, (times.wide_frames || times.vertical_frames || times.square_frames || 0) / FPS);
       await WCS.thumbnail(game, dir, log);
     }
   }
@@ -654,7 +626,7 @@ function heardHit(dir, game) {
 
 /* ⭐ THE WHOLE MATCH (his 12-01, #10: "let's set up number 10"): every finished game's deciding moment on the tilted board,
    one after the other (its opening words, the move, the bow, the score), the first under the match's title and the last
-   under the final score. ⚠ No game's own video is touched: no puzzle, no predictions, no said.json (main.gd --finale), and
+   under the final score. ⚠ No game's own video is touched: no predictions, no said.json (main.gd --finale), and
    the moment is asked again here rather than written into a game's folder. */
 async function finale(games, match, o, log) {
   const done = Object.values(finishedByNumber(games)).sort((a, b) => gameNo(a) - gameNo(b))
@@ -677,7 +649,6 @@ async function finale(games, match, o, log) {
     game.key = M.keyPly(game);
     // ⭐ the last part signs off like a game video, "Predict Game 13 at chesswild.com/wc." (his 12-07); none once the match is over
     game.match.next = n === last ? WCS.nextGame(game.match) : 0;
-    game.puzzle = false;
     const cue = { find: 0, why: 0 };
     ['open', 'openLines'].forEach((k) => { if (game.desk[k] !== undefined) cue[k] = game.desk[k]; });
     await M.pick(game, cue, () => {}, null);
@@ -799,7 +770,6 @@ async function dive(games, pgn, match, o, log) {
   game.key = d.open;
   game.point = n >= POINT_FROM;
   game.match.next = 0;           // it posts after the match: nothing to predict
-  game.puzzle = false;
   await M.pick(game, { open: d.open, openLines: d.openLines, find: d.find, findMoves: d.findMoves, why: 0 }, log, eng);
   if (!game.find || !game.find.options) throw new Error('no three choices for ' + game.moves[d.find - 1].san);
   const st = M.states(game);
@@ -842,16 +812,11 @@ async function main() {
   const games = splitGames(pgn);
   log('=== ' + (tag(games[0] || '', 'Event') || 'the match') + ' — ' + games.length + ' game(s) in the broadcast ===');
 
-  // ⭐ npm run wc -- --site: chesswild.com/wc's data for every finished game (a missing puzzle is searched), and every
+  // ⭐ npm run wc -- --site: chesswild.com/wc's data for every finished game, and every
   // finished result to the predictions leaderboard. Game day does this for its own game after the render.
   if (o.site) {
-    const done = finishedByNumber(games), kept = {};
-    for (const n of Object.keys(done)) {
-      const p = puzzlePublished(match, +n) ? undefined : puzzleKept(folderOf(G.convert(done[n]), n, o));
-      if (p !== undefined) kept[n] = p;
-    }
     const data = await WCS.refresh(match, (await get('https://lichess.org/api/broadcast/' + match.tour, 'json')).rounds || [],
-      done, G.engine(), log, G, kept);
+      finishedByNumber(games), log, G);
     for (const g of data.games.filter((x) => x.result)) await WCS.settle(match, g.game, g.result, log);
     log('RESULT: DONE');
     return;
@@ -886,4 +851,4 @@ async function main() {
 if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
   inTheGame: inTheGame, YES_NEAR: YES_NEAR, FIND_MOST: FIND_MOST,
-  puzzleFor, main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, dive, gamesIn, SHOP, records, heardHit, fileCuts, titleOf, folderOf };
+  main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, dive, gamesIn, SHOP, records, heardHit, fileCuts, titleOf, folderOf };

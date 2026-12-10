@@ -155,7 +155,8 @@ ok(/<section class="wc-card wc-watch" id="watch">[\s\S]*?data-video-shelf="wc202
     ok(!b.open && !b.src && back, 'Escape closes it, the video with it, and the poster it came from has the focus back');
     const g3 = wc.filter((v) => v.game === 3)[0];
     if (g3) {
-      await page.evaluate(() => document.querySelector('[data-video-game="3"]').scrollIntoView());
+      // ⚠ INSTANT: the site scrolls smoothly, and a tap made while it moves lands on whatever passes under it (12-09)
+      await page.evaluate(() => document.querySelector('[data-video-game="3"]').scrollIntoView({ block: 'center', behavior: 'instant' }));
       await page.tap('[data-video-game="3"]');
       b = await box(page);
       ok(b.open && b.src.indexOf('/embed/' + g3.id + '?') > 0, '"watch" beside Game 3 plays Game 3');

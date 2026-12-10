@@ -1,10 +1,7 @@
-/* wc.check.js — chesswild.com/wc/, the World Championship (his 11-26 growth picks #1 #2 #3 #5).   run: npm run test:wc
-   · the data file's puzzles are PROVEN here, not trusted: each answer is legal in its position, is that position's
-     side to move, and stands where the game says it does
-   · the puzzle finder's rules, on a stand-in engine (no Stockfish in a gate)
-   · the page in Chrome: two puzzles that grade a move, the predictions panel ABSENT until the SQL runs and whole
-     when it has (a stand-in account), every pick a button, no codename unescaped, nothing sliding sideways on a phone
-   · Championship Eye with the real pjcc-profile.js: a miss is free, a shown answer is kept, banked only for a finished match
+/* wc.check.js — chesswild.com/wc/, the World Championship (his 11-26 growth picks #1 #3 #5).   run: npm run test:wc
+   · no puzzle anywhere (his 12-09: "an overwhelming wall"): not in the data, the page, the profile or the videos
+   · the page in Chrome: the predictions panel ABSENT until the SQL runs and whole when it has (a stand-in account), every
+     pick a button, no codename unescaped, nothing sliding sideways on a phone, and clean on the real pjcc-profile.js
    · the front door's tournament card: first in the grid, and gone the day after its `data-until`
    · game day: the sign-off says the URL, the clip machine settles results and writes the YouTube text */
 'use strict';
@@ -12,8 +9,6 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const ROOT = path.join(__dirname, '..');
-const C = require('../assets/js/pjcc-chess.js');
-const P = require('./wc-puzzle.js');
 const S = require('./wc-site.js');
 const H = require('./harness.js');
 
@@ -23,26 +18,21 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 console.log('\n=== /wc/ — the World Championship ===');
 
-/* ── 1. the data file: every puzzle proven ─────────────────────────────────────────────── */
+/* ── 1. the data file, and no puzzle anywhere (his 12-09: "the WCC puzzles create an overwhelming wall ... let's just get rid of them") ── */
 const data = JSON.parse(read('assets/data/wc2026.json'));
-const bad = [];
-let puzzles = 0;
-for (const g of data.games) {
-  if (!g.puzzle) continue;
-  puzzles++;
-  const pz = g.puzzle, St = C.parseFEN(pz.fen);
-  const mv = C.legalMoves(St).filter((m) => C.nameFromSq(m.from) === pz.uci.slice(0, 2) && C.nameFromSq(m.to) === pz.uci.slice(2, 4))[0];
-  if (!mv) { bad.push('Game ' + g.game + ': ' + pz.uci + ' is not legal'); continue; }
-  if (St.turn !== pz.side) bad.push('Game ' + g.game + ': the position has ' + St.turn + ' to move, the puzzle says ' + pz.side);
-  if (C.toSAN(St, mv).replace(/[+#]$/, '') !== pz.san.replace(/[+#]$/, '')) bad.push('Game ' + g.game + ': ' + pz.uci + ' is ' + C.toSAN(St, mv) + ', not ' + pz.san);
-  if (Math.ceil(pz.ply / 2) !== pz.move || (pz.ply % 2 === 1 ? 'w' : 'b') !== pz.side) bad.push('Game ' + g.game + ': ply ' + pz.ply + ' is not ' + pz.move + pz.side);
-  if (pz.found !== (pz.played.replace(/[+#!?]+$/, '') === pz.san.replace(/[+#!?]+$/, ''))) bad.push('Game ' + g.game + ': "found" disagrees with the move played');
-}
-ok(bad.length === 0 && puzzles >= 2 && data.games.length === 14 && data.games.every((g) => g.starts),
-  '⭐ every puzzle on /wc/ is proven: the answer is legal, the side to move\'s, and named as the game names it  [' + (bad.join(' · ') || puzzles + ' puzzles, 14 games scheduled') + ']');
+ok(data.games.length === 14 && data.games.every((g) => g.starts), 'the match is 14 games, each with its start');
 ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.result === g.white || g.result === g.black)
   && (data.players || []).length === 2,
   'every result is a draw or one of the two players, as predict_settle will take it');
+{
+  const WC = ['assets/data/wc2026.json', 'wc.md', 'assets/js/pjcc-wc.js', '_sass/_pjcc-32-wc.scss', 'tests/wc-site.js', 'tests/gen-broadcast.js',
+    'private/docs/godot/tournament_board/booth.gd', 'private/docs/godot/tournament_board/tilt_paint.gd'];
+  const left = WC.filter((f) => /puzzle/i.test(read(f)))
+    .concat(/WCPZ|wcPuzzles|bankWc|wc-eye|championship-eye|Championship Eye/.test(read('assets/js/pjcc-profile.js')) ? ['assets/js/pjcc-profile.js'] : [])
+    .concat(fs.existsSync(path.join(__dirname, 'wc-puzzle.js')) ? ['tests/wc-puzzle.js'] : []);
+  ok(left.length === 0, '⭐ no puzzle on /wc/ or in its videos: not in the match data, the page, its script or style, the YouTube text or the sign-off, '
+    + 'and no Championship Eye or puzzle sync in the profile' + (left.length ? '  -> ' + left.join(', ') : ''));
+}
 
 /* ── 1b. the front door's tournament card (his 11-27): first in the grid, pulled by the viewer's own date ─────────── */
 {
@@ -64,37 +54,18 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     + (lead ? lead[1] + ' until ' + lead[2] + '-' + lead[3] + '-' + lead[4] : cards ? 'NOT FIRST' : wc ? '/wc/ HAS NO LAST DAY' : 'no tournament card') + ']');
 }
 
-/* ── 2. the finder's rules, on a stand-in engine ───────────────────────────────────────── */
 (async () => {
   const pgn = fs.readFileSync(path.join(__dirname, 'fixtures', 'wc2024.pgn'), 'utf8');
   const G = require('./gen-godot-game.js');
   const W = require('./gen-broadcast.js');
-  const game = G.convert(W.splitGames(pgn)[0]);
-  const pos = P.positions(game);
-  const target = pos[30], early = pos[6];
-  const engine = (gaps) => ({ top2: async (fen) => {
-    const g = gaps[fen];
-    const legal = C.legalMoves(C.parseFEN(fen)).map((m) => C.nameFromSq(m.from) + C.nameFromSq(m.to));
-    return g ? [{ move: g.move || legal[0], cp: g.cp || 30 }, { move: legal[1], cp: (g.cp || 30) - g.gap }] : [{ move: legal[0], cp: 20 }, { move: legal[1], cp: 0 }];
-  } });
-  let got = await P.findPuzzle(game, engine({ [target.fen]: { gap: 400 }, [early.fen]: { gap: 900 } }));
-  ok(got && got.ply === 31, '⭐ the finder takes the position whose best move stands furthest above the next, never one in the opening\'s first eight moves  [' + (got && got.ply) + ']');
-  got = await P.findPuzzle(game, engine({ [target.fen]: { gap: 400, cp: 1200 } }));
-  ok(got === null, '…never a position already won or lost (+12 against +8 is a formality, not a puzzle)');
-  got = await P.findPuzzle(game, engine({ [target.fen]: { gap: 100 } }));
-  ok(got && got.ply === 31, '…and a quiet game still gets one at the softer gap, before none at all');
-  got = await P.findPuzzle(game, engine({}));
-  ok(got === null, '…but a game with nothing clear gets none (Game 2), and says nothing about a puzzle');
+  const game = G.convert(W.splitGames(pgn)[0]);      // a 2024 match game, for game day (§3)
 
-  /* ── 3. the page in Chrome ───────────────────────────────────────────────────────────── */
+  /* ── 2. the page in Chrome ───────────────────────────────────────────────────────────── */
   const md = read('wc.md'), js = read('assets/js/pjcc-wc.js');
   ok(/data-src="\{\{ '\/assets\/data\/wc2026\.json' \| relative_url \}\}"/.test(md) && /<div id="pjcc-profile-bar"><\/div>/.test(md)
-     && ['pjcc-chess.js', 'pjcc-pieces.js', 'pjcc-wc.js'].every((f) => md.indexOf("'/assets/js/" + f + "' | relative_url") > 0)
+     && md.indexOf("'/assets/js/pjcc-wc.js' | relative_url") > 0 && !/pjcc-chess\.js|pjcc-pieces\.js/.test(md)
      && /bar\.src = root\.getAttribute\('data-bar'\)/.test(js) && !/pjcc-profile\.js/.test(md),
-    'the page loads its data, the board\'s two scripts and its own; the sign-in bar is loaded once PJCC exists, and pjcc-profile.js never twice');
-  ok(/window\.addEventListener\(PJCC\.WCPZ_EVENT, /.test(js) && !/pjcc:wcpuzzles/.test(js)
-     && /WCPZ_EVENT = 'pjcc:wcpuzzles'/.test(read('assets/js/pjcc-profile.js')) && /window\.dispatchEvent\(new Event\(WCPZ_EVENT\)\)/.test(read('assets/js/pjcc-profile.js')),
-    'tries merged in from another device redraw the puzzles: the page listens on the module\'s own event name, never a copy of it');
+    'the page loads its data and its own script, and no board\'s; the sign-in bar is loaded once PJCC exists, and pjcc-profile.js never twice');
   const css = H.siteCss();
   const MOCK = (signedIn) => '<script>(function(){var picks={},split=[{game:4,pick:"draw",n:7},{game:4,pick:"gukesh",n:3}];'
     + 'var q=function(v){return Promise.resolve({data:v,error:null});};'
@@ -109,7 +80,7 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     + 'db:function(){return {rpc:function(){window.PROBES=(window.PROBES||0)+1;return Promise.resolve({data:null,error:{message:"function predict_split does not exist"}});}};}};</script>';
   let mode = 'absent', dataOver = null;
   /* ⚠ THE PAGE RUNS ON A PINNED MATCH, never the live file: Games 1–3 as played, the rest ahead of the test's own clock.
-     Read live, Game 4's result moves the next game, the score and the puzzle count, and fails the push that carries it. */
+     Read live, Game 4's result moves the next game and the score, and fails the push that carries it. */
   const FIX = JSON.parse(JSON.stringify(data));
   FIX.games = FIX.games.map((g) => g.game <= 3 ? g : { game: g.game, white: g.white, black: g.black, starts: new Date(Date.now() + (g.game - 3) * 864e5).toISOString() });
   const REAL = '<script src="/assets/js/pjcc-profile.js"></script>';
@@ -138,16 +109,16 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     page.on('pageerror', (e) => errs.push(e.message));
     await page.setViewport({ width: w, height: 900 });
     await page.goto(url, { waitUntil: 'networkidle0' });
-    await page.waitForFunction(() => document.querySelectorAll('.wc-pz').length > 0, { timeout: 8000 });
+    await page.waitForFunction(() => document.querySelectorAll('#wc-game-list li').length > 0, { timeout: 8000 });
     await new Promise((r) => setTimeout(r, 200));
     return page;
   }
   try {
     let page = await open(390);
     const a = await page.evaluate(() => ({ hidden: document.getElementById('wc-predict').hidden, leaders: document.getElementById('wc-leaders').hidden,
-      probes: window.PROBES, score: document.getElementById('wc-score').textContent, pz: document.querySelectorAll('.wc-pz').length }));
-    ok(a.hidden && a.leaders && a.probes === 1 && /1½ – 1½/.test(a.score) && a.pz === 2,
-      '⭐ until the SQL runs, the predictions panel is ABSENT, probed once; the score and both puzzles are there anyway  ' + JSON.stringify(a));
+      probes: window.PROBES, score: document.getElementById('wc-score').textContent, games: document.querySelectorAll('#wc-game-list li').length }));
+    ok(a.hidden && a.leaders && a.probes === 1 && /1½ – 1½/.test(a.score) && a.games === 14,
+      '⭐ until the SQL runs, the predictions panel is ABSENT, probed once; the score and every game are there anyway  ' + JSON.stringify(a));
     await page.close();
     mode = 'out';
     page = await open(390);
@@ -164,37 +135,14 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
       split: document.getElementById('wc-split').textContent }));
     ok(c.up.event === 'wc2026' && c.up.game === 4 && c.up.pick === 'draw' && c.up.user_id === 'u1' && c.pressed === 'Draw' && /picks so far/.test(c.split),
       '⭐ signed in, a pick saves as (you, wc2026, Game 4, draw), the button stays pressed and the crowd\'s split shows  ' + JSON.stringify({ pressed: c.pressed, split: c.split }));
-    const fen = FIX.games.filter((g) => g.puzzle).slice(-1)[0];
-    const pz = fen.puzzle, from = C.sqFromName(pz.uci.slice(0, 2)), to = C.sqFromName(pz.uci.slice(2, 4)), id = 'game-' + fen.game;
-    const card = () => page.evaluate((id) => {
-      const q = (s) => document.querySelectorAll('#' + id + ' ' + s);
-      return { say: q('.wc-pz-say')[0].textContent, sol: q('.wc-sq.sol').length, dots: q('.wc-sq.go').length + q('.wc-sq.cap').length,
-        show: !q('.wc-pz-show')[0].hidden, again: !q('.wc-pz-again')[0].hidden };
-    }, id);
-    await page.evaluate((id) => document.getElementById(id).scrollIntoView(), id);
-    await page.click('#' + id + ' .wc-sq[data-i="' + from + '"]');
-    await page.click('#' + id + ' .wc-sq[data-i="' + to + '"]');
-    const right = await card();
-    await page.click('#' + id + ' .wc-pz-again');
-    const wrongMove = C.legalMoves(C.parseFEN(pz.fen)).filter((m) => !(m.from === from && m.to === to))[0];
-    await page.click('#' + id + ' .wc-sq[data-i="' + wrongMove.from + '"]');
-    await page.click('#' + id + ' .wc-sq[data-i="' + wrongMove.to + '"]');
-    const wrong = await card();
-    await page.click('#' + id + ' .wc-pz-show');
-    const shown = await card();
-    ok(/^Solved: /.test(right.say) && right.sol === 2 && !right.show && right.again
-       && wrong.say === 'Not ' + C.toSAN(C.parseFEN(pz.fen), wrongMove) + '. Try again.' && wrong.sol === 0 && wrong.dots === 0 && wrong.show && !wrong.again
-       && /^The best move is /.test(shown.say) && shown.sol === 2 && !shown.show && shown.again,
-      '⭐ the puzzle grades a move: the answer is "Solved", any other legal move "Not <it>. Try again." with the answer still hidden, and only Show the Answer lights its two squares (his 11-27)  '
-      + JSON.stringify([right.say, wrong.say, shown.say]));
     await page.close();
-    const over = (unsearched) => {
+    const over = () => {
       const d = JSON.parse(JSON.stringify(FIX));
-      d.games.forEach((g) => { if (g.game >= 4 && g.game <= 10) { g.result = d.players[0].key; if (g.game !== unsearched) g.puzzle = null; } });
+      d.games.forEach((g) => { if (g.game >= 4 && g.game <= 10) g.result = d.players[0].key; });
       return d;
     };
     mode = 'out';
-    dataOver = over(0);
+    dataOver = over();
     page = await open(390);
     const early = await page.evaluate(() => ({ predict: document.getElementById('wc-predict').hidden, leaders: !document.getElementById('wc-leaders').hidden,
       rest: Array.prototype.filter.call(document.querySelectorAll('.wc-g'), (li) => !li.classList.contains('done')).map((li) => li.textContent) }));
@@ -203,76 +151,13 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     ok(early.predict && early.leaders && early.rest.length === 4 && early.rest.every((t) => / not played$/.test(t)),
       '⭐ a match won early (7½) asks for no more picks, and the games it never needed say "not played"  ' + JSON.stringify(early));
 
-    /* ⭐ CHAMPIONSHIP EYE (his 11-26; the softer rule his 11-27), with the REAL pjcc-profile.js, signed out, each run in its own clean storage */
+    /* the REAL pjcc-profile.js, signed out: the page runs on the module itself, not only on a stand-in */
     mode = 'real';
-    const [p1, p3] = FIX.games.filter((g) => g.puzzle);
-    const best = (g) => ({ from: C.sqFromName(g.puzzle.uci.slice(0, 2)), to: C.sqFromName(g.puzzle.uci.slice(2, 4)) });
-    const miss = (g) => C.legalMoves(C.parseFEN(g.puzzle.fen)).filter((m) => !(m.from === best(g).from && m.to === best(g).to))[0];
-    const openIn = async (ctx) => {
-      const p = await ctx.newPage();
-      p.on('pageerror', (e) => errs.push(e.message));
-      await p.setViewport({ width: 390, height: 900 });
-      await p.goto(url, { waitUntil: 'networkidle0' });
-      await p.waitForFunction(() => window.PJCC && PJCC.wcPuzzles && document.querySelectorAll('.wc-pz').length > 0, { timeout: 8000 });
-      await new Promise((r) => setTimeout(r, 200));
-      return p;
-    };
-    const play = async (p, g, m) => {
-      await p.click('#game-' + g.game + ' .wc-sq[data-i="' + m.from + '"]');
-      await p.click('#game-' + g.game + ' .wc-sq[data-i="' + m.to + '"]');
-    };
-    const say = (p, g) => p.evaluate((id) => document.querySelector('#' + id + ' .wc-pz-say').textContent, 'game-' + g.game);
-    const tally = (p) => p.evaluate(() => { const t = document.getElementById('wc-pz-tally'); return t.hidden ? '(hidden)' : t.textContent; });
-    const look = (p) => p.evaluate(() => ({ best: localStorage.getItem('pjcc.best.wc2026-puzzles'),
-      tries: JSON.parse(localStorage.getItem('pjcc.wc2026.puzzles.v1') || '{}'), href: (document.querySelector('#wc-pz-tally a') || {}).href || '' }));
-    let ctx = await browser.createBrowserContext();
-    page = await openIn(ctx);
-    const t0 = await tally(page), href0 = (await look(page)).href;
-    await play(page, p3, miss(p3));
-    const free = (await look(page)).tries;
-    await play(page, p3, best(p3));
-    await page.click('#game-' + p3.game + ' .wc-pz-again');
-    await play(page, p3, miss(p3));
-    await page.click('#game-' + p3.game + ' .wc-pz-show');
-    await play(page, p1, miss(p1));
-    await page.click('#game-' + p1.game + ' .wc-pz-show');
-    await page.click('#game-' + p1.game + ' .wc-pz-again');
-    await play(page, p1, best(p1));
-    const practice = await say(page, p1), kept = await look(page);
+    page = await open(390);
+    const real = await page.evaluate(() => ({ pjcc: !!window.PJCC, score: document.getElementById('wc-score').textContent, games: document.querySelectorAll('#wc-game-list li').length }));
     await page.close();
-    page = await openIn(ctx);
-    const back = [await say(page, p3), await say(page, p1), await tally(page)];
-    await page.close();
-    dataOver = over(0);
-    page = await openIn(ctx);
-    const shownBest = (await look(page)).best;
-    await ctx.close();
-    dataOver = null;
-    ok(/^Solve every puzzle from this match, without showing the answer, to earn the Championship Eye title\. Sign in to keep your solves\.$/.test(t0)
-       && /\/dossier\/$/.test(href0) && JSON.stringify(free) === '{}' && kept.tries['g' + p3.game].r === 'right' && kept.tries['g' + p1.game].r === 'wrong'
-       && /^Right: .* Practice only: you saw the answer first\.$/.test(practice) && /^Solved: /.test(back[0]) && /^The best move is /.test(back[1])
-       && back[2] === 'Solved: 1 of 2.' && shownBest === null,
-      '⭐ a miss keeps nothing, so a solve after one counts; a shown answer is kept for good (a practice solve after it says so), a return visit shows both, and a shown answer never banks  '
-      + JSON.stringify([free, kept.tries, practice, back, shownBest]));
-    ctx = await browser.createBrowserContext();
-    page = await openIn(ctx);
-    await play(page, p1, miss(p1));
-    await play(page, p1, best(p1));
-    await play(page, p3, best(p3));
-    const live = [await tally(page), (await look(page)).best];
-    await page.close();
-    dataOver = over(7);
-    page = await openIn(ctx);
-    const gap = (await look(page)).best;
-    await page.close();
-    dataOver = over(0);
-    page = await openIn(ctx);
-    const won = [await tally(page), (await look(page)).best];
-    await ctx.close();
-    dataOver = null;
-    ok(/^Solved: 2 of 2\. Solve every/.test(live[0]) && live[1] === null && gap === null
-       && won[0] === 'Every puzzle solved. Sign in to claim Championship Eye.' && won[1] === '1',
-      '⭐ every puzzle solved (a miss along the way is fine) banks only once the match is OVER and every played game was searched, and a return visit finds it  ' + JSON.stringify([live, gap, won]));
+    ok(real.pjcc && /1½ – 1½/.test(real.score) && real.games === 14, 'with the real pjcc-profile.js the page draws the match  ' + JSON.stringify(real));
+    mode = 'in';
     const slid = [];
     for (const w of [320, 390]) {
       page = await open(w);
@@ -280,18 +165,17 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
       if (over > 0) slid.push(w + 'px +' + over);
       await page.close();
     }
-    ok(slid.length === 0, 'nothing on /wc/ slides sideways on a phone, the predictions panel and the boards drawn  [' + (slid.join(' ') || '320 and 390') + ']');
+    ok(slid.length === 0, 'nothing on /wc/ slides sideways on a phone, the predictions panel drawn  [' + (slid.join(' ') || '320 and 390') + ']');
     ok(errs.length === 0, 'no script error on the page', errs.join(' | '));
   } finally { await browser.close(); srv.close(); }
 
-  /* ── 4. game day ─────────────────────────────────────────────────────────────────────── */
+  /* ── 3. game day ─────────────────────────────────────────────────────────────────────── */
   const booth = fs.readFileSync(path.join(ROOT, 'private/docs/godot/tournament_board/booth.gd'), 'utf8').replace(/\r\n/g, '\n');
   const gb = read('tests/gen-broadcast.js').replace(/\r\n/g, '\n');
-  ok(/const SIGN_OFF := \["Predict Game %d at chesswild\.com\/wc\.", "Try and solve a puzzle from this game's position at chesswild\.com\/wc\."\]/.test(booth)
-     && /if int\(mt\.get\("next", 0\)\) > 0:/.test(booth) && /if bool\(game\.get\("puzzle", false\)\):/.test(booth)
-     && /m\.next = WCS\.nextGame\(m\);/.test(gb) && /game\.puzzle = !!puzzle;/.test(gb),
-    '⭐ every match video signs off with the URL — the next game to predict, and its puzzle only when it has one ("say the URL", his #3)');
-  ok(/await WCS\.settle\(match, m\.game, WCS\.resultKey\(game\), log\);/.test(gb) && /WCS\.youtube\(game, data, dir,/.test(gb) && /await WCS\.thumbnail\(game, dir, log\);/.test(gb)
+  ok(/const SIGN_OFF := \["Predict Game %d at chesswild\.com\/wc\."\]\n/.test(booth)
+     && /if int\(mt\.get\("next", 0\)\) > 0:/.test(booth) && /m\.next = WCS\.nextGame\(m\);/.test(gb),
+    '⭐ every match video signs off with the URL and the next game to predict ("say the URL", his #3)');
+  ok(/await WCS\.settle\(match, m\.game, WCS\.resultKey\(game\), log\);/.test(gb) && /WCS\.youtube\(game, dir,/.test(gb) && /await WCS\.thumbnail\(game, dir, log\);/.test(gb)
      && /if \(o\.site\) \{/.test(gb),
     'game day settles the result for the leaderboard and writes the title, description, pinned comment and thumbnail (his #5); --site does it for every game');
   const fake = { white_short: 'Sindarov', black_short: 'Gukesh', result: '1/2-1/2', moves: new Array(120).fill({}),
@@ -350,12 +234,12 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     '⚠ a deep dive re-records an old game: it never writes over that game\'s line ledger (said.json) or its recap\'s thumbnail');
   ok(/const L = await M\.hisLine\(st\[d\.find\], d\.find, w\.sans, game, eng\);/.test(gb) && /if \(!eng\) throw new Error\('a deep dive checks every way out with Stockfish/.test(gb),
     '⛑ every way out a deep dive shows is checked: legal, and lost at its end for the side that tried it, or nothing renders');
-  const yt = S.youtube(fake, data, tmp, 103.8).join('\n');
-  const end = (n, after) => S.youtube(Object.assign({}, fake, { match: Object.assign({}, fake.match, { game: n, after: after }) }), FIX, tmp, 103.8).join('\n');
+  const yt = S.youtube(fake, tmp, 103.8).join('\n');
+  const end = (n, after) => S.youtube(Object.assign({}, fake, { match: Object.assign({}, fake.match, { game: n, after: after }) }), tmp, 103.8).join('\n');
   const won = end(11, [7.5, 3.5]), last = end(14, [7, 7]), on = end(11, [7, 4]);
   fs.rmSync(tmp, { recursive: true, force: true });
   ok(/^Sindarov vs Gukesh · Game 3 · Drawn in 60 moves · World Chess Championship 2026$/m.test(yt)
-     && /Predict Game 4 \(free\): https:\/\/chesswild\.com\/wc\//.test(yt) && /#game-3/.test(yt) && /^Who wins Game 4\? Predict it free at chesswild\.com\/wc/m.test(yt),
+     && /Predict Game 4 \(free\): https:\/\/chesswild\.com\/wc\//.test(yt) && /^Who wins Game 4\? Predict it free at chesswild\.com\/wc/m.test(yt),
     'one title pattern every game, searchable as "World Chess Championship", the links in the description and the pinned comment');
   ok(S.nextGame(fake.match) === 4 && !/Predict/.test(won) && /^Thanks for watching the whole match!$/m.test(won)
      && /^Thanks for watching the whole match!$/m.test(last) && /^Who wins Game 12\? Predict it free at chesswild\.com\/wc\.$/m.test(on),
@@ -363,21 +247,21 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     + JSON.stringify([won.split('\n').slice(-2)[0], last.split('\n').slice(-2)[0], on.split('\n').slice(-2)[0]]));
   /* ⚠ Game 6's description said "sindarov wins in 25" (11-30) */
   const tmp2 = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcyt-'));
-  const desc = (over) => (S.youtube(Object.assign({}, fake, over), FIX, tmp2, 85).filter((l) => /^Game 3 of the/.test(l))[0] || '')
+  const desc = (over) => (S.youtube(Object.assign({}, fake, over), tmp2, 85).filter((l) => /^Game 3 of the/.test(l))[0] || '')
     .replace(/^.* seconds: /, '').replace(/ Match score.*$/, '');
   const said = [desc({ result: '1-0', moves: new Array(49).fill({}) }), desc({}), desc({ desk: { hook: 'He never castled' } }),
     desc({ desk: { hook: 'Qg4 loses the thread' } }), desc({ desk: { hook: 'Gukesh walks into it' } })];
-  const second = (over) => /TITLE \(the 15-second Short\)\nFind the move: Sindarov vs Gukesh, Game 3\n/.test(S.youtube(Object.assign({}, fake, over), FIX, tmp2, 85).join('\n'));
+  const second = (over) => /TITLE \(the 15-second Short\)\nFind the move: Sindarov vs Gukesh, Game 3\n/.test(S.youtube(Object.assign({}, fake, over), tmp2, 85).join('\n'));
   const shorts = [second({ look: 'tilt', find: { ply: 9 } }), second({ look: 'tilt' }), second({})];
   fs.rmSync(tmp2, { recursive: true, force: true });
   ok(shorts.join() === 'true,false,false', '⭐ the 15-second Short has its own title, in a game that has one (his 11-30, #8)');
   /* ⭐ his 12-09 "yes to the description": Game 12's Find the Move posted with the recap's "in 75 seconds" and the whole booth */
   const g12 = { white_short: 'Gukesh', black_short: 'Sindarov', result: '0-1', moves: new Array(66).fill({}), look: 'tilt', find: { ply: 52, mode: 'punish' },
     match: { game: 12, games: 14, title: '2026 World Championships', after: [5, 7] }, desk: { hook: 'Sindarov is one draw from the title', lines: [{ ply: 51, who: 'Garrett' }] } };
-  const ft = (over, played) => S.findText(Object.assign({}, g12, over), { games: [{ game: 12, puzzle: {} }] }, played).join('\n');
+  const ft = (over, played) => S.findText(Object.assign({}, g12, over), played).join('\n');
   ok(ft({}) === ['TITLE (the Short)', 'Find the move: Gukesh vs Sindarov, Game 12', '', 'DESCRIPTION',
     'Find the move from Game 12 of the World Chess Championship 2026, Gukesh (White) vs Sindarov (Black). Sindarov is one draw from the title. Match score: Gukesh 5–7 Sindarov.',
-    '', 'Predict Game 13 (free): https://chesswild.com/wc/', 'Try a puzzle from this game\'s position: https://chesswild.com/wc/#game-12', 'Play chess free: https://chesswild.com',
+    '', 'Predict Game 13 (free): https://chesswild.com/wc/', 'Play chess free: https://chesswild.com',
     '', 'Pieces modeled in Blender for ChessWild.', '', '#chess #WorldChessChampionship #Gukesh #Sindarov', ''].join('\n'),
     '⭐ the Find the Move has its own text in his 12-09 words: no "in 75 seconds", and no booth credited when nobody speaks in it');
   const heard = (lines, find) => (/^.*Pieces modeled.*$/m.exec(ft({ desk: { hook: g12.desk.hook, lines: lines }, find: find || g12.find })) || [''])[0];
@@ -391,7 +275,7 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     '…its hook is a sentence of its own: a capital (a pawn move keeps its letter), one stop  ' + JSON.stringify(leads));
   ok(!/Predict/.test(ft({}, 13)) && /Predict Game 13/.test(ft({}, 12)) && !/Predict/.test(ft({ match: Object.assign({}, g12.match, { game: 13, after: [5, 7.5] }) })),
     '⚠ one post a day can put it days after its game: no Predict for a game already played, nor once the title is won');
-  const wrote = (over) => { const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcft-')); S.youtube(Object.assign({}, fake, over), FIX, d, 85);
+  const wrote = (over) => { const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcft-')); S.youtube(Object.assign({}, fake, over), d, 85);
     const has = fs.existsSync(path.join(d, 'youtube-find.txt')); fs.rmSync(d, { recursive: true, force: true }); return has; };
   ok([wrote({ look: 'tilt', find: { ply: 9 } }), wrote({ look: 'tilt' }), wrote({})].join() === 'true,false,false', '…written beside youtube.txt, in a game that has one');
   ok(said.join(' ') === 'Sindarov wins in 25 moves. drawn in 60 moves. he never castled. Qg4 loses the thread. Gukesh walks into it.',

@@ -18,18 +18,7 @@
    "white": "sindarov",
    "black": "gukesh",
    "result": "draw",
-   "plies": 76,
-   "puzzle": {
-    "ply": 75,
-    "move": 38,
-    "side": "w",
-    "fen": "r2r4/1pp2p1k/2n4B/2p3R1/2P3P1/1PbN3P/8/3R2K1 w - - 11 38",
-    "uci": "g5h5",
-    "san": "Rh5",
-    "played": "Rh5",
-    "found": true,
-    "gap": 392
-   }
+   "plies": 76
   },
   {
    "game": 2,
@@ -37,8 +26,7 @@
    "white": "gukesh",
    "black": "sindarov",
    "result": "draw",
-   "plies": 40,
-   "puzzle": null
+   "plies": 40
   },
   {
    "game": 3,
@@ -46,18 +34,7 @@
    "white": "sindarov",
    "black": "gukesh",
    "result": "draw",
-   "plies": 120,
-   "puzzle": {
-    "ply": 115,
-    "move": 58,
-    "side": "w",
-    "fen": "8/8/b7/2p4p/P6P/2Kp4/4k3/4B3 w - - 5 58",
-    "uci": "e1d2",
-    "san": "Bd2",
-    "played": "Bd2",
-    "found": true,
-    "gap": 1455
-   }
+   "plies": 120
   },
   {
    "game": 4,
@@ -65,8 +42,7 @@
    "white": "gukesh",
    "black": "sindarov",
    "result": "draw",
-   "plies": 67,
-   "puzzle": null
+   "plies": 67
   },
   {
    "game": 5,
@@ -74,18 +50,7 @@
    "white": "sindarov",
    "black": "gukesh",
    "result": "sindarov",
-   "plies": 93,
-   "puzzle": {
-    "ply": 93,
-    "move": 47,
-    "side": "w",
-    "fen": "7k/6R1/4P2P/1p3p2/2p5/2P3K1/4r3/8 w - - 3 47",
-    "uci": "e6e7",
-    "san": "e7",
-    "played": "e7",
-    "found": true,
-    "gap": 1398
-   }
+   "plies": 93
   },
   {
    "game": 6,
@@ -93,18 +58,7 @@
    "white": "gukesh",
    "black": "sindarov",
    "result": "sindarov",
-   "plies": 50,
-   "puzzle": {
-    "ply": 28,
-    "move": 14,
-    "side": "b",
-    "fen": "r1bq2k1/pp2p1bp/1nn3p1/3p4/8/2N1BQ2/PPP2PPP/2KR1B1R b - - 0 14",
-    "uci": "d5d4",
-    "san": "d4",
-    "played": "d4",
-    "found": true,
-    "gap": 229
-   }
+   "plies": 50
   },
   {
    "game": 7,
@@ -112,18 +66,7 @@
    "white": "sindarov",
    "black": "gukesh",
    "result": "draw",
-   "plies": 96,
-   "puzzle": {
-    "ply": 83,
-    "move": 42,
-    "side": "w",
-    "fen": "5n2/1p3k2/p7/2P2r2/2pR2R1/P7/KPP2p2/6Br w - - 0 42",
-    "uci": "g1f2",
-    "san": "Bxf2",
-    "played": "Bxf2",
-    "found": true,
-    "gap": 818
-   }
+   "plies": 96
   },
   {
    "game": 8,
@@ -131,18 +74,7 @@
    "white": "gukesh",
    "black": "sindarov",
    "result": "draw",
-   "plies": 81,
-   "puzzle": {
-    "ply": 35,
-    "move": 18,
-    "side": "w",
-    "fen": "2rr2k1/p3ppbp/1p4p1/8/5P2/1Pn3P1/PB3PBP/1K1R3R w - - 1 18",
-    "uci": "b2c3",
-    "san": "Bxc3",
-    "played": "Bxc3",
-    "found": true,
-    "gap": 1466
-   }
+   "plies": 81
   },
   {
    "game": 9,
@@ -150,18 +82,7 @@
    "white": "sindarov",
    "black": "gukesh",
    "result": "draw",
-   "plies": 81,
-   "puzzle": {
-    "ply": 66,
-    "move": 33,
-    "side": "b",
-    "fen": "r6b/3k4/1q4p1/4p1Bn/1PQp4/p1P2P2/N7/1KR5 b - - 1 33",
-    "uci": "b6e6",
-    "san": "Qe6",
-    "played": "Qe6",
-    "found": true,
-    "gap": 414
-   }
+   "plies": 81
   },
   {
    "game": 10,
@@ -169,18 +90,7 @@
    "white": "gukesh",
    "black": "sindarov",
    "result": "draw",
-   "plies": 85,
-   "puzzle": {
-    "ply": 50,
-    "move": 25,
-    "side": "b",
-    "fen": "4rk2/ppp2pp1/2np4/4q3/4BP2/2P1Q3/PPP3P1/1K5R b - f3 0 25",
-    "uci": "e5e6",
-    "san": "Qe6",
-    "played": "Qe6",
-    "found": true,
-    "gap": 851
-   }
+   "plies": 85
   },
   {
    "game": 11,
@@ -188,18 +98,7 @@
    "white": "sindarov",
    "black": "gukesh",
    "result": "gukesh",
-   "plies": 136,
-   "puzzle": {
-    "ply": 74,
-    "move": 37,
-    "side": "b",
-    "fen": "2q5/p4rk1/3Pbp2/P1pBp1pp/2Q5/4P1PP/3R4/6K1 b - - 4 37",
-    "uci": "e6d5",
-    "san": "Bxd5",
-    "played": "Bxd5",
-    "found": true,
-    "gap": 913
-   }
+   "plies": 136
   },
   {
    "game": 12,
@@ -207,18 +106,7 @@
    "white": "gukesh",
    "black": "sindarov",
    "result": "sindarov",
-   "plies": 66,
-   "puzzle": {
-    "ply": 65,
-    "move": 33,
-    "side": "w",
-    "fen": "1k2r3/1p1brpR1/p2pq3/2p4p/2PB1b1P/1PPB1P2/P1K3Q1/7R w - c6 0 33",
-    "uci": "d4f2",
-    "san": "Bf2",
-    "played": "Bf2",
-    "found": true,
-    "gap": 148
-   }
+   "plies": 66
   },
   {
    "game": 13,

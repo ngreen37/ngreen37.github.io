@@ -4,7 +4,7 @@ Nate, 2026-11-26, from the growth list: **"let's do #1"** — predict each game 
 Championship on chesswild.com/wc/, with a free account, and a leaderboard across the match.
 
 **Until you run this, the predictions panel does not exist** — not broken, absent. `/wc/` still
-shows the match, the results and each game's puzzle; it probes for `predict_split` once and only
+shows the match and the results; it probes for `predict_split` once and only
 draws the three buttons and the leaderboard if it answers. Same posture as `follows-setup.md`.
 
 ## What a prediction is here — read this before changing it

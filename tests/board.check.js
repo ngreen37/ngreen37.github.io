@@ -93,7 +93,7 @@ const rule = (/\n([^\n]*::before[^{]*)\{\s*content: ''; position: absolute; inse
 const PAGES = [['games/park-tables/index.html', '.pt-sq.lt', '.pt-sq.dk', '.pt-board::before'], ['academy-bootcamp.md', '.bc-sq.lt', '.bc-sq.dk', '.bc-board::before'],
   ['academy-opening-trainer.html', '.ot-sq.lt', '.ot-sq.dk', '.ot-board::before'], ['index.md', '.mcb-sq', '.mcb-sq.d', '.mcb-grid::before'],
   ['games/free-play/index.html', '.fp-c.lt', '.fp-c.dk', '.fp-board::before'],
-  ['rating/index.html', '.rq-sq', '.rq-sq.d', '.rq-grid::before'], ['rating/game.html', '.rg-sq', '.rg-sq.d', '.rg-grid::before'], ['_sass/_pjcc-32-wc.scss', '.wc-sq.lt', '.wc-sq.dk', '.wc-board::before']];
+  ['rating/index.html', '.rq-sq', '.rq-sq.d', '.rq-grid::before'], ['rating/game.html', '.rg-sq', '.rg-sq.d', '.rg-grid::before']];
 const body = (src, sel) => { const at = src.indexOf('\n' + sel + ' {'); return at < 0 ? '' : src.slice(at, src.indexOf('}', at)); };
 for (const [f, lt, dk, board] of PAGES) {
   const s = text(f);
@@ -181,7 +181,7 @@ ok(old.length === 0, '⭐ the old woods are gone from every page and script', ol
 /* ── 8 · every checkered drawing on the site: his, or a world of its own and why ── */
 const HIS = ['academy-bootcamp.md', 'academy-opening-trainer.html', 'index.md', 'rating/game.html', 'games/free-play/index.html', 'games/park-tables/index.html', 'assets/games/pjcc_blindfold.html',
   'assets/games/pjcc_clearance.html', 'assets/games/pjcc_duel.html', 'assets/games/pjcc_fork.html', 'assets/games/pjcc_marchland.html', 'assets/games/pjcc_pirc.html', 'assets/games/pjcc_princess_dungeon.html',
-  'assets/js/pjcc-analysis.js', 'assets/js/pjcc-banner.js', 'assets/js/pjcc-board3d.js', 'assets/js/pjcc-chess.js', 'assets/js/pjcc-game-review.js', 'assets/js/pjcc-pieces.js', 'assets/js/pjcc-wc.js'];
+  'assets/js/pjcc-analysis.js', 'assets/js/pjcc-banner.js', 'assets/js/pjcc-board3d.js', 'assets/js/pjcc-chess.js', 'assets/js/pjcc-game-review.js', 'assets/js/pjcc-pieces.js'];
 const OWN = { 'assets/games/notation_run.html': 'lanes', 'assets/games/pjcc_battle_room.html': 'shut 2026-07-14, no page', 'assets/games/pjcc_chess_city.html': 'stone', 'assets/games/pjcc_sandmine.html': 'sand', 'share-card.md': 'a faint band' };
 const files = walk(ROOT, []).map((f) => path.relative(ROOT, f).replace(/\\/g, '/')).filter((f) => !/^docs\//.test(f) && !/^assets\/games\/checker-town\//.test(f));
 const unlisted = files.filter((f) => /\+[^;,\n]{0,24}\)\s*(?:%\s*2\b|&\s*1\b)/.test(text(f)) && !HIS.includes(f) && !OWN[f]);
