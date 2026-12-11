@@ -5542,8 +5542,8 @@ const server = http.createServer((req, res) => {
                && tbP.indexOf('TownJournal.is_open') < tbP.indexOf('left[turn] = maxf(')
                && /or Pad\.hit\(event, Pad\.LEFT\)\):\s*_resign\(\)/.test(tbTake) && !/Pad\.MINUS/.test(tbTake),
               '⭐ at the table the map stops the clock, and Select is the map\'s: Resign is the left button now  ("sometimes they just want to relax")');
-            ok((tbHand.match(/Pad\.word\(Pad\.MINUS\)/g) || []).length === 2
-               && (tbHand.match(/M map"/g) || []).length === 2 && /Pad\.word\(Pad\.LEFT\)/.test(tbHand) && !/"[^"]*\bY (hint|take back)/.test(tbHand),
+            ok((tbHand.match(/Pad\.word\(Pad\.MINUS\)/g) || []).length === 3
+               && (tbHand.match(/M map"/g) || []).length === 3 && /Pad\.word\(Pad\.LEFT\)/.test(tbHand) && !/"[^"]*\bY (hint|take back)/.test(tbHand),
               '…and its key line names the map\'s button and the pad\'s own letters  (a typed "Y" was the wrong button on his pad)');
             ok(/_btns\["map"\] = _button\("Map", _show_map\)/.test(tbC)
                && /func _finger\(\) -> bool:\s*return TouchPad\.probably_touch\(\) and not Pad\.using/.test(tbC)
@@ -6911,10 +6911,16 @@ const server = http.createServer((req, res) => {
           const engT = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-gauntlet-engine.js'), 'utf8');
           const rowsJ = [...engT.matchAll(/^\s*\[\s*(\d+),\s*(\d+),\s*(\d+),\s*([\d.]+),\s*([\d.]+),\s*(\d+),\s*([\d.]+),/gm)].map((m) => m.slice(1, 8).map(Number).join(','));
           const rowsG = [...aiT.matchAll(/^\t\[(\d+), (\d+), (\d+), ([\d.]+), ([\d.]+), (\d+), ([\d.]+),/gm)].map((m) => m.slice(1, 8).map(Number).join(','));
-          ok(rowsJ.length === 12 && rowsJ.join(' ') === rowsG.join(' ')
-             && /\[350, 2, 220, [^\n]*\{ "blunder": 0\.05 \}\]/.test(aiT) && /\[400, 2, 160, [^\n]*\{ "never_castle": true \}\]/.test(aiT),
-            '⭐ off the web the stand-in plays the site\'s measured ladder under 1400, row for row, Maxwell refusing to castle',
-            rowsG.length + ' rows');
+          // every row's extras key for key (camelCase on the site, snake_case here), and the plan every seat keeps
+          const ladJ = (/var LADDER_1400 = \[([\s\S]*?)\n\s*\];/.exec(engT) || [])[1] || '', ladG = (/const LADDER_1400 := \[([\s\S]*?)\n\]/.exec(aiT) || [])[1] || '';
+          const xOf = (s) => [...s.matchAll(/^\s*\[\s*(\d+),[^{\n]*\{([^}]*)\}/gm)].map((m) => m[1] + ':' + [...m[2].matchAll(/"?(\w+)"?: ([\w.]+)/g)]
+            .map((x) => x[1].replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()) + '=' + Number(x[2] === 'true' ? 1 : x[2] === 'false' ? 0 : x[2])).sort().join('&')).join(' ');
+          const icJ = /var IDEA_CP = (\d+), UNDO_CP = (\d+);/.exec(engT) || [], icG = [(/const IDEA_CP := (\d+)/.exec(aiT) || [])[1], (/const UNDO_CP := (\d+)/.exec(aiT) || [])[1]];
+          ok(rowsJ.length === 12 && rowsJ.join(' ') === rowsG.join(' ') && xOf(ladJ).split(' ').length === 12 && xOf(ladJ) === xOf(ladG)
+             && /\[400, 2, \d+, [^\n]*"never_castle": true/.test(aiT) && !!icJ[1] && icJ[1] === icG[0] && icJ[2] === icG[1]
+             && /p\.idea = IDEA_CP; p\.undo = UNDO_CP;\s*\n\s*for \(var k in row\[7\]\)/.test(engT) && /p\["idea"\] = IDEA_CP\n\tp\["undo"\] = UNDO_CP\n\tp\.merge\(row\[7\], true\)/.test(aiT),
+            '⭐ off the web the stand-in plays the site\'s measured ladder under 1400, row for row and blind spot for blind spot, Maxwell refusing to castle, every seat keeping its plan',
+            rowsG.length + ' rows · ' + xOf(ladG));
           const ctpT = fs.readFileSync(path.join(ROOT, 'games/checker-town/index.html'), 'utf8');
           const atT = (f) => ctpT.indexOf("/assets/js/" + f + "'");
           ok(atT('pjcc-towntable.js') > atT('pjcc-gauntlet-engine.js') && atT('pjcc-towntable.js') > atT('pjcc-adapt.js')
@@ -6927,7 +6933,7 @@ const server = http.createServer((req, res) => {
           const keyT = ['Math.min(base * 2.5, left / 8)', 'Math.min(base, left / 30)', 'Math.max(150, Math.floor(Math.min(want, left - 800)))', '(n >= 2 && n <= 4)'];
           const cpP = /var CP_LOSING = (-?\d+);[\s\S]*?var CP_SWING\s+= (-?\d+);/.exec(PT), cpD = /var CP_LOSING = (-?\d+);[\s\S]*?var CP_SWING\s+= (-?\d+);/.exec(ttT);
           ok(keyT.every((l) => ptThinkT.includes(l) && ttT.includes(l)) && !!cpP && !!cpD && cpP[1] === cpD[1] && cpP[2] === cpD[2]
-             && /if \(persona\) \{ persona\.timeMs = ms; return \{ persona: persona, negamax: true, movetime: ms \}; \}/.test(ttT),
+             && /if \(persona\) \{ persona\.timeMs = ms; planFor\(persona, seed, list \|\| \[\]\); return \{ persona: persona, negamax: true, movetime: ms \}; \}/.test(ttT),
             '⚠ …and its dial and its pacing are the Park Tables\' own (botDial, botThinkFor), word for word where they decide',
             cpD ? cpD[1] + ' / ' + cpD[2] : 'no constants');
           /* ⭐ OFF THE WEB, STOCKFISH BESIDE THE GAME  (his, 2026-10-28: "yes, go ahead and build that brain") */
@@ -6994,7 +7000,7 @@ const server = http.createServer((req, res) => {
              && /ChessRules\.in_check\(S, str\(S\.turn\)\)/.test(paceT)
              && /var ms := TablePace\.ms\(_pace\(key\), S, clock, _cps\)/.test(brT)
              && /return pace_ms if pace_ms > 0 else GameState\.ladder\.seat_ms\(key\)/.test(fnGd(brT, '_pace'))
-             && /if _sf\.score\(\) != null:\s*\n\t+_cps\.append\(int\(_sf\.score\(\)\)\)/.test(fnGd(brT, '_process')),
+             && /if _sf\.score\(\) != null:\s*\n\t+answered_cp = int\(_sf\.score\(\)\)\s*\n\t+_cps\.append\(answered_cp\)/.test(fnGd(brT, '_process')),
             '…for as long as the site\'s thinkFor says: the same pace, thirtieth, 2.5 times and eighth, the same two pawns down and the same swing, off its own scores',
             cpG ? cpG[1] + ' / ' + cpG[2] : 'no constants');
           /* ⭐ THEIR SYSTEMS OFF THE WEB  (his, 2026-10-28: "toward 1.0"): the site's pjcc-systems.js, ported once */
@@ -7036,7 +7042,7 @@ const server = http.createServer((req, res) => {
           ok(trJ !== '' && trJ === trG && /trades: row\[0\] >= TRADES_FROM \};/.test(engT) && /"trades": int\(row\[0\]\) >= TRADES_FROM \}/.test(aiT)
              && /"took": to if capture else -1,/.test(ruT) && /var at := int\(S\.get\("took", -1\)\)\n\t\tif not bool\(P\.trades\) or at < 0 or sp >= beta:/.test(negaG)
              && /var owed: bool = bool\(P\.trades\) and took >= 0 and/.test(bestG) && /if P\.tilt > 0\.0 and not owed:/.test(bestG)
-             && /var n: float = [^\n]* if P\.noise > 0\.0 and not owed else 0\.0\n\t+var sc := -_nega\([^\n]*, -\(alpha - n\), 1, P\) \+ n\n/.test(bestG)
+             && /var n: float = [^\n]* if P\.noise > 0\.0 and not owed else 0\.0\n(?:\t+[^\n]*\n){0,5}\t+var raw := -_nega\([^\n]*, -\(alpha - n\), 1, P\)\n[\s\S]*?\t+var sc := raw \+ n\n/.test(bestG)
              && /if owed\(S, moves\):\n\t\treturn \{\}/.test(fnGd(tsT, 'next'))
              && /if took >= 0 and elo >= ChessAI\.TRADES_FROM:/.test(thinkB)
              && /if _sf_owe != "" and uci\.substr\(2, 2\) != _sf_owe and top\.length\(\) >= 4 and top\.substr\(2, 2\) == _sf_owe:\n\t+uci = top\n/.test(fnGd(brT, '_process'))
@@ -7044,6 +7050,68 @@ const server = http.createServer((req, res) => {
              && /_pv_last = ""\n\t_pv_prev = ""/.test(fnGd(uciT, 'go')),
             '⛔ from ' + (trG || '?') + ' a trade is finished off the web as on it  (his 12-10: "above like 800, to exchange minor and major pieces almost all of the time")',
             'one threshold: the referee\'s took, the search clean mid-trade, the systems waiting, Stockfish\'s own first choice over its dice');
+          /* ⭐ WHAT A PERSON DOES NOT SEE, ITS OWN READ, A LOST GAME RESIGNED (his 12-10, "do all five"): the site's numbers,
+             and tests/ai.sh plays the port against the site's own functions */
+          const aiJ = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-chess-ai.js'), 'utf8');
+          const numsOf = (t) => ((t || '').match(/-?\d+(?:\.\d+)?/g) || []).map(Number).join();
+          const reachJ = numsOf((/var REACH = \[([^\]]*)\]/.exec(aiJ) || [])[1]), reachG = numsOf((/const REACH := \[([^\]]*)\]/.exec(aiT) || [])[1]);
+          const aimJ = (/var AIM = \{([^}]*)\}/.exec(aiJ) || [])[1] || '', aimG = (/const AIM := \{([^}]*)\}/.exec(aiT) || [])[1] || '';
+          const aimOf = (t) => [...t.matchAll(/"?(\w+)"?: ([\d.]+)/g)].map((m) => m[1] + ' ' + Number(m[2])).join();
+          ok(reachJ !== '' && reachJ === reachG && aimOf(aimJ) === aimOf(aimG) && aimOf(aimG).split(',').length === 4
+             && /if ply == 1 and float\(P\.blind_now\) > 0\.0:/.test(fnGd(aiT, '_nega'))
+             && /P\.blind_now = 0\.0 if owed else float\(P\.blind\)/.test(bestG) && /P\.root_to = int\(m\.to\)/.test(bestG)
+             && /var raw = -nega\(child, d-1, -INF, -\(alpha - n\), 1, P\), sc = raw \+ n;/.test(aiJ)
+             && /if raw > alpha - n:\s*\n\t+top = maxf\(top, raw\)\s*\n\t+else:\s*\n\t+bound\.append/.test(bestG)
+             && /best\["eval_cp"\] = /.test(bestG),
+            '⭐ off the web a person\'s blind spots are the site\'s: the same weights by reach and by what the reply lands on, at ply one, never on a take-back owed; and its own read the same way',
+            reachG + ' · ' + aimOf(aimG));
+          /* ⭐ A FAVORITE IDEA, NEVER UNDOING (his 12-10, #3): the plan a seed gives, how long it lasts, what it weighs, and the
+             move it is told not to take back, the site's. tests/ai.sh plays its plans, reads and undos against the site's own */
+          const aiJn = aiJ.replace(/\r\n/g, '\n'), ideaJ = (/function ideaFor\(S, P\)\{[\s\S]*?\n\}/.exec(aiJn) || [''])[0], ideaG = fnGd(aiT, '_idea_for');
+          const plansOf = (s) => [...s.matchAll(/\[['"]([qrnbp])['"], (at|storm|posts\[[^\]]*\])\]/g)].map((m) => m[1] + ':' + m[2].replace(/>>>/g, '>>').replace(/\s/g, '')).join(' ');
+          const postsOf = (s) => numsOf((/posts :?= ([^;\n]*)/.exec(s) || [])[1]);
+          const imJ = (/var IDEA_MOVES = (\d+);/.exec(aiJn) || [])[1] || '', imG = (/const IDEA_MOVES := (\d+)/.exec(aiT) || [])[1] || '';
+          const corT = gdTxt('tests/ai_corpus.js'), aitT = gdTxt('tests/ai_test.gd');
+          ok(imJ !== '' && imJ === imG && plansOf(ideaJ).split(' ').length === 7 && plansOf(ideaJ) === plansOf(ideaG) && postsOf(ideaJ) === postsOf(ideaG)
+             && ['0x85EBCA6B', '0xC2B2AE35', '0x9E3779B1'].every((k) => aiJn.includes(k) && aiT.includes(k))
+             && /men<=6\) return null;/.test(ideaJ) && /if ek < 0 or men <= 6:\n\t\treturn \{\}/.test(ideaG)
+             && /if\(P\.ideaNow\) s \+= \(P\.ideaNow\.side==='w'\? 1 : -1\) \* ideaBonus\(b, P\.ideaNow\);/.test(aiJn)
+             && /if not I\.is_empty\(\):\n\t\ts \+= \(1\.0 if str\(I\.side\) == "w" else -1\.0\) \* _idea_bonus\(b, I\)\n\treturn s/.test(fnGd(aiT, 'eval_white'))
+             && /if P\.tilt > 0\.0 and not owed:[\s\S]*?\n\tif float\(P\.idea\) > 0\.0 and P\.idea_seed != null:\n\t\tP\.idea_now = _idea_for\(S, P\)/.test(bestG)
+             && /n -= P\.undo;/.test(aiJn) && /if float\(P\.undo\) > 0\.0 and bk\.size\(\) == 2 and int\(m\.from\) == int\(bk\[0\]\) and int\(m\.to\) == int\(bk\[1\]\):\n\t+n -= float\(P\.undo\)/.test(bestG)
+             && /score -= ideaBonus\(E\.makeMove\(S, best\)\.b, P\.ideaNow\);/.test(aiJn) && /sv -= _idea_bonus\(ChessRules\.make_move\(S, best\)\.b, P\.idea_now\)/.test(bestG)
+             && /AI\.ideaFor\(S\(fen\)/.test(corT) && /\t\t_ideas\(c\)\n/.test(aitT) && /A\._idea_for\(/.test(aitT),
+            '⭐ off the web a seat keeps a favorite idea and does not undo its last move, as the site\'s: ' + (imG || '?') + ' moves a plan, the same seven plans by the same seed (tests/ai.sh plays them)',
+            plansOf(ideaG));
+          const plG = fnGd(aiT, 'plan_for');
+          ok(/persona\.ideaSeed = st\.ideaSeed;\s*persona\.back = botBack\(st\);/.test(PT)
+             && /function planFor\(persona, seed, list\) \{/.test(ttT) && /persona\.timeMs = ms; planFor\(persona, seed, list \|\| \[\]\);/.test(ttT)
+             && /dialFor\(s, S, q\.clock \|\| null, q\.off \? \(\+q\.elo \|\| 0\) : 0, q\.seed, g\.list\)/.test(ttT)
+             && /"seed": idea_seed \}/.test(thinkB) && /persona\["time_ms"\] = 1500\n\tChessAI\.plan_for\(persona, idea_seed, moves\)/.test(thinkB)
+             && /moves\[moves\.size\(\) - 2\] if moves\.size\(\) >= 2/.test(plG) && /list\[list\.length - 2\]/.test(ttT)
+             && /idea_seed = randi\(\)/.test(fnGd(tabT, '_start')) && /idea_seed = int\(g\.get\("idea_seed", randi\(\)\)\)/.test(fnGd(tabT, '_resume'))
+             && /"idea_seed": idea_seed \}\)/.test(fnGd(tabT, '_save')) && /_brain\.idea_seed = idea_seed\n\t_brain\.think\(/.test(fnGd(tabT, '_their_turn')),
+            '⭐ …the seed drawn once a game and kept on the save, as the Park Tables keep theirs, and handed to whichever brain answers',
+            'the stand-in\'s plan_for, the site\'s door (planFor), the Park Tables (botBack): its own last move is the one before yours');
+          const resOf = (t) => [...(t || '').matchAll(/\[(\d+), \[([^\]]*)\]\]/g)].map((m) => m[1] + ':' + numsOf(m[2])).join(' ');
+          const resJ = resOf((/var RESIGN = \[([\s\S]*?)\n\s*\];/.exec(engT) || [])[1]), resG = resOf((/const RESIGN := \[([\s\S]*?)\n\]/.exec(aiT) || [])[1]);
+          const cfJ = (/var CONCEDE_FROM = (\d+);/.exec(engT) || [])[1] || '', cfG = (/const CONCEDE_FROM := (\d+)/.exec(aiT) || [])[1] || '';
+          ok(resJ.split(' ').length === 4 && resJ === resG && cfJ !== '' && cfJ === cfG
+             && numsOf((/var RESIGN_AT = \[([^\]]*)\]/.exec(engT) || [])[1]) === numsOf((/const RESIGN_AT := \[([^\]]*)\]/.exec(aiT) || [])[1])
+             && /^[^#\n]*bash "\$S\/ai\.sh"/m.test(suiteT),
+            '⭐ off the web a lost game is resigned on the site\'s numbers: from ' + (cfG || '?') + ', the same chance per move by band and by score (tests/ai.sh plays it)',
+            resG);
+          const omG = fnGd(tabT, '_on_moved'), vdG = fnGd(tabT, '_verdict');
+          ok(/var v := _verdict\(\)\s*\n\t+if v == "resign":\s*\n\t+_end\("1-0" if side == "w" else "0-1", "%s resigned\." % who\)\s*\n\t+return\s*\n\t+_apply\(m\)/.test(omG)
+             && /if v == "draw" and result == "":\s*\n\t+offer = moves\.size\(\)/.test(omG)
+             && /_brain\.answered_cp == null/.test(vdG) && /not _concedes\(\)/.test(vdG) && /ChessAI\.verdict_for_elo\(_seat_elo\(\)/.test(vdG)
+             && /func _concedes\(\) -> bool:\s*\n\treturn false/.test(rd('battle_table.gd'))
+             && /if mover == side:\s*\n\t+offer = 0/.test(fnGd(tabT, '_apply')) && /\n\toffer = 0/.test(fnGd(tabT, '_takeback'))
+             && /if _offered\(\):\s*\n\t+tools = \[_btns\["draw_yes"\], _btns\["draw_no"\]\]/.test(fnGd(tabT, '_play_layout'))
+             && /if best\.has\("eval_cp"\):\s*\n\t+answered_cp = int\(best\.eval_cp\)/.test(fnGd(brT, '_answer'))
+             && /answered_cp = int\(d\.cp\)/.test(fnGd(brT, '_process')) && /ready\[tok\] = mv \? \{ uci: uci\(mv\), cp: mv\.evalCp/.test(ttT),
+            '⭐ …and at the town\'s table a seat resigns instead of moving, offers a draw with its move, and your move declines it; never a Campaign army',
+            'on a fresh score from whichever brain answered: the stand-in\'s own read, Stockfish\'s, the site\'s door');
           /* ⭐ THE STANDALONE WINDOWS BUILD  (his, 2026-10-28: "build a standalone windows build") */
           const presetT = gdTxt('export_presets.cfg'), projT = gdTxt('project.godot');
           const winP = (/\[preset\.\d+\]\n\nname="Windows Desktop"[\s\S]*?(?=\n\[preset\.\d+\]\n|$)/.exec(presetT) || [''])[0];
@@ -7880,7 +7948,7 @@ const server = http.createServer((req, res) => {
               'placeholders, his': /⭐ PLACEHOLDERS, HIS TO CRAFT/.test(tsT) && /"frown": \[/.test(tsT) && /"smile": \[/.test(tsT),
               'calm, none': /if not REACT\.has\(kind\) or TableFX\.calm\(\) or not is_visible_in_tree\(\):\s*\n\t\treturn/.test(tsF('react')),
               'lean while they think': /thinking = true\s*\n\t_seat\.lean\(true\)/.test(ctF('_their_turn'))
-                && /_seat\.lean\(false\)\s*\n\t_apply\(m\)/.test(ctF('_on_moved')) && /_seat\.lean\(false\)/.test(ctF('_end')),
+                && /_seat\.lean\(false\)\s*\n\tvar v := _verdict\(\)[\s\S]*?\n\t_apply\(m\)/.test(ctF('_on_moved')) && /_seat\.lean\(false\)/.test(ctF('_end')),
               'every move judged': /var before := S\s*\n\tS = _make\(S, m\)\s*\n\t_judge\(before, mover\)/.test(ctF('_apply'))
                 && /func _make\(s0: Dictionary, m: Dictionary\) -> Dictionary:\s*\n\treturn ChessRules\.make_move\(s0, m\)/.test(ctF('_make')),
               'only your move': /_face = TableJudge\.verdict\(before, S, side\) if mover == side and _walk\.is_empty\(\) else ""/.test(ctF('_judge')),
@@ -8017,7 +8085,7 @@ const server = http.createServer((req, res) => {
               'the brain drops its system': /if not _web and not stand_in and not study and not off:/.test(tbT)
                 && /"off": off, "elo": elo if off else null, "sys": sys if sys != "" else null/.test(tbT),
               'and so does the site\'s': /if \(!q\.study && !q\.off && SYS\(\)\)/.test(ttJ) && /var id = q\.sys \|\| /.test(ttJ)
-                && /dialFor\(s, S, q\.clock \|\| null, q\.off \? \(\+q\.elo \|\| 0\) : 0\)/.test(ttJ),
+                && /dialFor\(s, S, q\.clock \|\| null, q\.off \? \(\+q\.elo \|\| 0\) : 0, q\.seed, g\.list\)/.test(ttJ),
               'nobody\'s time, never a wait': /and _cut\.is_empty\(\) and _walk\.is_empty\(\):/.test(ctT)
                 && /if not _walk\.is_empty\(\):\s*\n\t\t_finish_walk\(\)\s*\n\t\treturn/.test(ctF('_take'))
                 && /if TableFX\.calm\(\):\s*\n\t\t_finish_walk\(\)/.test(ctF('_start')),

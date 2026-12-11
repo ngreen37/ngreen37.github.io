@@ -66,10 +66,17 @@
     return Math.max(150, Math.floor(Math.min(want, left - 800)));
   }
   /* The Park Tables' botDial: the rating is the only dial, and it resolves to the negamax under 1400. */
-  function dialFor(s, S, clock, off) {
+  /* ⭐ ITS PLAN AND THE MOVE IT WOULD BE TAKING BACK, as at the Park Tables: the seed is the table's, once a game; its
+     own last move is the one before yours */
+  function planFor(persona, seed, list) {
+    if (typeof seed === 'number') persona.ideaSeed = seed >>> 0;
+    var own = list.length >= 2 ? list[list.length - 2] : '';
+    persona.back = own.length >= 4 ? [C().sqFromName(own.slice(2, 4)), C().sqFromName(own.slice(0, 2))] : null;
+  }
+  function dialFor(s, S, clock, off, seed, list) {
     var eng = E(), elo = off || eloOf(s), ms = thinkFor(s, S, clock);
     var persona = eng.personaForElo ? eng.personaForElo(elo) : null;
-    if (persona) { persona.timeMs = ms; return { persona: persona, negamax: true, movetime: ms }; }
+    if (persona) { persona.timeMs = ms; planFor(persona, seed, list || []); return { persona: persona, negamax: true, movetime: ms }; }
     return { skill: eng.skillForElo(elo), blunder: eng.blunderForElo(elo), movetime: ms };
   }
 
@@ -118,7 +125,7 @@
         }
       } catch (e) {}
     }
-    E().move(S, dialFor(s, S, q.clock || null, q.off ? (+q.elo || 0) : 0)).then(function (mv) {
+    E().move(S, dialFor(s, S, q.clock || null, q.off ? (+q.elo || 0) : 0, q.seed, g.list)).then(function (mv) {
       if (mv && typeof mv.evalCp === 'number') {
         cps.push(mv.evalCp);
         if (dial && dialKey === q.key) { try { dial.note(mv.evalCp); } catch (e) {} }

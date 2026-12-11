@@ -655,5 +655,28 @@ console.log('\n── AUSTON ─────────────────
   check('⚠ …nor does anyone signed out', !heard());
 }
 
+/* ══ WHOSE RESIGNATION, WHOSE MATE (12-10): she can resign now, and you can sit as Black ══════ */
+{
+  const has = (A, kind) => A.debug().observations.some((o) => o.kind === kind);
+  const one = (game) => { const { A } = world(null); A.greet('auston'); A.logGame(Object.assign({ bot: 'auston', plies: 40 }, game)); return A; };
+  check('you resigned to her: she remembers it', has(one({ result: '0-1', side: 'w', reason: 'resignation' }), 'last_resign'));
+  check('⚠ SHE resigned: "Last time you resigned" is not hers to say, from either chair',
+    !has(one({ result: '1-0', side: 'w', reason: 'resignation' }), 'last_resign') &&
+    !has(one({ result: '0-1', side: 'b', reason: 'resignation' }), 'last_resign'));
+  check('she mated you while you sat as Black: she remembers it', has(one({ result: '1-0', side: 'b', reason: 'checkmate' }), 'last_mate'));
+  check('⚠ YOU mated HER from the black side: "Last time I mated you" would be false', !has(one({ result: '0-1', side: 'b', reason: 'checkmate' }), 'last_mate'));
+  // ⚠ one game against HER first: until there is one, all she has to say is hello. ⚠ And a tick after her greeting:
+  //   her window is games strictly after it, and warm code logs all four inside the same millisecond
+  const run = (r) => {
+    const { A } = world(null); A.greet('auston');
+    const t0 = Date.now(); while (Date.now() === t0) { /* one tick */ }
+    A.logGame({ bot: 'auston', result: '1/2-1/2', side: 'w', plies: 80, reason: 'threefold' });
+    for (const b of ['argus', 'nate', 'dad']) A.logGame({ bot: b, result: r, side: 'b', plies: 40, reason: 'checkmate' });
+    return A;
+  };
+  check('three losses as Black are a rough patch', has(run('1-0'), 'rough_patch'));
+  check('⚠ three WINS as Black are not', !has(run('0-1'), 'rough_patch'));
+}
+
 console.log(`\n  ${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

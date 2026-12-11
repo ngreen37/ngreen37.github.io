@@ -12,6 +12,8 @@
  *  - mat/pst : weights on material vs piece-square placement (mat-only = a greedy recruit)
  *  - aggr    : bonus for own pieces crowding the enemy king (an attacker's bias)
  *  - trades  : a trade is finished before the board is judged (every rung from 800; see nega)
+ *  - idea    : cp it overrates its plan by, a piece toward a square, ~7 moves at a time (ideaSeed: once a game)
+ *  - undo    : cp against taking its own last move back (back: that move reversed, from the caller)
  *
  *  Browser: window.PJCCChessAI. Node: require (auto-loads ./pjcc-chess.js).
  */
@@ -66,6 +68,7 @@ function evalWhite(S, P){
       s += (c==='w'? 1 : -1) * P.aggr * (7 - cheb(i, ek));
     }
   }
+  if(P.ideaNow) s += (P.ideaNow.side==='w'? 1 : -1) * ideaBonus(b, P.ideaNow);
   return s;
 }
 
@@ -103,6 +106,10 @@ function nega(S, depth, alpha, beta, ply, P){
     return sp;
   }
   order(moves, S.b);
+  if(ply===1 && P.blindNow){
+    var seen = moves.filter(function(m){ return !unseen(P, S, m); });
+    if(seen.length) moves = seen;
+  }
   var best=-INF;
   for(var i=0;i<moves.length;i++){
     var sc = -nega(E.makeMove(S, moves[i]), depth-1, -beta, -alpha, ply+1, P);
@@ -113,10 +120,36 @@ function nega(S, depth, alpha, beta, ply, P){
   return best;
 }
 
+/* ⭐ WHAT A PERSON DOES NOT SEE (his 12-10, "do all five"). Some of your replies go unnoticed, the SAME ones for the
+   whole think (a hash of the think's glance and the move), so it leaves a piece where you can take it rather than
+   rolling dice per line. `blind` is the base rate; `spot` names the seat's own blind spot, `spotX` how blind.
+   ⭐ THE WEIGHTS ARE PEOPLE'S: 116,757 blunders on offer in 7,500 Lichess rapid positions (800-1799), 872 played,
+   fitted jointly with how tempting the move was (a capture: 5.8x). They miss a QUIET reply (2.13) and a LONG one;
+   ⚠ a recapture they see (0.27): the 1.55 a capture's refutation shows alone is the capture's temptation. */
+var REACH = [0, 0.72, 0.95, 1.37, 1.54];                      // by squares the reply travels: 1, 2, 3, 4+
+var AIM = { quiet: 2.13, other: 0.84, mover: 0.57, took: 0.27 };
+function spotOf(spot, S, m){
+  var p = S.b[m.from].toLowerCase(), dr = ((m.to/8)|0) - ((m.from/8)|0), df = (m.to%8) - (m.from%8);
+  if(spot==='knight') return p==='n';
+  if(spot==='long') return cheb(m.from, m.to) >= 4;
+  if(spot==='quiet') return !S.b[m.to] && !m.ep;
+  if(spot==='back') return p!=='p' && p!=='k' && (S.turn==='w' ? dr>0 : dr<0);
+  return false;
+}
+function unseen(P, S, m){
+  var aim = (!S.b[m.to] && !m.ep) ? 'quiet' : m.to===S.took ? 'took' : m.to===P.rootTo ? 'mover' : 'other';
+  var w = REACH[Math.min(4, cheb(m.from, m.to))] * AIM[aim] * (P.spot && spotOf(P.spot, S, m) ? P.spotX : 1);
+  var h = P.glance ^ Math.imul(m.from + 1, 0x9E3779B1) ^ Math.imul(m.to + 1, 0x85EBCA77);
+  h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D); h = Math.imul(h ^ (h >>> 12), 0x297A2D39); h ^= h >>> 15;
+  return (h >>> 0) / 4294967296 < P.blindNow * w;
+}
+
 function norm(p){ p=p||{}; return {
   depth: p.depth||2, blunder: p.blunder||0,
   mat: p.mat==null?1:p.mat, pst: p.pst==null?1:p.pst, aggr: p.aggr||0,
   noise: p.noise||0, tilt: p.tilt||0, neverCastle: !!p.neverCastle, trades: !!p.trades,
+  blind: p.blind||0, spot: p.spot||'', spotX: p.spotX==null?1:p.spotX,
+  idea: p.idea||0, ideaSeed: p.ideaSeed, undo: p.undo||0, back: p.back||null,
   timeMs: p.timeMs||600, name: p.name||'' }; }
 
 /* ⭐ TILT — THEY FALL APART WHEN THEY ARE LOSING (2026-09-13).
@@ -128,6 +161,40 @@ function norm(p){ p=p||{}; return {
    minor is ~320. 300 means "a piece down or worse" — losing the queen triggers it outright,
    dropping a pawn does not. */
 var TILT_CP = 300;
+
+/* ⭐ A FAVORITE IDEA (his 12-10, "do all five"): a person overrates one plan for several moves, its knight on e5 or
+   its pieces at your king, where this search's error used to be fresh every move. Measured on 15,000 Lichess rapid games
+   against the bots playing on from the same positions: without it the 1000 moved the same piece 26% of the time to
+   people's 20% at its level and undid a quiet move nearly 3x as often, shuffling. A plan a seed picks, one per IDEA_MOVES; none in an ending of six
+   pieces or fewer, where it would read a dead draw as winning. */
+var IDEA_MOVES = 7;
+function fmix(h){ h ^= h >>> 16; h = Math.imul(h, 0x85EBCA6B); h ^= h >>> 13; h = Math.imul(h, 0xC2B2AE35); return (h ^ (h >>> 16)) >>> 0; }
+function ideaFor(S, P){
+  var side = S.turn, b = S.b, ek = -1, own = {}, men = 0, i, p, c, pl;
+  for(i=0;i<64;i++){ p=b[i]; if(!p) continue; c=(p>='A'&&p<='Z')?'w':'b'; pl=p.toLowerCase();
+    if(pl!=='k' && pl!=='p') men++;
+    if(pl==='k' && c!==side) ek=i; else if(c===side) own[pl]=(own[pl]||0)+1; }
+  if(ek<0 || men<=6) return null;
+  var h = fmix(fmix(P.ideaSeed >>> 0) ^ Math.imul(Math.floor(((S.full||1)-1) / IDEA_MOVES) * 2 + (side==='w'?1:2), 0x9E3779B1));
+  var kr=(ek/8)|0, kf=Math.min(6, Math.max(1, ek%8)), fwd = side==='w'? 1 : -1;
+  var at = Math.min(7, Math.max(0, kr + 2*fwd))*8 + kf, storm = (side==='w'? 2 : 5)*8 + kf;
+  var posts = side==='w' ? [26,27,28,29] : [34,35,36,37];            // c5-f5, c4-f4
+  var plans = [];
+  if(own.q) plans.push(['q', at]);
+  if(own.r) plans.push(['r', at]);
+  if(own.n) plans.push(['n', at], ['n', posts[h % 4]]);
+  if(own.b) plans.push(['b', at], ['b', posts[(h >>> 3) % 4]]);
+  if((own.p||0) >= 3) plans.push(['p', storm]);
+  if(!plans.length) return null;
+  var pick = plans[(h >>> 8) % plans.length];
+  return { side: side, kind: pick[0], to: pick[1], cp: P.idea };
+}
+function ideaBonus(b, I){
+  var s = 0;
+  for(var i=0;i<64;i++){ var p=b[i]; if(!p || p.toLowerCase()!==I.kind || ((p>='A'&&p<='Z')?'w':'b')!==I.side) continue;
+    var dd = cheb(i, I.to); if(dd < 4) s += I.cp * (4 - dd) / 4; }
+  return s;
+}
 
 // Best move for the side to move under `persona`. Returns a move object, or null if none.
 function bestMove(S, persona){
@@ -172,21 +239,27 @@ function bestMove(S, persona){
      twenty. No tilt and no noise on that one move: the weakness stays in every other move. */
   var owed = P.trades && S.took >= 0 && moves.some(function(m){ return m.to === S.took; });
   var useDepth = P.depth, useNoise = owed ? 0 : P.noise;
+  P.blindNow = owed ? 0 : P.blind;
+  if(P.blindNow) P.glance = (Math.random() * 4294967296) | 0;   // ⚠ drawn only when on: a seeded game without it stays move for move
   if(P.tilt && !owed){
     var ev = evalWhite(S, P), mine = (S.turn==='w') ? ev : -ev;
     if(mine <= -TILT_CP && Math.random() < P.tilt) useDepth = Math.max(1, P.depth - 1);
   }
+  P.ideaNow = (P.idea && P.ideaSeed != null) ? ideaFor(S, P) : null;   // after tilt: losing is read off the board, not the plan
 
   NODES=0; DEADLINE = Date.now() + P.timeMs;
-  var best = moves[0];
+  var best = moves[0], score = null;
   for(var d=1; d<=useDepth; d++){
-    var aBest=null, aScore=-INF, alpha=-INF, prev=best;
+    var aBest=null, aScore=-INF, alpha=-INF, prev=best, top=-INF, bound=[];
     // search the previous-best move first for better pruning
     moves.sort(function(a,b){ return (b===prev?1:0) - (a===prev?1:0); });
     try {
       for(var i=0;i<moves.length;i++){
-        var n = useNoise ? (Math.random()*2 - 1) * useNoise : 0;
-        var sc = -nega(E.makeMove(S, moves[i]), d-1, -INF, -(alpha - n), 1, P) + n;
+        var n = useNoise ? (Math.random()*2 - 1) * useNoise : 0, child = E.makeMove(S, moves[i]);
+        if(P.undo && P.back && moves[i].from===P.back[0] && moves[i].to===P.back[1]) n -= P.undo;   // people seldom undo a move
+        P.rootTo = moves[i].to;
+        var raw = -nega(child, d-1, -INF, -(alpha - n), 1, P), sc = raw + n;
+        if(raw > alpha - n){ if(raw > top) top = raw; } else bound.push(child, raw, moves[i].to);   // a fail-low is a ceiling, not a score
         /* ⭐ MISJUDGEMENT, NOT DICE (2026-09-12). Nate: "re-calibrate so the bots
            consistently play at their level, not just best-move-or-blunder."
            `blunder` throws the position away and plays a RANDOM LEGAL MOVE, which does not
@@ -206,14 +279,32 @@ function bestMove(S, persona){
       }
     } catch(e){ if(e===ABORT) break; throw e; }
     if(aBest) best = aBest;
+    /* ⭐ ITS OWN READ, WITHOUT THE NOISE: the best move's score, so `evalCp` means what Stockfish's means. Every negamax
+       move went out with none, and Auston's dial reads nothing else: from 09-13 to 12-10 it never moved. At the last
+       depth a fail-low that could still beat it is proven, to 25cp: exact cost 50-60% more per think, this ~20%. */
+    score = top;
+    if(d === useDepth) try {
+      for(var j=0;j<bound.length;j+=3) if(bound[j+1] > top + 25){
+        var t2 = top + 25;
+        P.rootTo = bound[j+2];
+        if(-nega(bound[j], d-1, -t2-1, -t2, 1, P) > t2){ var v = -nega(bound[j], d-1, -INF, -top, 1, P); if(v > top) top = v; }
+      }
+      score = top;
+    } catch(e2){ if(e2!==ABORT) throw e2; }
     if(Date.now() > DEADLINE) break;
     if(aScore >= MATE - 100) break;   // found a forced mate; stop deepening
   }
+  // in centipawns from the side to move, mate folded to ±1500 as the bridge folds Stockfish's; its plan's bonus taken off
+  if(score !== null && P.ideaNow && Math.abs(score) < MATE - 1000) score -= ideaBonus(E.makeMove(S, best).b, P.ideaNow);
+  if(score !== null) best.evalCp = Math.abs(score) >= MATE - 1000 ? (score > 0 ? 1500 : -1500)
+                                 : Math.max(-1500, Math.min(1500, Math.round(score / P.mat)));
   return best;
 }
 
 // Score a position from White's POV (exposed for tests / debugging).
 function evalPosition(S, persona){ return evalWhite(S, norm(persona)); }
+// The plan its seed gives the side to move, or null (exposed for tests: the town's copy is held to it).
+function ideaOf(S, persona){ return ideaFor(S, norm(persona)); }
 
-return { bestMove: bestMove, evalPosition: evalPosition };
+return { bestMove: bestMove, evalPosition: evalPosition, ideaFor: ideaOf };
 }));

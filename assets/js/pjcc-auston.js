@@ -562,7 +562,7 @@
          the seat you are meant to be able to beat. — */
     if (recent.length >= 3) {
       var lost = 0;
-      for (var i = 0; i < recent.length; i++) { if (recent[i].r === '0-1') lost++; else break; }
+      for (var i = 0; i < recent.length; i++) { if (youLost(recent[i])) lost++; else break; }   // ⚠ by side: '0-1' was a Black WIN
       if (lost >= 3) add('rough_patch', 800, { n: lost });
     }
 
@@ -574,8 +574,9 @@
     if (now.creator && now.creator.n > ((then.creator && then.creator.n) || 0)) add('vs_creator', 860, { rec: now.creator.rec });
 
     if (vs.last) {
-      if (vs.last.w === 'resignation')       add('last_resign', 660, { n: vs.last.n });
-      else if (vs.last.w === 'checkmate' && vs.last.r === '0-1') add('last_mate', 500, { n: vs.last.n });
+      // ⚠ YOURS: from 12-10 she can resign too, and "Last time you resigned" over her own resignation is false
+      if (vs.last.w === 'resignation' && youLost(vs.last)) add('last_resign', 660, { n: vs.last.n });
+      else if (vs.last.w === 'checkmate' && youLost(vs.last)) add('last_mate', 500, { n: vs.last.n });
       if (vs.last.n >= 60)                   add('last_long',   540, { n: Math.ceil(vs.last.n / 2) });
     }
 

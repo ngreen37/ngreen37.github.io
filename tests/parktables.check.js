@@ -1391,6 +1391,98 @@ const BOT = 'maxwell';
   await pc.evaluate(() => localStorage.removeItem('__who'));
   await pc.close();
 
+  /* ── 16. FROM 1000 A BOT RESIGNS A LOST GAME AND OFFERS A DRAW IN A DEAD ONE (his 12-10, "do all five") ──
+     ⚠ THE DIE IS FORCED INSIDE verdictForElo, NOT THROUGH Math.random: a forced Math.random also moves the bot's own
+     noise, so the board under test stops being the board seeded. `__roll` unset = the page's real die. */
+  const pv = await b.newPage();
+  await pv.setViewport({ width: 1000, height: 1250 });
+  pv.on('dialog', (d) => d.accept());
+  pv.on('pageerror', e => { if (!BENIGN.test(String(e))) errs.push('verdict page: ' + String(e).slice(0, 200)); });
+  await pv.evaluateOnNewDocument(() => {
+    const trap = (name, patch) => { let real; Object.defineProperty(window, name, { configurable: true,
+      get: () => real, set: (v) => { real = v; if (v) patch(v); } }); };
+    trap('PJCCAuston', (A) => { A.awayToday = () => false; });
+    trap('PJCCGauntletEngine', (E) => { const f = E.verdictForElo; E.verdictForElo = function (elo, o) {
+      const r = localStorage.getItem('__roll');
+      (window.__asked = window.__asked || []).push(elo);
+      return f.call(this, elo, r === null ? o : Object.assign({}, o, { roll: +r, roll2: +r }));
+    }; });
+  });
+  const LOST = 'e2e4 e7e5 g1f3 d8h4 f3h4';   // the bot is Black, to move, a queen down
+  // 61 legal plies into N+2P against B+2P, level: +7 for Black by the engine's own read (12-10)
+  const DEAD = 'g2g3 a7a5 f1g2 f7f6 g2b7 c8b7 b1a3 b7h1 g1f3 h7h5 g3g4 h5g4 f3h4 h8h4 e1f1 h4h5 b2b3 c7c6 c2c3 ' +
+    'h5h2 d2d3 h2f2 f1f2 d8c7 d1h1 g8h6 c1h6 g7h6 h1h6 f8h6 a1g1 c7b7 g1g4 a8a6 f2g3 b7b3 a2b3 e7e5 a3c2 f6f5 g3g2 ' +
+    'f5g4 b3b4 a5b4 c3b4 d7d6 g2g3 e8d7 g3g4 a6a2 d3d4 e5d4 c2d4 a2c2 d4c2 h6f4 g4f4 d7c8 f4f5 c8d7 c2e3';
+  const plies = (s) => (s || '').trim() ? s.trim().split(/\s+/).length : 0;
+  const board = () => pv.evaluate(() => ({ state: (document.querySelector('.pt-state') || {}).textContent || '',
+    save: JSON.parse(localStorage.getItem('pjcc.park.bot.v1')) || {}, asked: (window.__asked || []).slice(),
+    draw: (document.getElementById('pt-bot-draw') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height,
+    on: (document.getElementById('pt-bot-play-on') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height }));
+  const sitAt = async (bot, extra, roll, botToMove) => {
+    await pv.goto(URL, { waitUntil: 'networkidle2' });
+    await pv.evaluate((s, r) => { localStorage.setItem('pjcc.park.bot.v1', s); localStorage.setItem('pjcc.pt.side.v1', 'w');
+      if (r === null) localStorage.removeItem('__roll'); else localStorage.setItem('__roll', r); },
+      JSON.stringify(Object.assign({ bot, done: 0, pc: 'w', tc: '', logged: 1 }, extra)), roll);
+    await pv.goto(URL + '?table=' + bot, { waitUntil: 'networkidle2' });
+    if (botToMove) await pv.waitForFunction((n) => { const s = JSON.parse(localStorage.getItem('pjcc.park.bot.v1')) || {};
+      return s.done || (s.moves || '').trim().split(/\s+/).length > n; }, { timeout: 15000, polling: 150 }, plies(extra.moves)).catch(() => {});
+    await sleep(botToMove ? 400 : 700);
+    return board();
+  };
+
+  const gone = await sitAt('auston', { moves: LOST, lvl: 1200 }, '0', true);
+  if (SHOTS) await pv.screenshot({ path: path.join(SHOTDIR, '21-bot-resigns.png') });
+  ok('⭐ a bot from 1000 resigns a lost game, and the board says it was HER resignation',
+     gone.state === 'Finished: 1-0 · Auston resigned — you win.' && gone.save.reason === 'resignation' &&
+     gone.save.moves === LOST && gone.asked[0] === 1200,
+     '"' + gone.state + '" · ' + JSON.stringify({ moves: gone.save.moves, asked: gone.asked }));
+  const playedOn = await sitAt('auston', { moves: LOST, lvl: 1200 }, '0.999', true);
+  ok('…on the die alone: the same lost board with a high roll is played on',
+     !playedOn.save.done && plies(playedOn.save.moves) === 6 && playedOn.asked[0] === 1200, JSON.stringify({ moves: playedOn.save.moves, done: playedOn.save.done }));
+  // ⚠ IN CHECK, so its opening system steps aside and its own search answers: a book move carries no score, and
+  //    without one the verdict is never asked and this passes on nothing
+  const LOST_CHECK = 'e2e4 e7e5 g1f3 d8h4 f3h4 b8c6 f1c4 g8f6 c4f7';
+  const low = await sitAt(BOT, { moves: LOST_CHECK }, '0', true);
+  ok('…and under 1000 a bot plays a lost game out, however sure the die (his pick)',
+     !low.save.done && plies(low.save.moves) === 10 && low.asked[0] === 400,
+     JSON.stringify({ moves: low.save.moves, done: low.save.done, asked: low.asked }));
+
+  const offered = await sitAt('argus', { moves: DEAD, cps: [0, 0, 0, 0, 0] }, '0', true);
+  if (SHOTS) await pv.screenshot({ path: path.join(SHOTDIR, '22-bot-offers-draw.png') });
+  /* ⚠ 44 IS A THUMB'S FLOOR, so it is measured at a phone's width: the site's buttons are 40 on a desk and 44 under
+     620px (_pjcc-10-a11y.scss), and he plays on an iPhone */
+  await pv.setViewport({ width: 390, height: 844 }); await sleep(250);
+  const thumb = await pv.evaluate(() => ['pt-bot-draw', 'pt-bot-play-on'].map((id) => {
+    const e = document.getElementById(id); return e ? Math.round(e.getBoundingClientRect().height) : 0; }));
+  await pv.setViewport({ width: 1000, height: 1250 });
+  ok('⭐ in a dead ending a bot from 1000 offers a draw by itself, with both answers 44px tall on a phone',
+     offered.state === 'Dominic offers a draw. Your move.' && offered.save.offer === 62 && offered.draw > 0 && thumb[0] >= 44 && thumb[1] >= 44,
+     '"' + offered.state + '" · offer ' + offered.save.offer + ' · ' + thumb.join('/') + 'px at 390 wide (' + offered.draw + '/' + offered.on + ' on a desk)');
+  const ASKED = { moves: 'e2e4 e7e5', offer: 2, offers: { n: 1, at: 2 } };
+  await sitAt('argus', ASKED, null, false);
+  await pv.evaluate(() => document.getElementById('pt-bot-play-on').click());
+  await sleep(300);
+  const refused = await board();
+  ok('…"Play on" turns it down: the buttons go, and so does the offer from the save',
+     refused.state === 'Your move.' && !refused.draw && !refused.save.offer && !refused.save.done, '"' + refused.state + '" · ' + JSON.stringify(refused.save.offer));
+  await sitAt('argus', ASKED, null, false);
+  await pv.evaluate(() => document.getElementById('pt-bot-draw').click());
+  await sleep(400);
+  const agreed = await board();
+  ok('…"Accept the draw" ends it as a draw agreed',
+     agreed.state === 'Finished: 1/2-1/2 · draw agreed' && agreed.save.result === '1/2-1/2' && agreed.save.reason === 'agreement',
+     '"' + agreed.state + '" · ' + agreed.save.result + ' ' + agreed.save.reason);
+  await sitAt('argus', ASKED, null, false);
+  await pv.evaluate(() => document.querySelector('[data-bsq="62"]').click());
+  await sleep(150);
+  await pv.evaluate(() => document.querySelector('[data-bsq="45"]').click());
+  await sleep(300);
+  const moved = await board();
+  ok('…and a move declines it, as over a real board',
+     /^e2e4 e7e5 g1f3/.test(moved.save.moves) && !moved.save.offer && !moved.save.done, JSON.stringify({ moves: moved.save.moves, offer: moved.save.offer }));
+  await pv.evaluate(() => { localStorage.removeItem('pjcc.park.bot.v1'); localStorage.removeItem('pjcc.pt.side.v1'); localStorage.removeItem('__roll'); });
+  await pv.close();
+
   ok('no runtime errors anywhere in the run', errs.length === 0, errs.slice(0, 3).join(' | '));
 
   console.log('\nRESULT: ' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed, ' + fail + ' failed');

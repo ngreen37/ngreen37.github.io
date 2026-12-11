@@ -317,40 +317,51 @@
      played instead. That is why the opening looked like a club player (it was the opening
      BOOK) and the middlegame fell apart (that was the dice).
 
-     ⭐ WHAT REPLACES IT: the negamax, whose weakness is JUDGMENT rather than dice — it
-     picks a plausible worse move because it valued the position wrong. Priced over 13,860
-     games across 231 pairings, fitted on one Bradley-Terry scale (`npm run sim:bots`).
-     The `measured` column is the 12-10 re-measure below, 350 = 0.
+     ⭐ WHAT REPLACES IT: the negamax, whose weakness is a PERSON'S rather than dice — it
+     misses replies the way people miss them and keeps to a plan (12-11, below). Priced over
+     13,860 games across 231 pairings, fitted on one Bradley-Terry scale (`npm run sim:bots`).
+     The `measured` column is the 12-11 re-measure below, 350 = 0.
 
      ⚠ ABOVE 1400 NOTHING CHANGES. Stockfish skill 3→20 already spans that range correctly
      and the negamax ceiling is nowhere near 2400 — routing the top seats through it would
      fix Maxwell and gut the CEO. The bug was only ever below 1400.
 
-     ⚠ `mat` / `pst` / `aggr` ARE UNMEASURED. They are character, not strength: they shift
-     playing style and shift rating by some amount nobody has priced. Kept conservative.
+     ⚠ THE CHARACTER DIALS COST STRENGTH. `mat` / `pst` / `aggr` / `tilt` are character, but at depth 2 a tilted
+     seat that is losing searches depth 1: at the same blindness the 650's dials measured ~170 under the 1100's
+     (12-11). Price a seat with its own dials, never a stand-in's.
 
-     ⛔ RETUNED 12-10. That day's two fixes (the dice thrown before the search; a trade finished from 800) made every
-     rung from 800 far stronger: 800 measured 372 over 750, and the depth-4 1100 sat 249 over the 1150.
-     ⚠ DEPTH 4 RUNS OUT OF ROAD: at noise 480 the 1100 still measured ~80 over its target; at depth 3 it ships at 230.
-     So every rung from 800 is depth 3 and noise is the dial, aimed at the line through the rungs under 800 (~0.55 of
-     this scale per rated point). `sim-bots.js --rr --pool=shipped`, 3,300 games, plus 420 on 1000 and 1100. */
+     ⭐ HUMAN MISTAKES, NOT DICE (his 12-10, "do all five… we want to get this right"; shipped 12-11). No seat has
+     noise: graded on 7,500 positions from real Lichess rapid games (tests/sim-human.js), a noisy seat's mistakes were
+     never a person's. What weakens a seat is what weakens a person: replies it does not see (`blind`, people's
+     weights by reach and aim, pjcc-chess-ai.js), a plan it overrates seven moves at a time (IDEA_CP), its own last
+     move seldom taken back (UNDO_CP). Each seat keeps its depth; `blind` is the dial, set so the ladder climbs about
+     0.55 of this scale per rated point. Priced against the 12-10 rungs over 3,948 games, then the ladder against
+     itself over 6,576, on one fit with identical settings pooled.
+     ⚠ AT DEPTH 3 BLINDNESS IS STEEP NEAR 0: 0 → ~740, 0.1 → ~415, 0.2 → ~305, 0.3 → ~160. Near the top a hundredth
+     moves a seat ~100: the 1250 measured ~590 at 0.06, ~480 at 0.07.
+     ⚠ THE 750 HAS NO BLIND SPOTS, so two things are its own. Depth 2 at blind 0 is all its dials can play (~25 under
+     the line; depth 3 with blindness played real positions LESS like people at its band, tests/sim-human.js). And it
+     takes a move back at `undo: 50`, not UNDO_CP: with nothing unseen a depth-2 search rocks a piece back and forth
+     (a quiet move undone 5.5% of the time, people at its band 1.7%; at 50, 1.4%, no weaker).
+     ⚠ A STYLE CAN BEAT THE SEAT ABOVE IT: the greedy, king-crowding 350 took the never-castling 400 ~60% while level
+     with it against the field. Read a seat off the whole fit, never off one pairing. */
   var LADDER_1400 = [
-    /* elo   depth noise  mat   pst  aggr  tilt  extras                      measured */
-    [ 350,  2, 220, 1.30, 0.30, 4, 0.00, { blunder: 0.05 } ],              /*    0 */
+    /* elo   depth noise  mat   pst  aggr  tilt  extras                        measured */
+    [ 350,  2,   0, 1.30, 0.30, 4, 0.00, { blind: 0.19 } ],                     /*    0 */
     /* ⚠ TILT 0.25, NOT 0.5 — Nate's call, 2026-09-13. He already refuses to castle, and a
        seat carrying BOTH a visible structural flaw and a collapse-when-behind is two
        weaknesses on the one bot the player meets first. 0.25 wobbles; 0.5 comes apart. */
-    [ 400,  2, 160, 1.00, 1.00, 0, 0.25, { neverCastle: true } ],          /*   93 */
-    [ 500,  2,  90, 1.25, 0.40, 1, 0.50, {} ],                             /*  105 */
-    [ 650,  2,  60, 1.00, 1.10, 0, 0.25, {} ],                             /*  188 */
-    [ 750,  2,  30, 1.00, 0.90, 1, 0.50, {} ],                             /*  203 */
-    [ 800,  3, 400, 1.00, 1.00, 2, 0.25, {} ],                             /*  291 */
-    [ 950,  3, 310, 1.00, 1.00, 1, 0.25, {} ],                             /*  380 */
-    [1000,  3, 300, 1.00, 1.00, 1, 0.25, {} ],                             /*  400 */
-    [1100,  3, 230, 1.00, 1.05, 1, 0.00, {} ],                             /*  449 */
-    [1150,  3, 240, 1.00, 1.00, 2, 0.00, {} ],                             /*  460 */
-    [1200,  3, 210, 1.00, 1.00, 2, 0.00, {} ],                             /*  495 */
-    [1250,  3, 200, 1.00, 1.00, 6, 0.00, {} ]                              /*  549 */
+    [ 400,  2,   0, 1.00, 1.00, 0, 0.25, { neverCastle: true, blind: 0.135 } ], /*   34 */
+    [ 500,  2,   0, 1.25, 0.40, 1, 0.50, { blind: 0.045 } ],                    /*  101 */
+    [ 650,  2,   0, 1.00, 1.10, 0, 0.25, { blind: 0.03 } ],                     /*  150 */
+    [ 750,  2,   0, 1.00, 0.90, 1, 0.50, { undo: 50 } ],                        /*  195 */
+    [ 800,  3,   0, 1.00, 1.00, 2, 0.25, { blind: 0.225 } ],                    /*  285 */
+    [ 950,  3,   0, 1.00, 1.00, 1, 0.25, { blind: 0.19 } ],                     /*  333 */
+    [1000,  3,   0, 1.00, 1.00, 1, 0.25, { blind: 0.165 } ],                    /*  363 */
+    [1100,  3,   0, 1.00, 1.05, 1, 0.00, { blind: 0.12 } ],                     /*  411 */
+    [1150,  3,   0, 1.00, 1.00, 2, 0.00, { blind: 0.125 } ],                    /*  447 */
+    [1200,  3,   0, 1.00, 1.00, 2, 0.00, { blind: 0.09 } ],                     /*  473 */
+    [1250,  3,   0, 1.00, 1.00, 6, 0.00, { blind: 0.065 } ]                     /*  497 */
   ];
 
   /* ⛔ MAXWELL (400) REFUSES TO CASTLE — Nate, 2026-09-13: *"How about one character
@@ -372,6 +383,14 @@
      800 a beginner may still walk away from one. ⚠ test:town holds the town's copy of this number to it. */
   var TRADES_FROM = 800;
 
+  /* ⭐ A FAVORITE IDEA, NEVER UNDOING (his 12-10, #3): every seat under 1400 overrates its plan by IDEA_CP, seven moves
+     at a time, and takes its own last move back only when that beats the rest by UNDO_CP. Without them the 1000 moved
+     the same piece 26% of the time to people's 20% at its level and undid a quiet move nearly three times as often;
+     with them every seat measured (350, 750, 1000, 1250) is 3-4 points over people on the same piece and about as
+     seldom back (100 games a seat from real Lichess positions). The caller seeds the plan once a game (`ideaSeed`) and
+     names the move to undo (`back`): the Park Tables, the town's door, the Bench League. ⚠ test:town holds both. */
+  var IDEA_CP = 150, UNDO_CP = 10;
+
   function personaForElo(elo) {
     elo = +elo || 0;
     var L = LADDER_1400;
@@ -380,13 +399,72 @@
     for (var i = 0; i < L.length; i++) if (elo >= L[i][0]) row = L[i];
     var p = { depth: row[1], noise: row[2], mat: row[3], pst: row[4],
               aggr: row[5], tilt: row[6], blunder: 0, trades: row[0] >= TRADES_FROM };
+    p.idea = IDEA_CP; p.undo = UNDO_CP;
     for (var k in row[7]) if (row[7].hasOwnProperty(k)) p[k] = row[7][k];
     return p;
   }
 
+  /* ⭐ FROM 1000 A LOST GAME IS RESIGNED, A DEAD ONE OFFERED (his 12-10, "do all five"). Measured on 134,069 Lichess
+     rapid games (November 2026): what a player did on each turn of a game they went on to lose, by how lost it was.
+     ⚠ A CHANCE PER MOVE, NOT A LINE: no threshold fits people. They resign a few moves after the blow or play on to
+     mate (a third of them at the 1000's level), so `grit`, drawn once a game, makes one game stubborn and the next not.
+     A row per Lichess band (1400-1600 … 2000-2400), keyed by the seat rating its middle reads as (the chess.com chain
+     tests/sim-human.js reads); columns are its own evalCp: -300, -500, -800, -1200, mate (-1500).
+     Under 1000 they play on (his pick): mating practice is the point. */
+  var CONCEDE_FROM = 1000;
+  var RESIGN = [
+    /* seat   -3     -5     -8     -12    mate */
+    [1100, [0.011, 0.028, 0.069, 0.100, 0.083]],
+    [1350, [0.010, 0.032, 0.087, 0.119, 0.107]],
+    [1650, [0.010, 0.035, 0.105, 0.160, 0.124]],
+    [1975, [0.013, 0.046, 0.108, 0.178, 0.131]]
+  ];
+  var RESIGN_AT = [-300, -500, -800, -1200, -1500];
+  function resignChance(elo, cp) {
+    var col = -1;
+    for (var c = 0; c < RESIGN_AT.length; c++) if (cp <= RESIGN_AT[c]) col = c;
+    if (col < 0) return 0;
+    var R = RESIGN, i = 0;
+    while (i < R.length - 1 && elo >= R[i + 1][0]) i++;
+    if (i === R.length - 1 || elo <= R[0][0]) return R[i][1][col];
+    var t = (elo - R[i][0]) / (R[i + 1][0] - R[i][0]);
+    return R[i][1][col] + (R[i + 1][1][col] - R[i][1][col]) * t;
+  }
+  function piecesLeft(S) {
+    var n = 0;
+    for (var i = 0; i < 64; i++) { var p = S.b[i]; if (p && 'nbrqNBRQ'.indexOf(p) >= 0) n++; }
+    return n;
+  }
+  /* o: { cps: its evalCp after each of its thinks, newest last · S · plies · oppMs: your clock or null · offers: {n, at}
+     · grit: [0,1) once a game · roll, roll2: [0,1) (Math.random by default; the Bench League seeds it) }.
+     Returns 'resign', 'draw' (it offers, you answer) or null. ⚠ Called with its NEW score, before its move lands:
+     a person resigns instead of moving and offers with the move. */
+  function verdictForElo(elo, o) {
+    elo = +elo || 0;
+    if (elo < CONCEDE_FROM || !o || !o.cps || !o.cps.length || !o.S) return null;
+    var cps = o.cps, cp = cps[cps.length - 1];
+    if (typeof cp !== 'number' || !isFinite(cp)) return null;
+    var roll = o.roll != null ? o.roll : Math.random();
+    // ⚠ never while your flag is about to fall: a person plays on for that
+    if (cp <= -300 && !(o.oppMs != null && o.oppMs < 30000) &&
+        roll < resignChance(elo, cp) * 2 * (1 - (o.grit != null ? o.grit : 0.5))) return 'resign';
+    /* a dead endgame: from move 30, four pieces or fewer between you, level by its own read for six thinks running.
+       Agreed draws are rare (0.4-0.8% of real games): at most two offers a game, ten moves apart. */
+    var off = o.offers || { n: 0, at: -99 };
+    if ((o.plies || 0) < 60 || cps.length < 6 || off.n >= 2 || (o.plies || 0) - off.at < 20 || piecesLeft(o.S) > 4) return null;
+    for (var k = cps.length - 6; k < cps.length; k++) if (Math.abs(cps[k]) > 40) return null;
+    return (o.roll2 != null ? o.roll2 : Math.random()) < 0.25 ? 'draw' : null;
+  }
+  /* A seat offered a draw by another (the Bench League): from 1000, yes unless its own read says it is better. */
+  function takesDrawForElo(elo, cp) { return (+elo || 0) >= CONCEDE_FROM && typeof cp === 'number' && cp <= 40; }
+
   root.PJCCGauntletEngine = {
     available: hasEngine,
     personaForElo: personaForElo,
+    verdictForElo: verdictForElo,
+    takesDrawForElo: takesDrawForElo,
+    CONCEDE_FROM: CONCEDE_FROM,
+    _resignTable: RESIGN,
     warmup: warmup,
     newGame: newGame,
     move: move,

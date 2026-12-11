@@ -158,7 +158,10 @@ function benchSeats() {
    stalemate by one ply and score it as an adjudication. */
 function playGame(whitePersona, blackPersona, opening) {
   let S = C.parseFEN(C.START_FEN);
-  for (const mv of opening) S = C.makeMove(S, mv);
+  const played = [];
+  for (const mv of opening) { S = C.makeMove(S, mv); played.push(mv); }
+  // ⭐ a plan each side keeps this game, and the move it would be taking back, as at the Park Tables (botDial)
+  const seeds = { w: (Math.random() * 4294967296) >>> 0, b: (Math.random() * 4294967296) >>> 0 };
 
   const reps = new Map();
   for (let ply = 0; ply < PLY_CAP; ply++) {
@@ -171,9 +174,11 @@ function playGame(whitePersona, blackPersona, opening) {
     if (res) return '1/2-1/2';
 
     const persona = S.turn === 'w' ? whitePersona : blackPersona;
-    const mv = AI.bestMove(S, Object.assign({}, persona, { timeMs: THINK }));
+    const own = played.length >= 2 ? played[played.length - 2] : null;
+    const mv = AI.bestMove(S, Object.assign({}, persona, { timeMs: THINK, ideaSeed: seeds[S.turn], back: own ? [own.to, own.from] : null }));
     if (!mv) return '1/2-1/2';
     S = C.makeMove(S, mv);
+    played.push(mv);
   }
   /* Ran out of plies. Adjudicate on material rather than calling it a draw: two bots
      shuffling in a won position is a win, and scoring it 1/2 flattens the whole ladder. */

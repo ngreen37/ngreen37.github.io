@@ -73,18 +73,28 @@ async function stockfishMove(S, seat, owe) {
   // ⛔ mid-trade its own top line beats its skill dice, as the bridge's finishSearch
   const pv = lines.filter((l) => / pv /.test(l)).pop();
   const top = owe >= 0 && mv && mv.to !== owe ? read((/ pv ([a-h][1-8][a-h][1-8][qrbn]?)/.exec(pv || '') || [])[1]) : null;
-  return top && top.to === owe ? top : mv;
+  const out = top && top.to === owe ? top : mv;
+  // its own score, folded as the bridge folds it (mate ±1500), so verdictForElo reads both engines alike
+  const sc = / score (cp|mate) (-?\d+)/.exec(pv || '');
+  if (out && sc) out.evalCp = sc[1] === 'mate' ? (+sc[2] > 0 ? 1500 : -1500) : Math.max(-1500, Math.min(1500, +sc[2]));
+  return out;
 }
 
 // one move, in the Park Tables' order (botSystemMove, then botDial → PJCCGauntletEngine.move)
-async function seatMove(S, seat, uci) {
+async function seatMove(S, seat, uci, seed) {
   const lm = C.legalMoves(S);
   if (lm.length === 1) return { mv: lm[0], by: 'forced' };
   const sm = SYS.next(S.turn === 'w' ? seat.sysW : seat.sysB, S, uci);
   const sys = sm && C.findMove(S, sm.from, sm.to, sm.promo);
   if (sys) return { mv: sys, by: 'system' };
   const persona = ENG.personaForElo(seat.elo);
-  if (persona) return { mv: AI.bestMove(S, Object.assign(persona, { timeMs: THINK })), by: 'negamax' };
+  if (persona) {
+    // ⭐ its plan this game and the move it would be taking back, as at the Park Tables (botDial)
+    const own = uci.length >= 2 ? uci[uci.length - 2] : '';
+    persona.ideaSeed = seed;
+    persona.back = own ? [C.sqFromName(own.slice(2, 4)), C.sqFromName(own.slice(0, 2))] : null;
+    return { mv: AI.bestMove(S, Object.assign(persona, { timeMs: THINK })), by: 'negamax' };
+  }
   const owe = ENG._owedSquare(S, { elo: seat.elo }, lm);
   const blunder = ENG.blunderForElo(seat.elo);
   if (blunder && owe < 0 && Math.random() < blunder) return { mv: lm[(Math.random() * lm.length) | 0], by: 'blunder' };
@@ -95,19 +105,32 @@ async function seatMove(S, seat, uci) {
 async function play(white, black) {
   let S = C.parseFEN(C.START_FEN);
   const uci = [], san = [], reps = new Map(), left = { w: null, b: null };
+  // ⭐ from 1000 a seat resigns and offers draws as at the Park Tables (verdictForElo), on its own scores this game
+  const cps = { w: [], b: [] }, grit = { w: Math.random(), b: Math.random() }, seeds = { w: (Math.random() * 4294967296) >>> 0, b: (Math.random() * 4294967296) >>> 0 }, offers = { w: { n: 0, at: -99 }, b: { n: 0, at: -99 } };
   sf.postMessage('ucinewgame');
   for (let ply = 0; ply < PLY_CAP; ply++) {
     const key = C.posKey(S);
     reps.set(key, (reps.get(key) || 0) + 1);
     const res = C.gameResult(S, reps.get(key));
     if (res) return { result: res === 'checkmate' ? (S.turn === 'w' ? '0-1' : '1-0') : '1/2-1/2', how: res, uci, san, left };
-    const seat = S.turn === 'w' ? white : black;
-    const { mv, by } = await seatMove(S, seat, uci);
+    const side = S.turn, other = side === 'w' ? 'b' : 'w', seat = side === 'w' ? white : black;
+    const { mv, by } = await seatMove(S, seat, uci, seeds[side]);
     if (!mv) return { result: '1/2-1/2', how: 'stuck', uci, san, left };
-    if (by !== 'system' && by !== 'forced' && left[S.turn] === null) left[S.turn] = Math.floor(ply / 2) + 1;
+    let verdict = null;
+    if (typeof mv.evalCp === 'number') {
+      cps[side].push(mv.evalCp);
+      verdict = ENG.verdictForElo(seat.elo, { cps: cps[side], S, plies: ply, oppMs: null, offers: offers[side], grit: grit[side] });
+    }
+    if (verdict === 'resign') return { result: side === 'w' ? '0-1' : '1-0', how: 'resignation', uci, san, left };
+    if (by !== 'system' && by !== 'forced' && left[side] === null) left[side] = Math.floor(ply / 2) + 1;
     san.push(C.toSAN(S, mv));
     uci.push(C.nameFromSq(mv.from) + C.nameFromSq(mv.to) + (mv.promo ? mv.promo.toLowerCase() : ''));
     S = C.makeMove(S, mv);
+    if (verdict === 'draw') {
+      offers[side] = { n: offers[side].n + 1, at: ply + 1 };
+      const theirs = cps[other][cps[other].length - 1];
+      if (ENG.takesDrawForElo((side === 'w' ? black : white).elo, theirs)) return { result: '1/2-1/2', how: 'agreement', uci, san, left };
+    }
   }
   // out of plies: material decides, as sim-bots adjudicates; three points or more is a win
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };

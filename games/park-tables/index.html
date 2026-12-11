@@ -1294,11 +1294,24 @@ body_class: theme-hall
      exactly as before. Nate: *"re-calibrate so the bots consistently play at their level."*
      ⚠ STILL DERIVED AT MOVE TIME, inside the call that uses the bridge — the property
      ladders.check.js asserts, and the reason "Medium" could not silently become a 1575. */
+  // its own last move, from-and-to reversed (the bot is to move: yours is last, its own the one before)
+  function botBack(st){
+    var mv = (st.moves || '').trim().split(/\s+/), own = mv.length >= 2 ? mv[mv.length - 2] : '';
+    return own.length >= 4 ? [C.sqFromName(own.slice(2, 4)), C.sqFromName(own.slice(0, 2))] : null;
+  }
+  /* ⭐ ITS PLAN, AND THE MOVE IT WOULD BE TAKING BACK (#3, his 12-10 "do all five"): a seed once a game, on the save
+     as grit is, so a refresh keeps the plan it had; and its own last move, which people seldom undo */
+  function botPlan(persona, st){
+    if (typeof st.ideaSeed !== 'number') st.ideaSeed = (Math.random() * 4294967296) >>> 0;
+    persona.ideaSeed = st.ideaSeed;
+    persona.back = botBack(st);
+  }
   function botDial(b, st, S){
     var E = window.PJCCGauntletEngine, elo = botElo(b);
     var persona = E.personaForElo ? E.personaForElo(elo) : null;
     if (persona) {
       persona.timeMs = botThinkFor(b, st, S);
+      botPlan(persona, st);
       return { persona: persona, negamax: true, movetime: persona.timeMs };
     }
     return { skill: E.skillForElo(elo), blunder: E.blunderForElo(elo),
@@ -2733,6 +2746,7 @@ body_class: theme-hall
     list.length = list.length - 2;
     st.moves = list.join(' ');
     st.usedMul = 1;
+    st.offer = 0;                                       // the offer came with a move that is gone now
     botSave(st);
     /* Her mid-game line was said about a position that now never happened, and leaving it
        over the board would have her commenting on a move nobody played. */
@@ -2820,7 +2834,11 @@ body_class: theme-hall
             ' aria-label="' + esc(BOTS[st.bot].name) + '’s clock is ' + (off ? 'off' : 'on') +
             '">⏱ Bot clock: ' + (off ? 'Off' : 'On') + '</button> '
         : '';
-      return '<button class="pjcc-btn-ghost" id="pt-bot-lab"' + (botThinking ? ' disabled' : '') +
+      /* ⭐ THEIR DRAW OFFER LEADS THE ROW (12-10): it is the question on the table. Moving a piece declines it too. */
+      var offer = (st.offer && !botThinking)
+        ? '<button class="pjcc-btn" id="pt-bot-draw">Accept the draw</button> ' +
+          '<button class="pjcc-btn-ghost" id="pt-bot-play-on">Play on</button> ' : '';
+      return offer + '<button class="pjcc-btn-ghost" id="pt-bot-lab"' + (botThinking ? ' disabled' : '') +
                '>⚗ Analysis board</button> ' + mull + clk +
         '<button class="pjcc-btn-ghost pt-resign" id="pt-bot-resign">Resign</button>';
     }
@@ -2870,11 +2888,14 @@ body_class: theme-hall
     }
     else if (st.done) {
       var iWon = botWon(st);
-      state = 'Finished: ' + st.result + ' · ' + esc(st.reason || '') +
+      // ⚠ A RESIGNATION SAYS WHOSE: from 12-10 it can be theirs, and "resignation — you win" read as yours
+      var why = (st.reason === 'resignation' && iWon) ? esc(bot.name) + ' resigned'
+              : st.reason === 'agreement' ? 'draw agreed' : esc(st.reason || '');
+      state = 'Finished: ' + st.result + ' · ' + why +
         (st.result === '1/2-1/2' ? '' : iWon ? ' — you win.' : ' — ' + esc(bot.name) + ' wins.');
     }
     else if (botThinking) state = esc(bot.name) + ' is thinking…';
-    else state = 'Your move.';
+    else state = st.offer ? esc(bot.name) + ' offers a draw. Your move.' : 'Your move.';
     /* ⚠ THE BOARD HAS TO SAY WHAT IS BEING ASKED OF IT. A position with "Your move." over it
        and no other explanation is a game that appears to have started in the wrong place. */
     if (isStudy(st) && !lab) {
@@ -3136,6 +3157,14 @@ body_class: theme-hall
       botFinishAs(st, sidePlayed(st) === 'w' ? '0-1' : '1-0', 'resignation');
       botSay = null; botRender();
     };
+    var dy = document.getElementById('pt-bot-draw');
+    if (dy) dy.onclick = function(){
+      clockLeave();
+      botFinishAs(st, '1/2-1/2', 'agreement');
+      botSay = null; botRender();
+    };
+    var dn = document.getElementById('pt-bot-play-on');
+    if (dn) dn.onclick = function(){ st.offer = 0; botSave(st); botRender(); };
     paintPieces(app);
     var b3tl = app.querySelector('.pt-tools');
     if (b3btn && b3tl) b3tl.appendChild(b3btn);
@@ -3186,6 +3215,7 @@ body_class: theme-hall
        player — banking after the append would charge your think to your opponent. */
     clockBank(st, true);
     st.moves = ((st.moves || '') + ' ' + uci).trim();
+    st.offer = 0;                                       // a move declines a draw offer, as over a real board
     botSave(st);
     var g2 = botGame(st);
     if (g2.result) { botFinish(st, g2); return botRender(); }
@@ -3399,12 +3429,32 @@ body_class: theme-hall
           st.cp = mv.evalCp;
         }
         if (!mv) { botFinish(st, botGame(st)); return botRender(); }
+        /* ⭐ FROM 1000 IT RESIGNS A LOST GAME AND OFFERS A DRAW IN A DEAD ONE (his 12-10, "do all five"): its own score
+           against the chances people took (verdictForElo). ⚠ `cps`, `grit` and `offers` live on the SAVE, as `cp` does: a
+           refresh must not hand it fresh patience. A study is a position set, not a game anyone resigns. */
+        var verdict = null;
+        if (typeof mv.evalCp === 'number' && !isStudy(st)) {
+          st.cps = (st.cps || []).concat(mv.evalCp).slice(-8);
+          if (typeof st.grit !== 'number') st.grit = Math.random();
+          try {
+            verdict = PJCCGauntletEngine.verdictForElo(botElo(bot), { cps: st.cps, S: S, plies: plyCount(st.moves),
+              oppMs: tcOf(st) ? clockLeft(st, sidePlayed(st)) : null, offers: st.offers, grit: st.grit });
+          } catch (e) { verdict = null; }
+        }
         // the regular's own think comes off the regular's own clock — same punch, same order
         clockBank(st, true);
+        if (verdict === 'resign') {
+          botFinishAs(st, sidePlayed(st) === 'w' ? '1-0' : '0-1', 'resignation');
+          return botRender();
+        }
         var uci = C.nameFromSq(mv.from) + C.nameFromSq(mv.to) + (mv.promo || '');
         st.moves = (st.moves + ' ' + uci).trim();
-        botSave(st);
         var g = botGame(st);
+        if (verdict === 'draw' && !g.result) {
+          st.offer = plyCount(st.moves);
+          st.offers = { n: ((st.offers && st.offers.n) || 0) + 1, at: st.offer };
+        }
+        botSave(st);
         if (g.result) botFinish(st, g);
         /* ── DOES SHE HAVE ANYTHING TO SAY ───────────────────────────────────────
            ⚠⚠ HERE, NOT IN botRender, AND THE REASON IS THE SAME ONE THAT KEEPS greet()
