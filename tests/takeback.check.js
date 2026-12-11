@@ -98,8 +98,8 @@ const E = bridge();
 
   /* ── 4 · THE NEGAMAX RUNGS TAKE BACK ─────────────────────────────────────────────── */
   section('4 · the negamax rungs take back the plain trades');
-  /* the first rung of each depth (3 and 4). Mid-trade there is no noise and no tilt, so this is deterministic. */
-  for (const elo of [800, 1100]) {
+  /* the first and the last trading rung, both depth 3 since the 12-10 retune. Mid-trade there is no noise and no tilt, so this is deterministic. */
+  for (const elo of [800, 1250]) {
     const P = Object.assign(E.personaForElo(elo), { timeMs: 60000 });
     let good = 0;
     const missed = [];

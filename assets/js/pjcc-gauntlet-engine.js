@@ -320,31 +320,37 @@
      ⭐ WHAT REPLACES IT: the negamax, whose weakness is JUDGMENT rather than dice — it
      picks a plausible worse move because it valued the position wrong. Priced over 13,860
      games across 231 pairings, fitted on one Bradley-Terry scale (`npm run sim:bots`).
-     Ratings below are that scale, relative, top-anchored at 0.
+     The `measured` column is the 12-10 re-measure below, 350 = 0.
 
      ⚠ ABOVE 1400 NOTHING CHANGES. Stockfish skill 3→20 already spans that range correctly
      and the negamax ceiling is nowhere near 2400 — routing the top seats through it would
      fix Maxwell and gut the CEO. The bug was only ever below 1400.
 
      ⚠ `mat` / `pst` / `aggr` ARE UNMEASURED. They are character, not strength: they shift
-     playing style and shift rating by some amount nobody has priced. Kept conservative. */
+     playing style and shift rating by some amount nobody has priced. Kept conservative.
+
+     ⛔ RETUNED 12-10. That day's two fixes (the dice thrown before the search; a trade finished from 800) made every
+     rung from 800 far stronger: 800 measured 372 over 750, and the depth-4 1100 sat 249 over the 1150.
+     ⚠ DEPTH 4 RUNS OUT OF ROAD: at noise 480 the 1100 still measured ~80 over its target; at depth 3 it ships at 230.
+     So every rung from 800 is depth 3 and noise is the dial, aimed at the line through the rungs under 800 (~0.55 of
+     this scale per rated point). `sim-bots.js --rr --pool=shipped`, 3,300 games, plus 420 on 1000 and 1100. */
   var LADDER_1400 = [
     /* elo   depth noise  mat   pst  aggr  tilt  extras                      measured */
-    [ 350,  2, 220, 1.30, 0.30, 4, 0.00, { blunder: 0.05 } ],              /*  -808 */
+    [ 350,  2, 220, 1.30, 0.30, 4, 0.00, { blunder: 0.05 } ],              /*    0 */
     /* ⚠ TILT 0.25, NOT 0.5 — Nate's call, 2026-09-13. He already refuses to castle, and a
        seat carrying BOTH a visible structural flaw and a collapse-when-behind is two
        weaknesses on the one bot the player meets first. 0.25 wobbles; 0.5 comes apart. */
-    [ 400,  2, 160, 1.00, 1.00, 0, 0.25, { neverCastle: true } ],          /*  -783 */
-    [ 500,  2,  90, 1.25, 0.40, 1, 0.50, {} ],                             /*  -734 */
-    [ 650,  2,  60, 1.00, 1.10, 0, 0.25, {} ],                             /*  -685 */
-    [ 750,  2,  30, 1.00, 0.90, 1, 0.50, {} ],                             /*  -657 */
-    [ 800,  3, 120, 1.00, 1.00, 2, 0.25, {} ],                             /*  -610 */
-    [ 950,  3,  90, 1.00, 1.00, 1, 0.25, {} ],                             /*  -569 */
-    [1000,  3,  60, 1.00, 1.00, 1, 0.25, {} ],                             /*  -500 */
-    [1100,  4,  45, 1.00, 1.05, 1, 0.00, {} ],                             /*  -461 */
-    [1150,  3,  30, 1.00, 1.00, 2, 0.00, {} ],                             /*  -462 */
-    [1200,  4,  30, 1.00, 1.00, 2, 0.00, {} ],                             /*  -414 */
-    [1250,  4,  15, 1.00, 1.00, 6, 0.00, {} ]                              /*  -342 */
+    [ 400,  2, 160, 1.00, 1.00, 0, 0.25, { neverCastle: true } ],          /*   93 */
+    [ 500,  2,  90, 1.25, 0.40, 1, 0.50, {} ],                             /*  105 */
+    [ 650,  2,  60, 1.00, 1.10, 0, 0.25, {} ],                             /*  188 */
+    [ 750,  2,  30, 1.00, 0.90, 1, 0.50, {} ],                             /*  203 */
+    [ 800,  3, 400, 1.00, 1.00, 2, 0.25, {} ],                             /*  291 */
+    [ 950,  3, 310, 1.00, 1.00, 1, 0.25, {} ],                             /*  380 */
+    [1000,  3, 300, 1.00, 1.00, 1, 0.25, {} ],                             /*  400 */
+    [1100,  3, 230, 1.00, 1.05, 1, 0.00, {} ],                             /*  449 */
+    [1150,  3, 240, 1.00, 1.00, 2, 0.00, {} ],                             /*  460 */
+    [1200,  3, 210, 1.00, 1.00, 2, 0.00, {} ],                             /*  495 */
+    [1250,  3, 200, 1.00, 1.00, 6, 0.00, {} ]                              /*  549 */
   ];
 
   /* ⛔ MAXWELL (400) REFUSES TO CASTLE — Nate, 2026-09-13: *"How about one character

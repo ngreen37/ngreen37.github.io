@@ -1444,8 +1444,9 @@ function scoutLines(idx){
   var d = pers.depth || 2;
   out.push('Calculates <b>' + d + ' move' + (d === 1 ? '' : 's') + '</b> ahead' +
     (d <= 2 ? ' — a three-move tactic is past him.' : '.'));
-  if (pers.noise >= 100) out.push('Misjudges a quiet position by up to <b>two pawns</b>.');
-  else if (pers.noise >= 40) out.push('Misjudges a quiet position by up to <b>a pawn</b>.');
+  var pawns = Math.round(pers.noise / 100);   // ⚠ noise is ±centipawns: a fixed "two pawns" read false at 400 (12-10 retune)
+  if (pers.noise >= 40) out.push('Misjudges a quiet position by up to <b>' +
+    (pawns <= 1 ? 'a pawn' : ['two', 'three', 'four', 'five'][Math.min(pawns, 5) - 2] + ' pawns') + '</b>.');
   else out.push('Judges the position <b>accurately</b>. No free ground.');
   out.push(pers.tilt >= 0.5 ? '<b>Comes apart</b> the moment they are losing.'
     : pers.tilt > 0 ? '<b>Wobbles</b> when they are a piece down.'
