@@ -105,12 +105,26 @@ function nextGame(m) {
   return m.game < n && Math.max.apply(null, m.after || [0]) <= n / 2 ? m.game + 1 : 0;
 }
 
+/* ⭐ "Play Garrett" under every booth Short (his 12-12 pick #2): a line for each booth voice in the video, lowest rated first,
+   its rating off the bench (_data/regulars.yml) and its short link (booth/<name>.html; test:regulars holds it to the seat).
+   ⚠ A name with no page gets no line: a dead link typed off a phone is a lost player. */
+function playLines(names) {
+  const elo = {};
+  let at = null;
+  for (const l of fs.readFileSync(path.join(ROOT, '_data', 'regulars.yml'), 'utf8').split(/\r?\n/)) {
+    const n = /^(?:-\s+|\s+)name:\s*['"]?(.+?)['"]?\s*$/.exec(l), e = /^\s+elo:\s*(\d+)\s*$/.exec(l);
+    if (n) at = n[1]; else if (e && at) elo[at] = +e[1];
+  }
+  return [...new Set(names)].filter((n) => elo[n] && fs.existsSync(path.join(ROOT, 'booth', n.toLowerCase() + '.html')))
+    .sort((a, b) => elo[a] - elo[b]).map((n) => 'Play ' + n + ' (rated ' + elo[n] + '): chesswild.com/' + n.toLowerCase());
+}
+
 function youtube(game, dir, secs) {
   const m = game.match, W = game.white_short, B = game.black_short, hook = hookOf(game);
   const next = nextGame(m);
   const score = W + ' ' + half(m.after[0]) + '–' + half(m.after[1]) + ' ' + B;
   // ⭐ Dominic is credited only in a video he speaks in (his 11-28)
-  const desk = game.desk || {}, FIELD = require('./gen-broadcast.js').FIELD;
+  const desk = game.desk || {}, FIELD = require('./gen-broadcast.js').FIELD, VOICES = require('./gen-broadcast.js').VOICES;
   const field = [desk.new].concat(desk.lines || [], desk.end || []).filter((l) => l && FIELD.includes(l.who)).map((l) => l.who);
   const lines = [
     'TITLE (the wide video)',
@@ -127,7 +141,8 @@ function youtube(game, dir, secs) {
     '',
   ]);
   if (next) lines.push('Predict Game ' + next + ' (free): ' + PAGE);
-  lines.push('Play chess free: ' + SITE, '', 'Commentary by Garrett and Jacob in the ChessWild booth' + (field.length ? ', and ' + field[0] + ' on the field' : '')
+  lines.push('Play chess free: ' + SITE, ...playLines(VOICES.concat(field)), '',
+    'Commentary by Garrett and Jacob in the ChessWild booth' + (field.length ? ', and ' + field[0] + ' on the field' : '')
     + '. Pieces modeled in Blender for ChessWild.',
     '', '#chess #WorldChessChampionship #' + W.replace(/\s+/g, '') + ' #' + B.replace(/\s+/g, ''), '',
     'PINNED COMMENT (the wide video)',
@@ -151,7 +166,8 @@ function findText(game, played) {
     'Find the move from Game ' + m.game + ' of the ' + champ(m).trim() + ', ' + W + ' (White) vs ' + B + ' (Black).'
       + (hook ? ' ' + (/[.!?]$/.test(lead) ? lead : lead + '.') : '') + ' Match score: ' + W + ' ' + half(m.after[0]) + '–' + half(m.after[1]) + ' ' + B + '.', ''];
   if (next > (played || m.game)) lines.push('Predict Game ' + next + ' (free): ' + PAGE);
-  lines.push('Play chess free: ' + SITE, '', (who.length ? 'Commentary by ' + who.join(' and ') + '. ' : '') + 'Pieces modeled in Blender for ChessWild.',
+  const named = ((game.desk || {}).lines || []).filter((l) => l.ply === at && l.who).map((l) => l.who);    // an unnamed line's voice is the booth's to pick
+  lines.push('Play chess free: ' + SITE, ...playLines(named), '', (who.length ? 'Commentary by ' + who.join(' and ') + '. ' : '') + 'Pieces modeled in Blender for ChessWild.',
     '', '#chess #WorldChessChampionship #' + W.replace(/\s+/g, '') + ' #' + B.replace(/\s+/g, ''), '');
   return lines;
 }
@@ -196,5 +212,5 @@ async function thumbnail(game, dir, log) {
   } finally { await browser.close(); }
 }
 
-module.exports = { refresh: refresh, settle: settle, youtube: youtube, findText: findText, thumbnail: thumbnail, resultKey: resultKey,
+module.exports = { refresh: refresh, settle: settle, youtube: youtube, findText: findText, playLines: playLines, thumbnail: thumbnail, resultKey: resultKey,
   hookOf: hookOf, nextGame: nextGame, dataPath: dataPath, keyOf: keyOf, PAGE: PAGE, POINTS: POINTS };

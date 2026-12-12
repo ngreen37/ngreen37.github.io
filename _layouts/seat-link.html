@@ -1,0 +1,18 @@
+{%- comment -%} chesswild.com/garrett, /dominic, /jacob: the booth's short links (his 12-12 pick #2, typed off a Short's
+     description, where links don't click). Each page in booth/ names its voice and that voice's seat; this sits the viewer
+     down at it. ⚠ test:regulars holds every booth voice to a page, and each page to its seat in BOTS, open with no account. {%- endcomment -%}
+{%- assign to = '/games/park-tables/' | relative_url | append: '?table=' | append: page.table -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <title>Play {{ page.seat }} · ChessWild</title>
+  <link rel="canonical" href="{{ '/games/park-tables/' | absolute_url }}">
+  <meta http-equiv="refresh" content="0; url={{ to }}">
+  <script>location.replace({{ to | jsonify }});</script>
+</head>
+<body>
+  <p><a href="{{ to }}">Play {{ page.seat }} at the Park Tables</a></p>
+</body>
+</html>

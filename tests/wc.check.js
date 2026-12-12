@@ -298,6 +298,18 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     heard([{ ply: 51, who: 'Garrett' }], { ply: 52, mode: 'should' })].map((l) => l.replace(' Pieces modeled in Blender for ChessWild.', ''));
   ok(credits.join(' | ') === 'Commentary by Jacob in the ChessWild booth. | Commentary by the ChessWild booth. | Commentary by Dominic on the field. | Commentary by Garrett in the ChessWild booth.',
     '…a line on the answer is heard (the cut mutes every other), so its speaker is credited  ' + JSON.stringify(credits));
+  /* ⭐ his 12-12 pick #2: "Play Garrett" under every booth Short, each voice in it, its rating off the bench, lowest first */
+  const regs = read('_data/regulars.yml').replace(/\r\n/g, '\n'), rated = (n) => +(new RegExp('name: ' + n + '\\n(?:  .*\\n)*?  elo: (\\d+)').exec(regs) || [])[1];
+  const play = (n) => 'Play ' + n + ' (rated ' + rated(n) + '): chesswild.com/' + n.toLowerCase();
+  const pl = S.playLines(['Jacob', 'Garrett', 'Jacob', 'Milo']);
+  const recapPlays = yt.split('\n').filter((l) => /^Play /.test(l)), tmp3 = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wcpl-'));
+  const dom = S.youtube(Object.assign({}, fake, { desk: { lines: [{ ply: 3, who: 'Dominic' }] } }), tmp3, 85);
+  fs.rmSync(tmp3, { recursive: true, force: true });
+  ok(rated('Garrett') > 0 && pl.join(' | ') === [play('Garrett'), play('Jacob')].join(' | ')
+     && recapPlays.join(' | ') === ['Play chess free: https://chesswild.com', play('Garrett'), play('Jacob')].join(' | ')
+     && dom.filter((l) => /^Play \w+ \(/.test(l)).join(' | ') === [play('Garrett'), play('Dominic'), play('Jacob')].join(' | ')
+     && ft({ desk: { hook: g12.desk.hook, lines: [{ ply: 52, who: 'Jacob' }] } }).split('\n').indexOf(play('Jacob')) > 0 && !/^Play \w+ \(/m.test(ft({})),
+    '⭐ "Play Garrett" under every booth Short (his 12-12): each voice in it, its rating and its short link, lowest first; a voice with no link gets none  ' + JSON.stringify(pl));
   const leads = [ft({ desk: { hook: 'Who blinks first?' } }), ft({ desk: { hook: 'e5 opens it' } }), ft({ desk: {} }), ft({ desk: {}, result: '1/2-1/2', moves: new Array(120).fill({}) })]
     .map((t) => (/\(Black\)\. (.*) Match score/.exec(t) || [])[1]);
   ok(leads.join(' | ') === 'Who blinks first? | e5 opens it. | Sindarov wins in 33 moves. | Drawn in 60 moves.',

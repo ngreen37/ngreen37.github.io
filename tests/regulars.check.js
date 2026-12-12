@@ -2,9 +2,10 @@
 /* ══════════════════════════════════════════════════════════════════════════════════════
    THE REGULARS — _data/regulars.yml vs the REAL bench
 
-   The Academy's roster, Checker Town's page and the Bench League read the bench from
-   `_data/regulars.yml`. This gate reads the actual `BOTS` object out of
-   games/park-tables/index.html and fails if the two disagree ([[dead-game-links-trap]]).
+   The Academy's roster, Checker Town's page, the Bench League and a Short's "Play Garrett" lines
+   read the bench from `_data/regulars.yml`. This gate reads the actual `BOTS` object out of
+   games/park-tables/index.html and fails if the two disagree ([[dead-game-links-trap]]),
+   and holds the booth's short links (booth/) to their seats.
 
    ⚠ The source of truth is BOTS. If this fails, fix the YAML, not the game.
 
@@ -255,6 +256,29 @@ const front = fs.readFileSync(FRONT, 'utf8').replace(/\{%-?\s*comment\s*-?%\}[\s
 check('the front door does not draw the bench (his 12-12)',
       /mc-lead-col/.test(front) && !/mc-bench|site\.data\.regulars|at the tables/i.test(front),
       'the seat list came off the front door: it comes back only if he asks');
+
+/* ⭐ his 12-12 pick #2, "Play Garrett" under every booth Short: chesswild.com/<voice> seats a viewer across from that
+   voice. Every booth voice (gen-broadcast's VOICES + FIELD) has its page in booth/, the page names that voice's seat in
+   BOTS, and the seat needs no account (a locked one strands a viewer at a padlock). */
+const gbSrc = fs.readFileSync(path.join(ROOT, 'tests/gen-broadcast.js'), 'utf8');
+const booth = [].concat(...['VOICES', 'FIELD'].map((k) => (((new RegExp('^const ' + k + ' = \\[([^\\]]*)\\]', 'm').exec(gbSrc) || [])[1] || '')
+  .match(/'[^']+'/g) || []).map((s) => s.slice(1, -1))));
+const seatLayout = fs.readFileSync(path.join(ROOT, '_layouts/seat-link.html'), 'utf8');
+check('the booth was read out of gen-broadcast.js', booth.includes('Garrett') && booth.includes('Dominic'), booth.join(' · '));
+check('a seat link sends the viewer to the seat its page names',
+      /\{%- assign to = '\/games\/park-tables\/' \| relative_url \| append: '\?table=' \| append: page\.table -%\}/.test(seatLayout)
+      && /content="0; url=\{\{ to \}\}"/.test(seatLayout) && /location\.replace\(\{\{ to \| jsonify \}\}\)/.test(seatLayout) && /<a href="\{\{ to \}\}">/.test(seatLayout),
+      'the refresh, the script and the link all go to ?table=<the page\'s seat>');
+for (const v of booth) {
+  const slug = v.toLowerCase(), f = path.join(ROOT, 'booth', slug + '.html');
+  const fm = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+  const val = (k) => (new RegExp('^' + k + ':[ \\t]*(.*?)[ \\t]*\\r?$', 'm').exec(fm) || [])[1];
+  const b = bots.find((x) => x.name === v);
+  check('chesswild.com/' + slug + ' sits you across from ' + v + ', no account needed',
+        b && b.open && val('table') === b.key && val('permalink') === '/' + slug + '/' && val('seat') === v && val('layout') === 'seat-link'
+        && val('sitemap') === 'false',
+        b ? '/' + slug + '/ → ?table=' + val('table') + ' (' + v + ' sits at ' + b.key + (b.open ? '' : ', LOCKED') + ')' : v + ' has no seat in BOTS');
+}
 
 /* ⛑ AND NO TWO WEAR THE SAME COLOR EITHER — 2026-08-19, Nate: *"Give each bot box a
    unique color, and that is their aura color for the intro."* The bench card is tinted with

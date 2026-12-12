@@ -196,8 +196,9 @@ ok(iFrag > -1 && iEggs > -1 && iFrag < iEggs,
    HALF THAT IS TYPED IS THE HALF THAT ROTS. [[dead-game-links-trap]] — the rule is not
    "grep for the thing", it is "never write down a list the repo can answer".
 
-   So the model is the real one, and it is small: this site has exactly THREE root layouts
-   (the files carrying their own <!DOCTYPE>); everything else sets `layout: default`. For
+   So the model is the real one, and it is small: this site has exactly FOUR root layouts
+   (the files carrying their own <!DOCTYPE>; seat-link, 12-12, is the booth's redirect and
+   loads no script); everything else sets `layout: default`. For
    each root, resolve its includes, and ask of the resolved page: if it can mint, does it
    carry the ledger? A page-shaped minter (a standalone game file) answers for itself. */
 
@@ -206,7 +207,7 @@ const ROOTS = fs.readdirSync(path.join(ROOT, '_layouts'))
   .filter(f => /\.html$/.test(f))
   .map(f => '_layouts/' + f)
   .filter(f => /<!DOCTYPE/i.test(read(f)));
-ok(ROOTS.length === 3, 'three root layouts carry their own <!DOCTYPE> — default · game · easter-eggs',
+ok(ROOTS.length === 4, 'four root layouts carry their own <!DOCTYPE> — default · game · easter-eggs · seat-link',
    ROOTS.join(' · '));
 
 /* resolve {% include x.html %} so a script pulled in by a partial counts as loaded */

@@ -3,7 +3,7 @@
 #
 # ⚠ THIS FILE IS NOT THE SOURCE OF TRUTH. `BOTS` in games/park-tables/index.html is. This
 # exists so a Jekyll page can SAY something about the bench without a hand-typed copy of it
-# (the Academy's roster, Checker Town's page, the Bench League).
+# (the Academy's roster, Checker Town's page, the Bench League, a Short's "Play Garrett" lines).
 #
 # ⚠ IT IS GATED. `npm run test:regulars` reads the real BOTS object out of the Park Tables
 # page and fails if these rows disagree with it on name, rating, or which seats are locked.
