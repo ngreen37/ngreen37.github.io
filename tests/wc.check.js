@@ -198,6 +198,11 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
   ok(/const i = f\.options\.findIndex\(\(o\) => !o\.best && plain\(o\.san\) === plain\(w\.sans\[0\]\)\);/.test(gb) && /if \(best - end < 150\) throw new Error/.test(gb)
      && /if \(\(d\.nots \|\| \[\]\)\.length && game\.find && game\.find\.options\) await nots\(game, d\.nots, log\);/.test(gb),
     '⛑ every wrong choice\'s line is checked: it starts with a wrong choice, it is legal, and Stockfish has it 1.50 worse than the right one, or nothing renders');
+  const Ch = require('../assets/js/pjcc-chess.js'), noLine = { look: async () => [] };
+  const mated = Ch.parseFEN('8/3Q1Nbk/4p2p/p5p1/P5P1/1P1p3P/5P2/5K1q w - - 2 49');      // Game 13 after 48. Kf1 Qh1#
+  ok(await W.lineEnd(noLine, mated, 'w') <= -10000 && await W.lineEnd(noLine, mated, 'b') >= 10000
+     && (gb.match(/const view = \(T\) => lineEnd\(eng, T, f\.side\);/g) || []).length === 2,
+    '⛑ a line that ends in mate is scored from the board, the wrong choices\' and the right one\'s alike: Stockfish gives no line there, and Game 13\'s "48. Kf1 Qh1#" read as a draw and was refused (12-11)');
   ok(/else if \(roll\.on\.moment && game\.find && game\.find\.options\) \{/.test(gb) && /log\('  ⚠ the Find the Move explains no wrong choice: desk\.txt has no "not" lines\. Each one\\'s line: node tests\/wc-tries\.js "' \+ fen/.test(gb),
     '⭐ his 12-09 "yes": every Find the Move explains its wrong choices, so a desk.txt without them is called out, with the command that finds their lines');
   const mainGd = fs.readFileSync(path.join(ROOT, 'private/docs/godot/tournament_board/main.gd'), 'utf8').replace(/\r\n/g, '\n');

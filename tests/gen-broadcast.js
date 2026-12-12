@@ -680,6 +680,15 @@ async function finale(games, match, o, log) {
   return mp4;
 }
 
+/* A line's end in centipawns for `side`. ⚠ A mate is read off the board: Stockfish gives no line there, and Game 13's
+   wrong choice "48. Kf1 Qh1#" scored 0, a draw, and was refused (12-11). */
+async function lineEnd(eng, T, side) {
+  const C = require('../assets/js/pjcc-chess.js');
+  if (!C.legalMoves(T).length) return C.inCheck(T, T.turn) ? (T.turn === side ? -10000 : 10000) : 0;
+  const r = await eng.look(C.toFEN(T), 3000, 1);
+  return r[0] ? (T.turn === side ? r[0].cp : -r[0].cp) : 0;
+}
+
 /* ⭐ WHY NOT THE OTHERS (his 12-09: "first explain why the first two DON'T work"): each wrong choice's line, from desk.txt
    ("not 26... Bxf3 27. Rxf3: A bishop for one pawn."), played in the Find the Move before the right one is lit (main.gd).
    ⛑ It starts with a wrong choice, every move is legal, and Stockfish has it at least 1.50 worse for the side to move than
@@ -688,7 +697,7 @@ async function nots(game, list, log) {
   const C = require('../assets/js/pjcc-chess.js'), eng = M.engine(), f = game.find, S = M.states(game)[f.ply - 1];
   if (!eng) throw new Error('a wrong choice\'s line is checked with Stockfish, and there is none at ' + M.EXE);
   const plain = (san) => String(san).replace(/[+#!?]+$/, '');
-  const view = async (T) => { const r = await eng.look(C.toFEN(T), 3000, 1); return r[0] ? (T.turn === f.side ? r[0].cp : -r[0].cp) : 0; };
+  const view = (T) => lineEnd(eng, T, f.side);
   const best = await view(C.makeMove(S, M.bySan(S, f.answer.san)));
   f.nots = [];
   for (const w of list) {
@@ -719,11 +728,7 @@ async function yes(game, w, log) {
   const C = require('../assets/js/pjcc-chess.js'), eng = M.engine(), f = game.find, S = M.states(game)[f.ply - 1];
   if (!eng) throw new Error('the right one\'s line is checked with Stockfish, and there is none at ' + M.EXE);
   const plain = (san) => String(san).replace(/[+#!?]+$/, '');
-  const view = async (T) => {
-    if (!C.legalMoves(T).length) return C.inCheck(T, T.turn) ? (T.turn === f.side ? -10000 : 10000) : 0;
-    const r = await eng.look(C.toFEN(T), 3000, 1);
-    return r[0] ? (T.turn === f.side ? r[0].cp : -r[0].cp) : 0;
-  };
+  const view = (T) => lineEnd(eng, T, f.side);
   if (w.ply !== f.ply || plain(w.sans[0]) !== plain(f.answer.san)) throw new Error(w.at + 'the right one\'s line starts with it: ' + M.written([f.answer], f.ply - 1)[0]);
   let T = S;
   const moves = [];
@@ -851,5 +856,5 @@ async function main() {
 /* ⚠ EXIT BY HAND: a Stockfish that graded a game keeps the process alive after the last line. */
 if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
-  inTheGame: inTheGame, YES_NEAR: YES_NEAR, FIND_MOST: FIND_MOST,
+  inTheGame: inTheGame, YES_NEAR: YES_NEAR, FIND_MOST: FIND_MOST, lineEnd: lineEnd,
   main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, dive, gamesIn, SHOP, records, heardHit, fileCuts, titleOf, folderOf };
