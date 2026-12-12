@@ -1435,6 +1435,10 @@ function scoutMotif(idx){
 var MOTIF_WORD = { fork: 'knight fork', skewer: 'skewer', pin: 'pin', discovered: 'discovered check',
                    material: 'winning material', mate: 'back-rank mate' };
 var MISS_PER_BLIND = 2.5;
+var SPOT_LINE = { knight: '<b>Blind spot: knights.</b> A knight\'s jump gets past them.',
+  long: '<b>Blind spot: the long move.</b> A piece from across the board gets past them.',
+  quiet: '<b>Blind spot: quiet moves.</b> A move that takes nothing gets past them.',
+  back: '<b>Blind spot: retreats.</b> A piece that steps back gets past them.' };
 function scoutLines(idx){
   var r = rungAt(idx), pers = personaFor(idx), out = [];
   if (!pers){
@@ -1450,9 +1454,12 @@ function scoutLines(idx){
     (pawns <= 1 ? 'a pawn' : ['two', 'three', 'four', 'five'][Math.min(pawns, 5) - 2] + ' pawns') + '</b>.');
   /* ⭐ WHAT THEY DO NOT SEE (his 12-10, "do all five"): a quiet reply of two or three squares goes unseen MISS_PER_BLIND
      times its blind of the time (REACH x AIM.quiet in pjcc-chess-ai.js; test:human holds the two together) */
-  var miss = Math.min(1, MISS_PER_BLIND * (pers.blind || 0));
-  if (miss >= 0.75) out.push('<b>Misses most quiet threats.</b> A move that sets something up gets past them.');
+  var miss = Math.min(1, MISS_PER_BLIND * (pers.blind || 0) * (pers.spot === 'quiet' ? (pers.spotX || 1) : 1));
+  // ⚠ over two in three a rate rounds to "one time in 1" (the Foreman's quiet blind spot, 12-12): "most" from 0.6
+  if (miss >= 0.6) out.push('<b>Misses most quiet threats.</b> A move that sets something up gets past them.');
   else if (miss > 0) out.push('Misses a quiet threat about <b>one time in ' + Math.round(1 / miss) + '</b>.');
+  // ⭐ ITS OWN BLIND SPOT (his 12-11, "agree with the bots"): one kind of reply missed spotX times as often (spotOf, pjcc-chess-ai.js)
+  if (pers.spot && pers.blind > 0 && SPOT_LINE[pers.spot]) out.push(SPOT_LINE[pers.spot]);
   if (pers.noise < 40 && !miss) out.push('Judges the position <b>accurately</b>. No free ground.');
   if (pers.idea) out.push('<b>Gets set on a plan:</b> the same piece toward the same target, move after move.');
   out.push(pers.tilt >= 0.5 ? '<b>Comes apart</b> the moment they are losing.'

@@ -318,9 +318,8 @@
      BOOK) and the middlegame fell apart (that was the dice).
 
      ⭐ WHAT REPLACES IT: the negamax, whose weakness is a PERSON'S rather than dice — it
-     misses replies the way people miss them and keeps to a plan (12-11, below). Priced over
-     13,860 games across 231 pairings, fitted on one Bradley-Terry scale (`npm run sim:bots`).
-     The `measured` column is the 12-11 re-measure below, 350 = 0.
+     misses replies the way people miss them and keeps to a plan (below). Fitted on one
+     Bradley-Terry scale (`npm run sim:bots`): the `measured` column is the 12-12 fit, 9,520 games, 350 = 0.
 
      ⚠ ABOVE 1400 NOTHING CHANGES. Stockfish skill 3→20 already spans that range correctly
      and the negamax ceiling is nowhere near 2400 — routing the top seats through it would
@@ -330,38 +329,39 @@
      seat that is losing searches depth 1: at the same blindness the 650's dials measured ~170 under the 1100's
      (12-11). Price a seat with its own dials, never a stand-in's.
 
-     ⭐ HUMAN MISTAKES, NOT DICE (his 12-10, "do all five… we want to get this right"; shipped 12-11). No seat has
-     noise: graded on 7,500 positions from real Lichess rapid games (tests/sim-human.js), a noisy seat's mistakes were
-     never a person's. What weakens a seat is what weakens a person: replies it does not see (`blind`, people's
-     weights by reach and aim, pjcc-chess-ai.js), a plan it overrates seven moves at a time (IDEA_CP), its own last
-     move seldom taken back (UNDO_CP). Each seat keeps its depth; `blind` is the dial, set so the ladder climbs about
-     0.55 of this scale per rated point. Priced against the 12-10 rungs over 3,948 games, then the ladder against
-     itself over 6,576, on one fit with identical settings pooled.
-     ⚠ AT DEPTH 3 BLINDNESS IS STEEP NEAR 0: 0 → ~740, 0.1 → ~415, 0.2 → ~305, 0.3 → ~160. Near the top a hundredth
-     moves a seat ~100: the 1250 measured ~590 at 0.06, ~480 at 0.07.
-     ⚠ THE 750 HAS NO BLIND SPOTS, so two things are its own. Depth 2 at blind 0 is all its dials can play (~25 under
-     the line; depth 3 with blindness played real positions LESS like people at its band, tests/sim-human.js). And it
-     takes a move back at `undo: 50`, not UNDO_CP: with nothing unseen a depth-2 search rocks a piece back and forth
-     (a quiet move undone 5.5% of the time, people at its band 1.7%; at 50, 1.4%, no weaker).
+     ⭐ HUMAN MISTAKES, NOT DICE (his 12-10, "do all five… we want to get this right"). No seat has noise: graded on
+     7,500 positions from real Lichess rapid games (tests/sim-human.js), a noisy seat's mistakes were never a person's.
+     A seat misses replies the way people do (`blind`, people's weights by reach and aim, pjcc-chess-ai.js), misses
+     one kind three times as often (`spot`, named in the Gauntlet's scouting report; the 400 has none), overrates a
+     plan seven moves at a time (`idea`) and seldom takes its own last move back (UNDO_CP).
+     ⭐ A SEAT LOSES PER MOVE WHAT PEOPLE AT ITS RATING LOSE (his 12-11, "agree with the bots - go for it"): depth and
+     `blind` put its mean loss on those positions on people's line, 7.2 win-chance points a move at 350 to 4.8 at 1250.
+     ⚠ AT DEPTH 3 A HUNDREDTH OF BLIND COSTS ~0.15 A MOVE. From 500 up, depth 2 lost more than people even at blind 0
+     and played their positions less like them; the 400 is depth 3 for its flaw (below).
+     ⚠ FROM 1100 THE PLAN IS HALF (`idea: 75`): at 150 those seats met people's line only at blind 0, where a blind
+     spot does nothing; at 75 they also played more like people.
+     ⚠ THE 1250 LOSES ~0.15 A MOVE OVER ITS LINE at any setting: crowding the king (`aggr` 6) costs ~0.3.
+     ⚠ AT DEPTH 2 A SEAT THAT SEES NEARLY EVERYTHING ROCKS A PIECE BACK AND FORTH: the 350 at blind 0.075 undid a
+     quiet move 5.6% of the time, people at its band 2.1%; at `undo: 50`, 2.2%. test:human holds the rule.
      ⚠ A STYLE CAN BEAT THE SEAT ABOVE IT: the greedy, king-crowding 350 took the never-castling 400 ~60% while level
      with it against the field. Read a seat off the whole fit, never off one pairing. */
   var LADDER_1400 = [
-    /* elo   depth noise  mat   pst  aggr  tilt  extras                        measured */
-    [ 350,  2,   0, 1.30, 0.30, 4, 0.00, { blind: 0.19 } ],                     /*    0 */
+    /* elo   depth noise  mat   pst  aggr  tilt  extras                                             measured */
+    [ 350,  2,   0, 1.30, 0.30, 4, 0.00, { blind: 0.075, spot: 'long', spotX: 3, undo: 50 } ],      /*    0 */
     /* ⚠ TILT 0.25, NOT 0.5 — Nate's call, 2026-09-13. He already refuses to castle, and a
        seat carrying BOTH a visible structural flaw and a collapse-when-behind is two
        weaknesses on the one bot the player meets first. 0.25 wobbles; 0.5 comes apart. */
-    [ 400,  2,   0, 1.00, 1.00, 0, 0.25, { neverCastle: true, blind: 0.135 } ], /*   34 */
-    [ 500,  2,   0, 1.25, 0.40, 1, 0.50, { blind: 0.045 } ],                    /*  101 */
-    [ 650,  2,   0, 1.00, 1.10, 0, 0.25, { blind: 0.03 } ],                     /*  150 */
-    [ 750,  2,   0, 1.00, 0.90, 1, 0.50, { undo: 50 } ],                        /*  195 */
-    [ 800,  3,   0, 1.00, 1.00, 2, 0.25, { blind: 0.225 } ],                    /*  285 */
-    [ 950,  3,   0, 1.00, 1.00, 1, 0.25, { blind: 0.19 } ],                     /*  333 */
-    [1000,  3,   0, 1.00, 1.00, 1, 0.25, { blind: 0.165 } ],                    /*  363 */
-    [1100,  3,   0, 1.00, 1.05, 1, 0.00, { blind: 0.12 } ],                     /*  411 */
-    [1150,  3,   0, 1.00, 1.00, 2, 0.00, { blind: 0.125 } ],                    /*  447 */
-    [1200,  3,   0, 1.00, 1.00, 2, 0.00, { blind: 0.09 } ],                     /*  473 */
-    [1250,  3,   0, 1.00, 1.00, 6, 0.00, { blind: 0.065 } ]                     /*  497 */
+    [ 400,  3,   0, 1.00, 1.00, 0, 0.25, { neverCastle: true, blind: 0.17 } ],                      /*  164 */
+    [ 500,  3,   0, 1.25, 0.40, 1, 0.50, { blind: 0.09, spot: 'quiet', spotX: 3 } ],                /*  191 */
+    [ 650,  3,   0, 1.00, 1.10, 0, 0.25, { blind: 0.055, spot: 'back', spotX: 3 } ],                /*  310 */
+    [ 750,  3,   0, 1.00, 0.90, 1, 0.25, { blind: 0.02, spot: 'knight', spotX: 3 } ],               /*  401 */
+    [ 800,  3,   0, 1.00, 1.00, 2, 0.25, { blind: 0.07, spot: 'long', spotX: 3 } ],                 /*  441 */
+    [ 950,  3,   0, 1.00, 1.00, 1, 0.25, { blind: 0.045, spot: 'knight', spotX: 3 } ],              /*  483 */
+    [1000,  3,   0, 1.00, 1.00, 1, 0.25, { blind: 0.03, spot: 'back', spotX: 3 } ],                 /*  530 */
+    [1100,  3,   0, 1.00, 1.05, 1, 0.00, { blind: 0.035, spot: 'quiet', spotX: 3, idea: 75 } ],     /*  565 */
+    [1150,  3,   0, 1.00, 1.00, 2, 0.00, { blind: 0.025, spot: 'long', spotX: 3, idea: 75 } ],      /*  574 */
+    [1200,  3,   0, 1.00, 1.00, 2, 0.00, { blind: 0.015, spot: 'knight', spotX: 3, idea: 75 } ],    /*  603 */
+    [1250,  3,   0, 1.00, 1.00, 6, 0.00, { blind: 0.005, spot: 'back', spotX: 3, idea: 75 } ]       /*  625 */
   ];
 
   /* ⛔ MAXWELL (400) REFUSES TO CASTLE — Nate, 2026-09-13: *"How about one character
@@ -371,7 +371,8 @@
      attacking play just by sitting there.
      ⚠ PRICED: refusing to castle costs ~108 Elo at depth 2 (35.0% over 30 games against an
      otherwise identical twin). He is placed one setting HIGHER than his rating alone would
-     put him so the flaw does not quietly drop him a rung. */
+     put him so the flaw does not quietly drop him a rung. ⚠ At depth 2 even blind 0 only drew him level with the
+     350 (12-12), so he plays depth 3 at his own line's blindness: ~160 over the 350, just under the 500. */
 
   /* Tilt is a PROBABILITY of losing a ply while behind, not a magnitude — see the note in
      pjcc-chess-ai.js. It buys about three honest settings: 0 (holds it together), 0.25

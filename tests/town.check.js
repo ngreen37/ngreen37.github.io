@@ -6913,11 +6913,12 @@ const server = http.createServer((req, res) => {
           const rowsG = [...aiT.matchAll(/^\t\[(\d+), (\d+), (\d+), ([\d.]+), ([\d.]+), (\d+), ([\d.]+),/gm)].map((m) => m.slice(1, 8).map(Number).join(','));
           // every row's extras key for key (camelCase on the site, snake_case here), and the plan every seat keeps
           const ladJ = (/var LADDER_1400 = \[([\s\S]*?)\n\s*\];/.exec(engT) || [])[1] || '', ladG = (/const LADDER_1400 := \[([\s\S]*?)\n\]/.exec(aiT) || [])[1] || '';
-          const xOf = (s) => [...s.matchAll(/^\s*\[\s*(\d+),[^{\n]*\{([^}]*)\}/gm)].map((m) => m[1] + ':' + [...m[2].matchAll(/"?(\w+)"?: ([\w.]+)/g)]
-            .map((x) => x[1].replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()) + '=' + Number(x[2] === 'true' ? 1 : x[2] === 'false' ? 0 : x[2])).sort().join('&')).join(' ');
+          // ⚠ a blind spot is a quoted word ('knight' / "knight"): read as a number it was dropped, and the two ladders' spots never compared
+          const xOf = (s) => [...s.matchAll(/^\s*\[\s*(\d+),[^{\n]*\{([^}]*)\}/gm)].map((m) => m[1] + ':' + [...m[2].matchAll(/"?(\w+)"?: ('\w*'|"\w*"|[\w.]+)/g)]
+            .map((x) => x[1].replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()) + '=' + (/^['"]/.test(x[2]) ? x[2].slice(1, -1) : Number(x[2] === 'true' ? 1 : x[2] === 'false' ? 0 : x[2]))).sort().join('&')).join(' ');
           const icJ = /var IDEA_CP = (\d+), UNDO_CP = (\d+);/.exec(engT) || [], icG = [(/const IDEA_CP := (\d+)/.exec(aiT) || [])[1], (/const UNDO_CP := (\d+)/.exec(aiT) || [])[1]];
           ok(rowsJ.length === 12 && rowsJ.join(' ') === rowsG.join(' ') && xOf(ladJ).split(' ').length === 12 && xOf(ladJ) === xOf(ladG)
-             && /\[400, 2, \d+, [^\n]*"never_castle": true/.test(aiT) && !!icJ[1] && icJ[1] === icG[0] && icJ[2] === icG[1]
+             && /\[400, \d, \d+, [^\n]*"never_castle": true/.test(aiT) && !!icJ[1] && icJ[1] === icG[0] && icJ[2] === icG[1]
              && /p\.idea = IDEA_CP; p\.undo = UNDO_CP;\s*\n\s*for \(var k in row\[7\]\)/.test(engT) && /p\["idea"\] = IDEA_CP\n\tp\["undo"\] = UNDO_CP\n\tp\.merge\(row\[7\], true\)/.test(aiT),
             '⭐ off the web the stand-in plays the site\'s measured ladder under 1400, row for row and blind spot for blind spot, Maxwell refusing to castle, every seat keeping its plan',
             rowsG.length + ' rows · ' + xOf(ladG));

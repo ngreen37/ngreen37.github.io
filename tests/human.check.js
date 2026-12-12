@@ -184,9 +184,11 @@ const realRandom = Math.random;
     const p = ENG.personaForElo(e); return !(p.noise === 0 && !p.blunder && p.idea > 0 && p.undo > 0); });
   check('every seat under 1400 makes a person\'s mistakes, not dice: no noise, no random move, its blind spots and a plan', dicey.length === 0,
     dicey.length ? 'still dice: ' + dicey.join(', ') : 'blind ' + RUNGS.map((e) => e + ' ' + (ENG.personaForElo(e).blind || 0)).join(' · '));
-  const seeAll = RUNGS.filter((e) => !ENG.personaForElo(e).blind), rocks = seeAll.filter((e) => !(ENG.personaForElo(e).undo >= 50));
-  check('a seat with no blind spots takes its own move back only when that is 50 better: with nothing unseen a depth-2 search rocks a piece back and forth', rocks.length === 0,
-    rocks.length ? 'rocking: ' + rocks.join(', ') : (seeAll.map((e) => e + ' undo ' + ENG.personaForElo(e).undo).join(' · ') || 'every seat has blind spots'));
+  // ⚠ depth 2 rocked at blind 0 and at 0.075 (quiet undo 5.5-5.6%, people 1.7-2.1%), not at 0.145; depth 3 never (12-12)
+  const seeAll = RUNGS.filter((e) => { const p = ENG.personaForElo(e); return !p.blind || (p.depth <= 2 && p.blind < 0.1); }),
+    rocks = seeAll.filter((e) => !(ENG.personaForElo(e).undo >= 50));
+  check('a seat that sees nearly everything at depth 2 takes its own move back only when that is 50 better: it rocks a piece back and forth', rocks.length === 0,
+    rocks.length ? 'rocking: ' + rocks.join(', ') : (seeAll.map((e) => e + ' undo ' + ENG.personaForElo(e).undo).join(' · ') || 'none sees nearly everything'));
 
   /* ── 5. THE PARK TABLES WIRE IT ──────────────────────────────────────────── */
   section('5. THE PARK TABLES WIRE IT');
@@ -204,7 +206,7 @@ const realRandom = Math.random;
     /persona\.timeMs = botThinkFor\(b, st, S\);\s*botPlan\(persona, st\);\s*return \{ persona: persona, negamax: true/.test(PARK) &&
     /own = mv\.length >= 2 \? mv\[mv\.length - 2\] : '';\s*return own\.length >= 4 \? \[C\.sqFromName\(own\.slice\(2, 4\)\), C\.sqFromName\(own\.slice\(0, 2\)\)\] : null;/.test(PARK));
   // the Gauntlet's scouting report, run on personas: what it says a seat misses, at the rate the engine misses it
-  const scoutSrc = (/var MISS_PER_BLIND = [\d.]+;\nfunction scoutLines\(idx\)\{[\s\S]*?\n\}/.exec(GAUNT) || [''])[0];
+  const scoutSrc = (/var MISS_PER_BLIND = [\d.]+;\nvar SPOT_LINE = \{[\s\S]*?\};\nfunction scoutLines\(idx\)\{[\s\S]*?\n\}/.exec(GAUNT) || [''])[0];
   const scout = (pers) => scoutSrc ? new Function('rungAt', 'personaFor', scoutSrc + '; return scoutLines(0);')(() => ({ elo: 1000 }), () => pers).join(' | ') : '';
   const base = { depth: 3, noise: 0, mat: 1, pst: 1, aggr: 1, tilt: 0, blunder: 0 };
   const seen = scout(Object.assign({}, base, { blind: 0.1, idea: 150 })), sharp = scout(base), blindest = scout(Object.assign({}, base, { blind: 0.4 }));
@@ -215,6 +217,17 @@ const realRandom = Math.random;
     /Misses a quiet threat about <b>one time in 4<\/b>/.test(seen) && /Gets set on a plan/.test(seen) && !/accurately/.test(seen)
     && /accurately/.test(sharp) && !/Misses/.test(sharp) && /Misses most quiet threats/.test(blindest) && Math.abs(per - want) <= 0.15,
     'at the engine\'s rate: ' + per + ' a blind, its reach and aim make ' + want.toFixed(2));
+  // ⭐ his 12-11 ("agree with the bots"): every seat but Garrett has its own blind spot, and the report names it
+  const spotted = scout(Object.assign({}, base, { blind: 0.1, spot: 'knight', spotX: 3 })), quietly = scout(Object.assign({}, base, { blind: 0.1, spot: 'quiet', spotX: 3 }));
+  const unspotted = scout(Object.assign({}, base, { blind: 0, spot: 'knight', spotX: 3 }));
+  const kinds = ['knight', 'long', 'quiet', 'back'], seatsAll = [350, 400, 500, 650, 750, 800, 950, 1000, 1100, 1150, 1200, 1250];
+  const spotless = seatsAll.filter((e) => e !== 400 && (kinds.indexOf(ENG.personaForElo(e).spot) < 0 || !(ENG.personaForElo(e).spotX > 1)));
+  check('every seat but Garrett has its own blind spot, and the scouting report names it; a quiet one counts in the quiet-threat rate',
+    !spotless.length && !ENG.personaForElo(400).spot
+    && /Blind spot: knights/.test(spotted) && /one time in 4/.test(spotted) && /Blind spot: quiet moves/.test(quietly) && /Misses most quiet threats/.test(quietly)
+    && !/Blind spot/.test(unspotted) && kinds.every((k) => /Blind spot/.test(scout(Object.assign({}, base, { blind: 0.1, spot: k, spotX: 3 }))))
+    && seatsAll.every((e) => !/one time in [01]</.test(scout(ENG.personaForElo(e)))),
+    spotless.length ? 'no spot: ' + spotless.join(', ') : seatsAll.map((e) => { const s = scout(ENG.personaForElo(e)); return e + ' ' + (ENG.personaForElo(e).spot || '-') + ' ' + (/one time in (\d+)/.exec(s) || [0, /Misses most/.test(s) ? 'most' : '-'])[1]; }).join(' · '));
   check('accepting it ends the game as agreed, through the same tail',
     /getElementById\('pt-bot-draw'\)[\s\S]{0,120}botFinishAs\(st, '1\/2-1\/2', 'agreement'\)/.test(PARK));
 
