@@ -21,6 +21,7 @@
        npm run wc -- --finale [--games 1-6]                        the whole match: every game's deciding moment, one after the other
        npm run wc -- --dive --game 12 [--video --post 2026-12-11]  a deep dive on one moment, off the game folder's dive.txt
        npm run wc -- --moment --game 12 --video                    only the Find the Move, made again (dated tomorrow in To Post)
+       npm run wc -- --bench "<Bench League week folder>" [--video --post 2026-12-21]   the week's pick, called by the booth
 
    Fetch → grade → the board's data/game.json → (with --render) Godot records the square, the
    vertical (a YouTube Short) and the wide (16:9, a regular video) cut, ffmpeg stitches them, and
@@ -99,6 +100,7 @@ function args(a = process.argv.slice(2)) {
     else if (a[i] === '--finale') o.finale = true;
     else if (a[i] === '--dive') o.dive = true;
     else if (a[i] === '--moment') o.moment = true;
+    else if (a[i] === '--bench') o.bench = a[++i];
     else if (a[i] === '--post') o.post = a[++i];
     else if (a[i] === '--games') o.games = gamesIn(a[++i]);
     else if (/^https?:\/\//.test(a[i]) || /^[A-Za-z0-9]{8}$/.test(a[i])) o.url = a[i];
@@ -353,7 +355,8 @@ function voiceIn(dir) {
    ⭐ FROM THE WORKSHOP (his 12-01, #4): the new piece turns on its square behind the title, "Made by McPuppy" under it:
        workshop K                          K Q R B N or P: the one nearest the camera at the start
    ⭐ A DEEP DIVE'S dive.txt (his 12-08) is the same, "open" its blunder and "find" the answer, and each way out after it:
-       if 27. Kc1 hxg4 28. fxg4 f5: Too late. f5 opens the board anyway.     checked legal and lost, or nothing renders */
+       if 27. Kc1 hxg4 28. fxg4 f5: Too late. f5 opens the board anyway.     checked legal and lost, or nothing renders
+       if 33... Rxb2 34. bxa6 Rb8 35. a7: …                                 later, where the choice was real: all from one move */
 const SHOP = 'KQRBNP';
 const VOICES = ['Garrett', 'Jacob'];   // booth.gd's VOICES: the board gate holds the two equal
 const FIELD = ['Dominic'];             // booth.gd's FIELD: on the field, speaks only when named (his 11-28)
@@ -778,11 +781,14 @@ async function dive(games, pgn, match, o, log) {
   game.match.next = 0;           // it posts after the match: nothing to predict
   await M.pick(game, { open: d.open, openLines: d.openLines, find: d.find, findMoves: d.findMoves, why: 0 }, log, eng);
   if (!game.find || !game.find.options) throw new Error('no three choices for ' + game.moves[d.find - 1].san);
-  const st = M.states(game);
-  game.dive = { from: d.open - 1, after: d.find, lines: [] };
+  // ⚠ Game 5's answer, 32. Qxd2, left one move (32... Rxd2): its ways out start on move 33, the game played up to there (12-11)
+  // ⚠ Game 9's answer was the only hold: its ways out are the other choices, on the answer's own move
+  const st = M.states(game), from = d.ifs[0].ply;
+  if (from < d.find || from > game.moves.length) throw new Error(d.ifs[0].at + 'a way out starts on ' + game.moves[d.find - 1].san + '\'s move or later, and before the game ends');
+  game.dive = { from: d.open - 1, after: from - 1, lines: [] };
   for (const w of d.ifs) {
-    if (w.ply !== d.find + 1) throw new Error(w.at + 'a way out starts on the move after ' + game.moves[d.find - 1].san);
-    const L = await M.hisLine(st[d.find], d.find, w.sans, game, eng);      // ⛑ legal, and lost at its end for the side that tried it
+    if (w.ply !== from) throw new Error(w.at + 'every way out starts on the same move as the first one: they branch from one position');
+    const L = await M.hisLine(st[from - 1], from - 1, w.sans, game, eng);      // ⛑ legal, and lost at its end for the side that tried it
     game.dive.lines.push({ head: 'IF ' + L.sans[0], moves: L.moves, sans: L.sans, text: w.text });
     log('  way out: ' + L.sans.join(' ') + '   "' + w.text + '"');
   }
@@ -790,7 +796,9 @@ async function dive(games, pgn, match, o, log) {
   writeGame(game);
   planned(log, ['vertical'], ['--cut=dive']);
   if (!o.render) return;
-  const roll = rolled(o, match, n), into = path.join(dir, 'dive'), r = record('vertical', into, log, true, 'dive');
+  // ⚠ made after the match: its sound is the match's as it ended, not its game's (Game 5's rendered silent, 12-11)
+  const roll = rolled(o, match, Math.max(n, ...Object.keys(finishedByNumber(games)).map(Number)));
+  const into = path.join(dir, 'dive'), r = record('vertical', into, log, true, 'dive');
   const at = path.join(o.out || VIDEOS, 'Shorts'), mp4 = path.join(at, 'Game ' + n + ' - Deep Dive.mp4');
   fs.mkdirSync(at, { recursive: true });
   joinSound(into, mp4, roll.on.sound ? soundOf(into, null, log, roll.sounds) : null);
@@ -798,10 +806,45 @@ async function dive(games, pgn, match, o, log) {
   if (TO_POST && o.post) outbox([mp4], TO_POST, o.post, log);
 }
 
+/* ⭐ THE BENCH LEAGUE'S PICK, CALLED BY THE BOOTH (his 12-11: "8 - yes, go for it (Dom v Jay)"): the week's first game
+   (tests/bench-league.js writes the pick first) on the tilted board, its words the week folder's desk.txt. ⚠ NO MATCH: the
+   board draws the two names and the result (tilt_paint.gd's own path for a game outside one), no score, no prediction,
+   nothing on the site, no said.json. */
+async function bench(o, log) {
+  const dir = path.resolve(o.bench), pgn = splitGames(fs.readFileSync(path.join(dir, 'games.pgn'), 'utf8'))[0];
+  const eng = M.engine();
+  if (!eng) throw new Error('the pick is graded by Stockfish, and there is none at ' + M.EXE);
+  log('  ' + tag(pgn, 'White') + ' (' + tag(pgn, 'WhiteElo') + ') – ' + tag(pgn, 'Black') + ' (' + tag(pgn, 'BlackElo') + ') ' + tag(pgn, 'Result')
+    + ': Stockfish 19 grades it, about a minute');
+  const game = await G.gradeStrong(G.convert(pgn), eng, STRONG_MS, () => {});
+  const roll = rolled(o, readMatch(), 99);            // the board as the match ended
+  game.desk = deskIn(dir, game, log);
+  game.look = 'tilt';
+  game.key = M.keyPly(game);
+  game.point = true;
+  game.show = { open: true, find: true, why: true, bow: true, plate: true, think: false, loop: true, taken: true, thought: false, records: false, checks: true };
+  const d = game.desk, cue = {};
+  ['open', 'find', 'why', 'openLines', 'findMoves', 'whyMoves'].forEach((k) => { if (d[k] !== undefined) cue[k] = d[k]; });
+  await moments(game, cue, dir, log);
+  writeGame(game);
+  planned(log, ['vertical']);
+  if (!o.render) return;
+  const into = path.join(dir, 'vertical'), r = record('vertical', into, log, true);
+  const mp4 = path.join(dir, 'Bench League - ' + path.basename(dir) + ' - ' + game.white_short + ' vs ' + game.black_short + '.mp4');
+  joinSound(into, mp4, soundOf(into, null, log, roll.sounds));
+  log('  the pick: ' + (r.frames / FPS).toFixed(1) + 's of video in ' + r.seconds.toFixed(0) + 's → ' + mp4);
+  if (TO_POST && o.post) outbox([mp4], TO_POST, o.post, log);
+}
+
 async function main() {
   const o = args();
   const match = readMatch();
   const log = (s) => console.log(s);
+  if (o.bench) {
+    await bench(o, log);
+    log('RESULT: DONE');
+    return;
+  }
   let pgn;
   if (o.pgn) pgn = fs.readFileSync(o.pgn, 'utf8');
   else {
@@ -857,4 +900,4 @@ async function main() {
 if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
   inTheGame: inTheGame, YES_NEAR: YES_NEAR, FIND_MOST: FIND_MOST, lineEnd: lineEnd,
-  main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, dive, gamesIn, SHOP, records, heardHit, fileCuts, titleOf, folderOf };
+  main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, dive, bench, gamesIn, SHOP, records, heardHit, fileCuts, titleOf, folderOf };

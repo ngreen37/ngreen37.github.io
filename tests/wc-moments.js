@@ -375,8 +375,9 @@ async function choices(S, ply, game, eng, mine) {
     let seed = ply * 7 + ((game.match && game.match.game) || 0) * 13;
     for (let i = picks.length - 1; i > 0; i--) { const j = seed % (i + 1); seed = Math.floor(seed / 2) + 5; [picks[i], picks[j]] = [picks[j], picks[i]]; }
   }
+  // ⚠ a choice is named without its + or #: on a mate the sign IS the answer (Bench League Week 1's 32... Bxf3#, 12-11)
   return { ply: ply, side: S.turn, mode: punish ? 'punish' : 'should', answer: drawn(S, best),
-    options: picks.map((m) => ({ san: C.toSAN(S, m), from: C.nameFromSq(m.from), to: C.nameFromSq(m.to), best: key(m) === key(best) })) };
+    options: picks.map((m) => ({ san: C.toSAN(S, m).replace(/[+#]$/, ''), from: C.nameFromSq(m.from), to: C.nameFromSq(m.to), best: key(m) === key(best) })) };
 }
 
 /* ── the pick ───────────────────────────────────────────────────────────────────────── */

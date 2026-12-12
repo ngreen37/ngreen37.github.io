@@ -239,8 +239,30 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     '⭐ …once the right one is lit its line plays, its own move in gold, then the game goes on as it was played, rapid, to its end under IN THE GAME (up as the move is played, unless the move has a line); the whole match\'s moments still stop on their move; past his 40 seconds the render says so');
   ok(/if n <= 0 or _cli\.has\("finale"\) or _cli\.has\("dive"\):/.test(mainGd) && /if frames_dir == "" or _moves\.is_empty\(\) or _dive\(\) or _moment\(\):/.test(mainGd),
     '⚠ a deep dive re-records an old game: it never writes over that game\'s line ledger (said.json) or its recap\'s thumbnail, nor does a Find the Move');
-  ok(/const L = await M\.hisLine\(st\[d\.find\], d\.find, w\.sans, game, eng\);/.test(gb) && /if \(!eng\) throw new Error\('a deep dive checks every way out with Stockfish/.test(gb),
+  ok(/const L = await M\.hisLine\(st\[from - 1\], from - 1, w\.sans, game, eng\);/.test(gb) && /if \(!eng\) throw new Error\('a deep dive checks every way out with Stockfish/.test(gb),
     '⛑ every way out a deep dive shows is checked: legal, and lost at its end for the side that tried it, or nothing renders');
+  ok(/game\.dive = \{ from: d\.open - 1, after: from - 1, lines: \[\] \};/.test(gb) && /if \(w\.ply !== from\) throw/.test(gb)
+     && /if \(from < d\.find \|\| from > game\.moves\.length\) throw/.test(gb),
+    '⭐ a way out may start later than the move after the answer, where the side had a real choice (Game 5: 32... Rxd2 was forced, so its ways out are on move 33): the game plays up to there, and every way out branches from that one position');
+  ok(/if _dive\(\) and not _dived and _ply == int\(_game\["dive"\]\["after"\]\) and \(_found or _ply \+ 1 != int\(\(_game\.get\("find", \{\}\) as Dictionary\)\.get\("ply", 0\)\)\):/.test(mainGd)
+     && mainGd.indexOf('if _dive() and not _dived and _ply == int(_game["dive"]["after"])') < mainGd.indexOf('if not _found and _game.has("find") and _ply + 1 == int(_game["find"]["ply"]):'),
+    '⚠ a deep dive\'s ways out on the answer\'s own move (Game 9\'s other choices) wait for the find: the ways-out check runs before the find\'s, on the same move');
+  const diveFn = gb.slice(gb.indexOf('async function dive('), gb.indexOf('async function main('));
+  ok(/const roll = rolled\(o, match, Math\.max\(n, \.\.\.Object\.keys\(finishedByNumber\(games\)\)\.map\(Number\)\)\);/.test(diveFn) && !/rolled\(o, match, n\)/.test(diveFn)
+     && W.rolled({}, { roll: { sound: 8 } }, 5).on.sound === false && W.rolled({}, { roll: { sound: 8 } }, 13).on.sound === true,
+    '⚠ a deep dive is made after the match: it is heard as the match ended, not as its own game was (sound came in at Game 8, and Game 5\'s dive rendered silent)');
+  const benchFn = gb.slice(gb.indexOf('async function bench('), gb.indexOf('async function main('));
+  const bo = W.args(['--bench', 'Week 01', '--video', '--post', '2026-12-21']);
+  ok(bo.bench === 'Week 01' && bo.render && bo.post === '2026-12-21' && typeof W.bench === 'function'
+     && /splitGames\(fs\.readFileSync\(path\.join\(dir, 'games\.pgn'\), 'utf8'\)\)\[0\]/.test(benchFn) && !/\.match\b/.test(benchFn)
+     && gb.indexOf('if (o.bench) {') > 0 && gb.indexOf('if (o.bench) {') < gb.indexOf("await get('https://lichess.org/api/broadcast/' + tour + '.pgn', 'pgn')"),
+    '⭐ the Bench League\'s pick, called by the booth (his 12-11, "go for it (Dom v Jay)"): the week\'s first game with no match on it (the board draws the two names and the result: no score, no prediction), and no broadcast fetched for it');
+  const tpSrc = read('private/docs/godot/tournament_board/tilt_paint.gd').replace(/\r\n/g, '\n'), endAt = tpSrc.indexOf('static func _end(');
+  const endFn = tpSrc.slice(endAt, tpSrc.indexOf('\nstatic func ', endAt + 10));
+  ok(/if not c\.game\.has\("match"\):[\s\S]{0,300}var pts := \{"1-0": \["1", "0"\], "0-1": \["0", "1"\], "1\/2-1\/2": \["½", "½"\]\}[\s\S]{0,1200}_left\(ci, gf, b, /.test(endFn),
+    '⚠ outside a match the end plate carries the result where a match\'s score would stand (Week 1\'s "DOMINIC WINS" sat over an empty half)');
+  ok(/options: picks\.map\(\(m\) => \(\{ san: C\.toSAN\(S, m\)\.replace\(\/\[\+#\]\$\/, ''\),/.test(read('tests/wc-moments.js')),
+    '⚠ the three choices are named without + or #: on a mate the sign is the answer (Week 1\'s 32... Bxf3#)');
   const yt = S.youtube(fake, tmp, 103.8).join('\n');
   const end = (n, after) => S.youtube(Object.assign({}, fake, { match: Object.assign({}, fake.match, { game: n, after: after }) }), tmp, 103.8).join('\n');
   const won = end(11, [7.5, 3.5]), last = end(14, [7, 7]), on = end(11, [7, 4]);
