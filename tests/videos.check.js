@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* videos.check.js — npm run test:videos. His videos on the site (12-03): assets/data/videos.json, the shelves on /wc/
-   and /watch/, the player, the front door's tournament card. Chrome drives /wc/ on the real stylesheet. */
+   and /watch/, the player, the front door's tournament and Watch cards. Chrome drives /wc/ on the real stylesheet. */
 'use strict';
 
 const fs = require('fs');
@@ -54,8 +54,8 @@ ok(/const PATHS = \['assets\/data\/videos\.json', 'assets\/img\/videos'\];/.test
   && /if \(pending\(\)\.some\(\(s\) => !s\.startsWith\(MARK\)\)\) return log\(/.test(auto) && /if \(git\(\['diff', '--cached', '--name-only'\]\)\) return log\(/.test(auto)
   && /GCM_INTERACTIVE: 'never'/.test(auto),
   '⭐ the hourly shelf update (his 12-07 #5) commits only the list and its posters, and never pushes anyone else\'s commit');
-ok(/var v = inSeries\(a\.getAttribute\('data-video-door'\)\)\.filter\(function \(x\) \{ return x\.game; \}\)\[0\];/.test(vjs),
-  '…and the front door\'s card stays on the newest recap when a match-wide video is newer');
+ok(/var v = inSeries\(key\)\.filter\(function \(x\) \{ return key === '\*' \|\| x\.game; \}\)\[0\];/.test(vjs),
+  '…and the front door\'s tournament card stays on the newest recap when a match-wide video is newer');
 const dates = vids.map((v) => v.date);
 ok(dates.every((d, i) => i === 0 || dates[i - 1] >= d), 'the list runs newest first');
 
@@ -78,14 +78,25 @@ ok(/<section class="wc-card wc-watch" id="watch">[\s\S]*?data-video-shelf="wc202
   && /data-video-shelves/.test(watch) && /permalink: \/watch\//.test(watch) && /data-until="[\d-]+" data-video-door="wc2026">/.test(home)
   && /pjcc-video\.js' \| relative_url \}\}" data-src=[^>]*defer><\/script>/.test(home) && /@import 'pjcc-34-video';/.test(scss) && /u: '\/watch\/'/.test(nav),
   'the shelves are on /wc/ and /watch/, the tournament card carries the newest recap, the palette finds /watch/');
+/* ⭐ his 12-12 pick #1: /watch/ was in no menu and on no card */
+const header = read('_includes/site-header.html');
+const rowAt = (href) => header.search(new RegExp('<a class="page-link drawer-link" href="\\{\\{ \'' + href + '\' \\| relative_url \\}\\}">'));
+ok(rowAt('/watch/') > rowAt('/games/park-tables/') && rowAt('/games/park-tables/') > 0
+  && header.indexOf('dl-ico--watch', rowAt('/watch/')) - rowAt('/watch/') < 200
+  && /<a class="mc-door" href="[^"]+" data-until="[\d-]+" data-video-door="wc2026">[\s\S]*?<\/a>\s*\{%- comment -%\}[\s\S]*?\{%- endcomment -%\}\s*<a class="mc-door mc-door--watch" href="\{\{ '\/watch\/' \| relative_url \}\}" data-video-door="\*">/.test(home)
+  && /\.mc-door\[data-until\] \+ \.mc-door--watch \{ display: none; \}/.test(home),
+  '⭐ Watch is in the menu under Play Chess, and on the front door right after the tournament card, which hides it while one stands (his 12-12)');
 
 (async () => {
   const css = H.siteCss();
   const vp = (h) => h.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">');   // ⚠ _includes/head.html has it: without it a phone lays out 980px wide
   const pages = { '/wc/': vp(H.jekyllPage(wcmd, '/__site.css', 'theme-hall')), '/watch/': vp(H.jekyllPage(watch, '/__site.css', 'theme-hall')) };
+  // ⚠ comment BLOCKS go whole: the Gauntlet's note says "<a>" in prose, which nested every card after it
   const grid = /<div class="mc-doors">\n[\s\S]*?\n<\/div>\n/.exec(home)[0].replace(/\{\{\s*'([^']+)'\s*\|\s*relative_url\s*\}\}/g, '$1')
-    .replace(/\{%-?[\s\S]*?-?%\}/g, '');
-  pages['/door/'] = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="/__site.css"></head><body>' + grid
+    .replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '').replace(/\{%-?[\s\S]*?-?%\}/g, '');
+  // the front door's own <style> too: the grid's columns and the rule that hides the Watch card live there
+  pages['/door/'] = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="/__site.css">'
+    + '<style>' + /<style>([\s\S]*?)<\/style>/.exec(home)[1] + '</style></head><body class="theme-chess">' + grid
     + '<script src="/assets/js/pjcc-video.js" data-src="/assets/data/videos.json"></script></body></html>';
   const srv = http.createServer((req, rsp) => {
     const p = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
@@ -183,6 +194,41 @@ ok(/<section class="wc-card wc-watch" id="watch">[\s\S]*?data-video-shelf="wc202
     const d = await page.evaluate(() => { const a = document.querySelector('[data-video-door]'); return { say: !!a.querySelector('small'), href: a.getAttribute('href'), img: !!a.querySelector('.vid-door img') }; });
     ok(!d.say && d.href === '/wc/#watch-' + recaps[0].game && d.img,
       '⭐ the front door\'s tournament card shows the newest recap\'s poster and plays it, with no description (his 12-12) → ' + d.href);
+    await page.close();
+    /* ⭐ his 12-12 pick #1: the Watch card, his newest video, played on /watch/ */
+    const grid6 = (pg) => pg.evaluate(() => {
+      const cards = Array.prototype.filter.call(document.querySelectorAll('.mc-doors > .mc-door'), (c) => getComputedStyle(c).display !== 'none');
+      const w = document.querySelector('.mc-door--watch'), img = w.querySelector('.vid-door img');
+      return { first: cards[0].className, n: cards.length, rows: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().top))).size,
+        shown: getComputedStyle(w).display !== 'none', href: w.getAttribute('href'), poster: img ? img.getAttribute('src') : '', say: !!w.querySelector('small') };
+    });
+    const gone = (pg) => pg.evaluate(() => document.querySelector('.mc-door[data-until]').remove());     // its day passes: the script under the grid
+    ({ page } = await open('/door/', 1280));
+    const during = await grid6(page);
+    await gone(page);
+    const after = await grid6(page);
+    await page.close();
+    ({ page } = await open('/door/', 390, true));
+    await gone(page);
+    const phone = await grid6(page);
+    await page.close();
+    ok(!during.shown && during.n === 6 && after.shown && /mc-door--watch/.test(after.first) && after.n === 6 && after.rows === 2 && phone.rows === 3
+      && after.href === '/watch/#watch-' + vids[0].id && after.poster === vids[0].poster && !after.say,
+      '⭐ the Watch card shows his newest video and plays it on /watch/; it waits while a tournament card stands, then leads a grid of six (3 + 3, 2 + 2 + 2 on a phone)  → ' + after.href,
+      JSON.stringify({ during: during, after: after, phone: phone.rows }));
+    const deep = wc[3] || wc[0];
+    ({ page } = await open('/watch/#watch-' + vids[0].id, 1280));
+    b = await box(page);
+    const newestPlays = b.open && b.src.indexOf('/embed/' + vids[0].id + '?') > 0;
+    await page.close();
+    ({ page } = await open('/watch/#watch-' + deep.id, 390, true));
+    b = await box(page);
+    const deepPlays = b.open && b.src.indexOf('/embed/' + deep.id + '?') > 0;
+    await page.tap('.vid-nav:not(.vid-nav--back)');
+    b = await box(page);
+    const next = wc[wc.indexOf(deep) + 1];
+    ok(newestPlays && deepPlays && (!next || b.src.indexOf('/embed/' + next.id + '?') > 0),
+      '…a link to /watch/#watch-<id> opens that video on arrival, and next walks its own shelf  [' + deep.label + ' → ' + (next ? next.label : 'none') + ']');
     await page.close();
     ok(!errs.length, 'no page errors', errs.join(' | '));
   } finally {

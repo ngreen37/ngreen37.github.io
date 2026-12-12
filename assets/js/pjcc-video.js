@@ -1,5 +1,5 @@
 /* pjcc-video.js — his YouTube videos on the site (his 12-03): the shelves ([data-video-shelf]), the player, the
-   front door's tournament card ([data-video-door]), "watch" links ([data-video-game]) and #watch / #watch-8 links.
+   front door's video cards ([data-video-door]), "watch" links ([data-video-game]) and #watch / #watch-8 / #watch-<id> links.
    One list: assets/data/videos.json (npm run videos). ⛑ Nothing is asked of YouTube until a visitor taps play. */
 (function () {
   var me = document.currentScript;
@@ -156,19 +156,27 @@
     open(w.vids, w.i, el);
   });
 
-  /* ── the front door's tournament card: the newest recap's poster, and a tap plays it (no description, his 12-12) ─ */
+  /* ── the front door's video cards: the newest poster, and a tap plays it (no description, his 12-12).
+     "wc2026" = the newest recap, on its page (#watch-8) · "*" = his newest video, on /watch/ (#watch-<id>, his 12-12) ─ */
   function door(a) {
-    var v = inSeries(a.getAttribute('data-video-door')).filter(function (x) { return x.game; })[0];
-    if (!v || !v.game) return;
-    var ico = a.querySelector('.mc-door-ico');
-    if (ico) ico.innerHTML = '<span class="vid-door"><img src="' + esc(BASE + v.poster) + '" alt="" width="40" height="71" decoding="async"></span>';
-    a.setAttribute('href', a.getAttribute('href').replace(/#.*$/, '') + '#watch-' + v.game);
+    var key = a.getAttribute('data-video-door');
+    var v = inSeries(key).filter(function (x) { return key === '*' || x.game; })[0];
+    if (!v) return;
+    var long = v.kind === 'long', ico = a.querySelector('.mc-door-ico');
+    if (ico) ico.innerHTML = '<span class="vid-door' + (long ? ' vid-door--long' : '') + '"><img src="' + esc(BASE + v.poster) + '" alt="" width="'
+      + (long ? '96" height="54' : '40" height="71') + '" decoding="async"></span>';
+    a.setAttribute('href', a.getAttribute('href').replace(/#.*$/, '') + '#watch-' + (key === '*' ? v.id : v.game));
+  }
+  function byId(id) {
+    var v = (data.videos || []).filter(function (x) { return ready(x) && x.id === id; })[0];
+    var vids = v ? inSeries(v.series || '-') : [];
+    return v ? { vids: vids, i: vids.indexOf(v) } : null;
   }
 
   function arrived() {
-    var m = /^#watch(?:-(\d+))?$/.exec(location.hash);
+    var m = /^#watch(?:-(\d{1,3}|[\w-]{11}))?$/.exec(location.hash);      // ⚠ a game's number, or an 11-character YouTube id
     if (!m) return;
-    var w = m[1] ? wc(+m[1]) : null;
+    var w = !m[1] ? null : m[1].length > 3 ? byId(m[1]) : wc(+m[1]);
     var host = document.querySelector('[data-video-shelf]');
     if (!w && host) { var vids = inSeries(host.getAttribute('data-video-shelf')); if (vids.length) w = { vids: vids, i: 0 }; }
     if (w) open(w.vids, w.i, null);

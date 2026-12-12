@@ -407,7 +407,14 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
   {%- comment -%} ⭐ THE TOURNAMENT DOOR (his 11-26: "a link to /wc/ on the homepage"; his 11-27: first in the grid, and "pull
        the prediction after december 11th - but we can use the same process for other tournaments"). The one-line script
        under this grid removes it once the viewer's own date is past `data-until`, so the pull needs no deploy. Next
-       tournament: this same card with its page, its line and its last day. {%- endcomment -%}
+       tournament: this same card with its page, its series and its last day. {%- endcomment -%}
+  <a class="mc-door mc-door--watch" href="{{ '/watch/' | relative_url }}" data-video-door="*">
+    <span class="mc-door-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="1.25em" height="1.25em" focusable="false"><path d="M8 2.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="2.5" y="6.5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 10.3v6.4l5.3-3.2z" fill="currentColor"/></svg></span>
+    <b>Watch</b>
+  </a>
+  {%- comment -%} ⭐ THE WATCH DOOR (his 12-12 pick #1): his newest video's poster, and a tap plays it on /watch/
+       (pjcc-video.js `door`). ⚠ It stays RIGHT AFTER the tournament card: `.mc-door[data-until] + .mc-door--watch` hides it
+       while one stands, or the grid goes to seven. {%- endcomment -%}
   <a class="mc-door" href="{{ '/games/' | relative_url }}">
     <span class="mc-door-ico" aria-hidden="true">&#9654;</span>
     <b>Games Hall</b>
@@ -494,7 +501,8 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
        is deliberately rather than re-columned: 2-across would put a lone card on a third row,
        which is worse, and shuffling the grid to hide one gap is how a page ends up with a
        layout nobody chose. If it reads as a hole, the fix is a SIXTH DOOR worth having, not a
-       new column count. {%- endcomment -%}
+       new column count.
+       ⚑ 2026-12-12: Watch is that sixth door (his pick #1), so the grid is 3 + 3, and 2 + 2 + 2 on a phone. {%- endcomment -%}
 </div>
 
 <script>(function () { var d = new Date(), t = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); Array.prototype.forEach.call(document.querySelectorAll('.mc-door[data-until]'), function (a) { if (t > a.getAttribute('data-until')) a.remove(); }); })();</script>
@@ -1120,6 +1128,8 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
 @media (max-width: 1080px) {
   .mc-door > b { line-height: 1.3; min-height: 2.6em; }
 }
+/* ONE VIDEO CARD AT A TIME (12-12): while a tournament card stands, the Watch card after it steps aside, or the grid is seven. */
+.mc-door[data-until] + .mc-door--watch { display: none; }
 
 /* ══ THE LEAD DOOR — the one primary thing (2026-08-04) ═══════════════════════════
    It is `.mc-door` first and `.mc-lead` second, so it IS one of the boxes and inherits every

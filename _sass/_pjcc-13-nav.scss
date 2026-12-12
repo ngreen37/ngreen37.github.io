@@ -411,6 +411,7 @@ a.drawer-brand:hover, a.drawer-brand:focus-visible { text-decoration: none; opac
 .dl-ico--play     { color: #7fd4ff; }   /* Park Tables — outdoors, open air */
 .dl-ico--gauntlet { color: #ffc94d; }   /* the tower — the crown you climb toward */
 .dl-ico--puzzles  { color: #ff8fd0; }   /* Fork in the Road (its own green is spoken for) */
+.dl-ico--watch    { color: #c9a7ff; }   /* /watch/ (12-12, picked off a render) — ⚠ the P&JCC row's old lilac: if that row returns, one changes */
 /* ⚠ The P&JCC row's lilac `#c9a7ff` on the ◆ was DELETED with its row, not left standing:
    tests/style.check.js gates the per-room icon classes declared here against the ones used in
    _includes/site-header.html, and a rule whose row is gone turns that gate RED. Restoring the
@@ -573,9 +574,9 @@ body.theme-studio .site-header .site-nav.drawer .page-link.drawer-link:hover { b
   /* SHORT-WINDOW GUARD. `overflow: visible` above means a rail taller than the window cannot
      scroll, so icons past the fold are unreachable; below this cut the scroll comes back.
      ⚠ MEASURED, NEVER DERIVED (a formula sat 250px wrong for months): render
-     `body.nav-collapsed`, take the last `.drawer-link` bottom, add 8. Seven rows end at 698
-     (2026-09-14). Re-measure whenever a row comes or goes. */
-  @media (max-height: 705px) {
+     `body.nav-collapsed`, take the last `.drawer-link` bottom, add 8. Eight rows end at 776
+     (2026-12-12, Watch went in; seven ended at 698). Re-measure whenever a row comes or goes. */
+  @media (max-height: 783px) {
     body.nav-collapsed .site-header .site-nav.drawer { overflow: hidden auto; }
   }
   body.nav-collapsed .site-header .site-nav.drawer .page-link.drawer-link { position: relative; justify-content: center; padding: 11px 0; }

@@ -183,8 +183,8 @@
            lives in an off-canvas left drawer, site-wide. #nav-toggle (the hamburger, now
            shown on every width) opens #site-nav — pjcc-eggs.js toggles `.is-open` and
            closes it on outside-click / link-tap. `.nav-backdrop` is a DOM SIBLING so
-           `#site-nav.is-open ~ .nav-backdrop` can dim the page with no extra JS. SEVEN links
-           (2026-09-14, Follow came off): Home→/ · Play Now→Park Tables · The Gauntlet ·
+           `#site-nav.is-open ~ .nav-backdrop` can dim the page with no extra JS. EIGHT links
+           (2026-12-12, Watch went in): Home→/ · Play Chess→Park Tables · Watch→/watch/ · The Gauntlet ·
            Games→the arcade hub · Puzzles→Fork in the Road · Academy · McPuppy Studios→the
            studio. The gold `--home` highlight marks whichever link IS home; order is MARKUP
            order (no nth-child depends on it). ⌘K still reaches everything else. Drawer look
@@ -295,6 +295,11 @@
         <a class="page-link drawer-link" href="{{ '/games/park-tables/' | relative_url }}">
           <span class="dl-ico dl-ico--play" aria-hidden="true">&#9654;&#xFE0E;</span>
           <span class="dl-txt"><b>Play Chess</b></span>
+        </a>
+        {%- comment -%} ⚑ His 12-12 pick #1: /watch/ had no row. {%- endcomment -%}
+        <a class="page-link drawer-link" href="{{ '/watch/' | relative_url }}">
+          <span class="dl-ico dl-ico--watch" aria-hidden="true"><svg viewBox="0 0 24 24" width="1.25em" height="1.25em" focusable="false"><path d="M8 2.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="2.5" y="6.5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 10.3v6.4l5.3-3.2z" fill="currentColor"/></svg></span>
+          <span class="dl-txt"><b>Watch</b></span>
         </a>
         <span class="page-link drawer-link is-locked" aria-disabled="true">
           <span class="dl-ico dl-ico--gauntlet" aria-hidden="true">&#128274;</span>

@@ -83,11 +83,12 @@ html.vid-open { overflow: hidden; }
 .vid-nav:disabled { opacity: 0.25; cursor: default; }
 @media (max-width: 700px) { .vid-nav { top: auto; bottom: 14px; } }
 
-/* the front door's tournament card wears the newest recap in its 71px art band */
+/* the front door's video cards wear the newest poster in their 71px art band (a long video's is 16:9) */
 .vid-door { position: relative; display: block; width: 40px; height: 71px; border-radius: 6px; overflow: hidden;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28); }
+.vid-door--long { width: 96px; height: 54px; }
 .vid-door img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.vid-door::after { content: ''; position: absolute; left: 15px; top: 28px; border-style: solid; border-width: 8px 0 8px 13px;
+.vid-door::after { content: ''; position: absolute; left: 50%; top: 50%; margin: -8px 0 0 -5px; border-style: solid; border-width: 8px 0 8px 13px;
   border-color: transparent transparent transparent #ffffff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7)); }
 
 /* /wc/'s "watch" beside a game's result: a link in the sentence like "puzzle", in ink (green is a game to play) */
