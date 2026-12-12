@@ -2,8 +2,8 @@
 # THE PARK TABLES REGULARS — the bench, as DATA
 #
 # ⚠ THIS FILE IS NOT THE SOURCE OF TRUTH. `BOTS` in games/park-tables/index.html is. This
-# exists so a Jekyll page can SAY something about the bench without a third hand-typed copy
-# of it appearing on the site — the front door prints the number of open seats from here.
+# exists so a Jekyll page can SAY something about the bench without a hand-typed copy of it
+# (the Academy's roster, Checker Town's page, the Bench League).
 #
 # ⚠ IT IS GATED. `npm run test:regulars` reads the real BOTS object out of the Park Tables
 # page and fails if these rows disagree with it on name, rating, or which seats are locked.
@@ -13,9 +13,7 @@
 # `open: false` = the seat is rendered but locked behind beating somebody first. A locked
 # seat you can see is a reason to keep playing.
 #
-# ⚑ `icon:` ADDED 2026-08-18, when the front door started drawing the bench instead of just
-# counting it. It is copied from BOTS like every other field here and the gate covers it, so
-# it cannot drift silently — but it is still a copy, and the rule above applies: fix the YAML,
+# `icon:` is copied from BOTS like every other field here and the gate covers it: fix the YAML,
 # never the game.
 # ⚠ THE OPPOSITE-COLOR TWINS ARE NOT THE SAME PICTURE, AND THE NOTE THAT SAT HERE SAYING SO
 # WAS WRONG (corrected 2026-08-19, off a render). It claimed ♖/♜, ♗/♝, ♕/♛ and ♙/♟ read
@@ -112,10 +110,9 @@
 
 # ⚑⚑ AUSTON IS LAST BECAUSE SHE IS NOT A RUNG (2026-08-19, Nate: "move Auston to a separate
 # rung — they are not necessarily 1200 but completely adaptive"). She is drawn in her own
-# block under the ladder in the game, and the front door prints "Adapts" where her rating
-# would go. `elo: 1200` is kept ONLY because the gate compares this file field-for-field
-# against BOTS, where 1200 survives as the dial's invisible SEED — it is not a claim about
-# her strength and nothing renders it.
+# block under the ladder in the game. `elo: 1200` is kept ONLY because the gate compares this
+# file field-for-field against BOTS, where 1200 survives as the dial's invisible SEED — it is
+# not a claim about her strength and nothing renders it.
 # ⚠ THE ORDER OF THIS FILE IS CHECKED. She must sit here for as long as she sits here in
 # BOTS; the gate fails on order, not just on contents.
 - key: auston
@@ -128,10 +125,8 @@
 
 # ⚑⚑ THE SECOND SEAT THAT IS NOT A RUNG (2026-08-31) — the Elder Brother, Nate's pick for the
 # opponent who studies your games. He is drawn under the ladder beside Auston in the game.
-# ⚠ `open: false` IS NOT A TECHNICALITY. He is locked behind a clean win over Milo, and
-# the front door draws only the open seats — so the bench there stays six across three
-# columns, which is arithmetic `test:regulars` checks. Unlock him by deleting his `locked:`
-# in BOTS and this line has to follow, or the gate says so.
+# ⚠ `open: false` IS NOT A TECHNICALITY. He is locked behind a clean win over Milo. Unlock him
+# by deleting his `locked:` in BOTS and this line has to follow, or the gate says so.
 - key: brother
   name: Vince
   icon: "♕"

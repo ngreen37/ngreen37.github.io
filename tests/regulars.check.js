@@ -2,12 +2,9 @@
 /* ══════════════════════════════════════════════════════════════════════════════════════
    THE REGULARS — _data/regulars.yml vs the REAL bench
 
-   The front door says how many regulars are at the tables. That number is DERIVED from
-   `_data/regulars.yml`, and this gate is the only reason the data file is allowed to exist:
-   it reads the actual `BOTS` object out of games/park-tables/index.html and fails if the two
-   disagree. Without it the site would carry a THIRD hand-typed copy of the bench (the game,
-   /rating/, and now the front door) — which is precisely the trap [[dead-game-links-trap]]
-   describes, and the one that has already produced a wrong count on this site once.
+   The Academy's roster, Checker Town's page and the Bench League read the bench from
+   `_data/regulars.yml`. This gate reads the actual `BOTS` object out of
+   games/park-tables/index.html and fails if the two disagree ([[dead-game-links-trap]]).
 
    ⚠ The source of truth is BOTS. If this fails, fix the YAML, not the game.
 
@@ -41,9 +38,7 @@ while ((m = entry.exec(botsBlock)) !== null) {
   const body = m[2];
   const name = /name:\s*'([^']*)'/.exec(body);
   const elo = /elo:\s*(\d+)/.exec(body);
-  /* icon added 2026-08-18 — the front door DRAWS the bench now, so the glyph is a third
-     thing that can disagree with the game, and an unchecked copy is the whole reason this
-     gate exists. */
+  /* the Academy's roster draws the glyph */
   const icon = /icon:\s*'([^']*)'/.exec(body);
   const aura = /aura:\s*'([^']*)'/.exec(body);
   bots.push({
@@ -52,10 +47,7 @@ while ((m = entry.exec(botsBlock)) !== null) {
     elo: elo ? +elo[1] : null,
     icon: icon ? icon[1] : null,
     aura: aura ? aura[1] : null,
-    /* ⚑ 2026-08-19 — the adaptive seat. It is a FOURTH thing that can disagree between the
-       game and the data file, and the disagreement is silent AND wrong in the worst
-       direction: if the YAML forgets the flag, the front door prints Auston's seed as a
-       rating. That number is invisible everywhere else on purpose. */
+    /* the adaptive seat: Checker Town's page reads the flag; without it Auston's seed reads as a rating */
     adaptive: /adaptive:\s*true/.test(body),
     /* ⚑ 2026-09-01 — the Academy reads this field to offer "prepare for Robert", so it is a
        FIFTH thing that can disagree between the game and the data file, and the disagreement
@@ -255,82 +247,15 @@ for (let i = 0; i < Math.max(bots.length, rows.length); i++) {
 
 const openGame = bots.filter(b => b.open).length;
 const openData = rows.filter(r => r.open).length;
-check('the OPEN count agrees — this is the number the front door prints',
-      openGame === openData && openGame > 0, openGame + ' seats playable with no account');
+check('the OPEN count agrees', openGame === openData && openGame > 0, openGame + ' seats playable with no account');
 
-/* ── and the front door must DERIVE it, not type it ─────────────────────────────────── */
-const front = fs.readFileSync(FRONT, 'utf8');
-check('the front door filters the data file for open seats',
-      /site\.data\.regulars\s*\|\s*where:\s*"open",\s*true/.test(front));
-/* ⚑ 2026-08-18 — THE COUNT IS NO LONGER A SENTENCE, SO THIS GATE CHANGED SHAPE.
-   It used to require the green door to PRINT `{{ open_seats | size }} regulars are at the
-   tables`. Nate cut that sub-label ("the Play Now doesn't NEED the '6 regulars' description")
-   and the bench under it draws one cell per open seat instead — so the claim is still derived
-   from the same list, it is just SHOWN rather than said. What has to be true now is that the
-   bench iterates `open_seats` and not the whole roster: looping `site.data.regulars` would put
-   the two locked rungs back on the front door, which is exactly the state that had the page
-   counting six and drawing eight. */
-check('the bench iterates the OPEN seats, not the whole roster',
-      /\{%-?\s*for r in open_seats\s*-?%\}/.test(front),
-      'looping site.data.regulars here would draw the locked rungs and disagree with the count');
-/* ══ THE ADAPTIVE SEAT PRINTS A WORD, NOT ITS SEED (2026-08-19) ═══════════════════════
-   Nate: "they are not necessarily 1200 but completely adaptive." Auston's `elo` survives in
-   BOTS and therefore in this data file, because it is the dial's STARTING POINT and the gate
-   above compares every field — but it is not a rating and no surface may render it as one.
-   ⚠ THE FAILURE IS SILENT AND FLATTERINGLY WRONG: drop the `{% if r.adaptive %}` and the
-   front door quietly advertises a strength she will never play at, on the one seat whose
-   entire premise is that it has no fixed strength. */
-{
-  const adaptiveSeats = bots.filter(b => b.adaptive);
-  check('the bench has exactly one adaptive seat', adaptiveSeats.length === 1,
-        adaptiveSeats.map(b => b.name).join(', ') || 'none');
-  check('…and the front door branches on it instead of printing its rating',
-        /\{%\s*if r\.adaptive\s*%\}Adapts to your level\{%\s*else\s*%\}\{\{\s*r\.elo\s*\}\}\{%\s*endif\s*%\}/.test(front),
-        'the seed is not a rating and must never be drawn as one');
-  check('…and its hover text does not say "rated" either',
-        !/title="Sit down with \{\{ r\.name \}\} — rated/.test(front),
-        'a tooltip saying "rated 1200" over a cell saying Adapts is the same lie, quieter');
-}
+/* ⛑ his 12-12: "Take the Whos at the tables out of the front page". Liquid comments go first: the note where
+   the bench stood names it. */
+const front = fs.readFileSync(FRONT, 'utf8').replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '');
+check('the front door does not draw the bench (his 12-12)',
+      /mc-lead-col/.test(front) && !/mc-bench|site\.data\.regulars|at the tables/i.test(front),
+      'the seat list came off the front door: it comes back only if he asks');
 
-/* ══ THE GRID MAY NOT ORPHAN A CELL (2026-08-19) ═══════════════════════════
-   Seating Nate at 1200 took the bench from six to seven, and seven in a three-column grid is
-   3 + 3 + 1: Auston alone in the bottom-left, reading as a leftover rather than as the one
-   seat that is deliberately separate. Nothing failed — every existing check stayed green,
-   because they all test the DATA and this is a fact about the LAYOUT.
-   ⚠ SO THE ARITHMETIC IS THE GATE. The RATED seats must fill the columns exactly; the
-   adaptive one is allowed to be the remainder ONLY because it spans the whole row. Add a rung
-   and this fails the same day, instead of on the day somebody looks at the front door. */
-{
-  const colsM = front.match(/\.mc-bench-row\s*\{[^}]*repeat\((\d+),/);
-  const cols  = colsM ? +colsM[1] : 0;
-  const rated = rows.filter(r => r.open === true && !r.adaptive).length;
-  check('the bench grid still declares its column count', cols > 0, cols + ' across');
-  check('…and the RATED open seats fill those columns exactly',
-        cols > 0 && rated % cols === 0,
-        rated + ' rated seats across ' + cols + ' columns' +
-        (cols && rated % cols ? ' — the last row would hold ' + (rated % cols) : ''));
-  check('…and the adaptive seat spans the row instead of orphaning one',
-        /\.mc-bench-seat--adapt\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/.test(front),
-        'without the span it drops into a column and the row reads as a leftover');
-  check('…and the front door tags that seat so the rule can reach it',
-        /class="mc-bench-seat\{%\s*if r\.adaptive\s*%\}\s*mc-bench-seat--adapt/.test(front),
-        'the CSS above matches nothing without the class on the <li>');
-  /* ⚠⚠ DOCUMENT ORDER IS LOAD-BEARING HERE. `.mc-bench-seat--adapt > a` and `.mc-bench-seat > a`
-     both score (0,2,1), so the later one wins — move this rule up and the wide row silently
-     goes back to being a 62px column card. That is not hypothetical: the first candidate
-     render measured "unchanged" for exactly this reason. */
-  const gen = front.indexOf('.mc-bench-seat > a {');
-  const ada = front.indexOf('.mc-bench-seat--adapt > a {');
-  check('…and its rule sits AFTER the general seat rule, which is what makes it win',
-        gen > -1 && ada > gen, 'general@' + gen + ' adaptive@' + ada);
-}
-
-check('no hand-typed seat count survives on the front door',
-      !/\b(six|seven|eight|6|7|8)\s+regulars are at the tables/i.test(front),
-      'a number here would go stale the day a seat is added');
-
-/* ══ THE BENCH IS DRAWN, NOT DESCRIBED (2026-08-18) ════════════════════════════════════
-   The front door shows the seats now, so three more things can go wrong quietly. */
 /* ⛑ AND NO TWO WEAR THE SAME COLOR EITHER — 2026-08-19, Nate: *"Give each bot box a
    unique color, and that is their aura color for the intro."* The bench card is tinted with
    the seat's aura and the VS streak over the board is painted from the same key, so a
@@ -340,10 +265,8 @@ check('no hand-typed seat count survives on the front door',
    for a color that is already spoken for.
 
    ⚠ THIS ASKS `bots`, NOT `rows`. The aura lives in the GAME's BOTS object and nowhere
-   else — `_data/regulars.yml` deliberately does not carry it, because the front door prints
-   names and ratings and has no use for a color. The first version of this block read `rows`,
-   found `aura: null` nine times, and reported "1 distinct colors ✓" — three of its four
-   checks passed on data that was not there. [[green-must-name-what-ran]]
+   else — `_data/regulars.yml` deliberately does not carry it. A version that read `rows`
+   found `aura: null` nine times and passed three of its four checks. [[green-must-name-what-ran]]
    ⚠ So every check below is guarded on the colors having been FOUND. A uniqueness test over
    nine nulls is unanimous and worthless. */
 {
@@ -452,11 +375,6 @@ for (const [where, seat] of [['the game', bots.find(b => b.key === 'princess')],
         seat ? 'she wears ' + seat.icon
              : 'no princess seat found at all');
 }
-/* ⚠ U+FE0E or the tint silently no-ops on a browser that reaches for its color emoji font —
-   the same failure [[text-clip-glyph-technique]] records for the drawer icons. */
-check('…and gives every seat glyph a text-presentation selector',
-      /\{\{\s*r\.icon\s*\}\}&#xFE0E;/.test(front),
-      'without U+FE0E a browser may paint these from the emoji font and ignore `color` entirely');
 
 /* ══ ROUTE() STANDS DOWN WHILE YOU ARE SEATED (2026-08-14) ═══════════════════════════════
    Nate: "Sometimes when I try playing Auston, and I am RESUMING the game, the screen
@@ -512,7 +430,7 @@ check('…and gives every seat glyph a text-presentation selector',
 }
 
 /* ── report ─────────────────────────────────────────────────────────────────────────── */
-console.log('\n=== THE REGULARS — the front door vs the real bench ===\n');
+console.log('\n=== THE REGULARS — the data file vs the real bench ===\n');
 let failed = 0;
 for (const r of results) {
   if (!r.pass) failed++;

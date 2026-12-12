@@ -156,13 +156,12 @@
     open(w.vids, w.i, el);
   });
 
-  /* ── the front door's tournament card: the newest recap, "Watch Game 8 in 68 seconds." ─ */
+  /* ── the front door's tournament card: the newest recap's poster, and a tap plays it (no description, his 12-12) ─ */
   function door(a) {
     var v = inSeries(a.getAttribute('data-video-door')).filter(function (x) { return x.game; })[0];
-    if (!v || !v.game || !v.secs) return;
-    var ico = a.querySelector('.mc-door-ico'), say = a.querySelector('small');
+    if (!v || !v.game) return;
+    var ico = a.querySelector('.mc-door-ico');
     if (ico) ico.innerHTML = '<span class="vid-door"><img src="' + esc(BASE + v.poster) + '" alt="" width="40" height="71" decoding="async"></span>';
-    if (say) say.textContent = 'Watch Game ' + v.game + ' in ' + v.secs + ' seconds.';
     a.setAttribute('href', a.getAttribute('href').replace(/#.*$/, '') + '#watch-' + v.game);
   }
 

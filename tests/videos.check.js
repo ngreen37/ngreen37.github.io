@@ -180,9 +180,9 @@ ok(/<section class="wc-card wc-watch" id="watch">[\s\S]*?data-video-shelf="wc202
       '⭐ /watch/ has a shelf for each series that has a video  [' + s.join(' · ') + ']');
     await page.close();
     ({ page } = await open('/door/', 390, true));
-    const d = await page.evaluate(() => { const a = document.querySelector('[data-video-door]'); return { say: a.querySelector('small').textContent, href: a.getAttribute('href'), img: !!a.querySelector('.vid-door img') }; });
-    ok(d.say === 'Watch Game ' + newest.game + ' in ' + newest.secs + ' seconds.' && /\/wc\/#watch-\d+$/.test(d.href) && d.img,
-      '⭐ the front door\'s tournament card shows the newest recap: "' + d.say + '" → ' + d.href);
+    const d = await page.evaluate(() => { const a = document.querySelector('[data-video-door]'); return { say: !!a.querySelector('small'), href: a.getAttribute('href'), img: !!a.querySelector('.vid-door img') }; });
+    ok(!d.say && d.href === '/wc/#watch-' + recaps[0].game && d.img,
+      '⭐ the front door\'s tournament card shows the newest recap\'s poster and plays it, with no description (his 12-12) → ' + d.href);
     await page.close();
     ok(!errs.length, 'no page errors', errs.join(' | '));
   } finally {

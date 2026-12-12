@@ -198,136 +198,16 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
          "The Creator" says what it is — the person who built this will play you — and Park
          Tables already uses exactly that phrase on the table itself ("The Creator plays
          back."), so the door and the room now say the same word. {%- endcomment -%}
-    {%- comment -%} ══ THE LEFT COLUMN BECAME A STACK (2026-08-11) ═════════════════════════
-         Nate: "give me some ideas on how to fill that empty space" → he took two of them, plus
-         a third he may pull ("number 4 sounds good too… although I may pull that one").
-
-         The green door had been capped at 480px the same day, which left the column holding one
-         card and a lot of parchment. What went in is deliberately NOT more doors — the page
-         already has six — but the three things a stranger needs after seeing a green button:
-         WHAT HAPPENS IF I PRESS IT (the regulars), WHERE WAS I (only if they have been here),
-         and WHY TRUST THIS (the true things, moved up from the foot).
-
-         ⚠ THE WRAPPER IS BACK, AND THE NOTE AT THE BOTTOM OF THIS FILE SAID TO READ IT FIRST.
-         It said: "if a second thing ever returns to the left column, read this paragraph before
-         reaching for `display: contents` again." Read. `display: contents` was needed when the
-         board had to slot BETWEEN two children of a copy block; here all four items travel
-         together as one column, so a plain div is correct and `order: -1` on the board is still
-         the entire mobile layout. Nothing about the phone changes. {%- endcomment -%}
-    {%- comment -%} ⚠ THE ASSIGN LIVES ABOVE THE CARD NOW (2026-08-11, second pass). It used to
-         sit beside the paragraph that used it; the count moved INTO the green door, so the
-         variable has to exist before the door is written. Liquid is top-to-bottom — an assign
-         below its first use renders an empty string and nothing warns you. {%- endcomment -%}
-    {%- comment -%} `where: "open", true` and not a nil test — Jekyll's `where` against nil is
-         the kind of thing that works until it doesn't, so the data file states `open` on every
-         row explicitly rather than leaving it to be inferred from an absent key. {%- endcomment -%}
-    {%- assign open_seats = site.data.regulars | where: "open", true -%}
+    {%- comment -%} The left column: the green door, the resume line (returning players only), the proofs.
+         ⚠ A plain div, not `display: contents`: `order: -1` on the board is the whole phone layout.
+         ⚑ The bench came off 2026-12-12, his: "Take the Whos at the tables out of the front page".
+         test:regulars fails it put back. {%- endcomment -%}
     <div class="mc-lead-col">
-    {%- comment -%} ══ THE SUB-LABEL IS THE REGULARS LINE NOW (2026-08-11) ═══════════════════
-         Nate: "Put '6 regulars at the tables right now' in the green box replacing 'A person, a
-         park...'". So the count is not a line UNDER the button any more — it is what the button
-         says about itself, and the stack loses a paragraph.
-
-         ⭐ It is a better sub-label than the one it replaced. "A person, a park regular, or The
-         Creator" listed the KINDS of opponent; this states how many are there and implies the
-         rest. ⚠ THE COUNT IS DERIVED, NEVER TYPED — `_data/regulars.yml`, gated by
-         `npm run test:regulars`, which reads the real `BOTS` object out of the Park Tables page
-         and fails if they disagree ([[dead-game-links-trap]]).
-         ⚠ "Right now" is literally true and always will be: the regulars run in your browser,
-         so they need no server and cannot be away. {%- endcomment -%}
     <a class="mc-door mc-lead" href="{{ '/games/park-tables/' | relative_url }}">
       <span class="mc-door-ico" aria-hidden="true">&#9822;</span>
       <b>Play Chess</b>
-      {%- comment -%} ⚑ THE SUB-LABEL CAME OFF 2026-08-18 (Nate: "the Play Now doesn't NEED the
-           '6 regulars at the table' description"), and it had become actively wrong the same
-           day. It said SIX; the bench below it drew EIGHT, because it rendered the locked seats
-           too. A sentence counting one number directly above a grid showing another is the kind
-           of thing a visitor notices without being able to say why. Both halves are fixed here:
-           the words go, and the bench below is now exactly the seats the words used to count.
-
-           ⭐ IT IS THE SAME EDIT HE MADE ON 08-11, ONE LAYER DOWN. That day the regulars
-           PARAGRAPH was cut and its headline moved into this sub-label. Now the sub-label is cut
-           and its content is the bench — the claim keeps getting shown instead of said. The
-           `open_seats` assign above stays: it is what the bench iterates. {%- endcomment -%}
       <span class="mc-lead-arw" aria-hidden="true">&rarr;</span>
     </a>
-
-    {%- comment -%} ══ THE BENCH, DRAWN (2026-08-18) ═════════════════════════════════════════
-         Nate asked how to make this page more inviting and use the space better. This is the
-         answer to both, and it is deliberately NOT new content.
-
-         ⭐ IT IS THE PICTURE OF A NUMBER THE PAGE ALREADY PRINTS. The green door one line up
-         says "N regulars are at the tables right now" and then shows you nobody. Eight seats,
-         with names and ratings, turn a claim into a bench you can look at — and the 2026-08-11
-         note above this column set the rule this has to satisfy: what goes here answers WHAT
-         HAPPENS IF I PRESS IT, and is not another door. This is that question, answered with
-         the actual roster instead of a count.
-
-         ⭐ AND IT IS THE THING CHESS.COM CANNOT COPY. Character bots are their ground
-         ([[chesswild-competitive-position]]); a bench of people with names, ratings and a
-         locked rung above them is a CAST, and the gap has always been continuity.
-
-         ⚠ IT SITS DIRECTLY UNDER THE GREEN DOOR ON PURPOSE. The 08-11 sequence for this column
-         is: what happens if I press it → where was I → why trust this. The count lives inside
-         the button, so its picture belongs against the button, before the resume line. It also
-         means the block a stranger sees FIRST is the one that fills the hole a stranger has:
-         `.mc-resume` is hidden until you have been here, so a first-time visitor's column was
-         a card shorter than the one Nate was looking at when he asked.
-
-         ⚠⚠ THE LOCKED SEATS CAME OFF ON 2026-08-18, THE DAY AFTER THEY WENT ON. Nate: "few
-         people will be able to unlock such strong bots." He is right, and the numbers say how
-         right: Princess is behind beating Robert at 1800, and The CEO is behind beating
-         Princess at 2100. Two of eight cells were people almost nobody who lands here will
-         ever reach — and they were sitting under a green button that said "6 regulars", so the
-         page counted six and drew eight. _data/regulars.yml's rule ("a locked seat you can see
-         is a reason to keep playing") is a PARK TABLES rule and still holds THERE, where you
-         have a ladder and a reason to look up it. On the front door a stranger has neither.
-         ⭐ SO THE BENCH IS `open_seats`, THE SAME LIST THE SUB-LABEL USED TO COUNT, and
-         the grid IS the claim — nothing left to disagree with.
-         ⚑ SEVEN SEATS SINCE 2026-08-19, AND THE SEVENTH IS NOT A RUNG. Nate at 1200 made
-         the ladder six; Auston came off it. Six fill the three-column grid exactly and she
-         spans the bottom — see `.mc-bench-seat--adapt` below for the measurement, and for
-         why that rule has to sit AFTER `.mc-bench-seat > a`.
-
-         ⚠ EVERY SEAT LINKS TO ITS OWN TABLE, not to the hall. Sitting down is a DEPARTURE
-         with its own URL (`?table=`), so choosing a face here lands you at that board rather
-         than at a picker you have to use twice. The destination family is the green button's,
-         so this adds specificity, not a competing call to action.
-
-         ⚠ THE GLYPHS COME FROM THE DATA FILE AND CARRY `&#xFE0E;`. Without the text-presentation
-         selector a browser may paint them from its color emoji font, at which case `color` does
-         nothing at all and the row lands in whatever hues that font chose — the exact failure
-         the drawer icons hit ([[text-clip-glyph-technique]]). `npm run test:regulars` fails the
-         build if the selector goes missing, if two seats end up wearing the same glyph, or if
-         any of this stops matching the real `BOTS` object in the Park Tables page.
-         {%- endcomment -%}
-    <div class="mc-bench">
-      <p class="mc-bench-h">Who's at the tables</p>
-      <ul class="mc-bench-row">
-        {%- comment -%} ⚑⚑ ONE SEAT PRINTS A WORD WHERE THE OTHERS PRINT A NUMBER (2026-08-19).
-             Nate moved Auston off the ladder — "they are not necessarily 1200 but completely
-             adaptive" — and `adaptive: true` in `_data/regulars.yml` is what says so here.
-             ⚠ HER 1200 IS STILL IN THE DATA FILE and must never be printed: it is the dial's
-             invisible SEED, kept only so the gate can compare this file field-for-field
-             against the real BOTS object. Rendering `{{ r.elo }}` for her would put a rating
-             on the one seat whose whole point is that it does not have one — and it would be
-             a number no game will ever play at. The `title` has to branch too, or the hover
-             text says "rated 1200" over a cell that says Adapts. {%- endcomment -%}
-        {%- for r in open_seats -%}
-        <li class="mc-bench-seat{% if r.adaptive %} mc-bench-seat--adapt{% endif %}">
-          <a href="{{ '/games/park-tables/' | relative_url }}?table={{ r.key }}"
-             title="{% if r.adaptive %}Sit down with {{ r.name }}{% else %}Sit down with {{ r.name }} — rated {{ r.elo }}{% endif %}">
-            <span class="mc-bench-ico" aria-hidden="true">{{ r.icon }}&#xFE0E;</span>
-            <span class="mc-bench-n">{{ r.name }}</span>
-            <span class="mc-bench-e">{% if r.adaptive %}Adapts to your level{% else %}{{ r.elo }}{% endif %}</span>
-          </a>
-        </li>
-        {%- endfor -%}
-      </ul>
-    </div>
-{%- comment -%} ⚠ A locked/aspiration rung was removed from this grid. It came off NOT for
-     clutter but because THE GRID DISAGREED WITH THE COUNT BESIDE IT — read the note above
-     before adding one back. {%- endcomment -%}
 
     {%- comment -%} Puzzle rating + solved clean for someone who has played; hidden for a stranger.
          ⚠ BELOW the green door: filled in after load, so above it the button would jump. {%- endcomment -%}
@@ -523,7 +403,6 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
   <a class="mc-door" href="{{ '/wc/' | relative_url }}" data-until="2026-12-11" data-video-door="wc2026">
     <span class="mc-door-ico" aria-hidden="true">&#9818;&#xFE0E;</span>
     <b>World Championship</b>
-    <small>Gukesh vs Sindarov. Predict every game.</small>
   </a>
   {%- comment -%} ⭐ THE TOURNAMENT DOOR (his 11-26: "a link to /wc/ on the homepage"; his 11-27: first in the grid, and "pull
        the prediction after december 11th - but we can use the same process for other tournaments"). The one-line script
@@ -532,7 +411,6 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
   <a class="mc-door" href="{{ '/games/' | relative_url }}">
     <span class="mc-door-ico" aria-hidden="true">&#9654;</span>
     <b>Games Hall</b>
-    <small>Every game on the site, in one room.</small>
   </a>
   {%- comment -%} ══ THE REAL DOOR, ON THE FRONT DOOR (2026-08-04) ═══════════════════════════
        Nate: "add the appropriate gauntlet door to the gauntlet box."
@@ -566,17 +444,14 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
       <span class="gdoor-pips" id="gdoor-pips"></span>
     </span>
     <b>The Gauntlet</b>
-    <small>Ten floors. Ten rivals.</small>
   </div>
   <a class="mc-door" href="{{ '/games/fork-in-the-road/' | relative_url }}">
     <span class="mc-door-ico" aria-hidden="true">&#9822;</span>
     <b>Puzzles</b>
-    <small>One move wins. Miss it and it shows you why.</small>
   </a>
   <div class="mc-door is-locked" aria-disabled="true">
     <span class="mc-door-ico" aria-hidden="true">&#128274;</span>
     <b>Academy</b>
-    <small>Start at how the pieces move.</small>
   </div>
   {%- comment -%} ══ TWO MORE THINGS TO DO, AND THEY ARE THE TWO FASTEST (2026-08-10) ═══════
        Nate: "think of more actionable items people will want to click right away."
@@ -593,7 +468,6 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
   <a class="mc-door" href="{{ '/rating/' | relative_url }}">
     <span class="mc-door-ico" aria-hidden="true">&#9878;&#xFE0E;</span>
     <b>Find Your Rating</b>
-    <small>Six positions, then a seat that fits.</small>
   </a>
   {%- comment -%} ══ NOTATION BLITZ IS OFF THIS PAGE (2026-08-11) ═══════════════════════════
        Nate, with the card crossed out in red: "Remove the notation blitz from the home page —
@@ -1208,9 +1082,8 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
    2.72 and they land at 2.34 now. Nothing moved relative to anything else and nothing was
    reworded — the page in front of them just got shorter.
 
-   Rendered before shipping: the longest sub-label ("One move wins. Miss it and it shows you
-   why.") wraps to three lines at this width, and the Gauntlet's arch still lines up with the
-   other three titles because `.mc-door-ico` pins the art block to 71px on all four. */
+   The Gauntlet's arch lines up with the other titles because `.mc-door-ico` pins the art
+   block to 71px on every card. */
 @media (max-width: 1080px) { .mc-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Flat panels with a wood hairline along the top, not bordered boxes. Four bordered
    cards in a row read as "card soup"; the hairline gives them a shelf to sit on and lets
@@ -1237,14 +1110,14 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
    the door. Nothing errored; it just quietly painted the wrong color. Direct-child selectors
    here mean any art a card ever carries keeps its own styling. */
 .mc-door > b { display: block; color: var(--fd-ink); font-size: 1.05rem; margin-bottom: 5px; }
-.mc-door > small { display: block; color: var(--fd-ink-3); font-size: 0.84rem; line-height: 1.55; }
+/* ⚑ No descriptions under More Ways In since 2026-12-12, his: "under More Ways In, remove the descriptions".
+   test:style fails one put back. */
 
-/* THE DOORS LINE UP — two bands: the art is 71px on every card (⚠ the Gauntlet's art is
-   `.gdoor`, not `.mc-door-ico`, so it needs its own rule), and under 1080px a title reserves
-   two lines so a wrapping title cannot push its subtitle out of the row. */
+/* THE DOORS LINE UP: the art is 71px on every card (⚠ the Gauntlet's art is `.gdoor`, not
+   `.mc-door-ico`, so it needs its own rule), and under 1080px a title reserves two tight lines,
+   so a title that wraps ("The Gauntlet" on a phone) leaves every card the same height. */
 .mc-door--gauntlet .gdoor { min-height: 71px; justify-content: center; }
 @media (max-width: 1080px) {
-  /* two lines of the title's own type, stated in its own em so it tracks the font-size */
   .mc-door > b { line-height: 1.3; min-height: 2.6em; }
 }
 
@@ -1272,11 +1145,8 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
    GOES DEEPER, NEVER BRIGHTER. The old gold button got lighter under the cursor, so the
    loudest thing on the page turned up when you reached for it.
 
-   Contrast on the green, all measured: white is 5.07:1 on --fd-go (AA), and the title is
-   large and bold on top of that. THE SUB-LABEL IS WHITE AT 0.94 AND THAT IS A FLOOR, NOT A
-   TASTE — 0.88 is the obvious "soften it a little" value and it measures 4.32:1, a real AA
-   failure on the one card the whole page points at. 0.90 is 4.45 and still short. 0.94 is
-   4.68. Do not turn it down. */
+   Contrast on the green: white is 5.07:1 on --fd-go (AA). ⚠ White small type at 0.94 alpha
+   is the AA floor here (0.88 measures 4.32:1). */
 /* ⚑ SMALLER, 2026-08-10 (Nate: "make the green Play Now button smaller"). Padding 24/22/26
    → 18/18/20, the title 1.5rem → 1.3rem, the icon 32 → 26. All four of the ways it is MORE
    than a paper door survive — it is still the only green thing, still bigger, still the only
@@ -1328,7 +1198,6 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
 .mc-lead::before { background: rgba(255, 255, 255, 0.55); opacity: 0.8; }
 .mc-lead .mc-door-ico { color: #ffffff; font-size: 21px; margin-bottom: 5px; }
 .mc-lead > b { color: #ffffff; font-size: 1.3rem; letter-spacing: -0.01em; margin-bottom: 5px; }
-.mc-lead > small { color: rgba(255, 255, 255, 0.94); font-size: 0.9rem; }
 /* the lead card has no neighbors to line up with, so it keeps a tight art block */
 .mc-lead .mc-door-ico { min-height: 0; }
 /* the arrow clears the title's line, not the card's corner — `right`/`top` are absolute
@@ -1343,7 +1212,7 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
 .mc-lead:hover::before { opacity: 1; }
 .mc-lead:hover .mc-lead-arw { transform: translateX(4px); }
 /* the title runs under the arrow at narrow column widths without this */
-.mc-lead > b, .mc-lead > small { padding-right: 26px; }
+.mc-lead > b { padding-right: 26px; }
 
 /* ⚑ THE NOTATION BLITZ PEEK'S CSS CAME OUT WITH IT (2026-08-10). `.nb-peek`, `.nb-grid`,
    `.nb-call` and `.mc-door--blitz` were declared here and are not referenced anywhere on the
@@ -1413,106 +1282,11 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
    whole integration. If a door ever opens differently here than in the games hall or inside
    the game, the bug is in the partial, and fixing it fixes all four at once. */
 
-/* ══ THE LEFT COLUMN, AS A STACK (2026-08-11) ═════════════════════════════════════
-   Four items now: the green door, the resume line, the regulars, the true things. The
-   column is capped at the same 480px as the door so the stack reads as ONE object with a
-   left edge, rather than a button with loose text trailing off to the right of it.
-
-   ⚠ `max-width` again, and for the same reason as the door: a stated `width` on a grid item
-   makes the `fr` column grow to meet it and the board's column pays for it. The cap lives on
-   the WRAPPER now, so the door's own 480 is redundant but kept — it is the rule that has the
-   note explaining the number, and a door that leaves this column still knows its size. */
-/* ⚑ 420 TO MATCH THE DOOR (2026-08-11). The cap is on the WRAPPER as well as the card so the
-   whole stack keeps ONE right edge — a 420px button with text running to 480 beneath it reads
-   as two objects that happen to share a corner, which is the thing the wrapper exists to stop. */
+/* THE LEFT COLUMN: the green door, the resume line, the proofs, capped at the door's 420px so the stack
+   keeps one right edge. ⚠ `max-width`, never `width`: a stated width on a grid item grows its `fr`
+   column and squeezes the board. */
 .mc-lead-col { max-width: 420px; display: flex; flex-direction: column;
   gap: var(--space-4, 16px); }
-
-/* ⚑ `.mc-open` IS DELETED (2026-08-11). The regulars line moved into the green door's own
-   sub-label, so the paragraph it styled no longer exists. Removed rather than left behind —
-   the dead-code sweep would have flagged it, and a rule with no markup is a trap for whoever
-   next greps for "how does the front door say that" ([[read-before-you-delete]]). */
-
-/* ── THE BENCH (2026-08-18) ────────────────────────────────────────────────────────────
-   Eight seats, four across, two rows — the shape is picked by the COLUMN, not by taste:
-   `.mc-lead-col` is capped at 420px to match the green door's right edge, and eight names
-   in one row leaves ~50px a name, which "Princess" does not fit in at any size worth
-   reading. Four across gives each seat ~100px and lands the block at almost exactly the
-   height of the parchment that was empty under the proofs.
-
-   ⚠ IT INHERITS THE PAGE'S INK AND ADDS NO NEW COLOR. The front door bans gold and purple
-   ([[front-door-palette]]); the glyphs take `--fd-wood-ink` — the same brown the puzzle
-   caption's bold already wears — so the row reads as part of the sheet rather than as a
-   pasted-in widget. The one green on this page stays on the button above it.
-
-   ⚠ 44px TAP TARGETS. Each seat is a full grid cell, which clears the floor on the smallest
-   phone this page targets ([[tap-targets-and-audit-numbers]]). Verified in a render at 390px,
-   not assumed from the CSS. */
-.mc-bench { margin: 0; }
-.mc-bench-h { margin: 0 0 8px; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--fd-ink-3); font-weight: 700; }
-/* ⚑ THREE ACROSS, NOT FOUR (2026-08-18). Four was sized for eight seats; the locked pair came
-   off, and six across three columns is two clean rows where six across four would have been
-   4 + 2 — the same "row and a half" shape the doors grid below this page was re-columned to
-   avoid. The cells also gain ~39px of width each, which is the difference between "Princess"
-   fitting and "Princess" ellipsizing (and Crockett's, while he had that name).
-   ⚠ THE SIX IS THE LADDER, NOT THE ROSTER (2026-08-19). Auston left the rungs and the
-   bench went to seven; three columns still divide the SIX rated seats exactly because the
-   seventh spans all three. If a rung is ever added or removed, count the RATED seats against
-   this number — `npm run test:regulars` fails on an orphan cell. */
-.mc-bench-row { list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.mc-bench-seat { min-width: 0; }
-/* ⚠ `.mc-bench-seat > a`, because the <a> is the CHILD of the <li>. The site's bare `a:hover`
-   sets `text-decoration: underline`, and `.mc-bench-seat > a:hover` beats it — a pseudo-class
-   scores in the CLASS column, so this is (0,2,1) against (0,1,1). */
-.mc-bench-seat > a {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  padding: 7px 4px 8px; min-height: 62px; text-align: center; text-decoration: none;
-  border: 1px solid rgba(185, 139, 87, 0.28); border-radius: var(--r-sm, 10px);
-  background: rgba(255, 255, 255, 0.34);
-  transition: transform var(--dur-fast, 0.15s) var(--ease-out, ease),
-              border-color var(--dur-fast, 0.15s) var(--ease-out, ease); }
-.mc-bench-seat > a:hover,
-.mc-bench-seat > a:focus-visible { text-decoration: none; transform: translateY(-2px);
-  border-color: var(--fd-grain, rgba(185, 139, 87, 0.6)); background: rgba(255, 255, 255, 0.62); }
-.mc-bench-ico { font-size: 1.15rem; line-height: 1; color: var(--fd-wood-ink); }
-.mc-bench-n { font-size: 0.72rem; font-weight: 700; color: var(--fd-ink-2);
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mc-bench-e { font-size: 0.66rem; color: var(--fd-ink-3); font-variant-numeric: tabular-nums; }
-/* ⚡⚡ THE ADAPTIVE SEAT SPANS THE ROW — AND IT IS A BUG FIX, NOT A FLOURISH (2026-08-19).
-   Three across was chosen for SIX seats: two clean rows, "the grid IS the claim". Seating Nate
-   at 1200 made seven, and seven in three columns is 3 + 3 + 1 — the exact "row and a half"
-   shape the note above this block says the column count exists to avoid. Rendered at his own
-   window (1512 wide, sheet 1204): Auston sat alone in the bottom-left corner reading as a
-   leftover, on the one seat whose whole premise is that she is SEPARATE.
-   ⭐ So the thing that broke the grid is the thing that fixes it. She is off the ladder in the
-   game, under her own heading; here she is off the rows, across the bottom. Measured: the
-   bench goes 160.3 → 206.3px and the left column ends 3.5px SHORT of the board with the
-   proofs un-rotated (JS off) — the tighter of that block's two heights, which is the one
-   [[front-door-hero-stack]] says to price. The orphan version was 243.4px and overshot by 33.6.
-   ⚠ `.mc-bench-seat--adapt > a` scores (0,2,1), the SAME as `.mc-bench-seat > a` above it, so
-   it wins on document order alone. Move it above that rule and the row silently reverts to a
-   62px column card — which is how the first candidate render measured "unchanged".
-   ⚠ THE EXPLANATION IS VISIBLE TEXT, NOT THE `title`. He reads this site on iOS, where a
-   hover string is a fact nobody is ever told ([[hover-is-three-inputs]]). */
-.mc-bench-seat--adapt { grid-column: 1 / -1; }
-.mc-bench-seat--adapt > a { flex-direction: row; gap: 8px; min-height: 40px; padding: 6px 10px; }
-.mc-bench-seat--adapt .mc-bench-ico { font-size: 1.05rem; }
-/* (The locked-seat rules were deleted 2026-08-18 with the markup that used them — no
-   `.is-locked`, no `.mc-bench-lk`, no `.mc-bench-ico--lock`. Left behind they would have been
-   three rules no selector on the site can reach, and the dead-code sweep would have found them
-   the next time it ran ([[read-before-you-delete]]). Two things worth carrying forward if an
-   aspiration rung ever returns here: a locked cell must NOT be dimmed with `opacity` — it
-   composites real text toward the paper and lands near 2:1 — and dimming its ink instead
-   passes contrast but reads as identical to an open seat. The padlock did the work.) */
-@media (prefers-reduced-motion: reduce) {
-  .mc-bench-seat > a { transition: none; }
-  .mc-bench-seat > a:hover, .mc-bench-seat > a:focus-visible { transform: none; }
-}
-html.reduce-flourish .mc-bench-seat > a { transition: none; }
-html.reduce-flourish .mc-bench-seat > a:hover,
-html.reduce-flourish .mc-bench-seat > a:focus-visible { transform: none; }
 
 /* PICK UP WHERE YOU LEFT OFF — only ever visible to somebody who has been here before.
    ⚠ `[hidden]` needs the explicit `display:none` because the rule below sets `display`
