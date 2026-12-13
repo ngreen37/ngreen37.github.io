@@ -41,12 +41,8 @@
  * exactly what makes it a good OPPONENT and exactly what disqualifies it as a
  * MEASUREMENT. A number measured on a ruler that moved is not a measurement.
  *
- * ⚠⚠ THE PARAGRAPH THAT USED TO BE HERE WAS NOT TRUE, AND THAT IS WORTH KEEPING VISIBLE.
- * It said the rating run "does NOT read `level()`" and "takes its number from a fixed-depth
- * pass over the finished game, where nothing moved." There is no such pass anywhere in this
- * repo. `/rating/game/` reads `settled()` — the median of the second half of this very dial —
- * and always has. A comment describing a safeguard that was never built is worse than no
- * comment: it is the file telling the next reader that a problem is handled.
+ * ⚠⚠ A PARAGRAPH HERE ONCE CLAIMED a fixed-depth pass over the finished game that was never
+ * built. What prints is `settled()`, the median of the second half of this very dial.
  * [[audit-numbers-can-be-wrong]]
  *
  * ══ SO WHAT ACTUALLY KEEPS IT HONEST ═════════════════════════════════════════
@@ -59,10 +55,8 @@
  *      the ruler moved while it measured — and the band is the width of that doubt.
  *   3. THE SENTENCE "one game is one game."
  *
- * Both doors that print it (`/rating/game/` and Auston's table at the Park Tables) use the
- * same `settled()`, the same minimum, and the same band, on purpose: two different numbers
- * out of two identical procedures would be the site disagreeing with itself in front of a
- * player. If this estimate ever gets better, it gets better in one place.
+ * Auston's table at the Park Tables prints it with all three (`/rating/game/` did too, until
+ * his 12-13 scrapped the rating pages). If this estimate ever gets better, it gets better here.
  * [[accuracy-above-all]]
  *
  * Browser: window.PJCCAdapt. Node: require (for tests/adapt.check.js + sim-adapt.js).

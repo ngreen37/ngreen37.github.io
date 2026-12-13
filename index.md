@@ -333,8 +333,7 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
           {%- comment -%} ⚑ TRY AGAIN IS MISS-ONLY (2026-08-08, "can we add a retry button").
                After a mate there is nothing to retry — the position is solved and standing
                there, and offering to replay it would be offering to undo the good news. So
-               this one row is hidden on a win, which also keeps his "all three buttons"
-               literally true there. See `paint()` for why retry cannot corrupt the board:
+               this one row is hidden on a win. See `paint()` for why retry cannot corrupt the board:
                it re-paints the position from the pool entry rather than trying to undo. {%- endcomment -%}
           <button class="mcb-next mcb-next--retry" id="mcb-retry" type="button" hidden>
             <span class="mcb-next-txt"><b>Try Again</b><small>The same position</small></span>
@@ -344,22 +343,9 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
             <span class="mcb-next-txt"><b>Another Puzzle</b><small>A fresh position</small></span>
             <i aria-hidden="true">&#8635;</i>
           </button>
-          {%- comment -%} ⚑ THE THIRD DOOR (2026-08-08, and it is deliberately the MIDDLE one).
-               The site took its first random sign-up on 2026-08-07 and the leaderboard says this
-               puzzle is what hooked them. So the moment a stranger has just finished a position
-               is the moment to ask the one question they cannot walk away from — and it is a
-               SMALLER commitment than the room, not a bigger one. Order is the whole point:
-                 · Try Again — costs one tap and nothing else
-                 · Another Puzzle — stay here, a new position
-                 · What's Your Rating? — two minutes, and it is about YOU
-                 · The Puzzle Room — 1,000 puzzles, a road you have to mean it to walk
-               Ranked by what it asks of someone who arrived thirty seconds ago.
-               ⚠ STILL NOT GOLD. All four are wood and ink; the page's one law is untouched.
-               {%- endcomment -%}
-          <a class="mcb-next" href="{{ '/rating/' | relative_url }}">
-            <span class="mcb-next-txt"><b>What's Your Rating?</b><small>Six positions, one number</small></span>
-            <i aria-hidden="true">&rarr;</i>
-          </a>
+          {%- comment -%} Ranked by what each asks of someone who arrived thirty seconds ago: one tap, a new
+               position, then the room. ⚠ STILL NOT GOLD: all of them are wood and ink.
+               ⚑ What's Your Rating? came off with /rating/ (his 12-13: "Let's scrap Find Your Rating"). {%- endcomment -%}
           <a class="mcb-next mcb-next--room" href="{{ '/games/fork-in-the-road/' | relative_url }}">
             <span class="mcb-next-txt"><b>The Puzzle Room</b><small>1,000 puzzles to Chess City</small></span>
             <i aria-hidden="true">&rarr;</i>
@@ -460,22 +446,6 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
     <span class="mc-door-ico" aria-hidden="true">&#128274;</span>
     <b>Academy</b>
   </div>
-  {%- comment -%} ══ TWO MORE THINGS TO DO, AND THEY ARE THE TWO FASTEST (2026-08-10) ═══════
-       Nate: "think of more actionable items people will want to click right away."
-
-       Both of these were already built and neither was on this page. They earn the slots for
-       the same reason Play Now leads: they are things a stranger can FINISH, with no account,
-       in about a minute. Everything else on this page is a room you enter; these two are
-       questions you get an answer to.
-
-       ⚠ THE GRID IS SIX NOW AND THAT IS WHY IT WENT TO THREE COLUMNS. Four across plus two
-       orphans is a row and a half — the set stops reading as a set, which is exactly the
-       defect the 2x2 phone rule was written to fix. Three across is two clean rows, and the
-       phone stays 2x2x2. {%- endcomment -%}
-  <a class="mc-door" href="{{ '/rating/' | relative_url }}">
-    <span class="mc-door-ico" aria-hidden="true">&#9878;&#xFE0E;</span>
-    <b>Find Your Rating</b>
-  </a>
   {%- comment -%} ══ NOTATION BLITZ IS OFF THIS PAGE (2026-08-11) ═══════════════════════════
        Nate, with the card crossed out in red: "Remove the notation blitz from the home page —
        it's not working."
@@ -495,14 +465,11 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
        who already plays, and it was sitting in the same row as the two doors that answer a
        question in a minute.
 
-       ⚠ THE GRID IS FIVE NOW, AND THAT COSTS THE CLEAN ROWS. The note above says six went to
-       three columns because "four across plus two orphans is a row and a half". Five in three
-       columns is 3 + 2, so the second row has an empty cell — the same shape, smaller. Left as
-       is deliberately rather than re-columned: 2-across would put a lone card on a third row,
-       which is worse, and shuffling the grid to hide one gap is how a page ends up with a
-       layout nobody chose. If it reads as a hole, the fix is a SIXTH DOOR worth having, not a
-       new column count.
-       ⚑ 2026-12-12: Watch is that sixth door (his pick #1), so the grid is 3 + 3, and 2 + 2 + 2 on a phone. {%- endcomment -%}
+       ⚠ THE GRID IS FIVE, AND THAT COSTS THE CLEAN ROWS: 3 + 2 here, 2 + 2 + 1 on a phone. Left
+       as is deliberately rather than re-columned: shuffling the grid to hide one gap is how a page
+       ends up with a layout nobody chose. If it reads as a hole, the fix is a SIXTH DOOR worth
+       having, not a new column count.
+       ⚑ 12-12 Watch made it six (his pick #1); 12-13 Find Your Rating came off with /rating/ (his). {%- endcomment -%}
 </div>
 
 <script>(function () { var d = new Date(), t = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); Array.prototype.forEach.call(document.querySelectorAll('.mc-door[data-until]'), function (a) { if (t > a.getAttribute('data-until')) a.remove(); }); })();</script>

@@ -196,7 +196,7 @@ ok(rowAt('/watch/') > rowAt('/games/park-tables/') && rowAt('/games/park-tables/
       '⭐ the front door\'s tournament card shows the newest recap\'s poster and plays it, with no description (his 12-12) → ' + d.href);
     await page.close();
     /* ⭐ his 12-12 pick #1: the Watch card, his newest video, played on /watch/ */
-    const grid6 = (pg) => pg.evaluate(() => {
+    const grid = (pg) => pg.evaluate(() => {
       const cards = Array.prototype.filter.call(document.querySelectorAll('.mc-doors > .mc-door'), (c) => getComputedStyle(c).display !== 'none');
       const w = document.querySelector('.mc-door--watch'), img = w.querySelector('.vid-door img');
       return { first: cards[0].className, n: cards.length, rows: new Set(cards.map((c) => Math.round(c.getBoundingClientRect().top))).size,
@@ -204,17 +204,17 @@ ok(rowAt('/watch/') > rowAt('/games/park-tables/') && rowAt('/games/park-tables/
     });
     const gone = (pg) => pg.evaluate(() => document.querySelector('.mc-door[data-until]').remove());     // its day passes: the script under the grid
     ({ page } = await open('/door/', 1280));
-    const during = await grid6(page);
+    const during = await grid(page);
     await gone(page);
-    const after = await grid6(page);
+    const after = await grid(page);
     await page.close();
     ({ page } = await open('/door/', 390, true));
     await gone(page);
-    const phone = await grid6(page);
+    const phone = await grid(page);
     await page.close();
-    ok(!during.shown && during.n === 6 && after.shown && /mc-door--watch/.test(after.first) && after.n === 6 && after.rows === 2 && phone.rows === 3
+    ok(!during.shown && during.n === 5 && after.shown && /mc-door--watch/.test(after.first) && after.n === 5 && after.rows === 2 && phone.rows === 3
       && after.href === '/watch/#watch-' + vids[0].id && after.poster === vids[0].poster && !after.say,
-      '⭐ the Watch card shows his newest video and plays it on /watch/; it waits while a tournament card stands, then leads a grid of six (3 + 3, 2 + 2 + 2 on a phone)  → ' + after.href,
+      '⭐ the Watch card shows his newest video and plays it on /watch/; it waits while a tournament card stands, then leads a grid of five (3 + 2, 2 + 2 + 1 on a phone: Find Your Rating came off 12-13)  → ' + after.href,
       JSON.stringify({ during: during, after: after, phone: phone.rows }));
     const deep = wc[3] || wc[0];
     ({ page } = await open('/watch/#watch-' + vids[0].id, 1280));

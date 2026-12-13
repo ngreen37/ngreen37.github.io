@@ -172,11 +172,13 @@
     justify-content: safe center; overflow-y: auto;
   }
   .overlay.hidden { display: none; }
-  /* ⚠ THE ONE SCREEN THAT NEEDS A SCRIM. Menu and Summary both set `G = null` first, so
-     render() draws nothing behind them. Report does NOT — the puzzle is still live under
-     it, which is the point (you are reporting THAT position). Without a fill the FEN and
-     the note field would be typed over a chessboard. */
+  /* ⚠ THE ONE SCREEN THAT NEEDS A SCRIM. Summary sets `G = null` first, so render() draws
+     nothing behind it. Report does NOT — the puzzle is still live under it, which is the
+     point (you are reporting THAT position). Without a fill the FEN and the note field
+     would be typed over a chessboard. */
   #report-screen, #map-screen { background: rgba(250, 245, 232, 0.96); }
+  /* ⚠ (1,2,0): `.row` and `.foot` set display, so a plain [hidden] would not hide them. */
+  #map-screen.home [data-peek], #map-screen:not(.home) [data-home] { display: none; }
   #map-wrap { width: 100%; max-width: 400px; }
   #map-wrap svg { display: block; width: 100%; height: auto; }
   /* Page typography, not arcade typography: the title is sentence case at a page weight,
@@ -222,45 +224,22 @@
     <button class="float-btn hidden" id="analysis-btn" title="Open this puzzle on a board you can move — with the engine watching">⚗ Analysis</button>
   </div>
 
-  <!-- 2026-07-27 (Nate: "There's a lot of words there; let's cut a lot of those out.
-       They'll figure it out."). The menu was a paragraph plus a three-line footnote.
-       It's the motif list and two buttons now. -->
-  <div class="overlay" id="menu-screen">
-    <!-- 2026-08-04: the WORDS here are unchanged. Only the case and the color moved —
-         "FORK IN THE ROAD" in arcade caps was the loudest remaining game-tell on a page
-         that has called itself Puzzles since July.
-         ⚠ HTML COMMENT, NOT A LIQUID ONE: this file has no front matter, so Jekyll copies
-         it VERBATIM as a static asset and never runs Liquid over it. A {% comment %} here
-         would ship to the browser as visible text. -->
-    <div class="eyebrow">P&JCC Puzzles</div>
-    <div class="big-title">Fork in the Road</div>
-    <div class="blurb">
-      One winning move, every time.<br>
-      <b style="color:#5f3e1e">Forks · Pins · Skewers · Discoveries · Mates · Winning Material</b>
-    </div>
-    <!-- ⚠ #175031, NOT the room's #2e7d47. The button green is a BACKGROUND (white on it
-         clears 5:1); this is TEXT on the translucent sheet, where #2e7d47 measures 2.81:1
-         against the worst backdrop the town sky produces. Same split as --fd-wood /
-         --fd-wood-ink on the front door: one hue, two jobs, two values.
-         (HTML comment, not Liquid — this file has no front matter.) -->
-    <div class="blurb" id="journey-line" style="margin-bottom:10px;color:#175031;font-weight:700;min-height:14px;"></div>
-    <div class="row">
-      <button class="btn btn-gold" id="journey-btn" data-town-start>Continue the Journey</button>
-      <button class="btn btn-ghost" id="map-btn">🗺 Map</button>
-    </div>
-    <div class="foot">
-      <span class="tap" id="snd-toggle">🔊 Sound: On</span> &nbsp;·&nbsp; <span class="tap" id="reset-prog">Reset Journey</span>
-    </div>
-  </div>
-
-  <!-- the road, as a map (2026-09-14) -->
+  <!-- the road, as a map (2026-09-14). ⚑ THE ROOM OPENS ON IT (his 12-13: "When you click on puzzles, instead of the
+       menu screen let's cut to the map"): the menu screen is gone, and ☰ Menu and the summary's Menu come here too.
+       `.home` (no run): the rating in the line, Continue, Sound and Reset. Without it (a tap on the ribbon mid-run):
+       the title and Back, with the run still under it.
+       ⚠ HTML COMMENTS ONLY: this file has no front matter, so a Liquid comment would ship as visible text. -->
   <div class="overlay hidden" id="map-screen">
-    <div class="eyebrow">The Road</div>
-    <div class="big-title" style="font-size:22px;">Checker Town to Chess City</div>
+    <div class="eyebrow" data-peek>The Road</div>
+    <div class="big-title" data-peek style="font-size:22px;">Checker Town to Chess City</div>
     <div class="blurb" id="map-line" style="margin-bottom:4px;"></div>
     <div id="map-wrap"></div>
+    <div class="row" data-home><button class="btn btn-gold" id="journey-btn" data-town-start>Continue the Journey</button></div>
     <div class="row" id="map-doors"></div>
-    <div class="foot"><span class="tap" id="map-close">Back</span></div>
+    <div class="foot" data-peek><span class="tap" id="map-close">Back</span></div>
+    <div class="foot" data-home>
+      <span class="tap" id="snd-toggle">🔊 Sound: On</span> &nbsp;·&nbsp; <span class="tap" id="reset-prog">Reset Journey</span>
+    </div>
   </div>
 
   <!-- the report panel (2026-07-27) -->
@@ -355,7 +334,7 @@ function Rk(a){ return 8 - parseInt(a[1], 10); }
 // Puzzles are generated and verified by construction (no chess-theory guesswork):
 // knight forks (Princess's own move) and corner back-rank mates. Difficulty
 // scales board clutter + target value; the journey adapts to the player.
-/* THE ROAD'S PLACES — the ribbon, the map, the menu line and the summary all read this.
+/* THE ROAD'S PLACES — the ribbon, the map and the summary all read this.
    `at` is clean solves. A door is only a PUBLIC game: Chess City is in development and
    Checker Town sits behind the prototype gate, so neither gets a link. */
 const STOPS = [
@@ -1603,30 +1582,14 @@ function diffToRating(d){ return Math.round(473 + 117 * Math.max(1, Math.min(10,
 function myPuzzleRating(){
   try { return (window.PJCC && PJCC.puzzleRating) ? PJCC.puzzleRating() : null; } catch(e){ return null; }
 }
-function updateJourneyLine(){
-  const pr = loadProg(), el = document.getElementById('journey-line');
-  if (!el) return;
-  /* ⚑ THE RATING LEADS NOW, AND THE GOAL-LINE IS GONE (2026-08-10). Nate asked for a
-     visible puzzle rating that the difficulty adjusts to, and said of the thousand:
-     "if that means taking out the 1,000 puzzles to win, let's do that. We can reset
-     the goal-line for that."
-
-     What was here read: "Level 3 of 10 · 45/100 this level · 245 of 1000 to Chess City ·
-     Your puzzle rating 1120" — four numbers, and the one he actually asked to see was
-     last. Three of the four measured the same thing (puzzles solved) in three different
-     units, and the fourth was the only one that says anything about YOU.
-
-     ⭐ THE THOUSAND IS NOT DELETED, IT IS DEMOTED. The regions, the story beats and the
-     gate bosses all still key off `step`, and walking into Chess City is still a real
-     arrival — it just stops being the scoreboard. The rating is the progression now,
-     which is the honest one: it goes up because you got better, not because you showed up.
-     ⚠ "Your puzzle rating" is checked verbatim by tests/style.check.js — his wording. */
+/* ⚑ THE RATING LEADS THE HOME LINE (his 08-10: he asked to see it; the thousand is demoted, not deleted, and the
+   stops and bosses still key off `step`). ⚠ "Your puzzle rating" is checked verbatim by tests/style.check.js. */
+function ratedLine(){
   const pz = myPuzzleRating();
-  const rated = pz ? 'Your puzzle rating <b>' + pz.rating + '</b> &middot; ' : '';
-  el.innerHTML = rated + (pr.step >= JOURNEY_LEN
-    ? '🏰 <b>You walked the whole road.</b> ' + pr.step + ' puzzles solved.'
-    : STOPS[stopAt(pr.step)].name + ' &middot; ' + pr.step + ' solved');
+  return pz ? 'Your puzzle rating <b>' + pz.rating + '</b> &middot; ' : '';
 }
+function homeShowing(){ const s = document.getElementById('map-screen'); return s.classList.contains('home') && !s.classList.contains('hidden'); }
+function repaintHome(){ if (homeShowing()) openMap(true); }
 
 // ---- Flow ----
 function startRun(){
@@ -2507,8 +2470,9 @@ function loop(now){
 }
 
 // ---- Screens ----
-function hideOverlays(){ ['menu-screen','summary-screen','report-screen','map-screen'].forEach(id=>document.getElementById(id).classList.add('hidden')); }
-function showMenu(){ G=null; run=null; document.getElementById('menu-btn').classList.add('hidden'); document.getElementById('hint-btn').classList.add('hidden'); document.getElementById('report-btn').classList.add('hidden'); document.getElementById('analysis-btn').classList.add('hidden'); hideOverlays(); updateJourneyLine(); document.getElementById('menu-screen').classList.remove('hidden'); }
+function hideOverlays(){ ['summary-screen','report-screen','map-screen'].forEach(id=>document.getElementById(id).classList.add('hidden')); }
+/* the room's menu IS the map (his 12-13) */
+function showMenu(){ G=null; run=null; document.getElementById('menu-btn').classList.add('hidden'); document.getElementById('hint-btn').classList.add('hidden'); document.getElementById('report-btn').classList.add('hidden'); document.getElementById('analysis-btn').classList.add('hidden'); hideOverlays(); openMap(true); }
 function showSummary(){
   G = null; document.getElementById('menu-btn').classList.add('hidden'); document.getElementById('hint-btn').classList.add('hidden'); document.getElementById('report-btn').classList.add('hidden'); document.getElementById('analysis-btn').classList.add('hidden');
   const s = run.stats;
@@ -2633,12 +2597,11 @@ function showSummary(){
     + (s.hints ? '<div class="tact-hint">Hints used this run: '+s.hints+'</div>' : '');
   sfx('win');
   hideOverlays(); document.getElementById('summary-screen').classList.remove('hidden');
-  updateJourneyLine();
 }
 
 function go(){ initAudio(); if (actx.state === 'suspended') actx.resume(); }
 document.getElementById('journey-btn').addEventListener('click', ()=>{ go(); startRun(); });
-/* the Gauntlet's errand — see THE SCOUT'S WARM-UP. Read at boot, before the menu paints. */
+/* the Gauntlet's errand — see THE SCOUT'S WARM-UP. Read at boot, before the map paints. */
 (function(){ const w = warmupArgs(); if (w) startWarmup(w); })();
 /* ⚑ REPORT A PUZZLE (rebuilt 2026-07-27 — Nate: "Maybe a Report Puzzle option that
    comes to me somehow"). It was one small pill firing a bare mailto: from inside an
@@ -2767,66 +2730,68 @@ document.getElementById('rep-copy').addEventListener('click', async ()=>{
   }
 });
 document.getElementById('menu-btn').addEventListener('click', showMenu);
-document.getElementById('map-btn').addEventListener('click', openMap);
-// ⚠ the menu is hidden under the map, not left behind it: at 0.96 its title still ghosted through
-let mapOverMenu = false;
-document.getElementById('map-close').addEventListener('click', () => {
-  document.getElementById('map-screen').classList.add('hidden');
-  if (mapOverMenu) document.getElementById('menu-screen').classList.remove('hidden');
-});
+document.getElementById('map-close').addEventListener('click', () => document.getElementById('map-screen').classList.add('hidden'));
 
 /* THE MAP — a switchback from Checker Town (bottom) to Chess City (top), a stop every
    200 clean solves, Princess where you are. Each stretch is one cubic, so the token is
-   placed and the walked road is cut with the same maths (de Casteljau). */
-function openMap(){
+   placed and the walked road is cut with the same maths (de Casteljau).
+   ⚠ HOME MUST FIT THE FRAME, and a phone's is 332×384: drawn square, the road pushes Continue out of sight. So home
+   draws the road SHORTER until it fits, never narrower (the names keep their size), and no shorter than MAP_VH_MIN. */
+const MAP_VH_MIN = 220;
+function openMap(home){
   const step = run && run.mode === 'journey' ? run.step : loadProg().step;
-  const VW = 400, VH = 400, pad = 34, n = STOPS.length;
-  const pt = STOPS.map((st, i) => ({ x: i % 2 ? VW * 0.64 : VW * 0.36, y: VH - pad - i * (VH - 2 * pad) / (n - 1) }));
-  const ctrl = i => { const a = pt[i], b = pt[i + 1], my = (a.y + b.y) / 2; return [a, { x: a.x, y: my }, { x: b.x, y: my }, b]; };
-  const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-  const split = (c, t) => { const ab = lerp(c[0], c[1], t), bc = lerp(c[1], c[2], t), cd = lerp(c[2], c[3], t),
-    abc = lerp(ab, bc, t), bcd = lerp(bc, cd, t); return [c[0], ab, abc, lerp(abc, bcd, t)]; };
-  const cub = c => 'M' + c[0].x + ' ' + c[0].y + ' C' + c[1].x + ' ' + c[1].y + ',' + c[2].x + ' ' + c[2].y + ',' + c[3].x + ' ' + c[3].y;
+  const scr = document.getElementById('map-screen'), wrap = document.getElementById('map-wrap');
+  const VW = 400, pad = 34, n = STOPS.length;
   const here = stopAt(step), seg = Math.min(n - 2, here), t = here >= n - 1 ? 1 : (step - STOPS[seg].at) / (STOPS[seg + 1].at - STOPS[seg].at);
-  let road = '', walked = '';
-  for (let i = 0; i < n - 1; i++){
-    road += '<path d="' + cub(ctrl(i)) + '" stroke="#d9cfb4" stroke-width="10" fill="none" stroke-linecap="round"/>';
-    if (i < seg) walked += '<path d="' + cub(ctrl(i)) + '" stroke="#c99a12" stroke-width="6" fill="none" stroke-linecap="round"/>';
-  }
-  const part = split(ctrl(seg), t);
-  walked += '<path d="' + cub(part) + '" stroke="#c99a12" stroke-width="6" fill="none" stroke-linecap="round"/>';
-  const me = part[3];
-  const nodes = STOPS.map((st, i) => {
-    const c = pt[i], left = i % 2 === 0, reached = step >= st.at, isNext = i === here + 1;
-    const lx = left ? c.x - 20 : c.x + 20, anchor = left ? 'end' : 'start';
-    const sub = reached ? (i === 0 ? 'Start' : 'Reached') : isNext ? (st.at - step) + ' to go' : '';
-    return '<circle cx="' + c.x + '" cy="' + c.y + '" r="10" fill="' + (reached ? '#c99a12' : '#faf5e9') +
-        '" stroke="' + (isNext ? '#2e7d47' : reached ? '#5f3e1e' : '#b9ad8e') + '" stroke-width="' + (isNext ? 3 : 2) + '"/>' +
-      '<text x="' + lx + '" y="' + (c.y - 1) + '" text-anchor="' + anchor + '" font-size="14" font-weight="700" fill="' + (reached || isNext ? '#1e232c' : '#5f6570') + '">' + st.name + '</text>' +
-      (sub ? '<text x="' + lx + '" y="' + (c.y + 15) + '" text-anchor="' + anchor + '" font-size="11.5" fill="' + (isNext ? '#175031' : '#5f3e1e') + '">' + sub + '</text>' : '');
-  }).join('');
-  const token = '<circle cx="' + me.x + '" cy="' + (me.y - 16) + '" r="11" fill="#33196e" stroke="#c99a12" stroke-width="2"/>' +
-    '<text x="' + me.x + '" y="' + (me.y - 11.5) + '" text-anchor="middle" font-size="13" fill="#fceeff">♞</text>';
-  document.getElementById('map-wrap').innerHTML =
-    '<svg viewBox="0 0 ' + VW + ' ' + VH + '" role="img" aria-label="The road: ' + step + ' of ' + JOURNEY_LEN + ' clean solves" ' +
-    'style="font-family:Trebuchet MS,sans-serif">' + road + walked + nodes + token + '</svg>';
+  const draw = VH => {
+    const pt = STOPS.map((st, i) => ({ x: i % 2 ? VW * 0.64 : VW * 0.36, y: VH - pad - i * (VH - 2 * pad) / (n - 1) }));
+    const ctrl = i => { const a = pt[i], b = pt[i + 1], my = (a.y + b.y) / 2; return [a, { x: a.x, y: my }, { x: b.x, y: my }, b]; };
+    const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    const split = (c, t) => { const ab = lerp(c[0], c[1], t), bc = lerp(c[1], c[2], t), cd = lerp(c[2], c[3], t),
+      abc = lerp(ab, bc, t), bcd = lerp(bc, cd, t); return [c[0], ab, abc, lerp(abc, bcd, t)]; };
+    const cub = c => 'M' + c[0].x + ' ' + c[0].y + ' C' + c[1].x + ' ' + c[1].y + ',' + c[2].x + ' ' + c[2].y + ',' + c[3].x + ' ' + c[3].y;
+    let road = '', walked = '';
+    for (let i = 0; i < n - 1; i++){
+      road += '<path d="' + cub(ctrl(i)) + '" stroke="#d9cfb4" stroke-width="10" fill="none" stroke-linecap="round"/>';
+      if (i < seg) walked += '<path d="' + cub(ctrl(i)) + '" stroke="#c99a12" stroke-width="6" fill="none" stroke-linecap="round"/>';
+    }
+    const part = split(ctrl(seg), t);
+    walked += '<path d="' + cub(part) + '" stroke="#c99a12" stroke-width="6" fill="none" stroke-linecap="round"/>';
+    const me = part[3];
+    const nodes = STOPS.map((st, i) => {
+      const c = pt[i], left = i % 2 === 0, reached = step >= st.at, isNext = i === here + 1;
+      const lx = left ? c.x - 20 : c.x + 20, anchor = left ? 'end' : 'start';
+      const sub = reached ? (i === 0 ? 'Start' : 'Reached') : isNext ? (st.at - step) + ' to go' : '';
+      return '<circle cx="' + c.x + '" cy="' + c.y + '" r="10" fill="' + (reached ? '#c99a12' : '#faf5e9') +
+          '" stroke="' + (isNext ? '#2e7d47' : reached ? '#5f3e1e' : '#b9ad8e') + '" stroke-width="' + (isNext ? 3 : 2) + '"/>' +
+        '<text x="' + lx + '" y="' + (c.y - 1) + '" text-anchor="' + anchor + '" font-size="14" font-weight="700" fill="' + (reached || isNext ? '#1e232c' : '#5f6570') + '">' + st.name + '</text>' +
+        (sub ? '<text x="' + lx + '" y="' + (c.y + 15) + '" text-anchor="' + anchor + '" font-size="11.5" fill="' + (isNext ? '#175031' : '#5f3e1e') + '">' + sub + '</text>' : '');
+    }).join('');
+    const token = '<circle cx="' + me.x + '" cy="' + (me.y - 16) + '" r="11" fill="#33196e" stroke="#c99a12" stroke-width="2"/>' +
+      '<text x="' + me.x + '" y="' + (me.y - 11.5) + '" text-anchor="middle" font-size="13" fill="#fceeff">♞</text>';
+    wrap.innerHTML =
+      '<svg viewBox="0 0 ' + VW + ' ' + VH + '" role="img" aria-label="The road: ' + step + ' of ' + JOURNEY_LEN + ' clean solves" ' +
+      'style="font-family:Trebuchet MS,sans-serif">' + road + walked + nodes + token + '</svg>';
+  };
   const next = STOPS[Math.min(n - 1, here + 1)];
-  document.getElementById('map-line').innerHTML = step >= JOURNEY_LEN ? '🏰 <b>You walked the whole road.</b>'
-    : '<b>' + step + '</b> clean solves · <b>' + (next.at - step) + '</b> to ' + next.name;
+  document.getElementById('map-line').innerHTML = (home ? ratedLine() : '') + (step >= JOURNEY_LEN ? '🏰 <b>You walked the whole road.</b>'
+    : '<b>' + step + '</b> clean solves · <b>' + (next.at - step) + '</b> to ' + next.name);
   document.getElementById('map-doors').innerHTML = STOPS.filter(st => st.door && step >= st.at)
     .map(st => '<a class="btn btn-ghost" style="text-decoration:none" target="_top" href="' + st.door[0] + '">Play ' + st.door[1] + ' ↗</a>').join('');
-  const menu = document.getElementById('menu-screen');
-  mapOverMenu = !menu.classList.contains('hidden');
-  menu.classList.add('hidden');
-  document.getElementById('map-screen').classList.remove('hidden');
+  scr.classList.toggle('home', !!home);
+  scr.classList.remove('hidden');
+  draw(400);
+  const over = home ? scr.scrollHeight - scr.clientHeight : 0;
+  if (over > 0) draw(Math.max(MAP_VH_MIN, Math.floor(400 - over * VW / wrap.getBoundingClientRect().width)));
 }
 document.getElementById('sum-again').addEventListener('click', ()=>{ go(); if (lastWarmup) startWarmup(lastWarmup); else startRun(); });
 document.getElementById('sum-menu').addEventListener('click', showMenu);
-document.getElementById('reset-prog').addEventListener('click', ()=>{ saveProg({ step:0, diff:2, best:0 }); updateJourneyLine(); });
+document.getElementById('reset-prog').addEventListener('click', ()=>{ saveProg({ step:0, diff:2, best:0 }); repaintHome(); });
 document.getElementById('snd-toggle').addEventListener('click', ()=>{ sndOn=!sndOn; if(master) master.gain.value=sndOn?0.85:0; document.getElementById('snd-toggle').textContent = sndOn?'🔊 Sound: On':'🔇 Sound: Off'; });
+// the frame follows the window, and home is fitted to the frame
+addEventListener('resize', repaintHome);
 
 // Restore journey progress from the profile (if logged in and further than local).
-updateJourneyLine();
 /* ⚠ THE CATCH-UP. Somebody who walked past 500 before the fragment existed — or who
    crossed it and closed the tab before the summary — has done the thing, and a milestone
    already earned must not need re-earning. Silent on purpose: see mintHalfway. */
@@ -2837,11 +2802,13 @@ if (window.PJCC && PJCC.ready) PJCC.ready.then(async () => {
     const row = (st || []).find(s => s.game === 'fork-in-the-road');
     if (row && row.data && row.data.step){
       const pr = loadProg();
-      if (row.data.step > pr.step){ pr.step = row.data.step; if (row.data.diff) pr.diff = row.data.diff; pr.best = Math.max(pr.best || 0, row.data.step); saveProg(pr); updateJourneyLine(); }
+      if (row.data.step > pr.step){ pr.step = row.data.step; if (row.data.diff) pr.diff = row.data.diff; pr.best = Math.max(pr.best || 0, row.data.step); saveProg(pr); repaintHome(); }
     }
   } catch (e) {}
 });
 
+/* ⚑ THE ROOM OPENS ON THE MAP (his 12-13). Last, because the Gauntlet's errand may already have started a run. */
+if (!run) showMenu();
 requestAnimationFrame(loop);
 </script>
 </body>

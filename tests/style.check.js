@@ -539,18 +539,13 @@ console.log('\n── HOUSE RULES ───────────────�
     bad.length ? '\n      ' + bad.slice(0, 12).join('\n      ') : 'every literal button label is capitalized');
 }
 
-/* ── 9. THE PUZZLE ROOM'S OWN TWO STRINGS ─────────────────────────────────────────
-   Both named by Nate on 2026-08-05 and both the kind of string a later edit rewrites by
-   feel: the motif tagline ("Capitalize properly the tagline - Forks - Pins - Skewers")
-   and the journey line ("the 'your' in 'your puzzle rating' should be 'Your puzzle
-   rating'"). Pinned by name because neither is shaped like a header, so rule 2 cannot see
-   them and rule 8 cannot either — one is a <b> and the other is built in a template. */
+/* ── 9. THE PUZZLE ROOM'S OWN STRING ──────────────────────────────────────────────
+   Named by Nate on 2026-08-05 ("the 'your' in 'your puzzle rating' should be 'Your puzzle
+   rating'") and built in a template, so no header rule can see it. The tagline he named the
+   same day left with the room's menu screen (his 12-13: the room opens on its map). */
 {
   const fk = fs.readFileSync(path.join(ROOT, 'assets/games/pjcc_fork.html'), 'utf8');
-  check('the puzzle room tagline is Title Case',
-    /Forks · Pins · Skewers · Discoveries · Mates · Winning Material/.test(fk),
-    'Forks · Pins · Skewers · Discoveries · Mates · Winning Material');
-  check('the journey line says "Your puzzle rating"',
+  check('the home line says "Your puzzle rating"',
     /Your puzzle rating/.test(fk) && !/your puzzle rating/.test(fk), 'capital Y, his wording');
 }
 
@@ -584,18 +579,16 @@ console.log('\n── HOUSE RULES ───────────────�
    somebody reached, and an army you cannot own without promoting is a tell that the board
    came out of a generator. That is the same standard the crowded-board pass was for.
 
-   Both generators now refuse to build one. This reads the two SHIPPED pools — the front
-   door's inline in index.md, /rating/'s inline in rating/index.html — because a rule that
-   only lives in the tool that writes the file is a rule that stops applying the moment
-   somebody hand-edits the file, and both pools carry a DO-NOT-EDIT-BY-HAND banner precisely
-   because that is a thing people do. Static, no engine, runs on every push. */
+   The generator refuses to build one. This reads the SHIPPED pool, the front door's inline in
+   index.md, because a rule that only lives in the tool that writes the file stops applying the
+   moment somebody hand-edits the file, and the pool carries a DO-NOT-EDIT-BY-HAND banner
+   precisely because that is a thing people do. Static, no engine, runs on every push. */
 {
   const CAP = { Q: 1, R: 2, B: 2, N: 2, P: 8 };
   const faults = [];
   let seen = 0;
   const pools = [
     ['index.md', /var POOL = \[([\s\S]*?)\];/, (e) => e.split(' ')[0]],
-    ['rating/index.html', /var POOL = \[([\s\S]*?)\];/, (e) => e.split('|')[0]],
   ];
   for (const [file, re, fenOf] of pools) {
     const full = path.join(ROOT, file);

@@ -116,9 +116,7 @@ ok(!/ctx\.filter|\bx\.filter/.test(PJ.replace(/\/\*[\s\S]*?\*\//g, '')), '⚠ an
 const NOMEN = "(function () { if (typeof Image === 'undefined') return; var i = new Image(); i.onerror = function () { document.documentElement.classList.add('no-men'); }; i.src = '/assets/images/pieces/flat.webp'; })();";
 const DOM = {
   'index.md': [/<b class="mcb-p cm ' \+ \(white \? 'w' : 'b'\)[\s\S]{0,80}?' data-pc="' \+ ch \+ '"'/],
-  'rating/index.html': [/<b class="rq-p cm ' \+ \(white \? 'w' : 'b'\)[\s\S]{0,80}?' data-pc="' \+ ch \+ '"'/],
   'games/fork-in-the-road/index.html': [/<b class="wk-p cm ' \+ \(white \? 'w' : 'b'\)[\s\S]{0,80}?' data-pc="' \+ ch \+ '"'/],
-  'rating/game.html': [/<i class="rg-p cm ' \+ \(white \? 'w' : 'b'\) \+ '" data-pc="' \+ p \+ '">'/, /"><i class="cm" data-pc="' \+ p\.toUpperCase\(\) \+ '">'/, /\.rg-p \{ position: absolute; inset: 0;/],
   'assets/games/pjcc_duel.html': [/<b class="pc cm ' \+ \(white \? 'w' : 'b'\) \+ '" data-pc="' \+ p \+ '"/],
   'assets/games/pjcc_marchland.html': [/function pieceEl\([\s\S]{0,120}?el\.className = 'pc cm '[^\n]*\n\s*el\.setAttribute\('data-pc', pc\);/, /function makeMan\([\s\S]{0,140}?el\.className = 'pc cm '[^\n]*\n\s*el\.setAttribute\('data-pc', pc\);/,
     /if \(el\.textContent !== g\) \{ el\.textContent = g; el\.setAttribute\('data-pc', pc\); \}/, /el\.className = 'pc cm ' \+ \(\(pc >= 'A' && pc <= 'Z'\) \? 'w' : 'b'\) \+ \(i === B\.sel \? ' lift' : ''\);/,
@@ -132,7 +130,7 @@ const DOM = {
   'academy-opening-trainer.html': [/<span class="cm" data-pc="' \+ p\[0\] \+ '" aria-hidden="true">/],
 };
 for (const f of Object.keys(DOM)) { const s = text(f), miss = DOM[f].filter((re) => !re.test(s)); ok(miss.length === 0, f + ': every piece on it is his', miss.map((r) => String(r).slice(0, 70)).join('  |  ')); }
-const own = ['index.md', 'rating/index.html', 'games/fork-in-the-road/index.html', 'rating/game.html','assets/games/pjcc_duel.html', 'assets/games/pjcc_marchland.html', 'assets/games/pjcc_blindfold.html', 'assets/games/pjcc_clearance.html', 'assets/games/pjcc_pirc.html'];
+const own = ['index.md', 'games/fork-in-the-road/index.html', 'assets/games/pjcc_duel.html', 'assets/games/pjcc_marchland.html', 'assets/games/pjcc_blindfold.html', 'assets/games/pjcc_clearance.html', 'assets/games/pjcc_pirc.html'];
 const mute = own.filter((f) => text(f).split(NOMEN).length !== 2);
 ok(mute.length === 0, '⚠ and each of them shows its letters if the sheet never comes', mute.join(' '));
 const bare = Object.keys(DOM).filter((f) => f.startsWith('assets/games/') && !text(f).includes('<link rel="stylesheet" href="/assets/css/men.css">'));
@@ -158,7 +156,7 @@ ok(/var SET_TOP = \{[^}]*wEdge:'#3d2a10'[^}]*bEdge:'#ffe6a6' \};/.test(text('ass
 ok(/'\/assets\/images\/pieces\/flat\.webp',/.test(text('sw.js')) && /'\/assets\/css\/men\.css', '\/assets\/images\/pieces\/raw\.webp',/.test(text('sw.js')), 'the installed app has them with no signal');
 
 /* ── 5 · a chess symbol anywhere else is an icon, a word, or an arcade game's own creature ── */
-const UNDER = ['index.md', 'rating/game.html', 'academy-bootcamp.md', 'academy-opening-trainer.html', 'games/park-tables/index.html', 'games/free-play/index.html', 'assets/js/pjcc-pieces.js',
+const UNDER = ['index.md', 'academy-bootcamp.md', 'academy-opening-trainer.html', 'games/park-tables/index.html', 'games/free-play/index.html', 'assets/js/pjcc-pieces.js',
   'assets/js/pjcc-analysis.js', 'assets/js/pjcc-game-review.js'].concat('blindfold clearance duel fork gauntlet marchland pirc'.split(' ').map((g) => 'assets/games/pjcc_' + g + '.html'));
 const CREATURES = ['sky_run', 'tower_defense', 'chess_city', 'space_run'].map((g) => 'assets/games/pjcc_' + g + '.html');
 const ICONS = ['assets/games/pjcc_princess_dungeon.html', 'assets/games/pjcc_battle_room.html', 'assets/games/pjcc_sandmine.html', 'assets/games/notation_run.html', 'assets/js/pjcc-gauntlet-door.js', 'assets/js/pjcc-flair.js',

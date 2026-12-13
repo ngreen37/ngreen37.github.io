@@ -250,9 +250,7 @@ body.theme-chess {
      keep 8%. "More transparent so we can see the moon" (2026-07-23) is what this spends —
      but he has since asked for the sky and weather to be QUIETER three times running, down
      to opacity 0.5, so this moves with his standing direction rather than against it.
-     ⚠ THE RADIAL IS SIZED IN PIXELS, NOT PERCENTAGES, for the same reason the top light is:
-     `theme-chess` also dresses /rating/, whose card is about half this one's height, and a
-     percentage would put the falloff in a different PLACE on each page. */
+     ⚠ THE RADIAL IS SIZED IN PIXELS, NOT PERCENTAGES, for the same reason the top light is. */
   /* ⚑ 0.92 → 0.83, 2026-08-13. Nate: "make the cw.com background box 10% more transparent."
      Both readings of "10% more transparent" land in the same place, which is why this took
      one number and not a question: 10% off the opacity is 0.828, and ten points onto the
@@ -510,10 +508,8 @@ body.theme-chess {
      rejected candidates are with `--surface` at the top of this file).
 
      One soft highlight over the first 420px of the card, so the paper has a light source
-     instead of being a flat fill. 420 rather than a percentage on purpose: the front door's
-     card is ~1280px tall and /rating/'s is about half that, and a percentage would put the
-     falloff in a different PLACE on each page — the light has to land where the top of the
-     sheet is, not where a fraction of it is.
+     instead of being a flat fill. 420 rather than a percentage on purpose: the light has to
+     land where the top of the sheet is, not where a fraction of a ~1280px card is.
 
      ⚠ `background-color` AND `background-image`, NOT the `background` shorthand. The
      shorthand resets every background property it does not name, so writing one here would
