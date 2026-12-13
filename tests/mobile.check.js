@@ -18,6 +18,9 @@
  *      STAYS zoomed after the keyboard closes. On the device he actually uses that is
  *      indistinguishable from (1), and NOTHING on a desktop will ever show it to you.
  *
+ *   3. (12-12) A TAP THAT LANDS ON SOMETHING ELSE: the back-to-top pawn sat on the
+ *      first-1,000 bar's ✕, so the bar could not be closed. Part 3 taps it.
+ *
  * ⚠⚠ BOTH HALVES MEASURE, NEITHER PATTERN-MATCHES. The first draft of part 2 read the
  * stylesheet with a regex and reported five false positives on its first run: it could not
  * see that `.cmdk-input` is already 1rem in a different partial, it counted a comment as
@@ -1257,6 +1260,55 @@ const WIDTHS = [320, 360, 390, 430];
 
   check('every text field computes to 16px+ with a coarse pointer', small.length === 0,
     small.length ? small.join(' · ') : measured + ' fields measured in their own cascade');
+
+  /* ══ PART 3 — the first-1,000 bar's ✕ is its own tap (12-12) ═════════════════════
+     The back-to-top pawn sat on it, and hidden it still took the tap: the bar could not be closed. The real
+     script draws the bar here (signed out, a count of 3), under the real pawn from _layouts/default.html. */
+  console.log('\n── THE BAR\'S ✕ IS ITS OWN TAP ───────────────────────────\n');
+  const pawn = /<button class="back-to-top"[^>]*>[^<]*<\/button>/.exec(read('_layouts/default.html'));
+  check('the pawn was read out of the default layout', !!pawn);
+  const barPage = path.join(os.tmpdir(), 'pjcc_f100k_' + Date.now() + '.html');
+  fs.writeFileSync(barPage, '<!doctype html><html><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1.0"><style>' + siteCss + '</style>' +
+    '<script>try { localStorage.clear(); } catch (e) {}' +
+    'window.PJCC = { ready: Promise.resolve(), getProfile: function () { return null; }, db: function () { return {' +
+    ' from: function () { return { select: function () { return Promise.resolve({ count: 3 }); } }; } }; } };</script>' +
+    '</head><body><main style="height:3000px"></main>' + (pawn ? pawn[0] : '') +
+    '<script>' + read('assets/js/pjcc-first100k.js') + '</script></body></html>');
+  for (const w of [320, 390, 1512]) {
+    const phone = w < 600, kind = phone ? 'coarse' : 'fine';
+    await page.setViewport({ width: w, height: phone ? 844 : 945, isMobile: phone, hasTouch: phone });
+    await cdp.send('Emulation.setEmulatedMedia', { media: 'screen',
+      features: [{ name: 'pointer', value: kind }, { name: 'any-pointer', value: kind }] });
+    await page.goto('file:///' + barPage.split(path.sep).join('/'), { waitUntil: 'load' });
+    const up = await page.waitForSelector('.f100k.is-in', { timeout: 8000 }).then(() => true, () => false);
+    if (!up) { check(w + 'px: the bar came up', false, 'the script drew no bar'); continue; }
+    await new Promise((r) => setTimeout(r, 500));               // its .34s slide
+    const seen = [];
+    for (const shown of [false, true]) {
+      seen.push(await page.evaluate(async (shown) => {
+        const btt = document.getElementById('back-to-top');
+        btt.classList.toggle('is-visible', shown);              // pjcc-eggs.js does this past 400px of scroll
+        await new Promise((r) => setTimeout(r, 400));           // its .3s fade
+        const x = document.querySelector('.f100k-x').getBoundingClientRect();
+        const b = btt.getBoundingClientRect(), bar = document.querySelector('.f100k').getBoundingClientRect();
+        const at = (r) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { xTap: !!(at(x) && at(x).closest('.f100k-x')), pawnTap: at(b) === btt,
+          gap: Math.round(bar.top - b.bottom), x: [Math.round(x.left + x.width / 2), Math.round(x.top + x.height / 2)] };
+      }, shown));
+    }
+    const [hid, vis] = seen;
+    check(w + 'px: the bar\'s ✕ is what a finger lands on, the pawn hidden or showing', hid.xTap && vis.xTap,
+      'hidden ' + hid.xTap + ' · showing ' + vis.xTap);
+    check('…the showing pawn rides 12px above the bar and takes its own tap', Math.abs(vis.gap - 12) <= 1 && vis.pawnTap,
+      'gap ' + vis.gap + 'px · tap ' + vis.pawnTap);
+    check('…the hidden pawn takes no tap', !hid.pawnTap);
+    if (phone) await page.touchscreen.tap(vis.x[0], vis.x[1]); else await page.mouse.click(vis.x[0], vis.x[1]);
+    await new Promise((r) => setTimeout(r, 450));               // the bar leaves after 320ms
+    check('…and a tap on the ✕ closes the bar', await page.evaluate(() =>
+      !document.getElementById('f100k') && !document.documentElement.classList.contains('has-f100k')));
+  }
+  fs.unlinkSync(barPage);
 
   await browser.close();
   console.log('\n  ' + pass + ' passed, ' + fail + ' failed\n');

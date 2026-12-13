@@ -91,6 +91,10 @@
   border-radius: 50%;
 }
 .f100k-x:hover, .f100k-x:focus-visible { color: #cfc8e6; background: rgba(255, 255, 255, 0.07); }
+/* ⚠ THE BACK-TO-TOP PAWN SAT ON THE ✕ (fixed, z-index 8999, 24px from the right), so the bar could not be closed
+   (12-12). While the bar is up the pawn rides 12px above it, on --f100k-h, the height pjcc-first100k.js measures.
+   test:mobile taps the ✕. */
+html.has-f100k .back-to-top { bottom: calc(var(--f100k-h, 86px) + 12px); }
 
 /* ⚠ THE PAGE GETS ITS BOTTOM BACK. Without this the bar sits on top of whatever the last
    element is — on this site that is a footer with real links in it. */

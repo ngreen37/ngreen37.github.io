@@ -129,6 +129,10 @@
     // the class lands on the next frame so the transition has two states to move between
     requestAnimationFrame(function () { bar.classList.add('is-in'); });
     document.documentElement.classList.add('has-f100k');
+    // the back-to-top pawn rides this height (_pjcc-29-first100k.scss): a typed one is wrong where the line wraps
+    var lift = function () { document.documentElement.style.setProperty('--f100k-h', bar.offsetHeight + 'px'); };
+    lift();
+    if (window.ResizeObserver) new ResizeObserver(lift).observe(bar);
 
     bar.querySelector('.f100k-x').onclick = function () {
       remember();
