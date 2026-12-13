@@ -89,6 +89,15 @@ is(P.toPGN('e2e4', {}) !== null, '…and a legal one-move game still writes');
 const Q = P.toPGN('e2e4', { whiteName: 'a"b' });
 is(Q.indexOf('[White "a\\"b"]') !== -1, 'a quote in a name is escaped, not left to end the tag');
 
+/* ⭐ meta.tags, the booth's (his 12-12 #8): added after the roster, in order; never a second roster tag, never a name
+   that is not one bare word, never a tag with no value. */
+const TAGGED = P.toPGN('e2e4', { result: '1-0', tags: { Termination: 'checkmate', Booth: 'sent', Result: '0-1', 'Bad Name': 'x',
+  Seat: undefined, Sender: '', BoothId: 'id-1', Note: 'say "hi"' } });
+const head = TAGGED.split('\n\n')[0].split('\n');
+is(head.slice(7).join('|') === '[Termination "checkmate"]|[Booth "sent"]|[BoothId "id-1"]|[Note "say \\"hi\\""]',
+   'meta.tags follow the roster in order, escaped, and only the ones with a name and a value', head.slice(7).join(' '));
+is(head.filter((l) => /^\[Result /.test(l)).join() === '[Result "1-0"]', '…and a tag already written is never written twice');
+
 console.log('\n── IT SURVIVES THE CONVERTER ──────────────────────\n');
 
 /* ⭐ THE WHOLE POINT, END TO END. A PGN this writes must be one `gen-godot-game.js` can
@@ -123,10 +132,10 @@ function count(hay, needle) { return hay.split(needle).length - 1; }
 is(count(G, 'pjcc-pgn.js') === 1, 'the Gauntlet loads pjcc-pgn.js');
 is(count(T, 'pjcc-pgn.js') === 1, 'the Park Tables load pjcc-pgn.js');
 is(count(G, 'PJCCPgn.toPGN(') === 1, 'the Gauntlet builds a PGN', 'the end-of-game row');
-/* ⚠ BY COUNT. Three rooms-within-the-room hand out a PGN — the bot board, the lobby list
-   and a finished correspondence game — and losing one to a refactor would look like
-   nothing at all from the other two. */
-is(count(T, 'PJCCPgn.toPGN(') === 3, 'all THREE Park Tables call sites build a PGN',
+/* ⚠ BY COUNT. Four places in the room hand out a PGN — the bot board, the lobby list, a
+   finished correspondence game and his booth inbox (Make a Short) — and losing one to a
+   refactor would look like nothing at all from the other three. */
+is(count(T, 'PJCCPgn.toPGN(') === 4, 'all FOUR Park Tables call sites build a PGN',
    count(T, 'PJCCPgn.toPGN(') + ' found');
 is(count(T, 'id="pt-bot-pgn"') === 1 && count(T, "getElementById('pt-bot-pgn')") === 1,
    'the bot board’s button exists and is wired');

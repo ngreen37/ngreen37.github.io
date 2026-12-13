@@ -117,6 +117,7 @@ const NOMEN = "(function () { if (typeof Image === 'undefined') return; var i = 
 const DOM = {
   'index.md': [/<b class="mcb-p cm ' \+ \(white \? 'w' : 'b'\)[\s\S]{0,80}?' data-pc="' \+ ch \+ '"'/],
   'rating/index.html': [/<b class="rq-p cm ' \+ \(white \? 'w' : 'b'\)[\s\S]{0,80}?' data-pc="' \+ ch \+ '"'/],
+  'games/fork-in-the-road/index.html': [/<b class="wk-p cm ' \+ \(white \? 'w' : 'b'\)[\s\S]{0,80}?' data-pc="' \+ ch \+ '"'/],
   'rating/game.html': [/<i class="rg-p cm ' \+ \(white \? 'w' : 'b'\) \+ '" data-pc="' \+ p \+ '">'/, /"><i class="cm" data-pc="' \+ p\.toUpperCase\(\) \+ '">'/, /\.rg-p \{ position: absolute; inset: 0;/],
   'assets/games/pjcc_duel.html': [/<b class="pc cm ' \+ \(white \? 'w' : 'b'\) \+ '" data-pc="' \+ p \+ '"/],
   'assets/games/pjcc_marchland.html': [/function pieceEl\([\s\S]{0,120}?el\.className = 'pc cm '[^\n]*\n\s*el\.setAttribute\('data-pc', pc\);/, /function makeMan\([\s\S]{0,140}?el\.className = 'pc cm '[^\n]*\n\s*el\.setAttribute\('data-pc', pc\);/,
@@ -131,7 +132,7 @@ const DOM = {
   'academy-opening-trainer.html': [/<span class="cm" data-pc="' \+ p\[0\] \+ '" aria-hidden="true">/],
 };
 for (const f of Object.keys(DOM)) { const s = text(f), miss = DOM[f].filter((re) => !re.test(s)); ok(miss.length === 0, f + ': every piece on it is his', miss.map((r) => String(r).slice(0, 70)).join('  |  ')); }
-const own = ['index.md', 'rating/index.html', 'rating/game.html', 'assets/games/pjcc_duel.html', 'assets/games/pjcc_marchland.html', 'assets/games/pjcc_blindfold.html', 'assets/games/pjcc_clearance.html', 'assets/games/pjcc_pirc.html'];
+const own = ['index.md', 'rating/index.html', 'games/fork-in-the-road/index.html', 'rating/game.html','assets/games/pjcc_duel.html', 'assets/games/pjcc_marchland.html', 'assets/games/pjcc_blindfold.html', 'assets/games/pjcc_clearance.html', 'assets/games/pjcc_pirc.html'];
 const mute = own.filter((f) => text(f).split(NOMEN).length !== 2);
 ok(mute.length === 0, '⚠ and each of them shows its letters if the sheet never comes', mute.join(' '));
 const bare = Object.keys(DOM).filter((f) => f.startsWith('assets/games/') && !text(f).includes('<link rel="stylesheet" href="/assets/css/men.css">'));

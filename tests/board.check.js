@@ -93,7 +93,8 @@ const rule = (/\n([^\n]*::before[^{]*)\{\s*content: ''; position: absolute; inse
 const PAGES = [['games/park-tables/index.html', '.pt-sq.lt', '.pt-sq.dk', '.pt-board::before'], ['academy-bootcamp.md', '.bc-sq.lt', '.bc-sq.dk', '.bc-board::before'],
   ['academy-opening-trainer.html', '.ot-sq.lt', '.ot-sq.dk', '.ot-board::before'], ['index.md', '.mcb-sq', '.mcb-sq.d', '.mcb-grid::before'],
   ['games/free-play/index.html', '.fp-c.lt', '.fp-c.dk', '.fp-board::before'],
-  ['rating/index.html', '.rq-sq', '.rq-sq.d', '.rq-grid::before'], ['rating/game.html', '.rg-sq', '.rg-sq.d', '.rg-grid::before']];
+  ['rating/index.html', '.rq-sq', '.rq-sq.d', '.rq-grid::before'], ['rating/game.html', '.rg-sq', '.rg-sq.d', '.rg-grid::before'],
+  ['games/fork-in-the-road/index.html', '.wk-sq', '.wk-sq.d', '.wk-grid::before']];
 const body = (src, sel) => { const at = src.indexOf('\n' + sel + ' {'); return at < 0 ? '' : src.slice(at, src.indexOf('}', at)); };
 for (const [f, lt, dk, board] of PAGES) {
   const s = text(f);

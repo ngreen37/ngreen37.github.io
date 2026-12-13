@@ -22,6 +22,8 @@
        npm run wc -- --dive --game 12 [--video --post 2026-12-11]  a deep dive on one moment, off the game folder's dive.txt
        npm run wc -- --moment --game 12 --video                    only the Find the Move, made again (dated tomorrow in To Post)
        npm run wc -- --bench "<Bench League week folder>" [--video --post 2026-12-21]   the week's pick, called by the booth
+       npm run wc -- --booth "<Booth - W vs B - day.pgn>"            a game off the Park Tables' For the Booth → Booth/<day> W vs B/
+       npm run wc -- --booth "<that folder>" [--video --post …]     …once its desk.txt has lines: called by the booth
 
    Fetch → grade → the board's data/game.json → (with --render) Godot records the square, the
    vertical (a YouTube Short) and the wide (16:9, a regular video) cut, ffmpeg stitches them, and
@@ -46,6 +48,8 @@ const GODOT = process.env.GODOT || path.join(os.homedir(), 'Desktop', 'Godot', '
 // beside its YouTube text and thumbnail), Game Files/ what the machine reads back (his lines, the moments)
 const VIDEOS = process.env.WC_OUT || path.join(os.homedir(), 'Videos', 'ChessWild', 'WCC');
 const FILES = 'Game Files';
+// ⭐ THE BOOTH (his 12-12 picks #8 and #3): a game a player sent from the Park Tables, or a challenge they said yes to
+const BOOTH = process.env.WC_BOOTH || path.join(os.homedir(), 'Videos', 'ChessWild', 'Booth');
 const ENGINE_MS = 1000;            // the eval bar only — see `marks` in gen-godot-game.js
 const STRONG_MS = 500;             // …Stockfish 19's, whose grades may pick the moments (gen-godot-game.js gradeStrong)
 const FPS = 30;
@@ -101,6 +105,7 @@ function args(a = process.argv.slice(2)) {
     else if (a[i] === '--dive') o.dive = true;
     else if (a[i] === '--moment') o.moment = true;
     else if (a[i] === '--bench') o.bench = a[++i];
+    else if (a[i] === '--booth') o.booth = a[++i];
     else if (a[i] === '--post') o.post = a[++i];
     else if (a[i] === '--games') o.games = gamesIn(a[++i]);
     else if (/^https?:\/\//.test(a[i]) || /^[A-Za-z0-9]{8}$/.test(a[i])) o.url = a[i];
@@ -810,11 +815,71 @@ async function dive(games, pgn, match, o, log) {
    (tests/bench-league.js writes the pick first) on the tilted board, its words the week folder's desk.txt. ⚠ NO MATCH: the
    board draws the two names and the result (tilt_paint.gd's own path for a game outside one), no score, no prediction,
    nothing on the site, no said.json. */
+/* _data/regulars.yml by key: { name, elo, open } */
+function regulars() {
+  const out = {};
+  let at = null;
+  for (const l of fs.readFileSync(path.join(ROOT, '_data', 'regulars.yml'), 'utf8').split(/\r?\n/)) {
+    const k = /^-\s+key:\s*(\S+)/.exec(l), n = /^\s+name:\s*['"]?(.+?)['"]?\s*$/.exec(l);
+    const e = /^\s+elo:\s*(\d+)/.exec(l), op = /^\s+open:\s*(true|false)/.exec(l);
+    if (k) out[at = k[1]] = { open: false };
+    else if (at && n) out[at].name = n[1];
+    else if (at && e) out[at].elo = +e[1];
+    else if (at && op) out[at].open = op[1] === 'true';
+  }
+  return out;
+}
+const fileSafe = (s) => String(s).replace(/[\\/:*?"<>|]+/g, '').replace(/[. ]+$/, '').trim() || '?';
+
+/* npm run wc -- --booth "<Booth - W vs B - day.pgn>": the file the lobby's Make a Short saves → Booth/<day> W vs B/ (game.pgn,
+   desk.txt with its header and no lines, and the YouTube text's draft). Publishes nothing.
+   ⚠ A LOCKED SEAT IS REFUSED: a public Short of one shows the seat before a player has unlocked it (the room never offers one;
+   this is the door the video goes out of). ⚠ An existing game.pgn is never written over: his lines sit beside it. */
+function boothFile(file, log, root) {
+  const pgn = splitGames(fs.readFileSync(file, 'utf8'))[0] || '';
+  const kind = tag(pgn, 'Booth'), seat = tag(pgn, 'Seat'), regs = regulars();
+  if (kind !== 'sent' && kind !== 'challenge') throw new Error(path.basename(file) + ' is not from the booth: Make a Short in the Park Tables lobby saves one');
+  if (kind === 'sent' && !(regs[seat] && regs[seat].open)) throw new Error('"' + seat + '" is not an open seat, and its games stay off the channel');
+  // the names in full in what he reads; short (the video's own) in the file names
+  const Wn = tag(pgn, 'White'), Bn = tag(pgn, 'Black'), W = fileSafe(G.shortName(Wn)), B = fileSafe(G.shortName(Bn));
+  const day = (tag(pgn, 'Date').match(/^(\d{4})\.(\d{2})\.(\d{2})$/) || []).slice(1).join('-') || new Date().toISOString().slice(0, 10);
+  const dir = path.join(root || BOOTH, fileSafe(day + ' ' + W + ' vs ' + B));
+  if (fs.existsSync(path.join(dir, 'game.pgn'))) throw new Error('already filed: ' + dir);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'game.pgn'), pgn.trim() + '\n');
+  const at = kind === 'sent' ? VOICES.concat(FIELD).filter((v) => v === regs[seat].name) : [];
+  const speak = VOICES.filter((v) => !at.includes(v)), solo = speak.length === 1;
+  const plies = (G.convert(pgn).moves || []).length, how = tag(pgn, 'Termination');
+  const said = tag(pgn, 'Result') + (how ? ', ' + how : '') + ', ' + Math.ceil(plies / 2) + ' moves';
+  fs.writeFileSync(path.join(dir, 'desk.txt'), [
+    '# THE BOOTH: ' + Wn + ' – ' + Bn + ', ' + said + '. ' + (kind === 'sent' ? 'Sent by ' + tag(pgn, 'Sender') + '.' : Wn + '’s challenge; they said yes to a video.'),
+    '#   The lines are his. ' + (at.length ? at.join(' and ') + ' is AT the board, so only ' + speak.join(' and ') + (solo ? ' speaks.' : ' speak.')
+      : speak.join(' and ') + ' call it; ' + FIELD.join(' and ') + ' speaks only when named.'),
+    '#   npm run wc -- --booth "' + dir + '" --video --post YYYY-MM-DD', ''].join('\n'));
+  const voices = speak.concat(at);
+  fs.writeFileSync(path.join(dir, 'Booth - ' + W + ' vs ' + B + '.txt'), [
+    'TITLE (the Short)', Wn + ' vs ' + Bn + ' at the Park Tables, called by the booth', '',
+    'DESCRIPTION',
+    (kind === 'sent' ? tag(pgn, 'Sender') + ' sent this game from ChessWild\'s Park Tables. ' : 'A challenge at ChessWild\'s Park Tables. ') +
+      Wn + ' had White against ' + Bn + ': ' + said + '. ' + speak.join(' and ') + (solo ? ' calls it.' : ' call it.'), '',
+    'Play the regulars free: https://chesswild.com/games/park-tables/',
+    'Play chess free: https://chesswild.com', ...WCS.playLines(voices), '',
+    'Pieces modeled in Blender for ChessWild.', '', '#chess #ChessWild', '',
+    'PINNED COMMENT', 'Send yours: finish a game against a regular at chesswild.com/games/park-tables/ and tap Send it to the booth.', ''].join('\n'));
+  log('  filed ' + Wn + ' vs ' + Bn + ' (' + said + ') → ' + dir);
+  log('  next: his lines in desk.txt, then npm run wc -- --booth "' + dir + '" --video --post YYYY-MM-DD');
+  return dir;
+}
+
 async function bench(o, log) {
-  const dir = path.resolve(o.bench), pgn = splitGames(fs.readFileSync(path.join(dir, 'games.pgn'), 'utf8'))[0];
+  const dir = path.resolve(o.bench || o.booth);
+  const file = ['games.pgn', 'game.pgn'].map((f) => path.join(dir, f)).find((f) => fs.existsSync(f));
+  if (!file) throw new Error('no games.pgn or game.pgn in ' + dir);
+  const pgn = splitGames(fs.readFileSync(file, 'utf8'))[0];
   const eng = M.engine();
   if (!eng) throw new Error('the pick is graded by Stockfish, and there is none at ' + M.EXE);
-  log('  ' + tag(pgn, 'White') + ' (' + tag(pgn, 'WhiteElo') + ') – ' + tag(pgn, 'Black') + ' (' + tag(pgn, 'BlackElo') + ') ' + tag(pgn, 'Result')
+  const elo = (t) => (tag(pgn, t) ? ' (' + tag(pgn, t) + ')' : '');
+  log('  ' + tag(pgn, 'White') + elo('WhiteElo') + ' – ' + tag(pgn, 'Black') + elo('BlackElo') + ' ' + tag(pgn, 'Result')
     + ': Stockfish 19 grades it, about a minute');
   const game = await G.gradeStrong(G.convert(pgn), eng, STRONG_MS, () => {});
   const roll = rolled(o, readMatch(), 99);            // the board as the match ended
@@ -830,17 +895,25 @@ async function bench(o, log) {
   planned(log, ['vertical']);
   if (!o.render) return;
   const into = path.join(dir, 'vertical'), r = record('vertical', into, log, true);
-  const mp4 = path.join(dir, 'Bench League - ' + path.basename(dir) + ' - ' + game.white_short + ' vs ' + game.black_short + '.mp4');
+  const mp4 = path.join(dir, (o.booth ? 'Booth - ' : 'Bench League - ' + path.basename(dir) + ' - ') +
+    fileSafe(game.white_short) + ' vs ' + fileSafe(game.black_short) + '.mp4');
   joinSound(into, mp4, soundOf(into, null, log, roll.sounds));
   log('  the pick: ' + (r.frames / FPS).toFixed(1) + 's of video in ' + r.seconds.toFixed(0) + 's → ' + mp4);
-  if (TO_POST && o.post) outbox([mp4], TO_POST, o.post, log);
+  // ⭐ To Post pairs each video with its YouTube text, by name
+  const text = mp4.replace(/\.mp4$/, '.txt');
+  if (TO_POST && o.post) outbox([mp4].concat(fs.existsSync(text) ? [text] : []), TO_POST, o.post, log);
 }
 
 async function main() {
   const o = args();
   const match = readMatch();
   const log = (s) => console.log(s);
-  if (o.bench) {
+  if (o.booth && fs.statSync(o.booth).isFile()) {
+    boothFile(o.booth, log);
+    log('RESULT: DONE');
+    return;
+  }
+  if (o.bench || o.booth) {
     await bench(o, log);
     log('RESULT: DONE');
     return;
@@ -900,4 +973,5 @@ async function main() {
 if (require.main === module) main().then(() => { M.done(); process.exit(0); }, (e) => { M.done(); console.error('FAILED — ' + e.message); process.exit(1); });
 module.exports = { splitGames, scoreBefore, pick, tag, tourFrom, slug, gameNo, deskIn, VOICES, FIELD, args, LAYOUTS, one,
   inTheGame: inTheGame, YES_NEAR: YES_NEAR, FIND_MOST: FIND_MOST, lineEnd: lineEnd,
-  main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, dive, bench, gamesIn, SHOP, records, heardHit, fileCuts, titleOf, folderOf };
+  main, TILT_FROM, ROLL, FIRST, rolled, planned, joinSound, finale, dive, bench, gamesIn, SHOP, records, heardHit, fileCuts, titleOf, folderOf,
+  boothFile, regulars };

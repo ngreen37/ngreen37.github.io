@@ -11,7 +11,7 @@
  *  API (window.PJCCPgn):
  *    toPGN(movesUci, meta) -> string | null   null = nothing to write, or a move that
  *                                             will not replay (never a half-written game)
- *      meta: { whiteName, blackName, result, date, event, fen, whiteRating, blackRating }
+ *      meta: { whiteName, blackName, result, date, event, fen, whiteRating, blackRating, tags: { Name: value } }
  *    copy(text)            -> Promise<boolean>
  */
 (function (root) {
@@ -87,6 +87,15 @@
     /* ⚠⚠ BOTH TAGS OR NEITHER. A study replayed from the standard position is a legal-
        looking game of something that never happened, and nothing downstream would say so. */
     if (meta.fen) { tags.push(['SetUp', '1']); tags.push(['FEN', meta.fen]); }
+    /* ⚠ meta.tags adds, never repeats: a second [Result] is a file most readers refuse, and a tag name is a
+       bare word, so a space or a quote in one breaks the line. */
+    var extra = meta.tags || {}, had = {};
+    for (var h = 0; h < tags.length; h++) had[tags[h][0]] = 1;
+    for (var k in extra) {
+      if (!Object.prototype.hasOwnProperty.call(extra, k) || !/^[A-Za-z][A-Za-z0-9_]*$/.test(k) || had[k]) continue;
+      if (extra[k] == null || extra[k] === '') continue;
+      tags.push([k, String(extra[k])]); had[k] = 1;
+    }
 
     var head = [];
     for (var t = 0; t < tags.length; t++) head.push('[' + tags[t][0] + ' "' + esc(tags[t][1]) + '"]');

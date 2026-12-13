@@ -252,11 +252,14 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
      && W.rolled({}, { roll: { sound: 8 } }, 5).on.sound === false && W.rolled({}, { roll: { sound: 8 } }, 13).on.sound === true,
     '⚠ a deep dive is made after the match: it is heard as the match ended, not as its own game was (sound came in at Game 8, and Game 5\'s dive rendered silent)');
   const benchFn = gb.slice(gb.indexOf('async function bench('), gb.indexOf('async function main('));
-  const bo = W.args(['--bench', 'Week 01', '--video', '--post', '2026-12-21']);
-  ok(bo.bench === 'Week 01' && bo.render && bo.post === '2026-12-21' && typeof W.bench === 'function'
-     && /splitGames\(fs\.readFileSync\(path\.join\(dir, 'games\.pgn'\), 'utf8'\)\)\[0\]/.test(benchFn) && !/\.match\b/.test(benchFn)
-     && gb.indexOf('if (o.bench) {') > 0 && gb.indexOf('if (o.bench) {') < gb.indexOf("await get('https://lichess.org/api/broadcast/' + tour + '.pgn', 'pgn')"),
-    '⭐ the Bench League\'s pick, called by the booth (his 12-11, "go for it (Dom v Jay)"): the week\'s first game with no match on it (the board draws the two names and the result: no score, no prediction), and no broadcast fetched for it');
+  const bo = W.args(['--bench', 'Week 01', '--video', '--post', '2026-12-21']), bt = W.args(['--booth', 'Booth - Fan vs Dominic.pgn']);
+  const fetchAt = gb.indexOf("await get('https://lichess.org/api/broadcast/' + tour + '.pgn', 'pgn')");
+  const before = (s) => gb.indexOf(s) > 0 && gb.indexOf(s) < fetchAt;
+  ok(bo.bench === 'Week 01' && bo.render && bo.post === '2026-12-21' && bt.booth === 'Booth - Fan vs Dominic.pgn' && typeof W.bench === 'function'
+     && /const file = \['games\.pgn', 'game\.pgn'\]\.map\(\(f\) => path\.join\(dir, f\)\)\.find\(\(f\) => fs\.existsSync\(f\)\);/.test(benchFn)
+     && /splitGames\(fs\.readFileSync\(file, 'utf8'\)\)\[0\]/.test(benchFn) && !/\.match\b/.test(benchFn)
+     && before('if (o.booth && fs.statSync(o.booth).isFile()) {') && before('if (o.bench || o.booth) {'),
+    '⭐ the Bench League\'s pick, called by the booth (his 12-11, "go for it (Dom v Jay)"), and a game sent to the booth (his 12-12 #8): the folder\'s first game with no match on it (the board draws the two names and the result: no score, no prediction), and no broadcast fetched for it');
   const tpSrc = read('private/docs/godot/tournament_board/tilt_paint.gd').replace(/\r\n/g, '\n'), endAt = tpSrc.indexOf('static func _end(');
   const endFn = tpSrc.slice(endAt, tpSrc.indexOf('\nstatic func ', endAt + 10));
   ok(/if not c\.game\.has\("match"\):[\s\S]{0,300}var pts := \{"1-0": \["1", "0"\], "0-1": \["0", "1"\], "1\/2-1\/2": \["½", "½"\]\}[\s\S]{0,1200}_left\(ci, gf, b, /.test(endFn),

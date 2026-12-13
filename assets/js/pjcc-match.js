@@ -21,6 +21,10 @@
 (function () {
   'use strict';
   var C = window.PJCCChess;
+  var boothAsk = null;   // the booth's table, asked once a visit (booth(), below)
+  /* ⚑ THE BOOTH'S SWITCH: on once the v3 SQL has run (docs/park-tables-setup.md). Before it, asking for booth_games is a 404
+     in every visitor's console, so nothing asks until this is true. */
+  var BOOTH_ON = false;
 
   /* The four phrases — the ENTIRE chat. Preset lines only, no typed text anywhere,
      which is the whole child-safety story. Indexes are what's stored server-side. */
@@ -118,6 +122,40 @@
     /* #4, his 12-10: the challenger says yes or no to a video of this game. v3 SQL (docs/park-tables-setup.md):
        the room offers the box only once a match row carries recap_ok. */
     setRecap: function (id, ok) { return rpc('set_recap_ok', { p_id: id, p_ok: !!ok }); },
+
+    /* ⭐ THE BOOTH (his 12-12 picks #8 and #3): a player sends a game against a regular, and he takes it for a Short or
+       passes; a challenge with its yes waits in the same inbox. v3 SQL (docs/park-tables-setup.md).
+       ⚠ booth() is false until the table answers (PGRST205: it is not there yet), and nothing is offered. Asked once a visit. */
+    booth: function () {
+      if (!BOOTH_ON) return Promise.resolve(false);
+      if (boothAsk) return boothAsk;
+      var d = db();
+      if (!d) return Promise.resolve(false);
+      boothAsk = d.from('booth_games').select('id').limit(1)
+        .then(function (r) { return !r.error; }, function () { return false; });
+      return boothAsk;
+    },
+    sendToBooth: function (g) {
+      return rpc('send_to_booth', { p_bot: g.bot, p_pc: g.pc, p_moves: g.moves, p_result: g.result, p_reason: g.reason || '' });
+    },
+    withdrawBooth: function (id) { return rpc('withdraw_booth', { p_id: id }); },
+    boothTake: function (kind, id) { return rpc('booth_take', { p_kind: kind, p_id: id }); },
+    boothPass: function (id) { return rpc('booth_pass', { p_id: id }); },
+    /* his inbox: games sent and challenges with a yes, newest first; made ones stay, to save again. ⚠ the sender's id is
+       not asked for: a codename is all the booth shows. null = no inbox (no table, or offline) */
+    boothInbox: function () {
+      var d = db();
+      if (!d) return Promise.resolve(null);
+      return Promise.all([
+        d.from('booth_games').select('id,created_at,sender_name,bot,pc,moves,result,reason,status')
+          .in('status', ['sent', 'made']).order('created_at', { ascending: false }).limit(40),
+        d.from('matches').select('*').eq('vs_creator', true).eq('recap_ok', true).eq('status', 'done')
+          .order('updated_at', { ascending: false }).limit(40)
+      ]).then(function (r) {
+        if (r[0].error || r[1].error) return null;
+        return { sent: r[0].data || [], challenges: r[1].data || [] };
+      }, function () { return null; });
+    },
 
     /* My PJCC Rating (250 until the first rated game settles). Tolerates the column
        not existing yet (pre-upgrade server) → null, and callers hide the chip. */

@@ -11,6 +11,152 @@ permalink: /games/fork-in-the-road/
      cabinet it overrides, in _layouts/game.html. Every actual game keeps its cabinet.
      The room INSIDE the frame was repainted to match in the same pass: warm paper, the
      park-table board, and one green button. {%- endcomment -%}
+{%- comment -%} THE BENCH LEAGUE'S PUZZLE (his 12-12 pick #9): the move the week's Short asks for, folded into a bar above the
+     room. Written between its two tags by `node tests/bench-league.js --site`, never by hand; null = no bar. {%- endcomment -%}
+<script id="wk-data" type="application/json">{"week":1,"game":"Jay vs Dominic","no":32,"fen":"6rk/ppr2p2/2p5/8/2RPb3/4PP2/1P1b1P1P/R6K b - - 6 32","from":36,"to":45,"san":"Bxf3#","mate":true,"who":"Dominic","key":"argus","moves":"GOGWGeGmGuG2G+GFGEGDGCGBGAHOHPIQIYJRJZKCKLKMNVNdSakbkdkWkPkrkyk5ktzqzhzYzsz6z8","after":"Dominic played Bxf3#: checkmate."}</script>
+<section class="wk" id="wk" hidden aria-label="The Bench League puzzle">
+  <button class="wk-bar" id="wk-bar" type="button" aria-expanded="false" aria-controls="wk-panel">
+    <span class="wk-txt"><span class="wk-tag">Bench League · Week <span id="wk-n"></span></span>
+      <span class="wk-ask" id="wk-ask"></span></span>
+    <i aria-hidden="true">&#9662;</i>
+  </button>
+  <div class="wk-panel" id="wk-panel" hidden>
+    <div class="wk-board" id="wk-board">
+      <div class="wk-grid">
+        {%- for i in (0..63) -%}
+          {%- assign r = i | divided_by: 8 -%}{%- assign c = i | modulo: 8 -%}
+          {%- assign par = r | plus: c | modulo: 2 -%}
+          <i class="wk-sq{% if par == 1 %} d{% endif %}" data-cell="{{ i }}"></i>
+        {%- endfor -%}
+      </div>
+      <div class="wk-men" id="wk-men"></div>
+    </div>
+    <p class="wk-say" id="wk-say" role="status"></p>
+    <p class="wk-links" id="wk-links" hidden>
+      <a class="wk-link" id="wk-short" hidden>&#9654; The Short</a>
+      <a class="wk-link wk-go" id="wk-play" href="{{ '/games/park-tables/' | relative_url }}">Play</a>
+    </p>
+  </div>
+</section>
+<script>
+/* ══ THE WEEK'S PUZZLE ══ Proved by tests/bench-league.js (the referee; Stockfish 19 for "the only move that wins"). This
+   page compares two integers and reads the packed move list, as /rating/ does. */
+(function () {
+  'use strict';
+  var box = document.getElementById('wk'), P = null;
+  try { P = JSON.parse(document.getElementById('wk-data').textContent); } catch (e) {}
+  if (!box || !P || !P.fen || !P.moves) return;
+  (function () { if (typeof Image === 'undefined') return; var i = new Image(); i.onerror = function () { document.documentElement.classList.add('no-men'); }; i.src = '/assets/images/pieces/flat.webp'; })();
+
+  /* ⚠ SQ64[i] IS square i (0 = a8), character for character tests/bench-league.js's: test:bench compares the two */
+  var SQ64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  var GLYPH = { K: 9818, Q: 9819, R: 9820, B: 9821, N: 9822, P: 9823 };
+  var bar = document.getElementById('wk-bar'), panel = document.getElementById('wk-panel'), board = document.getElementById('wk-board'),
+      men = document.getElementById('wk-men'), say = document.getElementById('wk-say'), links = document.getElementById('wk-links');
+  var turn = P.fen.split(' ')[1], flip = turn === 'b', sel = -1, done = false, legal = {}, side = flip ? 'Black' : 'White';
+  for (var q = 0; q + 1 < P.moves.length; q += 2) {
+    var fr = SQ64.indexOf(P.moves.charAt(q)), to = SQ64.indexOf(P.moves.charAt(q + 1));
+    if (fr >= 0 && to >= 0) (legal[fr] || (legal[fr] = [])).push(to);
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  // a square's place on the screen: the side to move sits at the bottom, so Black's puzzle is seen from Black's chair
+  function cell(sq) { return flip ? 63 - sq : sq; }
+  function area(sq) { var v = cell(sq); return ((v >> 3) + 1) + '/' + ((v & 7) + 1); }
+  var sqs = board.querySelectorAll('.wk-sq');
+  for (var k = 0; k < sqs.length; k++) sqs[k].setAttribute('data-sq', cell(+sqs[k].getAttribute('data-cell')));
+
+  var rows = P.fen.split(' ')[0].split('/'), h = '';
+  for (var r = 0; r < 8; r++) {
+    var f = 0, row = rows[r] || '';
+    for (var c = 0; c < row.length; c++) {
+      var ch = row.charAt(c);
+      if (ch >= '1' && ch <= '8') { f += +ch; continue; }
+      var up = ch.toUpperCase(), white = (ch === up), sq = r * 8 + f;
+      h += '<b class="wk-p cm ' + (white ? 'w' : 'b') + '" data-sq="' + sq + '"' +
+           ' data-pc="' + ch + '"' + ((white ? 'w' : 'b') === turn ? ' data-mine="1"' : '') +
+           ' style="grid-area:' + area(sq) + '">&#' + GLYPH[up] + ';</b>';
+      f++;
+    }
+  }
+  men.innerHTML = h;
+
+  document.getElementById('wk-n').textContent = P.week;
+  document.getElementById('wk-ask').textContent = 'Find ' + P.who + "'s move";
+  say.textContent = side + ' to play, move ' + P.no + ' of ' + P.game + '.';
+  var play = document.getElementById('wk-play');
+  play.href = (play.getAttribute('href') || '/games/park-tables/').split('?')[0] + '?table=' + P.key;
+  play.textContent = 'Play ' + P.who;
+
+  /* The Short is found, not typed, the lobby's way: his channel's list (hourly) names it "Bench League … Week N".
+     Asked the first time the bar is opened, never by a visitor who leaves it shut. */
+  var looked = false;
+  function findShort() {
+    if (looked || !window.fetch) return;
+    looked = true;
+    fetch('/assets/data/videos.json').then(function (r) { return r.json(); }).then(function (d) {
+      var wk = new RegExp('\\bweek\\s*0?' + P.week + '\\b', 'i');
+      var v = (d.videos || []).filter(function (x) { return /bench league/i.test(x.title || '') && wk.test(x.title || ''); })[0];
+      var a = document.getElementById('wk-short');
+      if (v && a) { a.href = '/watch/#watch-' + v.id; a.hidden = false; }
+    }).catch(function () {});
+  }
+  bar.addEventListener('click', function () {
+    var open = panel.hidden;
+    panel.hidden = !open;
+    bar.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) findShort();
+  });
+
+  function at(sq, kind) { return board.querySelector('.' + kind + '[data-sq="' + sq + '"]'); }
+  function lift(sq) {
+    var held = men.querySelector('.wk-p.lift');
+    if (held) held.classList.remove('lift');
+    var lit = board.querySelectorAll('.wk-sq.sel, .wk-sq.can');
+    for (var i = 0; i < lit.length; i++) lit[i].classList.remove('sel', 'can', 'cap');
+    sel = sq;
+    if (sq < 0) return;
+    var n = at(sq, 'wk-p'), home = at(sq, 'wk-sq');
+    if (n) n.classList.add('lift');
+    if (home) home.classList.add('sel');
+    var list = legal[sq] || [];
+    for (var t = 0; t < list.length; t++) {
+      var s = at(list[t], 'wk-sq');
+      if (!s) continue;
+      s.classList.add('can');
+      if (at(list[t], 'wk-p')) s.classList.add('cap');
+    }
+  }
+  board.addEventListener('click', function (e) {
+    if (done || !e.target.closest) return;
+    var mine = e.target.closest('.wk-p[data-mine]');
+    if (mine) { var from0 = +mine.getAttribute('data-sq'); lift(sel === from0 ? -1 : from0); return; }
+    var sqEl = e.target.closest('.wk-sq');
+    if (!sqEl || sel < 0) return;
+    var id = +sqEl.getAttribute('data-sq');
+    // an illegal square is not an answer: the piece goes back down and the position stays
+    if ((legal[sel] || []).indexOf(id) < 0) { lift(-1); return; }
+    var from = sel, hit = (from === P.from && id === P.to);
+    done = true;
+    lift(-1);
+    // a miss is marked where it went wrong, and then the game's move is played, so the answer is on the board either way
+    if (!hit) (id === P.to ? at(from, 'wk-sq') : sqEl).classList.add('bad');
+    var moving = at(P.from, 'wk-p'), taken = at(P.to, 'wk-p');
+    if (taken && taken !== moving) taken.parentNode.removeChild(taken);
+    if (moving) { moving.setAttribute('data-sq', P.to); moving.style.gridArea = area(P.to); }
+    var dest = at(P.to, 'wk-sq');
+    if (dest) dest.classList.add('good');
+    if (P.mate) { var king = men.querySelector('.wk-p[data-pc="' + (flip ? 'K' : 'k') + '"]'); if (king) king.classList.add('mated'); }
+    say.innerHTML = (hit ? '<b>Yes!</b> ' : '<b>Not quite.</b> ') + esc(P.after);
+    say.classList.add(hit ? 'good' : 'miss');
+    links.hidden = false;
+  });
+
+  box.hidden = false;
+  board.classList.add('live');
+})();
+</script>
 <div class="game-frame-wrap is-plain fork-frame">
   <iframe
     src="{{ '/assets/games/pjcc_fork.html' | relative_url }}"
@@ -46,7 +192,70 @@ permalink: /games/fork-in-the-road/
 .fork-frame iframe { height: auto; aspect-ratio: 480 / 556; background: transparent; }
 @media (min-width: 700px) {
   .fork-frame { max-width: min(920px, calc((100vh - 190px) * 0.863)); }
+  /* ⚠ +67px while the Bench League bar stands above the room: shut, it is 54.2px at every width (measured 320 to 1512),
+     and 12px of margin */
+  .wk, .wk:not([hidden]) ~ .fork-frame { max-width: min(920px, calc((100vh - 257px) * 0.863)); }
 }
+
+/* ══ THE BENCH LEAGUE'S PUZZLE — the room's paper and ink, and /rating/'s board ══ */
+.wk { margin: 0 auto 12px; border: 1px solid rgba(30,35,44,0.14); border-radius: 14px;
+  background: rgba(251,243,224,0.78); color: #1e232c; box-shadow: 0 18px 44px -24px rgba(0,0,0,0.6); }
+.wk[hidden], .wk-panel[hidden], .wk-links[hidden], .wk-link[hidden] { display: none; }
+.wk-bar { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 16px;
+  border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* ⚠ ONE HEIGHT AT EVERY WIDTH: two lines that never wrap, or the frame's arithmetic above is off by a line */
+.wk-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wk-tag, .wk-ask { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-tag { font: 0.72rem/1.2 'Share Tech Mono', monospace; letter-spacing: 0.06em; text-transform: uppercase; color: #4b5361; }
+.wk-ask { font-weight: 700; font-size: 0.98rem; line-height: 1.3; }
+.wk-bar i { font-style: normal; color: #5f3e1e; transition: transform .2s ease; }
+.wk-bar[aria-expanded="true"] i { transform: rotate(180deg); }
+.wk-panel { padding: 4px 16px 16px; }
+.wk-board { position: relative; width: min(400px, 100%); aspect-ratio: 1; margin: 0 auto;
+  border: 3px solid var(--chess-frame); border-radius: 6px; overflow: hidden; container-type: inline-size;
+  box-shadow: 0 18px 36px -14px rgba(0,0,0,0.72), inset 0 3px 9px rgba(255,255,255,0.06), inset 0 -12px 22px rgba(0,0,0,0.32); }
+.wk-grid, .wk-men { position: absolute; inset: 0; display: grid;
+  grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
+.wk-men { pointer-events: none; }
+.wk-sq { position: relative; background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); }
+.wk-sq.d { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); }
+/* the pieces are his: `.cm` in _pjcc-33-men.scss. Below is the letter, if the sheet never came (`no-men`) */
+.wk-p { position: relative; display: flex; align-items: center; justify-content: center;
+  font: 900 10.5cqw/1 "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols2", serif;
+  z-index: 2; cursor: default; user-select: none; paint-order: stroke fill;
+  transition: transform .28s cubic-bezier(.2,.8,.3,1), filter .15s ease; }
+.wk-p::before { content: ''; position: absolute; left: 23.2%; top: 73.6%;
+  width: 53.6%; height: 17.9%; border-radius: 50%; background: rgba(0,0,0,0.32); }
+.wk-p.w { color: var(--piece-w-fill); -webkit-text-stroke: 0.085em var(--piece-w-line);
+  text-shadow: 0.035em 0.06em 0 rgba(0,0,0,0.40); }
+.wk-p.b { color: var(--piece-b-fill); -webkit-text-stroke: 0.085em var(--piece-b-line);
+  text-shadow: 0.035em 0.06em 0 rgba(0,0,0,0.40); }
+.wk-board.live .wk-p[data-mine] { cursor: pointer; pointer-events: auto; }
+.wk-board.live .wk-p[data-mine]:hover { filter: drop-shadow(0 0 8px #6bffb8); }
+.wk-p.lift { transform: translateY(-5px) scale(1.08); filter: drop-shadow(0 0 10px #6bffb8); }
+.wk-p.lift::before { transform: translateY(5px); opacity: 0.55; }
+.wk-p.mated { color: #ff6e6e; filter: drop-shadow(0 0 2px #ff4d4d) drop-shadow(0 0 6px #ff4d4d); }
+/* ⚠ a pseudo-element, not `background-image`, which would replace the square's own stack */
+.wk-sq.sel::before { content: ''; position: absolute; inset: 0; background: rgba(107,255,184,0.34); pointer-events: none; }
+.wk-sq.can::after { content: ''; position: absolute; left: 50%; top: 50%; width: 25.5%; height: 25.5%;
+  border-radius: 50%; transform: translate(-50%,-50%); background: rgba(107,255,184,0.85); pointer-events: none; }
+/* ⚠ cqw: border-width takes no percentage, and the rule would be dropped */
+.wk-sq.can.cap::after { width: 84%; height: 84%; background: none; border: 0.8cqw solid rgba(107,255,184,0.85); }
+.wk-sq.bad  { box-shadow: inset 0 0 0 3px rgba(255,110,110,0.8); }
+.wk-sq.good { box-shadow: inset 0 0 0 3px rgba(107,255,184,0.85); }
+.wk-say { margin: 12px auto 0; max-width: 400px; text-align: center; color: #4b5361; font-size: 0.95rem; min-height: 1.5em; }
+.wk-say b { color: #1e232c; }
+.wk-say.good b { color: #175031; }
+.wk-say.miss b { color: #a3323b; }
+.wk-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 12px 0 0; }
+.wk-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px;
+  border: 2px solid rgba(95,62,30,0.4); background: rgba(255,255,255,0.45); color: #1e232c;
+  font-weight: 700; font-size: 0.92rem; text-decoration: none; }
+.wk-link:hover { border-color: #8a5a2b; }
+.wk-go { border-color: #2e7d47; background: #2e7d47; color: #ffffff; }
+.wk-go:hover { border-color: #175031; background: #175031; }
 </style>
 
 {%- comment -%} 2026-07-27 (Nate: "This is no longer a game, really, it's our Puzzle area…

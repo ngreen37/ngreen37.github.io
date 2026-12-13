@@ -145,6 +145,9 @@ body_class: theme-hall
      a fixed 1200 opponent again, which is exactly what she was the day before this
      shipped. Nothing on the page reads it except her seat. {% endcomment %}
 <script src="{{ '/assets/js/pjcc-adapt.js' | relative_url }}"></script>
+{% comment %} THE BENCH LEAGUE (his 12-12 pick #10): the season table and the week's game, under the bench. Written between
+     its two tags by `node tests/bench-league.js --site`, never by hand. {% endcomment %}
+<script id="pt-league-data" type="application/json">{"season":1,"through":1,"table":[{"key":"ceo","name":"The CEO","w":7,"d":0,"l":0,"pts":7},{"key":"princess","name":"Princess","w":6,"d":0,"l":1,"pts":6},{"key":"robert","name":"Jacob","w":5,"d":0,"l":2,"pts":5},{"key":"dad","name":"Kedar","w":4,"d":0,"l":3,"pts":4},{"key":"argus","name":"Dominic","w":3,"d":0,"l":4,"pts":3},{"key":"nate","name":"Jay","w":2,"d":0,"l":5,"pts":2},{"key":"crockett","name":"Milo","w":1,"d":0,"l":6,"pts":1},{"key":"maxwell","name":"Garrett","w":0,"d":0,"l":7,"pts":0}],"week":{"n":1,"white":"nate","black":"argus","wname":"Jay","bname":"Dominic","welo":1200,"belo":1000,"result":"0-1","how":"checkmate","moves":32,"uci":"d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 g1f3 f8e7 c1g5 e8g8 e2e3 c7c6 f1d3 d5c4 d3c2 c8d7 e1g1 d8b6 a1b1 h7h6 c3a4 b6b5 a4c3 b5f5 c2f5 e6f5 g5f4 d7e6 f3e5 b8d7 e5c4 e6c4 f1e1 g7g5 f4c7 f6e4 d1c2 a8c8 c3e4 c8c7 e4g5 c4a2 b1a1 e7b4 c2f5 h6g5 f5g5 g8h8 g5e5 d7e5 e1e2 a2c4 e2c2 c4d3 c2c1 e5f3 g2f3 b4d2 c1c2 f8g8 g1h1 d3e4 c2c4 e4f3"}}</script>
 <script>
 (function () {
   'use strict';
@@ -596,7 +599,7 @@ body_class: theme-hall
        past the bench so the next seat cannot re-open it. */
     var COUNT = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight',
                  'Nine', 'Ten', 'Eleven', 'Twelve'];
-    var n = Object.keys(BOTS).length;
+    var n = Object.keys(BOTS).length, bp = !sent && boothPending();
     app.innerHTML = (bots &&
       '<div class="pt-open-park"><h2 class="pt-h">Play Right Now</h2>' +
       '<p class="pt-sub">' + (COUNT[n] || n) + ' park regulars, always seated. ' +
@@ -605,6 +608,7 @@ body_class: theme-hall
       '<div class="pt-gate">' +
       '<h2 class="pt-gate-h">' + (bots ? 'Play a person' : 'Sit down at the tables') + '</h2>' +
       (bots && !sent ? '<p class="pt-sub">Real opponents, PJCC Ratings and McPuppy\'s own table need a free account.</p>' : '') +
+      (bp ? '<p class="pt-booth-note">✓ Your game against ' + esc(BOTS[bp.bot].name) + ' is saved. Sign in, and you can send it to the booth.</p>' : '') +
       (sent
         ? '<p>Code sent to <b>' + esc(email) + '</b>. Tap the link in the email — it comes straight back here — or type the code:</p>' +
           '<div class="pt-gate-row"><input class="pt-in" id="pt-code" inputmode="numeric" autocomplete="one-time-code" placeholder="the code" aria-label="Sign-in code">' +
@@ -625,6 +629,13 @@ body_class: theme-hall
       };
       document.getElementById('pt-send').onclick = go;
       document.getElementById('pt-email').onkeydown = function(ev){ if (ev.key === 'Enter') go(); };
+      // ⚠ a phone lands at the top of the bench, a screen above the form they came for
+      if (boothAsked && bp) {
+        boothAsked = false;
+        var em = document.getElementById('pt-email');
+        em.scrollIntoView({ block: 'center' });
+        try { em.focus({ preventScroll: true }); } catch (e) {}
+      }
     } else {
       var ver = function(){
         var code = document.getElementById('pt-code').value;
@@ -1964,6 +1975,9 @@ body_class: theme-hall
        Toggling the two attributes in place is the whole update. */
     wireCtrlRow('data-side', saveSidePref);
     wireCtrlRow('data-tc', saveTcPref);
+    var rp = app.querySelector('[data-league-replay]');
+    if (rp) rp.onclick = leagueReplay;
+    leagueShort();
   }
   /* One row of toggles: remember the pick, move the ring, and nothing else. Shared by both
      rows so the second one cannot grow a different idea of what "selected" looks like. */
@@ -2115,7 +2129,70 @@ body_class: theme-hall
      without a guard — same contract botsPanel() and austonPanel() already had. */
   function benchPanel(){
     var b = botsPanel() + austonPanel() + studiesPanel();
-    return b ? b + benchStrip() : '';
+    return b ? b + benchStrip() + leaguePanel() : '';
+  }
+
+  /* ══ THE BENCH LEAGUE (his 12-12 pick #10) ═══════════════════════════════════════════════
+     The regulars' season under the bench, in all three lobbies: each seat's record, the week's game on the review
+     board, and its Short once his channel has one. Names come from BOTS, so a renamed seat reads right; a seat this
+     player has not unlocked wears the bench's 🔒, as its card does. '' without data, like the panels above. */
+  var LEAGUE = (function () {
+    try { var d = JSON.parse(document.getElementById('pt-league-data').textContent); return d && d.table && d.table.length ? d : null; }
+    catch (e) { return null; }
+  })();
+  var leagueVid;                                       // the week's Short: undefined = not looked for, null = none yet
+  function lgName(key, name){ return (BOTS && BOTS[key] && BOTS[key].name) || name; }
+  function lgPts(n){ return n === 0.5 ? '½' : Math.floor(n) + (n % 1 ? '½' : ''); }
+  function leaguePanel(){
+    if (!LEAGUE || !BOTS) return '';
+    var rows = LEAGUE.table.map(function (r, i) {
+      var b = BOTS[r.key], locked = b && botLocked(r.key);
+      return '<tr><td>' + (i + 1) + '</td><th scope="row"><span class="pt-lg-ico" aria-hidden="true">' +
+        (locked ? '🔒' : (b ? b.icon : '')) + '</span>' + esc(lgName(r.key, r.name)) + '</th>' +
+        '<td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td><td class="pt-lg-pts">' + lgPts(r.pts) + '</td></tr>';
+    }).join('');
+    // ⚠ the pick is always won (bench-league.js pick() skips draws)
+    var w = LEAGUE.week, HOW = { checkmate: 'checkmate', resignation: 'resigned' };
+    var wk = !w ? '' : '<p class="pt-lg-wk"><span>Week ' + w.n + ': <b>' + esc(lgName(w.white, w.wname)) + '</b> ' +
+      ({ '1-0': '1–0', '0-1': '0–1' }[w.result] || '½–½') + ' <b>' + esc(lgName(w.black, w.bname)) + '</b>, ' +
+      (HOW[w.how] || 'decided') + ' on move ' + w.moves + '</span>' +
+      '<button type="button" class="pt-review-btn pt-lg-btn" data-league-replay>▶ Replay</button>' +
+      '<a class="pt-review-btn pt-lg-btn" data-league-short hidden>▶ The Short</a></p>';
+    return '<h2 class="pt-h pt-h--adapt">The Bench League</h2>' +
+      '<p class="pt-adapt-note">The regulars play each other once a week. Season ' + LEAGUE.season + ', through Week ' + LEAGUE.through + '.</p>' +
+      '<table class="pt-league"><thead><tr><th scope="col"><span class="sr-only">Place</span></th><th scope="col">Seat</th>' +
+      '<th scope="col"><abbr title="won">W</abbr></th><th scope="col"><abbr title="drawn">D</abbr></th>' +
+      '<th scope="col"><abbr title="lost">L</abbr></th><th scope="col"><abbr title="points">Pts</abbr></th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table>' + wk;
+  }
+  function leagueReplay(){
+    var w = LEAGUE && LEAGUE.week; if (!w) return;
+    // a spectator's seat: White nearest, as a broadcast shows it
+    var meta = { whiteName: lgName(w.white, w.wname), blackName: lgName(w.black, w.bname),
+                 whiteRating: w.welo, blackRating: w.belo, result: w.result, flip: false };
+    try {
+      if (window.PJCCReview && PJCCReview.enabled() && PJCCReview.available()) PJCCReview.open(w.uci, meta);
+      else if (window.PJCCAnalysis && PJCCAnalysis.available())
+        PJCCAnalysis.open({ moves: w.uci, subtitle: meta.whiteName + ' vs ' + meta.blackName + ' · ' + w.result });
+      else toast('No board here to play it back on.');
+    } catch (e) { toast('That game would not play back.'); }
+  }
+  /* The Short is found, not typed: his channel's list (assets/data/videos.json, hourly) names it "Bench League … Week N".
+     Asked once a visit, and only by a lobby that draws the league. */
+  function leagueShort(){
+    var w = LEAGUE && LEAGUE.week, show = function(){
+      var a = app.querySelector('[data-league-short]');
+      if (a && leagueVid) { a.href = '/watch/#watch-' + leagueVid; a.hidden = false; }
+    };
+    if (!w || !app.querySelector('[data-league-short]')) return;
+    if (leagueVid !== undefined) return show();
+    leagueVid = null;
+    fetch('/assets/data/videos.json').then(function (r) { return r.json(); }).then(function (d) {
+      var wk = new RegExp('\\bweek\\s*0?' + w.n + '\\b', 'i');
+      var v = (d.videos || []).filter(function (x) { return /bench league/i.test(x.title || '') && wk.test(x.title || ''); })[0];
+      leagueVid = v ? v.id : null;
+      show();
+    }).catch(function(){});
   }
 
   /* ── WHAT SHE SAID WHEN YOU SAT DOWN ─────────────────────────────────────────────
@@ -3016,7 +3093,7 @@ body_class: theme-hall
       '<div class="pt-moves">' + (mvs || '<span class="pjcc-sub">No moves yet.</span>') + '</div></div>' +
       '<div id="pt-replay"></div>' +
       '<div class="pt-tools">' + botTools(st, g, lab) +
-      '</div>';
+      '</div>' + (st.done && !lab ? '<div id="pt-booth-slot"></div>' : '');
     /* THE WASH LIVES ON THE HOST, NOT IN THE MARKUP. `app.innerHTML` is rewritten on every
        render but the element's own class survives it, so one toggle here re-skins the wood,
        the frame and the surround together and no branch downstream has to remember to. */
@@ -3168,6 +3245,7 @@ body_class: theme-hall
     paintPieces(app);
     var b3tl = app.querySelector('.pt-tools');
     if (b3btn && b3tl) b3tl.appendChild(b3btn);
+    if (st.done && !lab) boothBoard(st);
     if (myTurn) {
       Array.prototype.forEach.call(app.querySelectorAll('[data-bsq]'), function (b) {
         b.onclick = function(){ botTap(+b.getAttribute('data-bsq')); };
@@ -3558,6 +3636,7 @@ body_class: theme-hall
             '<span class="pt-card-t">Challenge McPuppy<br><i>The Creator plays back.</i></span></button>') +
           '<button class="pt-card" id="pt-new-open"><span class="pt-card-icon">⚔</span>' +
           '<span class="pt-card-t">Open a table<br><i>Anyone can sit down.</i></span></button></div>';
+        if (!iAmCreator) html += '<div id="pt-booth-in"></div>';
 
         /* ⭐ his 12-09: "help make the challenge-me section more usable". The tables waiting on HIM come before the
            bench, challenges first, each saying how long it has waited and (#6) where the two of them stand. */
@@ -3584,7 +3663,7 @@ body_class: theme-hall
         var openSection = '<h2 class="pt-h">' + (iAmCreator ? 'Waiting for the Creator' : 'Open tables') + '</h2>' +
           (openH || '<p class="lb-empty">No open seats right now — leave a table open and ' +
             (iAmCreator ? 'he' : 'someone') + ' will find it.</p>');
-        if (iAmCreator) html += openSection;
+        if (iAmCreator) html += openSection + '<div id="pt-booth-in"></div>';
 
         // the park regulars — three bots, always seated, instant game (Argus/Auston/Father)
         if (botsReady()) html += '<h2 class="pt-h">Play a Bot</h2>' + benchPanel();
@@ -3652,6 +3731,7 @@ body_class: theme-hall
         if (nc) nc.onclick = function(){ optionsSheet(true); };
         document.getElementById('pt-new-open').onclick = function(){ optionsSheet(false); };
         wireBots();
+        boothLobby(iAmCreator);
         Array.prototype.forEach.call(app.querySelectorAll('[data-open]'), function (b) {
           b.onclick = function(){ openTable(b.getAttribute('data-open')); };
         });
@@ -3838,9 +3918,193 @@ body_class: theme-hall
      ⚠ a row without recap_ok means the v3 SQL has not run (docs/park-tables-setup.md): nothing is offered. */
   function recapRow(m, white){
     if (!m.vs_creator || typeof m.recap_ok !== 'boolean' || m.win_reason === 'withdrawn' || !M.setRecap) return '';
+    // ⚠ once he takes it (recap_made) the server refuses an untick, so no box is drawn to refuse
+    if (m.recap_made) return '<p class="pt-recap-ok">' + (white ? '✓ He’s making a video of this game.'
+                                                                : '✓ They said yes, and you took it for a Short.') + '</p>';
     if (!white) return m.recap_ok ? '<p class="pt-recap-ok">✓ They said yes to a video of this game.</p>' : '';
     return '<label class="pt-recap"><input type="checkbox" id="pt-recap"' + (m.recap_ok ? ' checked' : '') + '>' +
       '<span><b>He can make a video of this game</b><small>A recap on his channel, with your codename in it. Untick it any time before it’s made.</small></span></label>';
+  }
+
+  /* ══ THE BOOTH (his 12-12 picks #8 and #3) ═══════════════════════════════════════════════
+     A player sends a finished game against an open regular, he takes the best for Shorts, and a challenge with its yes
+     waits in the same inbox. v3 SQL (docs/park-tables-setup.md).
+     ⚠ M.booth() FIRST: until the table answers, nothing is offered.
+     ⚠ NEVER A LOCKED SEAT: a public Short of one shows the seat before a player has unlocked it. */
+  var BOOTH_KEY = 'pjcc.booth.pending.v1', boothAsked = false;
+  function boothGame(st){
+    var bot = st && BOTS[st.bot], moves = ((st && st.moves) || '').trim(), n = moves ? moves.split(/\s+/).length : 0;
+    if (!bot || !st.done || bot.locked || isStudy(st) || n < 10 || n > 600) return null;
+    if (!/^(1-0|0-1|1\/2-1\/2)$/.test(st.result || '')) return null;
+    return { bot: st.bot, pc: sidePlayed(st), moves: moves, result: st.result, reason: String(st.reason || '').slice(0, 24) };
+  }
+  // signed out at the board: kept a week, for the lobby to offer once they are in
+  function boothPending(){
+    var p = null;
+    try { p = JSON.parse(localStorage.getItem(BOOTH_KEY)); } catch (e) {}
+    if (p && p.moves && BOTS[p.bot] && !BOTS[p.bot].locked && Date.now() - (p.at || 0) < 7 * 864e5) return p;
+    try { localStorage.removeItem(BOOTH_KEY); } catch (e) {}
+    return null;
+  }
+  function boothSays(g){
+    return g.result + (g.reason ? ', ' + g.reason : '') + ', ' + Math.ceil(g.moves.trim().split(/\s+/).length / 2) + ' moves';
+  }
+  var BOOTH_ASK = 'He picks the best games for Shorts on his channel, with your codename in them.';
+  function boothBoard(st){
+    var slot = document.getElementById('pt-booth-slot'), g = boothGame(st);
+    if (!slot || !g || !M.booth) return;
+    M.booth().then(function (on) {
+      if (!on || botCur !== st || botLab || !slot.isConnected) return;
+      if (!uid()) {
+        slot.innerHTML = '<div class="pt-booth"><p><b>Send this game to the booth?</b><small>He picks the best games for Shorts on his channel. ' +
+          'Sending one takes a free account.</small></p><button class="pjcc-btn-ghost" id="pt-booth-sign">🎙 Sign in to send it</button></div>';
+        document.getElementById('pt-booth-sign').onclick = function(){
+          try { localStorage.setItem(BOOTH_KEY, JSON.stringify(Object.assign({ at: Date.now() }, g))); } catch (e) {}
+          boothAsked = true;
+          // the back button's way out, not the town's: the sign-in is on this page
+          clockLeave();
+          if (leaveRoom()) return;
+          botCur = null; botSeq++; safeRoute();
+        };
+        return;
+      }
+      if (st.booth) {
+        slot.innerHTML = '<div class="pt-booth"><p>✓ Sent to the booth. You can take it back until he picks it.</p>' +
+          '<button class="pjcc-btn-ghost" id="pt-booth-back">Take it back</button></div>';
+        var back = document.getElementById('pt-booth-back');
+        back.onclick = function(){
+          back.disabled = true;
+          M.withdrawBooth(st.booth).then(function(){ st.booth = null; boothBoard(st); toast('Taken back.'); })
+            .catch(function (e) { back.disabled = false; toast(e.message); });
+        };
+        return;
+      }
+      slot.innerHTML = '<div class="pt-booth"><p><b>Send this game to the booth?</b><small>' + BOOTH_ASK + '</small></p>' +
+        '<button class="pjcc-btn-ghost" id="pt-booth-send">🎙 Send it</button></div>';
+      var send = document.getElementById('pt-booth-send');
+      send.onclick = function(){
+        send.disabled = true;
+        // ⚠ in memory only: a finished board is never resumed, so its save would hold the id for nobody
+        M.sendToBooth(g).then(function (id) { st.booth = id; boothBoard(st); })
+          .catch(function (e) { send.disabled = false; toast(e.message); });
+      };
+    });
+  }
+  // the lobby's half: the game kept at the gate, and (his alone) the inbox
+  function boothLobby(iAmCreator){
+    var slot = document.getElementById('pt-booth-in');
+    if (!slot || !M.booth) return;
+    M.booth().then(function (on) {
+      if (!on || !slot.isConnected) return;
+      var p = boothPending();
+      var paint = function (inb) {
+        if (!slot.isConnected) return;
+        var items = inb ? boothItems(inb) : [];
+        slot.innerHTML = (p ? boothCard(p) : '') + boothInboxHTML(items);
+        boothWire(slot, p, items);
+      };
+      if (iAmCreator && M.boothInbox) M.boothInbox().then(paint); else paint(null);
+    });
+  }
+  function boothCard(p){
+    return '<div class="pt-booth" id="pt-booth-card"><p><b>Your game against ' + esc(BOTS[p.bot].name) + ' is ready for the booth.</b>' +
+      '<small>' + esc(boothSays(p)) + '. ' + BOOTH_ASK + '</small></p>' +
+      '<button class="pjcc-btn" id="pt-booth-go">🎙 Send it to the booth</button>' +
+      '<button class="pjcc-btn-ghost" id="pt-booth-no">Not now</button></div>';
+  }
+  function boothItems(inb){
+    var out = [];
+    (inb.sent || []).forEach(function (r) {
+      var bot = BOTS[r.bot], w = r.pc === 'w';
+      if (!bot || bot.locked || !(r.moves || '').trim()) return;
+      var elo = bot.adaptive ? null : bot.elo;           // ⚠ an adaptive seat has no one rating to print
+      out.push({ kind: 'sent', id: r.id, at: r.created_at, moves: r.moves, result: r.result, reason: r.reason || '',
+        white: w ? r.sender_name : bot.name, black: w ? bot.name : r.sender_name, whiteElo: w ? null : elo, blackElo: w ? elo : null,
+        seat: r.bot, sender: r.sender_name, made: r.status === 'made', flip: !w });  // reviewed from the sender's chair
+    });
+    (inb.challenges || []).forEach(function (m) {
+      if (m.win_reason === 'withdrawn' || m.win_reason === 'voided' || !(m.moves || '').trim()) return;
+      out.push({ kind: 'challenge', id: m.id, at: m.updated_at, moves: m.moves, result: m.result, reason: m.win_reason || '',
+        white: m.white_name, black: m.black_name, sender: m.white_name, made: !!m.recap_made, flip: m.black === uid() });
+    });
+    return out.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
+  }
+  function boothInboxHTML(items){
+    if (!items.length) return '';
+    var canReview = window.PJCCReview && PJCCReview.enabled();
+    var row = function (it) {
+      var i = items.indexOf(it), ago = since(it.at), n = Math.ceil(it.moves.trim().split(/\s+/).length / 2);
+      return '<div class="pt-row pt-booth-row"><span class="pt-row-vs"><b>' + esc(it.white) + '</b> vs <b>' + esc(it.black) + '</b>' +
+        '<i class="pt-row-chips">' + (it.kind === 'sent' ? 'sent by ' + esc(it.sender) : esc(it.sender) + ' said yes') +
+        (ago ? ' · ' + ago + ' ago' : '') + ' · ' + esc(it.result) + (it.reason ? ' · ' + esc(it.reason) : '') + ' · ' + n + ' moves</i></span>' +
+        '<span class="pt-booth-do">' +
+        (canReview ? '<button class="pt-review-btn" data-booth-review="' + i + '">🔍 Review</button>' : '') +
+        (it.made ? '<button class="pt-review-btn" data-booth-save="' + i + '">⧉ Save again</button>'
+          : '<button class="pt-review-btn" data-booth-take="' + i + '">🎙 Make a Short</button>' +
+            (it.kind === 'sent' ? '<button class="pt-review-btn" data-booth-pass="' + i + '">Pass</button>' : '')) +
+        '</span></div>';
+    };
+    var wait = items.filter(function (x) { return !x.made; }), made = items.filter(function (x) { return x.made; });
+    return '<h2 class="pt-h">For the Booth</h2>' +
+      (wait.length ? wait.map(row).join('') : '<p class="lb-empty">Nothing waiting. A game a player sends lands here.</p>') +
+      (made.length ? '<details class="pt-booth-made"><summary>Made (' + made.length + ')</summary>' + made.map(row).join('') + '</details>' : '');
+  }
+  function boothPGN(it){
+    return window.PJCCPgn ? PJCCPgn.toPGN(it.moves, { event: 'Park Tables', date: it.at, whiteName: it.white, blackName: it.black,
+      result: it.result, whiteRating: it.whiteElo, blackRating: it.blackElo,
+      tags: { Termination: it.reason, Booth: it.kind, BoothId: it.id, Seat: it.seat, Sender: it.sender } }) : null;
+  }
+  // ⚠ a codename can hold a character a Windows file name cannot
+  function boothFileName(it){
+    var d = new Date(it.at), two = function (n) { return (n < 10 ? '0' : '') + n; };
+    var day = isNaN(d.getTime()) ? '' : ' - ' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+    return ('Booth - ' + it.white + ' vs ' + it.black + day).replace(/[\\\/:*?"<>|]+/g, '') + '.pgn';
+  }
+  function boothSave(it){
+    var t = boothPGN(it);
+    if (!t) { toast('That game will not replay.'); return; }
+    var url = URL.createObjectURL(new Blob([t], { type: 'application/x-chess-pgn' })), a = document.createElement('a');
+    a.href = url; a.download = boothFileName(it);
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+  }
+  function boothWire(slot, p, items){
+    var card = slot.querySelector('#pt-booth-card'), go = slot.querySelector('#pt-booth-go'), no = slot.querySelector('#pt-booth-no');
+    if (go) go.onclick = function(){
+      go.disabled = true;
+      M.sendToBooth(p).then(function (id) {
+        try { localStorage.removeItem(BOOTH_KEY); } catch (e) {}
+        card.innerHTML = '<p>✓ Sent to the booth. You can take it back until he picks it.</p>' +
+          '<button class="pjcc-btn-ghost" id="pt-booth-back">Take it back</button>';
+        var back = card.querySelector('#pt-booth-back');
+        back.onclick = function(){
+          back.disabled = true;
+          M.withdrawBooth(id).then(function(){ card.remove(); toast('Taken back.'); })
+            .catch(function (e) { back.disabled = false; toast(e.message); });
+        };
+      }).catch(function (e) { go.disabled = false; toast(e.message); });
+    };
+    if (no) no.onclick = function(){ try { localStorage.removeItem(BOOTH_KEY); } catch (e) {} card.remove(); };
+    var on = function (attr, fn) {
+      Array.prototype.forEach.call(slot.querySelectorAll('[' + attr + ']'), function (b) {
+        b.onclick = function(){ fn(items[+b.getAttribute(attr)], b); };
+      });
+    };
+    on('data-booth-review', function (it) {
+      PJCCReview.open(it.moves, { whiteName: it.white, blackName: it.black, result: it.result, flip: it.flip });
+    });
+    on('data-booth-save', function (it) { boothSave(it); });
+    // ⚠ TAKEN FIRST, SAVED AFTER: the file is the record of a take the server holds, and Save again is one tap if it is lost
+    on('data-booth-take', function (it, b) {
+      b.disabled = true;
+      M.boothTake(it.kind, it.id).then(function(){ boothSave(it); boothLobby(true); })
+        .catch(function (e) { b.disabled = false; toast(e.message); });
+    });
+    on('data-booth-pass', function (it, b) {
+      if (!confirm('Pass on ' + it.sender + '’s game? It leaves your list.')) return;
+      b.disabled = true;
+      M.boothPass(it.id).then(function(){ boothLobby(true); }).catch(function (e) { b.disabled = false; toast(e.message); });
+    });
   }
 
   function schedulePoll(){
@@ -4549,6 +4813,26 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
 .pt-bots--adapt .pt-card,
 .pt-open-park .pt-bots--adapt .pt-card { flex: 0 1 200px; }
 
+/* ══ THE BENCH LEAGUE (his 12-12 pick #10): a sports table, quiet like Auston's block above it ══ */
+.pt-league { width: 100%; max-width: 30em; border-collapse: collapse; font-size: 0.88rem; color: #dfe4ea;
+  font-variant-numeric: tabular-nums; }
+.pt-league th, .pt-league td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--edge-soft); }
+.pt-league thead th { color: #8b93a1; font-family: 'Share Tech Mono', monospace; font-size: 0.68rem; font-weight: 400;
+  letter-spacing: 0.1em; }
+.pt-league abbr { text-decoration: none; }
+.pt-league tbody th { text-align: left; font-weight: 600; white-space: nowrap; }
+.pt-league tbody td:first-child { color: #8b93a1; width: 2em; }
+.pt-lg-ico { display: inline-block; width: 1.5em; color: #b9c0cb; }
+.pt-lg-pts { color: #F5C518; font-weight: 700; }
+.pt-lg-wk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 30em; margin: 12px 0 0;
+  color: #b9c0cb; font-size: 0.88rem; text-align: left; }
+.pt-lg-wk span { flex: 1 1 14em; }
+.pt-lg-wk b { color: #dfe4ea; }
+.pt-lg-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; margin-left: 0;
+  font-size: 0.8rem; text-decoration: none; }
+.pt-lg-btn[hidden] { display: none; }
+.pt-open-park .pt-league, .pt-open-park .pt-lg-wk { margin-left: auto; margin-right: auto; }
+
 /* ══ WHERE YOU LANDED — the adaptive seat's parting number ══════════════════════════════
    Sits directly under the result line on a finished game. Deliberately quiet chrome around
    one loud number: the band and the caveat are as much of the message as the figure is, and
@@ -4612,6 +4896,21 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
 .pt-recap input { flex: none; width: 20px; height: 20px; margin: 0; }
 .pt-recap small { display: block; color: #8b93a1; font-size: 0.8rem; }
 .pt-recap-ok { color: #9fc0e6; font-size: 0.85rem; margin: 0 0 10px; }
+/* the booth: a finished game offered for a Short, the one kept at the gate, and his inbox */
+.pt-booth { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 40em; margin: 12px 0 4px;
+  padding: 10px 14px; border: 1px solid var(--edge-soft); border-radius: var(--r-sm); color: #c9cfd8; font-size: 0.9rem; }
+#pt-booth-slot .pt-booth { max-width: 420px; }
+.pt-booth p { flex: 1 1 16em; margin: 0; }
+.pt-booth small { display: block; color: #8b93a1; font-size: 0.8rem; }
+.pt-booth button { min-height: 44px; }
+.pt-booth-note { color: #9fc0e6; font-size: 0.88rem; }
+.pt-booth-row { cursor: default; flex-wrap: wrap; }
+.pt-booth-row:hover { border-color: var(--edge-soft); }
+.pt-booth-row .pt-row-vs { flex: 1 1 16em; min-width: 0; }
+.pt-booth-do { display: flex; flex-wrap: wrap; gap: 6px; }
+.pt-booth-do .pt-review-btn { min-height: 44px; margin-left: 0; }
+/* ⚠ a summary keeps display:list-item, or Chrome drops its disclosure triangle */
+.pt-booth-made summary { box-sizing: border-box; min-height: 44px; padding-top: 12px; color: #8b93a1; font-size: 0.85rem; cursor: pointer; }
 /* ⛑⛑ THE CAPTION RAIL — the reason the board stops moving (2026-09-02). See capsRail()
    for the argument; this is the half that does the work. It is in the layout from the first
    render with nothing in it, two rows tall, so the opening's name and the out-of-book alarm

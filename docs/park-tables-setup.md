@@ -255,25 +255,137 @@ McPuppy** creates a table only you can claim; they show under **Waiting for the 
 on your screen. Claim one, play a move whenever — it's correspondence, a move a day is
 plenty, and that's the charm: *the Creator plays back.*
 
-## v3 (2026-12-10) — a challenger says yes to a video
+## v3 (2026-12-10, the booth 2026-12-12) — a challenger says yes to a video, and a player sends one
 
-Run once in the SQL Editor. Until it runs the room never shows the box: it offers it only on a
-match row that has `recap_ok`. The challenger ticks **He can make a video of this game** on
-their game; you see "✓ They said yes to a video of this game." on yours. It never touches
-`updated_at`, so ticking it does not reorder anyone's finished games.
+Run once in the SQL Editor (all of it: it is one step, and every statement is safe to run again). Until it runs the room
+offers neither: the video box shows only on a match row that has `recap_ok`, and "Send it to the booth" only once
+`BOOTH_ON` in `assets/js/pjcc-match.js` is switched on, after the `booth_games` table answers (before it, every ask for the
+table is a 404 in the visitor's console).
+
+- **A challenger says yes (his 12-10, #4).** The challenger ticks **He can make a video of this game** on their game; you
+  see "✓ They said yes to a video of this game." on yours. It never touches `updated_at`, so ticking it does not reorder
+  anyone's finished games. Once you take it for the booth (`recap_made`) their yes stands: they were told "any time before
+  it's made".
+- **A player sends one (his 12-12, #8).** After a game against a regular, a signed-in player can send it to the booth. Their
+  codename and the game, nothing else: no email, no account id leaves the server. Three a day, ten waiting at most, and the
+  same game twice is one game. They can withdraw it until you take it.
+- **Your inbox (#3 and #8).** Signed in as the Creator, the lobby lists both under **For the Booth**: **Make a Short**
+  takes it (no one can withdraw it after) and saves its PGN; **Pass** sends a sent game back unmade. Then
+  `npm run wc -- --booth "<the .pgn>"` files it in `Videos/ChessWild/Booth/<day> W vs B/` for its lines, and
+  `npm run wc -- --booth "<that folder>" --video --post <day>` renders the Short.
 
 ```sql
-alter table public.matches add column if not exists recap_ok boolean not null default false;
+-- ═══ #4 · the challenger's yes, and the latch once it is made ═══════════════════
+alter table public.matches add column if not exists recap_ok   boolean not null default false;
+alter table public.matches add column if not exists recap_made boolean not null default false;
 
 create or replace function public.set_recap_ok(p_id uuid, p_ok boolean)
 returns void language plpgsql security definer set search_path = public as $$
+declare m matches%rowtype;
 begin
-  update matches set recap_ok = coalesce(p_ok, false)
-    where id = p_id and vs_creator and white = auth.uid() and coalesce(win_reason, '') <> 'withdrawn';
-  if not found then raise exception 'not your challenge'; end if;
+  select * into m from matches where id = p_id for update;
+  if m.id is null or not m.vs_creator or m.white is distinct from auth.uid()
+     or coalesce(m.win_reason, '') = 'withdrawn' then raise exception 'not your challenge'; end if;
+  if m.recap_made then raise exception 'the video is already made'; end if;
+  update matches set recap_ok = coalesce(p_ok, false) where id = p_id;
 end $$;
+
+-- ═══ #8 · a game a player sends to the booth ═════════════════════════════════════
+create table if not exists public.booth_games (
+  id          uuid primary key default gen_random_uuid(),
+  created_at  timestamptz not null default now(),
+  sender      uuid not null references auth.users(id) on delete cascade,
+  sender_name text not null,
+  bot         text not null,                                  -- the regular's key: argus, robert …
+  pc          text not null check (pc in ('w','b')),          -- the side the sender played
+  moves       text not null,                                  -- space-separated UCI, from the start
+  result      text not null check (result in ('1-0','0-1','1/2-1/2')),
+  reason      text,
+  status      text not null default 'sent' check (status in ('sent','withdrawn','made','passed')),
+  decided_at  timestamptz
+);
+create unique index if not exists booth_games_once on public.booth_games (sender, md5(moves));
+alter table public.booth_games enable row level security;
+-- a signed-out visitor's ask is answered (no rows) rather than refused: the room offers the booth to them too
+grant select on public.booth_games to anon, authenticated;
+-- the sender sees their own, the Creator sees them all; every write goes through the functions below
+drop policy if exists "booth games: the sender and the Creator" on public.booth_games;
+create policy "booth games: the sender and the Creator" on public.booth_games for select to authenticated
+  using (sender = auth.uid() or auth.uid() = (select creator_id from match_config limit 1));
+
+create or replace function public.send_to_booth(p_bot text, p_pc text, p_moves text, p_result text, p_reason text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_name text; v_id uuid; v_n int; v_day int; v_wait int;
+begin
+  select codename into v_name from profiles where id = auth.uid();
+  if v_name is null then raise exception 'claim a codename first'; end if;
+  if p_bot !~ '^[a-z]{2,16}$' then raise exception 'no such seat'; end if;
+  if p_pc not in ('w','b') then raise exception 'bad side'; end if;
+  if p_result not in ('1-0','0-1','1/2-1/2') then raise exception 'bad result'; end if;
+  -- ⚠ counted, not bounded: a regex bound tops out at 255
+  if p_moves !~ '^[a-h][1-8][a-h][1-8][qrbn]?( [a-h][1-8][a-h][1-8][qrbn]?)*$' then raise exception 'bad moves'; end if;
+  v_n := array_length(string_to_array(p_moves, ' '), 1);
+  if v_n < 10 or v_n > 600 then raise exception 'too short or too long for the booth'; end if;
+  -- the same game twice is one game; sent again after a withdraw, it is back
+  select id into v_id from booth_games where sender = auth.uid() and md5(moves) = md5(p_moves);
+  if v_id is not null then
+    update booth_games set status = 'sent', decided_at = null where id = v_id and status = 'withdrawn';
+    return v_id;
+  end if;
+  select count(*) into v_day from booth_games where sender = auth.uid() and created_at > now() - interval '1 day';
+  if v_day >= 3 then raise exception 'three a day: send another tomorrow'; end if;
+  select count(*) into v_wait from booth_games where sender = auth.uid() and status = 'sent';
+  if v_wait >= 10 then raise exception 'ten of yours are waiting already'; end if;
+  insert into booth_games (sender, sender_name, bot, pc, moves, result, reason)
+    values (auth.uid(), v_name, p_bot, p_pc, p_moves, p_result, left(coalesce(p_reason, ''), 24))
+    returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.withdraw_booth(p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  update booth_games set status = 'withdrawn', decided_at = now()
+    where id = p_id and sender = auth.uid() and status = 'sent';
+  if not found then raise exception 'not yours, or he has it already'; end if;
+end $$;
+
+-- ═══ #3 + #8 · the Creator takes one for a Short, or passes ═════════════════════
+create or replace function public.booth_take(p_kind text, p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_creator uuid;
+begin
+  select creator_id into v_creator from match_config limit 1;
+  if v_creator is null or auth.uid() is distinct from v_creator then raise exception 'the Creator''s to take'; end if;
+  if p_kind = 'challenge' then
+    update matches set recap_made = true where id = p_id and vs_creator and recap_ok and not recap_made
+      and status = 'done' and coalesce(win_reason, '') not in ('withdrawn', 'voided');
+  elsif p_kind = 'sent' then
+    update booth_games set status = 'made', decided_at = now() where id = p_id and status = 'sent';
+  else raise exception 'no such kind'; end if;
+  if not found then raise exception 'not waiting for the booth'; end if;
+end $$;
+
+create or replace function public.booth_pass(p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_creator uuid;
+begin
+  select creator_id into v_creator from match_config limit 1;
+  if v_creator is null or auth.uid() is distinct from v_creator then raise exception 'the Creator''s to pass'; end if;
+  update booth_games set status = 'passed', decided_at = now() where id = p_id and status = 'sent';
+  if not found then raise exception 'not waiting for the booth'; end if;
+end $$;
+
 revoke all on function public.set_recap_ok(uuid, boolean) from public, anon;
+revoke all on function public.send_to_booth(text, text, text, text, text) from public, anon;
+revoke all on function public.withdraw_booth(uuid) from public, anon;
+revoke all on function public.booth_take(text, uuid) from public, anon;
+revoke all on function public.booth_pass(uuid) from public, anon;
 grant execute on function public.set_recap_ok(uuid, boolean) to authenticated;
+grant execute on function public.send_to_booth(text, text, text, text, text) to authenticated;
+grant execute on function public.withdraw_booth(uuid) to authenticated;
+grant execute on function public.booth_take(text, uuid) to authenticated;
+grant execute on function public.booth_pass(uuid) to authenticated;
 ```
 
 ## v1 limits, on purpose
