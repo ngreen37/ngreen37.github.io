@@ -370,9 +370,8 @@ async function testFork(browser, port) {
     out.twoMates = [];         // mate-in-one puzzles with more than one mate in one
     out.army = [];             // armies nobody could own without promoting — see the gate below
     /* ⚑ 2026-08-08, Nate with a screenshot: "There should never be two bishops on the same
-       color." The front door's pool is checked statically in style.check.js, but THIS room
-       generates its thousand puzzles at runtime, so the only place to catch it is here,
-       against the live generator.
+       color." This room generates its thousand puzzles at runtime, so the only place to catch
+       it is here, against the live generator.
        ⚠ The referee will never flag this and correctly so — two same-colored bishops is
        LEGAL, you just have to promote to get there. It is a plausibility rule. */
     const ARMY_CAP = { Q: 1, R: 2, B: 2, N: 2, P: 8 };

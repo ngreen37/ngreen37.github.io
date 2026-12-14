@@ -6,12 +6,8 @@
  * hall each carried their own copy of the ladder names, the ten accent colors, the ten
  * glyphs and the hydration logic, both marked "keep in sync". This is that half, once.
  *
- * It paints ONE door — `#gauntlet-door` — and it works on both shapes it has:
- *   /            <a id="gauntlet-door" class="mc-door mc-door--gauntlet gdoor-host">
- *                  <span class="gdoor">…</span>   ← the painted door is a CHILD
- *   /games/      <a id="gauntlet-door" class="gdoor">…</a>
- *                                                 ← the anchor IS the painted door
- * so it finds the `.gdoor` rather than assuming which one it is. Optional bits (the
+ * It paints ONE door — `#gauntlet-door` — whether it IS the painted `.gdoor` (/games/) or wraps
+ * one, so it finds the `.gdoor` rather than assuming which. Optional bits (the
  * hall's "Floor N of 10" whisper) are painted only where they exist.
  *
  * ⚠ NOTHING HERE IS REQUIRED FOR THE CARD TO WORK OR THE LINK TO OPEN. If this file

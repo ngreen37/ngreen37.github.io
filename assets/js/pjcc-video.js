@@ -1,5 +1,5 @@
 /* pjcc-video.js — his YouTube videos on the site (his 12-03): the shelves ([data-video-shelf]), the player, the
-   front door's Watch column ([data-video-door]), "watch" links ([data-video-game]) and #watch / #watch-8 / #watch-<id> links.
+   front door's Watch door ([data-video-door]), "watch" links ([data-video-game]) and #watch / #watch-8 / #watch-<id> links.
    One list: assets/data/videos.json (npm run videos). ⛑ Nothing is asked of YouTube until a visitor taps play. */
 (function () {
   var me = document.currentScript;
@@ -156,7 +156,7 @@
     open(w.vids, w.i, el);
   });
 
-  /* ── the front door's Watch column (his 12-13): the newest poster and its title, and a tap plays it on /watch/
+  /* ── a newest-video door: a poster card, or one line of title on the front door (his 12-14); a tap plays it on /watch/
      (#watch-<id>, his 12-12). A series key in place of "*" = that series' newest game, on its page (#watch-8). ─── */
   function parts(v) {
     if (v.game) return [v.label, ((data.series || []).filter(function (s) { return s.key === v.series; })[0] || {}).title || ''];
@@ -170,11 +170,13 @@
     var v = inSeries(key).filter(function (x) { return key === '*' || x.game; })[0];
     if (!v) return;
     var t = parts(v);
+    a.setAttribute('href', a.getAttribute('href').replace(/#.*$/, '') + '#watch-' + (key === '*' ? v.id : v.game));
+    var line = a.querySelector('[data-video-door-line]');            // the title screen's Watch door (his 12-14): one line, no poster
+    if (line) { line.textContent = 'New: ' + t[0]; return; }
     a.innerHTML = '<img src="' + esc(BASE + v.poster) + '" alt="" width="' + (v.kind === 'short' ? '360" height="640' : '640" height="360') + '" decoding="async">'
       + '<span class="vid-go" aria-hidden="true"></span><span class="vid-new" aria-hidden="true">Newest</span>'
       + '<span class="vid-label" aria-hidden="true"><b>' + esc(t[0]) + '</b>' + (t[1] ? '<small>' + esc(t[1]) + '</small>' : '') + '</span>';
     a.setAttribute('aria-label', 'Newest video: ' + t[0] + (t[1] ? ', ' + t[1] : ''));
-    a.setAttribute('href', a.getAttribute('href').replace(/#.*$/, '') + '#watch-' + (key === '*' ? v.id : v.game));
   }
   function byId(id) {
     var v = (data.videos || []).filter(function (x) { return ready(x) && x.id === id; })[0];

@@ -83,21 +83,19 @@ const header = read('_includes/site-header.html');
 const rowAt = (href) => header.search(new RegExp('<a class="page-link drawer-link" href="\\{\\{ \'' + href + '\' \\| relative_url \\}\\}">'));
 ok(rowAt('/watch/') > rowAt('/games/park-tables/') && rowAt('/games/park-tables/') > 0
   && header.indexOf('dl-ico--watch', rowAt('/watch/')) - rowAt('/watch/') < 200
-  && /<a class="vid-card mc-watch" href="\{\{ '\/watch\/' \| relative_url \}\}" data-video-door="\*">/.test(home),
-  '⭐ Watch is in the menu under Play Chess, and it is the front door\'s third column (his 12-12, 12-13)');
+  && /<a class="ts-go" href="\{\{ '\/watch\/' \| relative_url \}\}" data-video-door="\*">/.test(home),
+  '⭐ Watch is in the menu under Play Chess, and it is the front door\'s third door (his 12-12, 12-14)');
 
 (async () => {
   const css = H.siteCss();
   const vp = (h) => h.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">');   // ⚠ _includes/head.html has it: without it a phone lays out 980px wide
   const pages = { '/wc/': vp(H.jekyllPage(wcmd, '/__site.css', 'theme-hall')), '/watch/': vp(H.jekyllPage(watch, '/__site.css', 'theme-hall')) };
-  // the front door's three columns in its card, with its own <style> (the columns live there). ⚠ comment BLOCKS go whole:
-  // one names a tag in prose, and a half-stripped one nests every element after it
-  const table = /<div class="mc-table">\n[\s\S]*?\n<\/div>\n<p class="mc-also">[^\n]*\n<\/div>\n/.exec(home)[0]
-    .replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '').replace(/\{\{\s*'([^']+)'\s*\|\s*relative_url\s*\}\}/g, '$1')
-    .replace(/\{%-?[\s\S]*?-?%\}/g, '');
+  // the title screen as _layouts/page.html lays it out, with the front door's own <style>
+  const menu = /<ul class="ts-menu">\n[\s\S]*?\n<\/ul>\n/.exec(home)[0].replace(/\{\{\s*'([^']+)'\s*\|\s*relative_url\s*\}\}/g, '$1');
   const doorPage = (list) => '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">'
-    + '<link rel="stylesheet" href="/__site.css"><style>' + /<style>([\s\S]*?)<\/style>/.exec(home)[1] + '</style></head><body class="theme-chess">'
-    + '<main class="page-content"><div class="wrapper"><div class="page-card"><div class="page-body">' + table + '</div></div></div></main>'
+    + '<link rel="stylesheet" href="/__site.css"><style>' + /<style>([\s\S]*?)<\/style>/.exec(home)[1] + '</style></head><body class="theme-hall title-screen">'
+    + '<main class="page-content"><div class="wrapper"><div class="page-head-out"><h1 class="page-title-out">ChessWild.com</h1></div>'
+    + '<div class="page-card"><div class="page-body">' + menu + '</div></div><p class="page-note-out">Free · No Account Required · Works Offline</p></div></main>'
     + '<script src="/assets/js/pjcc-video.js" data-src="' + list + '"></script></body></html>';
   pages['/door/'] = doorPage('/assets/data/videos.json');
   pages['/door-nolist/'] = doorPage('/assets/data/no-such-list.json');
@@ -193,36 +191,33 @@ ok(rowAt('/watch/') > rowAt('/games/park-tables/') && rowAt('/games/park-tables/
     ok(s.length === (data.series || []).filter((x) => vids.some((v) => v.series === x.key)).length + (vids.some((v) => !v.series) ? 1 : 0) && s[0].indexOf(':') > 0,
       '⭐ /watch/ has a shelf for each series that has a video  [' + s.join(' · ') + ']');
     await page.close();
-    /* ⭐ his 12-13: the front door is Play, Solve, Watch. One row on a computer, one column in that order on a phone, and
-       the Watch column is his newest video, which a tap plays on /watch/ (his 12-12) */
+    /* ⭐ his 12-14: the front door is a title screen. Its three doors stand in one column in that order, each a full tap
+       target inside the screen, and Watch names his newest video, which a tap plays on /watch/ (his 12-12) */
     const door = (pg) => pg.evaluate(() => {
-      const R = (e) => { const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), h: Math.round(b.height) }; };
-      const cols = Array.prototype.map.call(document.querySelectorAll('.mc-three > .mc-col'), (c) => Object.assign({ k: c.className.replace(/.*mc-col--/, '') }, R(c)));
-      const w = document.querySelector('.mc-watch'), img = w.querySelector('img'), sp = document.querySelector('.mc-solve');
-      // the puzzle sets the row: its panel ends where the board block does
-      const slack = Math.round(sp.getBoundingClientRect().bottom - parseFloat(getComputedStyle(sp).paddingBottom) - document.querySelector('.mc-board').getBoundingClientRect().bottom);
-      return { cols: cols, slack: slack, watch: R(w), play: R(document.querySelector('.mc-lead')), href: w.getAttribute('href'), poster: img ? img.getAttribute('src') : '',
-        badge: (w.querySelector('.vid-new') || {}).textContent || '', title: (w.querySelector('.vid-label b') || {}).textContent || '', name: w.getAttribute('aria-label') || '' };
+      const R = (e) => { const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), w: Math.round(b.width), h: Math.round(b.height) }; };
+      const go = Array.prototype.map.call(document.querySelectorAll('.ts-menu .ts-go'), (a) => Object.assign({ k: a.querySelector('b').textContent }, R(a)));
+      const w = document.querySelector('[data-video-door]');
+      return { go: go, href: w.getAttribute('href'), line: w.querySelector('[data-video-door-line]').textContent, img: !!w.querySelector('img'),
+        vh: innerHeight, wide: document.documentElement.scrollWidth };
     });
-    ({ page } = await open('/door/', 1280));
+    ({ page } = await open('/door/', 1904));
     const pc = await door(page);
     await page.close();
     ({ page } = await open('/door/', 390, true));
     const ph = await door(page);
     await page.close();
-    const c = pc.cols, p = ph.cols;
-    const row = c.length === 3 && c.every((x) => x.top === c[0].top && x.h === c[0].h) && c[0].left < c[1].left && c[1].left < c[2].left
-      && pc.play.bottom === c[0].bottom && pc.watch.bottom === c[2].bottom && Math.abs(pc.slack) <= 1;
-    const stack = p.length === 3 && p[0].bottom <= p[1].top && p[1].bottom <= p[2].top && p.every((x) => x.left === p[0].left);
-    ok(c.map((x) => x.k).join() === 'play,solve,watch' && row && stack && pc.href === '/watch/#watch-' + vids[0].id && pc.poster === vids[0].poster
-      && pc.badge === 'Newest' && pc.title.length > 0 && !/^ChessWild/i.test(pc.title) && !/#\w+\s*$/.test(pc.title) && !/#\w+\s*$/.test(pc.name),
-      '⭐ the front door is Play, Solve, Watch: one row on a computer, the green card and the poster as tall as the puzzle, one column in that order on a phone; Watch is his newest video, played on /watch/ (his 12-13)  → ' + pc.title,
-      JSON.stringify({ pc: pc, phone: p }));
+    const column = (d) => d.go.length === 3 && d.go.every((x) => x.left === d.go[0].left && x.w === d.go[0].w && x.h >= 44 && x.bottom <= d.vh)
+      && d.go[0].bottom <= d.go[1].top && d.go[1].bottom <= d.go[2].top;
+    const said = pc.line.replace(/^New: /, '');
+    ok(pc.go.map((x) => x.k).join() === 'Play Chess,Solve,Watch' && column(pc) && column(ph) && ph.wide <= 390
+      && pc.href === '/watch/#watch-' + vids[0].id && /^New: ./.test(pc.line) && !/ChessWild/i.test(said) && !/#\w+\s*$/.test(said) && !pc.img,
+      '⭐ the front door is a title screen: Play Chess, Solve, Watch in one column, each a full tap target inside the screen on a computer and a phone; Watch names his newest video and plays it on /watch/ (his 12-14)  → ' + pc.line,
+      JSON.stringify({ pc: pc, phone: ph }));
     ({ page } = await open('/door-nolist/', 390, true));
-    const bare = await page.evaluate(() => { const w = document.querySelector('.mc-watch'); return { href: w.getAttribute('href'), say: w.textContent.trim(), img: !!w.querySelector('img'), h: Math.round(w.getBoundingClientRect().height) }; });
+    const bare = await page.evaluate(() => { const w = document.querySelector('[data-video-door]'); return { href: w.getAttribute('href'), say: w.querySelector('[data-video-door-line]').textContent }; });
     await page.close();
-    ok(bare.href === '/watch/' && bare.say === 'All videos' && !bare.img && bare.h >= 200,
-      '…and with no list the card is still a way into /watch/  [' + bare.say + ' → ' + bare.href + ']');
+    ok(bare.href === '/watch/' && bare.say === 'All videos',
+      '…and with no list the Watch door is still a way into /watch/  [' + bare.say + ' → ' + bare.href + ']');
     const deep = wc[3] || wc[0];
     ({ page } = await open('/watch/#watch-' + vids[0].id, 1280));
     b = await box(page);

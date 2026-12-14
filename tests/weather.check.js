@@ -554,12 +554,11 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
 
   /* ══ THE RARE-SKY EVENTS, WAVE 1 — 2026-08-20 ══════════════════════════════
      Nate picked all ten special-event ideas and asked for Wave 1: the dark board, the
-     themed puzzle, the overlay, and the "you were there" ledger — plus the ELIGIBILITY
+     overlay, and the "you were there" ledger — plus the ELIGIBILITY
      TABLE the other two waves drop into. */
   console.log('\n  the rare-sky events:');
   {
     const CANON = fs.readFileSync(path.join(REPO, '_sass/_pjcc-22-chess-canon.scss'), 'utf8');
-    const IDX = fs.readFileSync(path.join(REPO, 'index.md'), 'utf8');
     const OV = fs.readFileSync(path.join(REPO, 'assets/overlay/index.html'), 'utf8');
     const DOSS = fs.readFileSync(path.join(REPO, 'dossier.md'), 'utf8');
 
@@ -649,31 +648,6 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
     ok('the overlay loads the town clock', /assets\/js\/pjcc-time\.js/.test(OV));
     ok('   and has somewhere to print the sky', /id="sky"/.test(OV));
     ok('   and asks the beat table', /skyBeat\('overlay'\)/.test(OV));
-
-    /* ⑤ THE THEMED PUZZLE. The themes are DERIVED from the pool rather than stored, so the
-       thing that can break is a theme that matches NOTHING — which would silently fall back
-       to the ordinary deal and look like the feature was never built. Replay the shipped
-       predicate against the shipped pool. */
-    const pool = (IDX.match(/var POOL = \[([\s\S]*?)\];/) || [])[1];
-    const rows = pool ? pool.split('\n').map((l) => l.trim().replace(/^'|',?$/g, '')).filter(Boolean) : [];
-    ok('the front-door pool is on the page', rows.length >= 40, rows.length + ' positions');
-    const dark = (sq) => ((sq % 8) + ((sq / 8) | 0)) % 2 === 1;
-    const pieceAt = (fen, sq) => { const b = []; for (const ch of fen) {
-      if (ch === '/') continue;
-      if (ch >= '1' && ch <= '9') { for (let k = 0; k < +ch; k++) b.push('.'); } else b.push(ch); }
-      return b[sq] || '.'; };
-    const fits = (row, kind) => { const q = row.split(' '), fen = q[0], from = +q[1], to = +q[2];
-      if (kind === 'eclipse') return dark(to);
-      if (kind === 'meteor') { if (pieceAt(fen, from).toUpperCase() === 'N') return true;
-        const dx = Math.abs((to % 8) - (from % 8)), dy = Math.abs(((to / 8) | 0) - ((from / 8) | 0));
-        return Math.max(dx, dy) >= 4; }
-      return false; };
-    const nEcl = rows.filter((r) => fits(r, 'eclipse')).length;
-    const nMet = rows.filter((r) => fits(r, 'meteor')).length;
-    ok('   the eclipse theme has positions to deal', nEcl >= 8, nEcl + '/' + rows.length);
-    ok('   and so does the meteor theme', nMet >= 8, nMet + '/' + rows.length);
-    ok('   and the picker falls back when a theme is empty',
-       /if \(themed\.length\) pool = themed;/.test(IDX));
   }
 
   console.log(`\nRESULT: ${fail ? 'FAIL' : 'PASS'} — ${pass} passed, ${fail} failed`);

@@ -303,8 +303,8 @@ function deskFind(text) {
 const plain = (s) => String(s).replace(/[+#!?]/g, '');
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
-/* ⭐ THE WEEK'S PUZZLE IS ITS SHORT'S QUESTION: the desk's `find`, on the pick's own move. Proved here, the way the front door's
-   puzzles are (gen-front-puzzles.js): the page compares two integers and reads the referee's packed move list.
+/* ⭐ THE WEEK'S PUZZLE IS ITS SHORT'S QUESTION: the desk's `find`, on the pick's own move. Proved here: the page compares two integers
+   and reads the referee's packed move list.
    ⚠ ONE ANSWER: a mate must be the only mate; anything else must be the only move that wins (`eng`, Stockfish 19). */
 async function weekPuzzle(game, find, eng) {
   if (!game || !find) return null;

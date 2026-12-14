@@ -254,8 +254,12 @@ check('the OPEN count agrees', openGame === openData && openGame > 0, openGame +
    the bench stood names it. */
 const front = fs.readFileSync(FRONT, 'utf8').replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '');
 check('the front door does not draw the bench (his 12-12)',
-      /mc-col--play/.test(front) && !/mc-bench|site\.data\.regulars|at the tables/i.test(front),
+      /<a class="ts-go ts-go--play" href=/.test(front) && !/mc-bench|site\.data\.regulars|at the tables/i.test(front),
       'the seat list came off the front door: it comes back only if he asks');
+/* the Play door's count is typed by hand: a seat added to the bench makes it a lie */
+const seated = /(\d+) regulars seated/.exec(front);
+check('the Play door counts the bench right', !!seated && +seated[1] === bots.length,
+      (seated ? seated[0] : 'no count on the Play door') + ' · the bench has ' + bots.length);
 
 /* ⭐ his 12-12 pick #2, "Play Garrett" under every booth Short: chesswild.com/<voice> seats a viewer across from that
    voice. Every booth voice (gen-broadcast's VOICES + FIELD) has its page in booth/, the page names that voice's seat in

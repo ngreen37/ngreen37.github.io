@@ -496,7 +496,6 @@
      salted string is independent by construction and costs one pass over a short string. */
   var SKY_BEATS = {
     board:    100,   // the boards go dark under totality — this IS the eclipse
-    puzzle:   100,   // the front door's puzzle wears the night; once a day, on a rare day
     record:   100,   // you were either here for it or you were not
     overlay:  100,   // a readout is a readout
     desk:     100,   // a news desk always reports an eclipse. It would be odd if it did not
@@ -508,7 +507,7 @@
   /* ⚠⚠ THE PREVIEW FLAGS HAVE TO REACH THIS, OR EVERY RARE-SKY FEATURE IS UNREVIEWABLE
      UNTIL THE NEXT REAL ONE. `?eclipse=1` forces the eclipse to be DRAWN, and the drawing is
      all it used to force — so a preview showed the corona while skyKind() still answered
-     "ordinary Tuesday", and the themed puzzle, the ledger and the overlay all sat out the
+     "ordinary Tuesday", and the ledger and the overlay sat out the
      very thing he opened the link to look at. That is the `?wx=` bug of 2026-08-20 exactly,
      one week and one feature later: **the flag moved the pixels and nothing else asked.**
 

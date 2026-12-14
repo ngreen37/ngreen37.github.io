@@ -37,7 +37,8 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
 }
 
 /* ── 1b. a tournament card on the front door (his 11-27), pulled by the viewer's own date. None stands since the three
-   columns (his 12-13); the next one carries `data-until`, with the one-line gate script after it. ─────────────────── */
+   columns (his 12-13) and the title screen (his 12-14); the next one carries `data-until`, with the one-line gate script
+   after it. ─────────────────── */
 {
   const markup = read('index.md').replace(/\r\n/g, '\n').replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '').split('<style>')[0];
   const lead = /<a class="[^"]*" href="\{\{ '([^']+)' \| relative_url \}\}" data-until="(\d{4})-(\d\d)-(\d\d)"[^>]*>/.exec(markup);
@@ -47,11 +48,11 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     const t = new Date(Date.UTC(+lead[2], lead[3] - 1, +lead[4] + n)), y = t.getUTCFullYear(), mo = t.getUTCMonth(), d = t.getUTCDate();
     let gone = false;
     class D { getFullYear() { return y; } getMonth() { return mo; } getDate() { return d; } }
-    require('vm').runInNewContext(gate[1], { Date: D, Array, document: { querySelectorAll: (s) => s !== '.mc-door[data-until]' ? []
+    require('vm').runInNewContext(gate[1], { Date: D, Array, document: { querySelectorAll: (s) => !/\[data-until\]$/.test(s) ? []
       : [{ getAttribute: () => lead[2] + '-' + lead[3] + '-' + lead[4], remove: () => { gone = true; } }] } });
     return !gone;
   };
-  ok(markup.indexOf('class="mc-three"') > 0 && (cards === 0 ? !wc : cards === 1 && lead && gate && day(0) && !day(1) && day(-9) && !day(40)),
+  ok(markup.indexOf('class="ts-menu"') > 0 && (cards === 0 ? !wc : cards === 1 && lead && gate && day(0) && !day(1) && day(-9) && !day(40)),
     '⭐ a tournament card on the front door is gone from the day after its last day, by the viewer\'s own date, no deploy needed (his 11-27)  ['
     + (lead ? lead[1] + ' until ' + lead[2] + '-' + lead[3] + '-' + lead[4] : cards ? 'NO DATE GATE' : wc ? '/wc/ HAS NO LAST DAY' : 'no tournament card') + ']');
 }

@@ -124,7 +124,7 @@ Nothing here runs on a visitor's machine. These write files you commit.
 | `gen:pieces` | Blender → 512px piece PNGs for the Tournament Board |
 | `gen:pieces3d` | His 3D chess pieces for the chess rooms' tilted board, copied byte for byte from Checker Town's `pieces3d/` (the game's `node tests/gen_pieces3d.js` makes them from his Blender saves) |
 | `gen:clock` | `_includes/pjcc-time.js` → `assets/js/pjcc-time.js` |
-| `gen:puzzles` `gen:marchland` | Baked data — puzzle pools, ladders |
+| `gen:marchland` | The Campaign's map and balance dials → `assets/data/marchland.json` |
 | `gen:three` | The three.js slice in `assets/vendor/` |
 | `gen:icons` `gen:splash` `gen:favicon` | PWA art |
 | `sim:bots` `sim:skyrun` `sim:marchland` | Balance simulators — they print numbers, they change nothing |

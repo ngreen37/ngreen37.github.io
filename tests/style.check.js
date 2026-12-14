@@ -549,89 +549,6 @@ console.log('\n── HOUSE RULES ───────────────�
     /Your puzzle rating/.test(fk) && !/your puzzle rating/.test(fk), 'capital Y, his wording');
 }
 
-/* ── 10. THE FRONT DOOR AND ITS GENERATOR AGREE ON THE SQUARE ALPHABET ─────────────
-   The front-door puzzle pool packs White's whole legal move list two characters per move
-   over a 64-symbol alphabet, and BOTH SIDES carry their own copy of that alphabet — the
-   generator (tests/gen-front-puzzles.js) to write it, index.md to read it. They cannot
-   share a constant: one is Node, the other is inline page script with no import.
-
-   ⚠ A DRIFT HERE IS SILENT AND TOTAL. Reorder one character and the page decodes every
-   move to the wrong square: legal moves become unplayable, illegal ones light up, and
-   nothing throws. This is the cheapest possible guard against the most expensive possible
-   typo. Same shape as townsky.check.js comparing two copies of a gradient. */
-{
-  const grab = (p) => (fs.readFileSync(path.join(ROOT, p), 'utf8')
-    .match(/SQ64\s*=\s*'([^']+)'/) || [])[1];
-  const a = grab('tests/gen-front-puzzles.js'), b = grab('index.md');
-  check('index.md and the puzzle generator carry the same SQ64 alphabet',
-    !!a && a === b && a.length === 64 && new Set(a).size === 64,
-    a === b ? '64 distinct symbols, identical in both files' : 'generator=' + a + '  page=' + b);
-}
-
-/* ── 10b. NO SHIPPED PUZZLE HAS AN ARMY NOBODY COULD HAVE ──────────────────────────
-   2026-08-08, Nate with a screenshot of the front door: "There should never be two
-   bishops on the same color." The same position also carried THREE black queens.
-
-   ⚠ THE REFEREE WILL NEVER CATCH THIS, WHICH IS THE WHOLE POINT OF THE RULE. Two
-   light-squared bishops is perfectly LEGAL — you get there by promoting a pawn — so every
-   accuracy gate on this site looked at that board and correctly said nothing. It is a
-   PLAUSIBILITY defect, not a legality one: these positions are meant to look like games
-   somebody reached, and an army you cannot own without promoting is a tell that the board
-   came out of a generator. That is the same standard the crowded-board pass was for.
-
-   The generator refuses to build one. This reads the SHIPPED pool, the front door's inline in
-   index.md, because a rule that only lives in the tool that writes the file stops applying the
-   moment somebody hand-edits the file, and the pool carries a DO-NOT-EDIT-BY-HAND banner
-   precisely because that is a thing people do. Static, no engine, runs on every push. */
-{
-  const CAP = { Q: 1, R: 2, B: 2, N: 2, P: 8 };
-  const faults = [];
-  let seen = 0;
-  const pools = [
-    ['index.md', /var POOL = \[([\s\S]*?)\];/, (e) => e.split(' ')[0]],
-  ];
-  for (const [file, re, fenOf] of pools) {
-    const full = path.join(ROOT, file);
-    if (!fs.existsSync(full)) continue;
-    const m = fs.readFileSync(full, 'utf8').match(re);
-    if (!m) { faults.push(file + ': POOL block not found'); continue; }
-    for (const raw of m[1].split('\n')) {
-      const q = raw.match(/'([^']+)'/);
-      if (!q) continue;
-      const fen = fenOf(q[1]);
-      seen++;
-      /* walk the board half of the FEN into (piece, isLight) pairs. Row 0 is rank 8 and
-         file 0 is the a-file, so (row + file) EVEN is a light square — a8 is light. */
-      const men = [];
-      const rows = fen.split('/');
-      for (let r = 0; r < rows.length; r++) {
-        let f = 0;
-        for (const ch of rows[r]) {
-          if (ch >= '1' && ch <= '8') { f += +ch; continue; }
-          men.push({ p: ch, light: (r + f) % 2 === 0 });
-          f++;
-        }
-      }
-      for (const up of [true, false]) {
-        const mine = men.filter((x) => (x.p === x.p.toUpperCase()) === up);
-        const side = up ? 'white' : 'black';
-        for (const t in CAP) {
-          const n = mine.filter((x) => x.p.toUpperCase() === t).length;
-          if (n > CAP[t]) faults.push(`${file} ${fen}: ${side} has ${n}x${t}`);
-        }
-        const bs = mine.filter((x) => x.p.toUpperCase() === 'B');
-        if (bs.length === 2 && bs[0].light === bs[1].light) {
-          faults.push(`${file} ${fen}: ${side} has two ${bs[0].light ? 'light' : 'dark'}-squared bishops`);
-        }
-      }
-    }
-  }
-  check('no shipped puzzle has an army nobody could have',
-    seen > 0 && faults.length === 0,
-    faults.length ? faults.slice(0, 3).join(' | ')
-      : `${seen} positions — max one queen a side, bishops always on opposite colors`);
-}
-
 /* ══ EVERY INLINE SCRIPT ACTUALLY PARSES ═══════════════════════════════════════════════
    Added 2026-08-05, immediately after shipping a SYNTAX ERROR to the live Park Tables page.
    A comment block was closed early, so the prose after it landed in the JS; `/games/park-
@@ -641,7 +558,7 @@ console.log('\n── HOUSE RULES ───────────────�
    compiled the SCSS, walked the links, swept for dead classes, matched a dozen strings — and
    the one thing nobody did was hand the JavaScript to a JavaScript parser. **A test that
    reads a file is not a test that the file works.** This site keeps a lot of behavior in
-   inline page scripts (the front-door puzzle, the games hall, Park Tables, the home hero),
+   inline page scripts (the games hall, Park Tables, the home hero),
    and every one of them is a room that can go dark on its own.
 
    ⚠ LIQUID COMMENTS ARE STRIPPED FIRST, AND THAT IS NOT AN OPTIMISATION. A comment in
@@ -1012,19 +929,26 @@ console.log('\n── HOUSE RULES ───────────────�
     'resting spot = the t=0 spot on the 100vw → -440px path');
 }
 
-/* ── HIS 12-13: "Play. Solve. Watch. Move the rating under the puzzle. Show only open rooms on the front door." ─── */
+/* ── HIS 12-14: "go with layout 1 it looks great" — the front door is a title screen. Open rooms only (his 12-13). ─── */
 {
   const strip = (t) => t.replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '');
-  const markup = strip(fs.readFileSync(path.join(ROOT, 'index.md'), 'utf8').replace(/\r\n/g, '\n').replace(/^---[\s\S]*?\n---\n/, '')).split('<style>')[0];
-  const cols = [...markup.matchAll(/<section class="mc-col mc-col--(\w+)"/g)].map((m) => m[1]);
-  const solve = (/<section class="mc-col mc-col--solve"[\s\S]*?<\/section>/.exec(markup) || [''])[0];
-  const board = solve.indexOf('id="mcb"'), rating = solve.indexOf('id="mc-resume"');
-  const locked = markup.match(/is-locked|aria-disabled|id="gauntlet-door"|>\s*(?:The Gauntlet|Academy)\s*</g) || [];
-  const words = [...strip(fs.readFileSync(path.join(ROOT, '_includes/tagline.html'), 'utf8')).matchAll(/>(\w+)\.<\/(?:a|span)>/g)].map((m) => m[1]);
-  check('the front door is Play, Solve, Watch (his 12-13): three columns in that order, the rating under the puzzle, no locked room, and the tagline names the same three',
-    cols.join() === 'play,solve,watch' && board > 0 && rating > board && !locked.length && words.join() === 'Play,Solve,Watch',
-    cols.join(' · ') + ' · tagline ' + words.join(' ') + (locked.length ? ' · LOCKED: ' + locked.join(', ') : '')
-      + (board > 0 && rating > board ? '' : ' · the rating is not under the puzzle'));
+  const src = fs.readFileSync(path.join(ROOT, 'index.md'), 'utf8').replace(/\r\n/g, '\n');
+  const fm = (/^---\n([\s\S]*?)\n---\n/.exec(src) || ['', ''])[1];
+  const [markup, rest = ''] = strip(src.replace(/^---\n[\s\S]*?\n---\n/, '')).split('<style>');
+  const css = rest.split('</style>')[0];
+  const doors = [...markup.matchAll(/<a class="ts-go([^"]*)" href="\{\{ '([^']+)' \| relative_url \}\}"([^>]*)>[\s\S]*?<b>([^<]+)<\/b>([\s\S]*?)<\/a>/g)]
+    .map((m) => ({ green: /\bts-go--play\b/.test(m[1]), href: m[2], attrs: m[3], name: m[4], inner: m[5] }));
+  const watch = doors[2] || {};
+  const locked = markup.match(/is-locked|aria-disabled|gdoor|\b(?:The Gauntlet|Academy)\b/g) || [];
+  const egg = /^sky_note: '[^\n]*<a class="tg-x" href="\/classified\/"/m.test(fm) && /\.page-note-out \.tg-x-glyph \{ animation: tgx-radio /.test(css);
+  check('the front door is a title screen (his 12-14): the lockup, then Play Chess (the one green door), Solve, Watch with the newest video, no locked room, and the flickering "i" still opens /classified/',
+    /^title_outside: true$/m.test(fm) && /^wordmark: true$/m.test(fm)
+      && doors.map((d) => d.name + ' ' + d.href).join() === 'Play Chess /games/park-tables/,Solve /games/fork-in-the-road/,Watch /watch/'
+      && doors.map((d) => d.green).join() === 'true,false,false'
+      && /data-video-door="\*"/.test(watch.attrs || '') && /data-video-door-line/.test(watch.inner || '')
+      && !locked.length && egg,
+    doors.map((d) => d.name + (d.green ? ' (green)' : '') + ' → ' + d.href).join(' · ')
+      + (locked.length ? ' · LOCKED: ' + locked.join(', ') : '') + (egg ? '' : ' · THE /classified/ DOOR IS GONE'));
 }
 
 /* ── HIS 12-09: "AM I GOING TO GET NOTIFIED SOMEHOW THAT SOMEONE CHALLENGES ME?" ─────────────────

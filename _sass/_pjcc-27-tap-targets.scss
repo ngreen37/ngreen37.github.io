@@ -40,17 +40,6 @@
  * whatever sits beside it.
  * ========================================================================== */
 
-/* ⚑ ROUND THREE, ONE CONTROL (2026-08-11). The lockup's tagline became three links —
-   Play → Park Tables, Solve → the puzzle room, Learn → the Academy — and they are chrome
-   of exactly the kind this block was written for: measured at 55 x 22 CSS px on the live
-   page, small ON PURPOSE, because a tagline that grows to finger size stops being a
-   tagline. So they take the invisible expander and keep their proportions.
-
-   ⚠ THREE TARGETS IN A ROW IS THE REASON THIS MATTERS, not the height on its own. They sit
-   about 8px apart with the site's most-used destinations behind them, so a tap that lands
-   short does not miss — it opens the wrong room. Each expander is only as wide as its own
-   word (55px, already over the 44 floor), so growing them vertically cannot make two
-   neighbors overlap. */
 /* ⚑ ROUND FOUR — THE FRONT DOORS (2026-08-13, found by a four-lens sweep).
    `.site-mark` is the header's own navigation between cW.com and McPuppy Studios
    ([[header-three-marks]]) — and it had never been in this file at all.
@@ -71,7 +60,7 @@
    FREE to fix: the header is 59.3px, the marks sit at y=24 with their centers at y=30, so a
    44px box spans y=8-52 and stays inside the bar with room at both ends.
 
-   ⚠⚠ AND WIDTH IS THE DIMENSION THAT IS NOT FREE — THIS IS THE `.wm-go` PROBLEM, WORSE. The
+   ⚠⚠ AND WIDTH IS THE DIMENSION THAT IS NOT FREE. The
    two word marks sit 5px apart at 390px. A `min-width: 44px` would grow each one 4.2px per
    side into a 5px gap, so the two hit boxes would OVERLAP by about 3px — and an overlap here
    does not cause a miss, it opens the WRONG BRAND, which is worse than the small target we
@@ -92,8 +81,7 @@
   .lang-toggle,
   .nav-toggle,
   .drawer-mini a,
-  .site-mark,
-  .wm-go {
+  .site-mark {
     position: relative;
   }
   /* ⚠ `.site-mark` is NOT in this selector list — it needs a different width rule and gets
@@ -102,8 +90,7 @@
   .cmdk-trigger::after,
   .lang-toggle::after,
   .nav-toggle::after,
-  .drawer-mini a::after,
-  .wm-go::after {
+  .drawer-mini a::after {
     content: '';
     position: absolute;
     top: 50%;

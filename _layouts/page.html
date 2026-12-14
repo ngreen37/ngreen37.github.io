@@ -11,27 +11,14 @@ layout: default
      the card, `own_title` is for a page that draws its own heading furniture (the Academy's
      belt ribbon), and this is for a page whose card should open on CONTENT. Styling lives
      with the caller — this layout only decides where the element goes. {%- endcomment -%}
-{%- comment -%} `tagline_outside` rides ALONGSIDE the title on the sky (2026-08-04, Nate:
-     "put the tagline play.solve.learn near ChessWild.com"). It is a sibling, not part of the
-     <h1> — a wordmark and its tagline read as one lockup but they are not one heading, and
-     folding three words into the site's only h1 would change what every screen reader and
-     every crawler thinks this page is called. The flex row is the caller's job to style;
-     this layout only decides that the two elements stand together, above the card. {%- endcomment -%}
 {%- if page.title_outside -%}
 {%- comment -%} `wordmark: true` swaps the plain title text for the brand LOCKUP (2026-08-08).
      It is a flag rather than raw HTML in `title:` because `page.title` is also what the head
      feeds to <title>, og: and the JSON-LD — markup in there would ship tags into the browser
      tab and the search result. This touches only the visible <h1>; every SEO surface keeps
-     the plain string. See _includes/wordmark.html for the design and why it adds no font.
-
-     ⚑ THE FLAG COVERS THE TAGLINE TOO (2026-08-08, "make Solve a different color"). One flag
-     rather than two, because a wordmark and its tagline ARE one lockup — the note above this
-     block has said so since the day they were put side by side, and a page that opted into
-     half of a lockup would be opting into a fragment. `tagline_outside` stays in the front
-     matter and is still the plain string every non-lockup page gets. {%- endcomment -%}
+     the plain string. See _includes/wordmark.html for the design and why it adds no font. {%- endcomment -%}
 <div class="page-head-out">
   <h1 class="page-title-out">{% if page.wordmark %}{% include wordmark.html %}{% else %}{{ page.title }}{% endif %}</h1>
-  {%- if page.tagline_outside -%}<p class="page-tagline-out">{% if page.wordmark %}{% include tagline.html %}{% else %}{{ page.tagline_outside }}{% endif %}</p>{%- endif -%}
 </div>
 {%- endif -%}
 <div class="page-card">

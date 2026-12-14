@@ -101,7 +101,7 @@ html.eclipse-total .pkt-board { transition: background-color 1.2s ease, backgrou
    the marks go over it). ⚠ A layer of its own, so an event's filter takes the wood and not the pieces. The canvas boards
    draw the same picture (PJCCPieces.board), and the 3D ones stand on his model. */
 .pt-board, .bc-board, .ot-board, .fp-board { position: relative; }
-.pt-board::before, .bc-board::before, .ot-board::before, .mcb-grid::before, .fp-board::before, .wk-grid::before {
+.pt-board::before, .bc-board::before, .ot-board::before, .fp-board::before, .wk-grid::before {
   content: ''; position: absolute; inset: 0; background: var(--chess-board); filter: var(--chess-cast); pointer-events: none;
   transition: filter 1.2s ease; }
 
