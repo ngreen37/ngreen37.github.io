@@ -2,7 +2,8 @@
 /* ⭐ HIS 12-07 "let's do number 5": a video he posts reaches chesswild.com's shelves by itself. Windows' Task Scheduler runs
    this hourly ("ChessWild\Videos to the site", windowless through private/tools/hidden.vbs): npm run videos, then a commit of
    ONLY videos.json and the posters, pushed only when nothing of anyone else's is waiting to go out (a push sends every local
-   commit). Log: %LOCALAPPDATA%\ChessWild\videos-auto.log */
+   commit). Log: %LOCALAPPDATA%\ChessWild\videos-auto.log
+   ⭐ HIS 12-13 "never have to send you numbers": each run also keeps his views by day in private/ (tests/views.js). */
 'use strict';
 const fs = require('fs');
 const os = require('os');
@@ -52,6 +53,11 @@ async function deployed(sha) {
 }
 
 async function run() {
+  // first, and outside git: a branch or a staged file must not cost him a day's views, nor a failure here the shelves
+  try {
+    const v = await require('./views').record();
+    if (v.pages) log('views: ' + v.feed + ' from the feed, ' + v.pages + ' from their pages');
+  } catch (e) { log('views FAILED: ' + e.message); }
   if (git(['branch', '--show-current']) !== 'main') return log('skipped: the site is not on main');
   if (git(['diff', '--cached', '--name-only'])) return log('skipped: something is staged (a session at work)');
   git(['fetch', '-q', 'origin', 'main']);
