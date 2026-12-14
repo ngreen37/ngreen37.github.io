@@ -452,13 +452,16 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
      them, and each of these was a real failure during the build, not a hypothetical. */
   console.log('\n  the rare sky:');
 
-  async function skyPage(query) {
+  /* ⚠ openSky: the title screen hides both sky doors (index.md: no open sky behind his art), so a door is measured with
+     that class off; measured on the front door as served, the eclipse door is display:none and its center reads 0 */
+  async function skyPage(query, openSky) {
     const c = await b.createBrowserContext();
     const pg = await c.newPage();
     await pg.setViewport({ width: 1280, height: 860 });
     await pg.setRequestInterception(true);
+    const html = openSky ? rebuild().replace(/(<body class="[^"]*?)\s*\btitle-screen\b/, '$1') : rebuild();
     pg.on('request', (r) => (r.resourceType() === 'document' && r.url().split('?')[0] === FRONT)
-      ? r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: rebuild() })
+      ? r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: html })
       : r.url().includes('/assets/css/style.css')
         ? r.respond({ status: 200, contentType: 'text/css; charset=utf-8', body: CSS_OUT })
         : r.continue());
@@ -473,7 +476,7 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
      rarest thing this sky does was staged for a year. `--ecl-y` drops it 20%; if that
      variable is ever dropped or renamed the layout silently reverts and nothing throws. */
   {
-    const { c, pg } = await skyPage('?eclipse=1');
+    const { c, pg } = await skyPage('?eclipse=1', true);
     const m = await pg.evaluate(() => {
       const q = (s) => document.querySelector(s);
       const r = (s) => { const e = q(s); return e ? e.getBoundingClientRect() : null; };
