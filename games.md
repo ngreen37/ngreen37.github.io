@@ -56,6 +56,8 @@ permalink: /games/
 .ghub-rule { margin:10px auto 0; }
 .ghub { position:relative; }
 .ghub-doorway .ghub-trophy { align-self:flex-end; }   /* baseline-align with the door/table */
+/* the door is hidden while the Gauntlet is locked (his 12-14), so the trophy stands alone, centered */
+.gdoor.is-locked[aria-disabled="true"] + .ghub-trophy { margin: 0 auto; }
 
 /* ---- THE DOOR — the Gauntlet stands above the halls as a doorway.
    (The big MAIN QUEST banner was retired 2026-07-10 — "takes up too much of the
@@ -177,7 +179,8 @@ permalink: /games/
 /* 12 UNIFORM boxes: grid-auto-rows:1fr equalizes every row to the tallest and the cards
    stretch to fill, so all 12 are the same height regardless of a score chip, an IN DEV tag
    or a 2-line name. Content stays top-aligned. */
-.ghub-all .cat-games { grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); grid-auto-rows: 1fr; }
+/* auto-FIT: with fewer games than tracks (the locked ones are off the hall), the cards fill the row instead of leaving a hole */
+.ghub-all .cat-games { grid-template-columns: repeat(auto-fit, minmax(212px, 1fr)); grid-auto-rows: 1fr; }
 .ghub-all .gcard { height: 100%; }
 /* reserve the top-right corner so a title never runs UNDER the badge (the IN DEV /
    LOCKED chips are absolutely positioned there) */
@@ -237,12 +240,7 @@ permalink: /games/
   transition: background .14s ease, border-color .14s ease, transform .1s ease; }
 .wb-chip .wb-ico { font-size: 1rem; line-height: 1; color: var(--accent); }
 a.wb-chip:hover, a.wb-chip:focus-visible { background: #1d4462; border-color: var(--accent);
-  transform: translateY(-1px); }   /* ⚠ a. only: a name that is no link (nolink) must not answer the pointer */
-span.wb-chip { cursor: default; }
-/* ⚠⚠ A SHUT CHIP SAYS NOTHING ABOUT WHY. Nate: *"but don't say that anywhere."* The padlock
-   is pjcc-hall.js's; all this does is stop the chip claiming to be a live door — no tooltip,
-   no `title=`, no sub-line. #a8c6dc on #143046 = 7.1:1, so it is quieter, not dimmer. */
-.wb-chip.is-shut { color: #a8c6dc; border-style: dashed; }
+  transform: translateY(-1px); }
 @media (prefers-reduced-motion: reduce) { a.wb-chip:hover, a.wb-chip:focus-visible { transform: none; } }
 
 /* ══ UNIQUE BOX DESIGNS — the five working games ══════════════════════════════

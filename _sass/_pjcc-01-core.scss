@@ -1590,9 +1590,9 @@ pre code {
 .wm-tld   { font-weight: 600; font-size: 0.48em; letter-spacing: 0.04em;
   vertical-align: baseline; position: relative; top: 0.08em; }
 
-/* ⛑ A DOOR LEFT WHERE IT STOOD, PADLOCKED (his 12-09: "Put a lock on gauntlet and academy"): dimmed, no hover, no way in.
-   Every one is a span or a div, never an <a>: test:proto fails on any link to a locked page. */
-.is-locked { pointer-events: none; cursor: default; opacity: 0.55; }
+/* ⛑ A LOCKED ROOM HAS NO DOOR (his 12-14, over his 12-09 padlocks): each door keeps its place in the markup, hidden. Every
+   one carries aria-disabled="true" and is never an <a> (test:proto); opening a room = making its door a link again. */
+.is-locked[aria-disabled="true"] { display: none !important; }
 
 /* ═══ TOUCH ERGONOMICS (2026-07-13 phone/a11y sweep) ══════════════════════════
    Every control here measured UNDER 40px in a real 390px render — below the

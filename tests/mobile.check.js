@@ -512,7 +512,9 @@ const WIDTHS = [320, 360, 390, 430];
       await page.goto('file:///' + tmp.split(path.sep).join('/'), { waitUntil: 'load' });
       await page.evaluate(() => document.fonts.ready);
       const m = await page.evaluate(() => ({ face: document.fonts.check('700 16px Poppins'),
-        rows: [...document.querySelectorAll('.site-nav.drawer .dl-txt b')].map((b) => ({ t: b.textContent.trim(),
+        /* a locked room's row is hidden (his 12-14), so it has no line to count */
+        rows: [...document.querySelectorAll('.site-nav.drawer .dl-txt b')].filter((b) => !b.closest('.is-locked[aria-disabled="true"]'))
+          .map((b) => ({ t: b.textContent.trim(),
           lines: Math.round(b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).lineHeight)),
           over: b.scrollWidth - b.clientWidth })) }));
       seen = m.rows.length; face = m.face;
@@ -520,7 +522,7 @@ const WIDTHS = [320, 360, 390, 430];
     }
     fs.unlinkSync(tmp);
     check('⚑ every label on the desktop rail is one line, McPuppy Studios included  (his 12-10)',
-      seen >= 7 && face && bad.length === 0, bad.length ? bad.join(' · ') : seen + ' labels at 1280 and 960px, in Poppins');
+      seen >= 6 && face && bad.length === 0, bad.length ? bad.join(' · ') : seen + ' open rows\' labels at 1280 and 960px, in Poppins');
   }
 
   /* ══ PART 1e — THE TWO NEW SWIPE RAILS ════════════════════════════════════════════

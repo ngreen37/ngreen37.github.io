@@ -75,11 +75,11 @@
 .hall--default .gcard-soon { background:#F5C518; color:#1a0f3d; }
 .hall--default .gcard-dead { background:#7c7c7c; color:#0a0a16; }
 .hall--default .gcard.soon { border-style:dashed; }
-.hall--default .gcard.locked, .hall--default .gcard.dead { border-style:dashed; border-color:#4f466e;
+.hall--default .gcard.dead { border-style:dashed; border-color:#4f466e;
   background:linear-gradient(135deg,#26223c,#2f2a4a); }
-.hall--default .gcard.locked .gcard-icon, .hall--default .gcard.dead .gcard-icon { color:#F5C518; }
-.hall--default .gcard.locked h3, .hall--default .gcard.dead h3 { color:#9a8fc0; }
-.hall--default .gcard.locked p, .hall--default .gcard.dead p { color:#6f6592; }
+.hall--default .gcard.dead .gcard-icon { color:#F5C518; }
+.hall--default .gcard.dead h3 { color:#9a8fc0; }
+.hall--default .gcard.dead p { color:#6f6592; }
 .hall--default .gcard.dead { cursor:default; }
 .hall-title { font-family:'Poppins',sans-serif; font-weight:800; color:#F5C518; letter-spacing:1px; margin:0; }
 
@@ -145,7 +145,7 @@
 .hall--study .gcard-new { background:#8fe6a6; color:#0a1a10; }
 .hall--study .gcard-soon { background:#e7dcc0; color:#241a0a; }
 .hall--study .gcard-dead { background:#7c8b80; color:#0a1a10; }
-.hall--study .gcard.soon, .hall--study .gcard.locked, .hall--study .gcard.dead { border-style:dashed; opacity:.85; }
+.hall--study .gcard.soon, .hall--study .gcard.dead { border-style:dashed; opacity:.85; }
 
 /* ---------------- SHOGI ISLE HALL = ISLAND / JAPANESE ---------------- */
 /* Indigo night over the sea, a vermilion rising sun, washi-paper cards. */
@@ -178,7 +178,7 @@
 .hall--isle .gcard-new { background:#e0483c; color:#fff; }
 .hall--isle .gcard-soon { background:#2a3350; color:#e8e0d0; }
 .hall--isle .gcard-dead { background:#8b7c6a; color:#fff; }
-.hall--isle .gcard.soon, .hall--isle .gcard.locked, .hall--isle .gcard.dead { opacity:.9; }
+.hall--isle .gcard.soon, .hall--isle .gcard.dead { opacity:.9; }
 
 /* ---------------- IN DEVELOPMENT HALL = BLUEPRINT / WORKBENCH ---------------- */
 /* Amber graph-paper on the bench: technical mono headings, dashed "spec" cards. */
@@ -218,8 +218,7 @@
 .hall--dev .gcard-new { background:#ffb020; color:#12100b; border-radius:2px; }
 .hall--dev .gcard-soon { background:#ffcf7a; color:#12100b; border-radius:2px; }
 .hall--dev .gcard-dead { background:#8a7a55; color:#12100b; border-radius:2px; }
-.hall--dev .gcard.soon, .hall--dev .gcard.locked, .hall--dev .gcard.dead { border-style:dotted; opacity:.85; }
-.gcard.nolink { cursor:default; pointer-events:none; }
+.hall--dev .gcard.soon, .hall--dev .gcard.dead { border-style:dotted; opacity:.85; }
 
 /* ── THE PROTOTYPE SOFT GATE'S SHUT DOOR ──────────────────────────────────────
    Four unfinished games (Duel, MARCHLAND, Follow the Dog, Chess City) hide behind an

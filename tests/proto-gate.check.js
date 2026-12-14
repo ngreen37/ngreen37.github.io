@@ -44,7 +44,7 @@ function ok(cond, msg) {
    banner, the delisted set in §3 — is read out of the repo, so the only way to strand a game
    is to delist it and not add a row here, which is exactly what §3 fails on. */
 const PROTOS = [
-  /* ⚑ ON THE HALL SINCE 2026-12-01, AND NO LINK (his): `listed` = its name is there, §8 holds that it leads nowhere */
+  /* ⚑ FILED ON THE WORKBENCH, OFF THE HALL (his 12-01, 12-14): `listed` = its row is cat:'dev' + nolink; §8 runs the hall */
   { slug: 'duel',           name: 'Duel Mode',      page: 'games/duel/index.html', listed: true },
   { slug: 'follow-the-dog', name: 'Follow the Dog', page: 'games/space_run/index.html' },
   { slug: 'chess-city',     name: 'Chess City',     page: 'games/chess-city/index.html' },
@@ -58,7 +58,7 @@ const PROTOS = [
   { slug: 'reading-room',   name: 'The Reading Room', page: 'games/reading-room/index.html', listed: true, layout: true }
 ];
 /* ⛑ PAGES LOCKED IN PLACE, 2026-12-09 (his: "Put a lock on gauntlet and academy on the website"): no card in the registry, so no
-   row above. `locked: true` puts the layout's gate on them; every door to one stays where it stood, padlocked, as no link (§9). */
+   row above. `locked: true` puts the layout's gate on them; every door to one stays where it stood, hidden, never a link (§9). */
 const LOCKED = [
   { name: 'The Gauntlet',        page: 'games/the-gauntlet/index.html', url: '/games/the-gauntlet/' },
   { name: 'The Academy',         page: 'academy.md',                    url: '/academy/' },
@@ -66,7 +66,7 @@ const LOCKED = [
   { name: 'The Opening Trainer', page: 'academy-opening-trainer.html',  url: '/academy/opening-trainer/' }
 ];
 /* ⛑ LOCKED IN PLACE WITH THEIR CARDS, 2026-12-09 (his: "Let's lock down the Trivia game and the Sky Run game"): the page is shut
-   as the four above are (§9), and the card stays in its own row, padlocked, as no link (§8). */
+   as the four above are (§9), and the card is off the hall while `nolink` (§8). */
 const CARDS = [
   { slug: 'clearance-delta', name: 'Clearance: DELTA', page: 'games/clearance-delta/index.html', url: '/games/clearance-delta/', hall: 'learn' },
   { slug: 'sky-run',         name: 'Sky Run',          page: 'games/sky-run/index.html',         url: '/games/sky-run/',         hall: 'arcade' }
@@ -101,7 +101,7 @@ for (const p of PROTOS) {
      belonging to some other game can never satisfy this */
   const line = REGISTRY.split('\n').find(l => l.includes("slug:'" + p.slug + "'"));
   if (p.listed) ok(!!line && /nolink:\s*true/.test(line) && !/playable:\s*false/.test(line) && /cat:'dev'/.test(line),
-     p.name + ': is on the workbench row, listed and not linked');
+     p.name + ": is filed under cat:'dev' with nolink, so the hall leaves it off");
   else ok(!!line && /playable:\s*false/.test(line),
      p.name + ': carries playable:false in the registry, so the hall drops the card');
 
@@ -181,9 +181,9 @@ for (const p of EARNED) {
   ok(!!line && /cat:'dev'/.test(line),
      p.name + ": files under cat:'dev', so it lands in the workbench row");
   ok(!!line && /gate:'nrun'/.test(line),
-     p.name + ': carries the earned gate, so the card wears a padlock');
+     p.name + ': carries the earned gate');
   ok(!!line && /nolink:\s*true/.test(line),
-     p.name + ': …and is listed, not linked (his, 2026-12-01)');
+     p.name + ': …and nolink, so it is off the hall either way (his 12-14)');
 
   const m = src.match(/<script>[\s\S]*?pjcc\.nrun\.clean[\s\S]*?<\/script>/);
   ok(!!m, p.name + ': the page reads the earned mark');
@@ -234,7 +234,7 @@ const HALL = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-hall.js'), 'utf8');
 ok(HALL.includes("nrun: '" + MARK + "'"), 'the hall reads the same mark the game writes');
 const descLine = (stripComments(HALL).match(/var descHtml =[\s\S]*?;/) || [''])[0];
 ok(descLine !== '' && !/shut\(/.test(descLine),
-   '…and a shut card gets a padlock and no sentence', descLine.trim().slice(0, 90));
+   '…and the hall says nothing about a shut game', descLine.trim().slice(0, 90));
 
 const NRUN = fs.readFileSync(path.join(ROOT, 'assets/games/notation_run.html'), 'utf8');
 const markBlock = (NRUN.match(/if \([^\n]*G\.diff === 'medium'[\s\S]*?\n  \}/) || [''])[0];
@@ -344,12 +344,13 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
   }
 }
 
-/* ── 8 · LISTED, NOT LINKED (his, 2026-12-01: "disable links for checker town, duel mode, and campaign") ──
-   The hall itself is run, as a stranger and as somebody who earned the mark: three names, and not one link to any of them. */
+/* ── 8 · OFF THE HALL (his 12-14: the locked rooms are hidden; his 12-01 had them listed with no link) ──
+   The hall itself is run, as a stranger, as somebody who earned the mark and as somebody who won the vault: no locked game is
+   on it, no padlock either, and the vault's game is there only once it is won. */
 {
   const SHUT = ['duel', 'marchland', 'checker-town', 'shogi-island', 'reading-room'];
   const NAMES = ['Duel Mode', 'ChessWild: Campaign', 'Checker Town', 'Shogi Island', 'The Reading Room'];
-  const runHall = (hall, earned) => {
+  const runHall = (hall, earned, won) => {
     const el = () => ({ innerHTML: '', className: '', kids: [], appendChild(k) { this.kids.push(k); }, remove() {},
       querySelectorAll() { return []; }, querySelector() { return null; } });
     const grid = el(), host = el();
@@ -357,7 +358,7 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
     host.querySelector = (s) => (s === '.cat-games' ? grid : null);
     const w = { addEventListener() {} };
     const ctx = { window: w, document: { getElementById: () => host, createElement: el }, Date, Array, parseInt, isNaN, String,
-      localStorage: { getItem: (k) => (earned && k === MARK ? '1' : null) } };
+      localStorage: { getItem: (k) => ((earned && k === MARK) || (won && k === 'pjcc.blindfold.unlocked') ? '1' : null) } };
     vm.createContext(ctx);
     vm.runInContext(REGISTRY, ctx);
     vm.runInContext(HALL, ctx);
@@ -366,19 +367,21 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
   for (const [hall, what] of [['all', 'the games hall'], ['dev', 'the Building hall']]) for (const earned of [false, true]) {
     const html = runHall(hall, earned);
     const linked = SHUT.filter((s) => new RegExp('href="/games/(?:' + s + '|campaign)/"').test(html));
-    const missing = NAMES.filter((n) => !html.includes('>' + n + '<'));
-    ok(html.length > 500 && linked.length === 0 && missing.length === 0,
-       what + (earned ? ', the mark earned' : ', a stranger') + ': lists all ' + NAMES.length + ' and links to none of them' +
-       (linked.length ? '  -> linked: ' + linked.join(', ') : '') + (missing.length ? '  -> missing: ' + missing.join(', ') : ''));
+    const shown = NAMES.filter((n) => html.includes('>' + n + '<'));
+    ok(html.length > 500 && linked.length === 0 && shown.length === 0 && !/🔒/.test(html),
+       what + (earned ? ', the mark earned' : ', a stranger') + ': none of the ' + NAMES.length + ' is on it, and no padlock' +
+       (linked.length ? '  -> linked: ' + linked.join(', ') : '') + (shown.length ? '  -> shown: ' + shown.join(', ') : ''));
   }
   ok(/href="\/games\/pirc-protocol\/"/.test(runHall('all', false)) && /href="\/games\/dungeon\/"/.test(runHall('all', false)),
      '…and the other two on the row are still links');
   for (const c of CARDS) {
     const line = REGISTRY.split('\n').find((l) => l.includes("slug:'" + c.slug + "'")) || '';
-    const seen = ['all', c.hall].map((h) => runHall(h, true)).filter((html) => html.includes('>' + c.name + '<') && !html.includes('/games/' + c.slug + '/'));
-    ok(/nolink:\s*true/.test(line) && line.includes("cat:'" + c.hall + "'") && seen.length === 2,
-       c.name + ': padlocked in place, on the games hall and its own ' + c.hall + ' hall, and a link on neither');
+    const off = ['all', c.hall].map((h) => runHall(h, true, true)).filter((html) => !html.includes('>' + c.name + '<') && !html.includes('/games/' + c.slug + '/'));
+    ok(/nolink:\s*true/.test(line) && line.includes("cat:'" + c.hall + "'") && off.length === 2,
+       c.name + ': its row kept in ' + c.hall + ', and off the games hall and its own hall');
   }
+  const vault = (won) => runHall('all', false, won).includes('href="/games/blindfold-puzzles/"');
+  ok(!vault(false) && vault(true), '…and the vault\'s game is on the hall only once it is won (Notation Blitz says so when it is)');
   /* ⚠ AND NO OTHER PAGE IS A WAY IN. A game may send you BACK to the town it was opened from (`from=town`); a page may not
      carry a link to one of the three. */
   const walk = (d, out) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -392,8 +395,8 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
 }
 
 /* ── 9 · LOCKED IN PLACE (his 12-09: "Put a lock on gauntlet and academy on the website") ──────────────────────────────────
-   A page that says `locked: true` is shut by its layout with the one gate; every door to it stays where it stood, padlocked,
-   and is never a link: not in a page, the drawer, the search or the app's shortcuts. */
+   A page that says `locked: true` is shut by its layout with the one gate; every door to it stays where it stood, hidden (his
+   12-14), and is never a link: not in a page, the drawer, the search or the app's shortcuts. */
 {
   for (const p of LOCKED.concat(CARDS)) {
     const file = path.join(ROOT, p.page);
@@ -423,8 +426,23 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
   try { vm.runInNewContext(((/\n  function games\(\) \{[\s\S]*?\n  \}\n/.exec(pj) || [''])[0]) + 'games();',
     { window: { PJCC_GAMES: [{ cat: 'arcade' }, { cat: 'learn', nolink: true }, { cat: 'dev' }, { cat: 'learn' }] }, document: { getElementById: () => li } }); } catch (e) { n = e.message; }
   ok(n === 2, '…and the Projects page counts no locked game among "games you can play"  [' + n + ' of 2]');
-  const lock = fs.readFileSync(path.join(ROOT, '_sass/_pjcc-01-core.scss'), 'utf8');
-  ok(/\.is-locked \{ pointer-events: none; cursor: default; opacity: 0\.55; \}/.test(lock), 'a locked door is dimmed and takes no hover and no click (.is-locked)');
+  /* ⚠ COMPILED, not read (a stray comment closer upstream eats a rule), and comments stripped: sass keeps them, so a rule
+     commented out would still match */
+  const css = require('sass').compileString(fs.readFileSync(path.join(ROOT, 'assets/css/style.scss'), 'utf8').replace(/^---[\s\S]*?---/, ''),
+    { loadPaths: [path.join(ROOT, '_sass')], silenceDeprecations: ['import'] }).css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
+  ok(/\.is-locked\[aria-disabled=(?:"true"|true)\] \{ display: none !important; \}/.test(css), 'a locked room\'s door is hidden where it stood (.is-locked[aria-disabled="true"], his 12-14)');
+  // the rule keys on the attribute: a door that lacks it would show
+  const bare = [];
+  for (const f of WALK(ROOT, []).filter((x) => /\.(?:md|html|js)$/.test(x))) {
+    const src = fs.readFileSync(f, 'utf8');
+    for (const m of src.matchAll(/class="[^"]*\bis-locked\b[^"]*"/g)) {
+      const tag = src.slice(src.lastIndexOf('<', m.index), src.indexOf('>', m.index) + 1);
+      if (!/aria-disabled="true"/.test(tag)) bare.push(path.relative(ROOT, f).replace(/\\/g, '/'));
+    }
+  }
+  const doors = WALK(ROOT, []).filter((x) => /\.(?:md|html|js)$/.test(x) && /class="[^"]*\bis-locked\b/.test(fs.readFileSync(x, 'utf8'))).length;
+  ok(doors >= 5 && bare.length === 0, '…and every locked door on the site carries aria-disabled="true", so the rule finds it  [' + doors + ' files]'
+    + (bare.length ? '  -> ' + bare.join(', ') : ''));
 }
 
 /* ── NO LEADERBOARD FOR A LOCKED GAME (his 12-09: "Take out sand mine depths and Gauntlet and Delta Trivia and anything else

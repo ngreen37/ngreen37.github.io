@@ -574,9 +574,9 @@ body.theme-studio .site-header .site-nav.drawer .page-link.drawer-link:hover { b
   /* SHORT-WINDOW GUARD. `overflow: visible` above means a rail taller than the window cannot
      scroll, so icons past the fold are unreachable; below this cut the scroll comes back.
      ⚠ MEASURED, NEVER DERIVED (a formula sat 250px wrong for months): render
-     `body.nav-collapsed`, take the last `.drawer-link` bottom, add 8. Eight rows end at 776
-     (2026-12-12, Watch went in; seven ended at 698). Re-measure whenever a row comes or goes. */
-  @media (max-height: 783px) {
+     `body.nav-collapsed`, take the last `.drawer-link` bottom, add 8. Six rows end at 620
+     (2026-12-14: the two locked rows are hidden; eight ended at 776). Re-measure whenever a row comes or goes. */
+  @media (max-height: 627px) {
     body.nav-collapsed .site-header .site-nav.drawer { overflow: hidden auto; }
   }
   body.nav-collapsed .site-header .site-nav.drawer .page-link.drawer-link { position: relative; justify-content: center; padding: 11px 0; }

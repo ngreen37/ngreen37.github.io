@@ -6,7 +6,7 @@ permalink: /educators/
 
 <div class="ed-hero selectable">
   <div class="ed-kicker">ChessWild Chess Academy · for classrooms &amp; curious minds of any age</div>
-  <p class="ed-sub">The ChessWild Chess Academy &#128274; teaches chess the way anyone actually learns — through a cartoon they care about, with Auston and Milo from the P&JCC series doing the teaching. It's geared for kids and classrooms, but built to be genuinely enjoyable for <strong>all ages</strong>. Free to use today, and it drops straight into a classroom: offline, kid-safe, and standards-friendly.</p>
+  <p class="ed-sub">The ChessWild Chess Academy teaches chess the way anyone actually learns — through a cartoon they care about, with Auston and Milo from the P&JCC series doing the teaching. It's geared for kids and classrooms, but built to be genuinely enjoyable for <strong>all ages</strong>. Free to use today, and it drops straight into a classroom: offline, kid-safe, and standards-friendly.</p>
 </div>
 
 <!-- WHY IT WORKS -->

@@ -28,10 +28,10 @@ window.PJCC_GAMES = [
   // floating 将 glyph on the splash, which meant the `isle` hall at /games/isle/ existed and was
   // EMPTY — both of its cards were these two lines. ⚠ Re-commenting them empties that hall again.
   // ⛑ ON THE WORKBENCH AND SHUT, 2026-12-09 (his: "Put Shogi island and reading room down in the development section and put
-  // a lock on it"): listed with a padlock and no link, the page on the typed key (locked: true). /games/isle/ is empty again.
+  // a lock on it"): off the hall while `nolink` (his 12-14), the page on the typed key (locked: true). /games/isle/ is empty again.
   { slug:'shogi-island',      name:'Shogi Island',       cryptic:'Foreign rules. Familiar war',      icon:'将', accent:'#fcbcb0', cat:'dev', nolink:true, score:['shogi-island','solved'] },
   // ⛑ LOCKED IN PLACE, 2026-12-09 (his: "Let's lock down the Trivia game and the Sky Run game"), this and sky-run below: the
-  // card stays in its own row, padlocked and no link (nolink); the page is on the typed key (locked: true). test:proto.
+  // card is off the hall while `nolink` (his 12-14); the page is on the typed key (locked: true). test:proto.
   { slug:'clearance-delta',   name:'Clearance: DELTA',   cryptic:'Chess Trivia game',              icon:'Δ', accent:'#ff77a8', cat:'learn', nolink:true, score:['clearance-delta','score'] },
   // ⛑ OPENED IN THE SAME BREATH, and `soon:true` came OFF with it — the room shipped
   // 2026-06-22 and a "coming soon" ribbon on a finished game is the card lying about itself.
@@ -64,13 +64,12 @@ window.PJCC_GAMES = [
   // and delete the gate script in the page when either one is ready to be met.
   { slug:'follow-the-dog',    name:'Follow the Dog',     cryptic:'Trust the run. Follow her',        icon:'✦', accent:'#8fb8ff', cat:'dev', playable:false },
   { slug:'chess-city',        name:'Chess City',         cryptic:'Platform the cursed board — the pieces have teeth',    icon:'♜', accent:'#ff5b6e', cat:'dev', score:['chess-city','score'], neu:'2026-06-25', playable:false },
-  /* ⛑ `nolink:true` = LISTED, NOT LINKED (2026-12-01, his: "Let's get Duel Mode onto the Development list, and disable
-     links for checker town, duel mode, and campaign … I'll test them on the saved PC version"). pjcc-hall.js writes the
-     name and no link, for anybody, the earned mark or not. `test:proto` runs the hall and counts. */
+  /* ⛑ `nolink:true` = OFF THE HALL (his 12-14: the locked rooms are hidden; 12-01 had them listed with no link, "I'll test
+     them on the saved PC version"). pjcc-hall.js skips them for anybody, the earned mark or not; `test:proto` runs the hall. */
   /* ⛑⛑ OFF THE TYPED KEY AND ONTO THE WORKBENCH, 2026-09-07. Dropping `playable:false` puts
      the card on the hub at all; `cat:'dev'` files it in the workbench ROW, not the grid.
      ⚠⚠ THE DOOR IS STILL SHUT: `gate:'nrun'` is EARNED, and by his instruction nothing on the
-     site says what earns it — padlock, no sentence.
+     site says what earns it: the hall does not list it until the mark is banked.
      ⚠ Checker Town opens it from the Sand Mine camp's portal (the Arcade came off the map
      2026-10-03); `test:town` checks every game behind a ring is still on this list. */
   { slug:'marchland',         name:'ChessWild: Campaign',cryptic:'Ten holdings and a border that moves',  icon:'⚄', accent:'#c9a7ff', cat:'dev', gate:'nrun', nolink:true },

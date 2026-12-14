@@ -383,8 +383,8 @@ permalink: /dossier/
     // by it"). The heading stays and now belongs to the two rows below it — the Gauntlet
     // climb and the puzzle rating — which are the same question answered with numbers
     // instead of a diagram, and were always the part with a brag in them.
-    var html = '<h2 class="dsr-h">The Journey</h2>';
-    // ⛑ the Gauntlet is locked (his 12-09): the climb stands here, padlocked, leading nowhere
+    var html = '<h2 class="dsr-h">The Journey</h2>', journeyShown = 0;
+    // ⛑ the Gauntlet is locked (his 12-09): the climb stands here, hidden (his 12-14), leading nowhere
     html += '<div class="dsr-climb is-locked" aria-disabled="true">' +
       '<span class="dsr-climb-glyph">♛</span><span>' + climbLine + '</span><span class="dsr-climb-go">&#128274;</span></div>';
 
@@ -398,6 +398,7 @@ permalink: /dossier/
     try {
       var pz = PJCC.puzzleRating ? PJCC.puzzleRating() : null;
       if (pz && pz.solved > 0) {
+        journeyShown++;
         html += '<a class="dsr-climb" href="/games/fork-in-the-road/">' +
           '<span class="dsr-climb-glyph">♟</span><span>Puzzles · <b>rated ' + pz.rating + '</b>' +
           ' — ' + pz.solved + ' solved' + (pz.peak > pz.rating ? ' · peak ' + pz.peak : '') + '</span>' +
@@ -454,11 +455,14 @@ permalink: /dossier/
     var boardRows = [];
     try { boardRows = (window.PJCC && PJCC.townBoard) ? PJCC.townBoard() : []; } catch (e) { boardRows = []; }
     if (boardRows.length) {
+      journeyShown++;
       html += '<div class="dsr-board"><p class="dsr-board-cap">Your board — <b>' +
         boardRows.length + ' of 16</b>, where you stood them</p>' +
         '<div id="dsr-board-mount"></div></div>';
     }
 
+    // a locked row is hidden, so with no other row the heading would stand over nothing
+    if (!journeyShown) html = html.replace('<h2 class="dsr-h">The Journey</h2>', '');
     html += '<h2 class="dsr-h">Achievements</h2><div class="dsr-ach-grid">';
     PJCC.earnedAchievements(prof, stats).forEach(function (a) {
       html += '<div class="dsr-ach ' + (a.earned ? 'got' : 'locked') + '">' +
