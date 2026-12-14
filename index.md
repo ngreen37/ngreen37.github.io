@@ -25,7 +25,8 @@ description: Free chess for everyone — play a real game, solve a puzzle, or wa
 </ul>
 
 <style>
-/* ── THE TITLE SCREEN — the charcoal is theme-hall's (the drawer's), so the front door and the rooms are one family ── */
+/* ── THE TITLE SCREEN — the charcoal is theme-hall's (the drawer's), so the front door and the rooms are one family.
+   Its three doors are `.ts-menu` in _pjcc-25-front-door.scss: the 404 has the same three. ── */
 body.title-screen main.page-content { padding-top: 0; padding-bottom: 0; }
 body.title-screen main.page-content > .wrapper { position: relative; isolation: isolate; box-sizing: border-box;
   max-width: none; margin: 0; padding: 48px 20px; min-height: calc(100svh - 59px); overflow: hidden;
@@ -44,22 +45,6 @@ body.title-screen .page-card { width: min(470px, 100%); margin: 0; padding: 0; b
   border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.title-screen .page-body { line-height: 1.3; }
 
-.ts-menu { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.ts-menu li { margin: 0; }
-/* ⚠ an anchor card sets color for its whole subtree, or the global link purple leaks into it ([[front-door-palette]]) */
-.ts-go { display: flex; align-items: center; gap: 16px; min-height: 66px; padding: 10px 22px; box-sizing: border-box;
-  border-radius: 14px; background: rgba(22, 24, 29, 0.78); border: 1px solid rgba(255, 255, 255, 0.24);
-  font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 23px; color: #ffffff; text-decoration: none;
-  text-align: left; transition: background-color 0.15s, border-color 0.15s; }
-.ts-go:hover, .ts-go:focus-visible { background: rgba(38, 42, 49, 0.9); border-color: rgba(255, 255, 255, 0.5); color: #ffffff; }
-.ts-go:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
-/* the ONE green fill; its hover goes deeper, never brighter. Every word on it is pure white (5.07:1). */
-.ts-go--play { background: #2e7d47; border-color: #3f9a5c; }
-.ts-go--play:hover, .ts-go--play:focus-visible { background: #24663a; border-color: #3f9a5c; }
-.ts-go .cm { width: 42px; height: 42px; flex: none; display: inline-block; }
-.ts-go b { font-weight: 700; }
-.ts-k { margin-left: auto; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #ffffff; }
-
 body.title-screen .page-note-out { margin: 4px 0 0; color: #e3e6ec; font-size: 14px; font-weight: 600;
   letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
 
@@ -76,8 +61,6 @@ body.title-screen .town-weather-glass, body.title-screen .town-weather-overlay {
   body.title-screen main.page-content > .wrapper { min-height: calc(100svh - 62px); padding: 36px 16px; gap: 20px; }
   /* taller than the screen, so the board's own chesswild.com watermark falls below it */
   body.title-screen main.page-content > .wrapper::before { background-size: auto 116%; background-position: 50% 0; }
-  .ts-go { font-size: 20px; min-height: 60px; padding: 10px 16px; gap: 12px; }
-  .ts-k { font-size: 12px; }
   body.title-screen .page-note-out { font-size: 12px; letter-spacing: 0.1em; }
 }
 

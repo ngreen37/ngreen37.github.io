@@ -951,6 +951,28 @@ console.log('\n── HOUSE RULES ───────────────�
       + (locked.length ? ' · LOCKED: ' + locked.join(', ') : '') + (egg ? '' : ' · THE /classified/ DOOR IS GONE'));
 }
 
+/* ── HIS 12-14: "do numbers five and 6" — the 404 wears the site's look, and keeps his SIGNAL LOST egg (_pjcc/easter-eggs.md) ── */
+{
+  const src = fs.readFileSync(path.join(ROOT, '404.html'), 'utf8').replace(/\r\n/g, '\n');
+  const fm = (/^---\n([\s\S]*?)\n---\n/.exec(src) || ['', ''])[1];
+  const body = src.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '');
+  const doors = [...body.matchAll(/<a class="ts-go([^"]*)" href="\{\{ '([^']+)' \| relative_url \}\}"[^>]*>[\s\S]*?<b>([^<]+)<\/b>/g)]
+    .map((m) => m[3] + ' ' + m[2] + (/\bts-go--play\b/.test(m[1]) ? ' (green)' : ''));
+  /* ⚠ COMPILED, not read (the echo is a nested `&::after`), and comments stripped: sass keeps them, so a rule commented
+     out would still match */
+  const css = require('sass').compileString(fs.readFileSync(path.join(ROOT, 'assets/css/style.scss'), 'utf8').replace(/^---[\s\S]*?---/, ''),
+    { loadPaths: [path.join(ROOT, '_sass')], silenceDeprecations: ['import'] }).css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
+  const egg = /<div class="lost-signal-code"[^>]*>404<\/div>/.test(body)
+    && /<h1 class="lost-signal-title" data-text="SIGNAL LOST">SIGNAL LOST<\/h1>/.test(body)
+    && /\.lost-signal-title::after \{ content: attr\(data-text\);[^}]*animation: title-echo-glitch /.test(css)
+    && /@keyframes title-echo-glitch \{/.test(css);
+  check('the 404 is in the site\'s look (his 12-14): charcoal, the front door\'s three doors and a way home, unindexed, and his glitching SIGNAL LOST over the faint 404',
+    /^layout: page$/m.test(fm) && /^permalink: \/404\.html$/m.test(fm) && /^noindex: true$/m.test(fm) && /^body_class: theme-hall\b/m.test(fm)
+      && doors.join() === 'Play Chess /games/park-tables/ (green),Solve /games/fork-in-the-road/,Watch /watch/'
+      && /<a href="\{\{ '\/' \| relative_url \}\}">/.test(body) && /localStorage\.setItem\('frag_404', '1'\)/.test(body) && egg,
+    doors.join(' · ') + (egg ? '' : ' · THE GLITCH IS GONE'));
+}
+
 /* ── HIS 12-09: "AM I GOING TO GET NOTIFIED SOMEHOW THAT SOMEONE CHALLENGES ME?" ─────────────────
    On the site, yes: Play Chess in the menu counts the Challenge McPuppy tables waiting on the Creator.
    pjcc-mymove.js runs here for real, against a fake account and a fake table list. */

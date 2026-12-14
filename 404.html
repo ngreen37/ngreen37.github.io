@@ -1,26 +1,24 @@
 ---
-layout: easter-eggs
+layout: page
 title: Signal Lost
 permalink: /404.html
-fragment_key: frag_404
+own_title: true
+noindex: true
+sitemap: false
+body_class: theme-hall lost-signal
 ---
 
-<div class="lost-signal-page">
-
-  <div class="lost-signal-ping">⊘</div>
-  <div class="lost-signal-code">404</div>
+{%- comment -%} The 404 (his 12-14: "do numbers five and 6"). ⛑ The glitching SIGNAL LOST, its echo and the faint 404 behind
+     it are HIS egg (_pjcc/easter-eggs.md); the rest is the site's own look and the front door's three doors. {%- endcomment -%}
+<div class="ls">
+  <div class="lost-signal-code" aria-hidden="true">404</div>
   <h1 class="lost-signal-title" data-text="SIGNAL LOST">SIGNAL LOST</h1>
-  <div class="lost-signal-sub">WE COULD NOT FIND THAT PAGE</div>
-
-  <div class="lost-signal-body">
-    <p class="lost-signal-msg">The page you were looking for does not exist.</p>
-    <p class="lost-signal-msg">Or it existed, and someone burned it.</p>
-    <div class="lost-signal-divider">— — —</div>
-    <p class="lost-signal-lore">Last known coordinates:&nbsp; <span style="opacity:0.5;">████████████</span></p>
-    <p class="lost-signal-lore">Agent on record:&nbsp; <span style="opacity:0.5;">████████</span></p>
-    <p class="lost-signal-lore">Reason for removal:&nbsp; <span style="opacity:0.5;">██████████████████████</span></p>
-  </div>
-
-  <a href="/" class="classified-return-btn">⊘ &nbsp; RETURN TO SURFACE</a>
-
+  <p class="ls-say">We couldn't find that page.</p>
+  <ul class="ts-menu">
+    <li><a class="ts-go ts-go--play" href="{{ '/games/park-tables/' | relative_url }}"><i class="cm" data-pc="N" aria-hidden="true">N</i><b>Play Chess</b></a></li>
+    <li><a class="ts-go" href="{{ '/games/fork-in-the-road/' | relative_url }}"><i class="cm" data-pc="B" aria-hidden="true">B</i><b>Solve</b></a></li>
+    <li><a class="ts-go" href="{{ '/watch/' | relative_url }}"><i class="cm" data-pc="Q" aria-hidden="true">Q</i><b>Watch</b></a></li>
+  </ul>
+  <p class="ls-home"><a href="{{ '/' | relative_url }}">Back to the front door</a></p>
 </div>
+<script>try { localStorage.setItem('frag_404', '1'); } catch (e) {}</script>

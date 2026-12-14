@@ -1,95 +1,27 @@
 /* =============================================================
-   404 Signal Lost Page
+   404 — Signal Lost (his 12-14: the ChessWild look). ⛑ The title's glitch echo and the faint 404
+   behind it are HIS egg (_pjcc/easter-eggs.md); keep both.
    ============================================================= */
 
-.lost-signal-page {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 80px 28px;
-  text-align: center;
+.ls { max-width: 470px; margin: 0 auto; padding: 8px 0 4px; text-align: center; }
+.lost-signal-code { position: relative; z-index: 0; margin-bottom: -0.62em; font-family: 'Poppins', sans-serif;
+  font-weight: 800; font-size: 150px; line-height: 1; letter-spacing: -6px; color: rgba(255, 255, 255, 0.07); }
+.lost-signal-title { position: relative; z-index: 1; margin: 0 0 10px; font-family: 'Poppins', sans-serif;
+  font-size: clamp(40px, 9vw, 76px); font-weight: 800; line-height: 1.1; letter-spacing: -2px; color: #ffffff;
+  &::after { content: attr(data-text); position: absolute; inset: 0; color: rgba(107, 255, 184, 0.5); pointer-events: none;
+    animation: title-echo-glitch 9s step-end infinite; }
 }
-
-.lost-signal-ping {
-  font-size: 60px;
-  color: #ff8c00;
-  margin-bottom: 18px;
-  display: block;
-  animation: radar-ping 2.2s ease-in-out infinite;
-}
-
-.lost-signal-code {
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 130px;
-  color: rgba(255, 140, 0, 0.09);
-  line-height: 1;
-  letter-spacing: -6px;
-  margin-bottom: -62px;
-  position: relative;
-  z-index: 0;
-}
-
-.lost-signal-title {
-  font-family: 'Poppins', sans-serif;
-  font-size: clamp(40px, 9vw, 76px);
-  font-weight: 800;
-  color: #ff8c00;
-  letter-spacing: -2px;
-  position: relative;
-  z-index: 1;
-  margin-bottom: 10px;
-
-  &::after {
-    content: attr(data-text);
-    position: absolute;
-    inset: 0;
-    color: rgba(255, 200, 0, 0.35);
-    pointer-events: none;
-    animation: title-echo-glitch 9s step-end infinite;
-  }
-}
-
 @keyframes title-echo-glitch {
   0%, 87%, 100% { opacity: 0; transform: none; }
   88% { opacity: 1; transform: translateX(-5px); clip-path: inset(20% 0 58% 0); }
   89% { opacity: 1; transform: translateX(5px);  clip-path: inset(52% 0 14% 0); }
   90% { opacity: 0; }
 }
-
-.lost-signal-sub {
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  color: rgba(255, 140, 0, 0.42);
-  margin-bottom: 44px;
-  text-transform: uppercase;
-}
-
-.lost-signal-body {
-  max-width: 520px;
-  margin: 0 auto 52px;
-  text-align: left;
-}
-
-.lost-signal-msg {
-  font-size: 15px;
-  color: rgba(255, 140, 0, 0.78);
-  line-height: 1.8;
-  margin-bottom: 6px;
-}
-
-.lost-signal-divider {
-  text-align: center;
-  color: rgba(255, 140, 0, 0.16);
-  letter-spacing: 0.4em;
-  margin: 28px 0;
-}
-
-.lost-signal-lore {
-  font-family: 'Share Tech Mono', monospace;
-  font-size: 12px;
-  color: rgba(255, 140, 0, 0.36);
-  margin-bottom: 7px;
-}
+html.reduce-flourish .lost-signal-title::after { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .lost-signal-title::after { animation: none; opacity: 0; } }
+.ls-say { margin: 0 0 26px; font-size: 17px; color: var(--hall-ink-2, #b9c0cb); }
+.ls-home { margin: 20px 0 0; font-size: 15px; }
+@media (max-width: 700px) { .lost-signal-code { font-size: 110px; } }
 
 /* =============================================================
    Chess Lessons — Game Feed

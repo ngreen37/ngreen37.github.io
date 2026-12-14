@@ -109,11 +109,12 @@ The full post index in amber classified format. Not linked from nav — discover
 - Visiting marks `frag_dispatch` in localStorage
 
 ### /404.html
-Custom 404 "Signal Lost" page.
+Custom 404 "Signal Lost" page, in the ChessWild look since 2026-12-14 (his "do numbers five and 6"):
+the charcoal room, "We couldn't find that page.", the front door's three doors and a way home.
 - Large faint "404" behind the title
-- "SIGNAL LOST" glitch title with echo afterimage
-- Redacted lore fields and coordinates
+- "SIGNAL LOST" glitch title with echo afterimage (the echo is the site's mint now; it was gold)
 - Visiting marks `frag_404` in localStorage
+- The redacted lore fields, the radar ping and the CRT bursts left with the orange page (restore = `842c358:404.html`)
 
 ### /characters/the-queen/ — RETIRED 2026-07-16
 The CLEARANCE DENIED page, Princess's `[QUEEN]` trait link, and her Ascension panel were
@@ -161,7 +162,7 @@ Once per calendar day, chess pieces fall from the top of the screen on the home 
 On the home page, once you scroll past the hero section, the site header enters a "signal disruption" state — a subtle flicker animation signals you've left the surface.
 
 ### CRT Glitch (Classified Theme)
-Pages using `layout: easter-eggs` (classified, archive, dispatch, 404) get periodic CRT scanline glitch bursts — a brief horizontal-shift distortion every ~24 seconds.
+Pages using `layout: easter-eggs` (classified, archive, dispatch) get periodic CRT scanline glitch bursts — a brief horizontal-shift distortion every ~24 seconds.
 
 ---
 
