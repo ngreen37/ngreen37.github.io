@@ -20,7 +20,9 @@ wordmark: true
 # play.solve.learn near ChessWild.com"). They used to be the first line inside the card; the
 # name and its tagline are one lockup, and splitting them across the card's edge meant the
 # sheet opened on a fragment of a thought. Proper caps are his call too, same batch.
-tagline_outside: Play. Solve. Learn.
+# ⚑ Learn → Watch 2026-12-13 (his, with the three columns): the words are the page's columns now, and the
+# Academy is locked. _includes/tagline.html draws them.
+tagline_outside: Play. Solve. Watch.
 # ...and the three facts close the page from OUTSIDE it (same batch: "put free · no account ·
 # works offline below the white box and into the blue"). Printed by _layouts/page.html after
 # the card — see the note there for why it can't be done from inside the page.
@@ -52,7 +54,7 @@ tagline_outside: Play. Solve. Learn.
 sky_note: 'Free · No Account Required · Works Offl<a class="tg-x" href="/classified/" tabindex="-1" aria-hidden="true"><i class="tg-x-glyph">i</i></a><i class="sr-only">i</i>ne'
 body_class: theme-chess
 tab_title: ChessWild.com — free chess for everyone
-description: Free chess for everyone — play a real game, solve a puzzle, or learn from scratch. Set in the world of Princess and the Journey to Chess City, by McPuppy Studios.
+description: Free chess for everyone — play a real game, solve a puzzle, or watch a video. Set in the world of Princess and the Journey to Chess City, by McPuppy Studios.
 ---
 
 {% comment %} ══════════════════════════════════════════════════════════════════════════
@@ -130,116 +132,44 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
      swallows everything down to the real closing tag. It cost a confusing render on
      projects.md once, where the same warning is written, and it cost one here too: the
      whole board and all four doors silently vanished from a repro. ═══════ {%- endcomment -%}
-{%- comment -%} ══ HEADING COVERAGE (2026-08-13, the accessibility lens of a four-lens sweep)
-     The probe found the whole front door carrying exactly TWO headings — `<h1>ChessWild.com`
-     out on the sky, and `<h2>More Ways In` over the door grid. Heading ORDER was perfect,
-     which is why three previous a11y passes called this page clean: order is what a checker
-     measures, and COVERAGE is what a person uses.
-
-     A screen-reader user skims by heading. On this page that skim returned the site's own
-     name and one section — the board, the button, the regulars count and the three proofs
-     were all inside an unnamed region, so the single most important thing here announced
-     itself as nothing at all.
-
-     ⭐ THE FIX IS THE ONE `/pjcc/` ALREADY USES (2026-07-24, same finding one page over): a
-     visually-hidden `<h2>` per section, wired with `aria-labelledby` so the region's
-     accessible name and its heading are ONE string and cannot drift apart. `.sr-only` is in
-     `_pjcc-10-a11y.scss` and predates this — do not re-invent it.
-     ⚠ ZERO VISUAL CHANGE, and that is the point: this buys nothing for a sighted visitor and
-     it is not supposed to. Verified in a render, not assumed. {%- endcomment -%}
-<section class="mc-table" aria-labelledby="h-play">
-<h2 id="h-play" class="sr-only">Play Chess Now</h2>
-<section class="mc-hero">
-    {%- comment -%} ⚠ The title is NOT in this block — the layout prints it above the card,
-             on the sky, via `title_outside: true` in the front matter. It was 64px of the hero's
-             left column, which meant the sheet opened by announcing its own name to someone who
-             had just typed it in. What is left here is the sentence and the button. {%- endcomment -%}
-    {%- comment -%} ══ BARE MINIMUMS (2026-07-28) ═══════════════════════════════════════
-         Nate: "The descriptions on the home page are ALL too long… These are chess people.
-         They are curious, intelligent, and they'll figure it out as they go. Redo the home
-         page descriptions with bare minimums."
-
-         Every line below was cut to the shortest TRUE version of itself. The rule used was:
-         say the thing, don't sell the thing — a chess player reading "one move wins" already
-         knows what a puzzle is and doesn't need to be told it will explain itself. Word count
-         across the page went 186 → 71. Nothing was cut that was a FACT (the referee, the free
-         review, the offline play all survive); what went was the sentence explaining the fact
-         after it had already landed. {%- endcomment -%}
-    {%- comment -%} THREE WORDS (2026-08-04, Nate: "let's go with 'Play, Solve, Learn'. I like
-         that. Make it just those three words. Put it somewhere basic.").
-
-         ⚠ THEY LEFT THIS BLOCK LATER THE SAME DAY ("put the tagline play.solve.learn near
-         ChessWild.com"). They are `tagline_outside` in the front matter now and stand beside
-         the title on the sky — the name and its tagline are one lockup, and the card's edge
-         was running through the middle of it. {%- endcomment -%}
-
-    {%- comment -%} ══ THE PILL BECAME A BOX (2026-08-04) ══════════════════════════════════
-         Nate: "where the green pill Play Chess — make it instead a box like the others, but
-         keep it above the others and make it more prominent" + "put Play Now more prominent".
-
-         So the page's one call to action is still exactly one thing; it changed SHAPE. A pill
-         is a control — it says "submit". A box is a DOOR, and the four things under it are
-         doors, so a pill floating above four doors was the primary action wearing the wrong
-         costume. Now the set is five doors and the first one is bigger, greener and named the
-         same thing the drawer names it: **Play Chess** (both said Play Now until 12-09; this door until 12-10).
-
-         ⚠ THE PAGE'S ONE LAW SURVIVES THE RESHAPE. There is still exactly ONE filled green
-         thing on this page and everything else is quieter than it. `.mc-lead` is the only
-         card with a green wash, a green rule and a green arrow; the other four are paper. If
-         a second box ever goes green, the page has regressed to the problem the front door
-         was built to fix.
-
-         Park Tables is still where it points, for the reason it always did: it is the only
-         door where a stranger is *playing* in two taps — a park regular seats you instantly,
-         no account, real rules, a real clock.
-
-         ⚑ "McPuppy" → "The Creator" in the subline (2026-08-08, his call). A stranger on the
-         front door has no idea who McPuppy is; the third opponent read as a fourth bot name.
-         "The Creator" says what it is — the person who built this will play you — and Park
-         Tables already uses exactly that phrase on the table itself ("The Creator plays
-         back."), so the door and the room now say the same word. {%- endcomment -%}
-    {%- comment -%} The left column: the green door, the resume line (returning players only), the proofs.
-         ⚠ A plain div, not `display: contents`: `order: -1` on the board is the whole phone layout.
-         ⚑ The bench came off 2026-12-12, his: "Take the Whos at the tables out of the front page".
-         test:regulars fails it put back. {%- endcomment -%}
-    <div class="mc-lead-col">
-    <a class="mc-door mc-lead" href="{{ '/games/park-tables/' | relative_url }}">
-      <span class="mc-door-ico" aria-hidden="true">&#9822;</span>
-      <b>Play Chess</b>
-      <span class="mc-lead-arw" aria-hidden="true">&rarr;</span>
-    </a>
-
-    {%- comment -%} Puzzle rating + solved clean for someone who has played; hidden for a stranger.
-         ⚠ BELOW the green door: filled in after load, so above it the button would jump. {%- endcomment -%}
-    <p class="mc-resume" id="mc-resume" data-href="{{ '/games/fork-in-the-road/' | relative_url }}" hidden></p>
-
-
-    {%- comment -%} ── THE HONEST STRIP, MOVED UP (his #2) ──────────────────────────────────
-         These three lines used to close the page out, under the doors. They are PROOFS, and a
-         proof does its work next to the ask — so they now stand beside the green button
-         instead of 1,600px below it.
-
-         ⚑ CUT AND SHRUNK, same day (Nate: "find a way to make the three points a bit smaller
-         and less words"). 34 words → 17, and the type came down a step. What survived is the
-         CLAIM plus the shortest thing that makes it checkable; what went was the sentence
-         explaining a claim that had already landed — the same rule as the 2026-07-28 "bare
-         minimums" pass, applied to the strip that pass never touched.
-
-           was: A perft-verified referee, with Stockfish as a second opinion.
-           now: Perft-verified, with Stockfish behind it.
-           was: Free, in your browser, forever.       now: Free, forever.
-           was: The arcade and the engine cache on first visit.
-           now: Cached on first visit.
-
-         ⚠ "Perft-verified" STAYS. It is the one word on the page a chess programmer will
-         recognize as a real claim rather than a boast, and shortening it to "verified" would
-         cost the whole proof to save two syllables ([[accuracy-above-all]]). {%- endcomment -%}
-    <ul class="mc-true">
-      <li><b>The chess is real.</b> Perft-verified, with Stockfish behind it.</li>
-      <li><b>Every game gets a review.</b> Free, forever.</li>
-      <li><b>It works on a plane.</b> Cached on first visit.</li>
-    </ul>
+{%- comment -%} ══ PLAY · SOLVE · WATCH (2026-12-13) ════════════════════════════════════════════════
+     His: "let's go with number two. Play. Solve. Watch. Move the rating under the puzzle. Show only open
+     rooms on the front door. Fill the empty column as well". Three equal columns, one per word of the
+     tagline: the green door with his board, the puzzle with the rating under it, his newest video. One
+     column on a phone, in the same order.
+     ⛑ OPEN ROOMS ONLY: a locked room keeps its padlock in the menu and comes back here when it opens
+     (test:style fails a locked card). More Ways In went with this: Watch, Games Hall, the Gauntlet,
+     Puzzles, Academy, and the tournament card with its date gate. Restore from git.
+     ⚠ ONE GREEN FILL on this page, the Play card; green WORDS use --fd-go-ink ([[front-door-palette]]).
+     ⚠ His copy rule (07-28): the shortest TRUE version of every line. {%- endcomment -%}
+<div class="mc-table">
+<div class="mc-three">
+  <section class="mc-col mc-col--play" aria-labelledby="h-play">
+    <h2 class="mc-eye" id="h-play">Play</h2>
+    {%- comment -%} ⚠ A CARD WITH ITS LINK STRETCHED OVER IT, not one big anchor: inside an anchor the proofs
+         would be the link's name ("Play Chess The chess is real…"). The link's ::after covers the card, so
+         the proofs pause on the CARD's hover (script below). The picture is his board, from the Every Piece
+         Short. {%- endcomment -%}
+    <div class="mc-lead">
+      <img class="mc-lead-art" src="{{ '/assets/images/board/board-3d-540.webp' | relative_url }}"
+        srcset="{{ '/assets/images/board/board-3d-540.webp' | relative_url }} 540w, {{ '/assets/images/board/board-3d-1080.webp' | relative_url }} 1080w"
+        sizes="(max-width: 760px) 240px, 400px" width="540" height="385" alt="" decoding="async">
+      <a class="mc-lead-go" href="{{ '/games/park-tables/' | relative_url }}">
+        <span class="mc-lead-ico" aria-hidden="true">&#9822;</span>
+        <b>Play Chess</b>
+        <span class="mc-lead-arw" aria-hidden="true">&rarr;</span>
+      </a>
+      {%- comment -%} ⚠ "Perft-verified" STAYS: the one claim a chess programmer can check ([[accuracy-above-all]]). {%- endcomment -%}
+      <ul class="mc-true">
+        <li><b>The chess is real.</b> Perft-verified, with Stockfish behind it.</li>
+        <li><b>Every game gets a review.</b> Free, forever.</li>
+        <li><b>It works on a plane.</b> Cached on first visit.</li>
+      </ul>
     </div>
+  </section>
+  <section class="mc-col mc-col--solve" aria-labelledby="h-solve">
+    <h2 class="mc-eye" id="h-solve">Solve</h2>
+    <div class="mc-solve">
 
   {%- comment -%} ══ THE BOARD IS THE BUTTON (2026-07-28) ══════════════════════════════════
        Nate: "I love the Board is the Button idea — let's do it, with the risk in mind."
@@ -376,107 +306,23 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
          {%- endcomment -%}
     <p class="mcb-say" id="mcb-say">White to play. <b>Mate in one.</b><span class="mcb-hint" id="mcb-hint" hidden>Pick up a white piece to start.</span></p>
   </div>
-</section>
-</section>
-
-{%- comment -%} ⚠ THE HEADING MUST NOT COUNT THE BOXES. Play Now is promoted OUT of this
-     grid into the hero as `.mc-lead`, so these four are the REST of the set, not the whole
-     of it — "More ways in", never "Four ways in". Games Hall takes the freed slot, which
-     keeps the grid at four and gives the page its one link to every game on the site.
-     {%- endcomment -%}
-<h2 class="mc-h2">More Ways In</h2>
-<div class="mc-doors">
-  <a class="mc-door" href="{{ '/wc/' | relative_url }}" data-until="2026-12-11" data-video-door="wc2026">
-    <span class="mc-door-ico" aria-hidden="true">&#9818;&#xFE0E;</span>
-    <b>World Championship</b>
-  </a>
-  {%- comment -%} ⭐ THE TOURNAMENT DOOR (his 11-26: "a link to /wc/ on the homepage"; his 11-27: first in the grid, and "pull
-       the prediction after december 11th - but we can use the same process for other tournaments"). The one-line script
-       under this grid removes it once the viewer's own date is past `data-until`, so the pull needs no deploy. Next
-       tournament: this same card with its page, its series and its last day. {%- endcomment -%}
-  <a class="mc-door mc-door--watch" href="{{ '/watch/' | relative_url }}" data-video-door="*">
-    <span class="mc-door-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="1.25em" height="1.25em" focusable="false"><path d="M8 2.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="2.5" y="6.5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 10.3v6.4l5.3-3.2z" fill="currentColor"/></svg></span>
-    <b>Watch</b>
-  </a>
-  {%- comment -%} ⭐ THE WATCH DOOR (his 12-12 pick #1): his newest video's poster, and a tap plays it on /watch/
-       (pjcc-video.js `door`). ⚠ It stays RIGHT AFTER the tournament card: `.mc-door[data-until] + .mc-door--watch` hides it
-       while one stands, or the grid goes to seven. {%- endcomment -%}
-  <a class="mc-door" href="{{ '/games/' | relative_url }}">
-    <span class="mc-door-ico" aria-hidden="true">&#9654;</span>
-    <b>Games Hall</b>
-  </a>
-  {%- comment -%} ══ THE REAL DOOR, ON THE FRONT DOOR (2026-08-04) ═══════════════════════════
-       Nate: "add the appropriate gauntlet door to the gauntlet box."
-
-       APPROPRIATE IS THE OPERATIVE WORD, and it is why this is markup plus twenty lines of
-       script rather than a picture. The Gauntlet door is not one drawing — it is ten, one per
-       floor, plus six grandeur tiers, and the hall and the game both hydrate it from the climb
-       in localStorage so the leaf hanging in the arch belongs to the room you are about to
-       walk into. A brand-new visitor gets floor one: the tattered cloth. Someone eight floors
-       up gets the Vice President's door and a richer arch. Same partial, same rules, no fork —
-       see [[gauntlet-door-one-file]]: `_pjcc-21-gauntlet-door.scss` is the single source, and
-       the one thing that must never happen is a fourth copy of these rules.
-
-       ⚠ IT IS A <span>, NOT AN <a>. Every other copy of this door on the site IS the link;
-       here the CARD is the link, and an anchor inside an anchor is invalid HTML that browsers
-       silently unnest — which would have broken the card, not just the door. Nothing in the
-       partial requires an anchor, so the arch is spans and the card carries the href.
-
-       ⚠ IT BRINGS GOLD AND PURPLE BACK ONTO A PAGE THAT BANNED BOTH ([[front-door-palette]]).
-       That is deliberate and it is his call: the brass arch IS the Gauntlet's livery, and a
-       de-brassed one would be a fifth door look on a site whose whole rule is that there is
-       one. It is contained — a lit doorway sitting on paper, inside one card, at 46×60 instead
-       of the canonical 78×100 so the row of four stays a row of four. {%- endcomment -%}
-  <div class="mc-door mc-door--gauntlet gdoor-host is-locked" id="gauntlet-door" aria-disabled="true"
-     aria-label="The Gauntlet — locked for now">
-    <span class="gdoor" aria-hidden="true">
-      <span class="gdoor-arch">
-        <i class="gdoor-door"><b class="gdoor-glyph" id="gdoor-glyph">&#128274;</b><u class="gdoor-knob"></u></i>
-        <i class="gdoor-seam"></i>
-      </span>
-      <span class="gdoor-pips" id="gdoor-pips"></span>
-    </span>
-    <b>The Gauntlet</b>
-  </div>
-  <a class="mc-door" href="{{ '/games/fork-in-the-road/' | relative_url }}">
-    <span class="mc-door-ico" aria-hidden="true">&#9822;</span>
-    <b>Puzzles</b>
-  </a>
-  <div class="mc-door is-locked" aria-disabled="true">
-    <span class="mc-door-ico" aria-hidden="true">&#128274;</span>
-    <b>Academy</b>
-  </div>
-  {%- comment -%} ══ NOTATION BLITZ IS OFF THIS PAGE (2026-08-11) ═══════════════════════════
-       Nate, with the card crossed out in red: "Remove the notation blitz from the home page —
-       it's not working."
-
-       ⚠⚠ HE ASKED THIS ONCE BEFORE, ON 2026-08-10, AND I ONLY DID HALF OF IT. That time he
-       said "remove the notation blitz box, it's not working" and I removed the PREVIEW BOX —
-       the 39px mini-board inside the card — and left the card itself standing, then wrote a
-       confident note explaining why the door had earned its place. The door was the thing.
-       [[when-he-repeats-himself]]: the first fix was aimed at the layer I happened to be
-       looking at, and the defect was one behind it. When he repeats himself, the answer is not
-       a better version of the same fix.
-
-       ⚠ THE GAME IS NOT BROKEN AND IS NOT DELETED. /games/notation-run/ returns 200 and boots
-       (re-checked today, same as on 08-10), it keeps its card in the games hall, and the drawer
-       and ⌘K still reach it. What was not working is this DOOR: on a page whose job is to make
-       a stranger do one thing, "name the square before the clock does" is a drill for somebody
-       who already plays, and it was sitting in the same row as the two doors that answer a
-       question in a minute.
-
-       ⚠ THE GRID IS FIVE, AND THAT COSTS THE CLEAN ROWS: 3 + 2 here, 2 + 2 + 1 on a phone. Left
-       as is deliberately rather than re-columned: shuffling the grid to hide one gap is how a page
-       ends up with a layout nobody chose. If it reads as a hole, the fix is a SIXTH DOOR worth
-       having, not a new column count.
-       ⚑ 12-12 Watch made it six (his pick #1); 12-13 Find Your Rating came off with /rating/ (his). {%- endcomment -%}
+      {%- comment -%} Rating + clean solves, for someone who has solved one; hidden for a stranger.
+           ⚠ UNDER the board: it is filled in after load, and above the board it would push the board down. {%- endcomment -%}
+      <p class="mc-resume" id="mc-resume" data-href="{{ '/games/fork-in-the-road/' | relative_url }}" hidden></p>
+    </div>
+  </section>
+  <section class="mc-col mc-col--watch" aria-labelledby="h-watch">
+    <h2 class="mc-eye" id="h-watch">Watch</h2>
+    {%- comment -%} His newest video's poster and title, filled by pjcc-video.js (`door`); a tap plays it on /watch/
+         (his 12-12). Until the list arrives, or without it, the card is a plain way into /watch/. {%- endcomment -%}
+    <a class="vid-card mc-watch" href="{{ '/watch/' | relative_url }}" data-video-door="*">
+      <span class="vid-go" aria-hidden="true"></span>
+      <span class="vid-label"><b>All videos</b></span>
+    </a>
+  </section>
 </div>
-
-<script>(function () { var d = new Date(), t = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); Array.prototype.forEach.call(document.querySelectorAll('.mc-door[data-until]'), function (a) { if (t > a.getAttribute('data-until')) a.remove(); }); })();</script>
-
-{%- comment -%} ⚠ THE HONEST STRIP LIVES IN THE HERO (`.mc-lead-col`, beside the green
-     button), which is where a proof belongs. This note is left standing so nobody re-adds a
-     SECOND copy down here. {%- endcomment -%}
+<p class="mc-also">Also here: <a class="mc-also-go" href="{{ '/games/' | relative_url }}">Games Hall</a> &middot; <a class="mc-also-go" href="{{ '/games/fork-in-the-road/' | relative_url }}">All puzzles</a> &middot; <a class="mc-also-go" href="{{ '/watch/' | relative_url }}">All videos</a></p>
+</div>
 
 {% comment %} ══ THE WORLD DOOR CAME OFF THE FRONT DOOR (2026-08-25) ══════════════════
      Nate: "P&JCC is moving too slow compared to the website. We are going to hide it — slow
@@ -578,18 +424,22 @@ description: Free chess for everyone — play a real game, solve a puzzle, or le
    type scale and radii. Page-local because it is one page's furniture; if a second
    page ever needs a piece of it, that piece graduates to _sass/. */
 
-/* HERO — the Play Now door left, the board right; one column under 760px with the board
-   FIRST, so a phone still opens on something that looks like chess. */
-/* inside .mc-table now, which owns the outer spacing (_pjcc-25-front-door.scss) */
-/* ⚑ `align-items: start`, NOT `center` (2026-08-11): "move the whole box a little higher on
-   the page." The column was being centered against the board's 483px, which parked a 368px
-   stack ~57px down from the top of the row for no reason anybody chose — the centering was a
-   default from when the left side held one short card. Aligning to the top puts the green door
-   level with the board instead of floating in the middle of it.
-   ⚠ The BOARD is unaffected: it is the taller item, so it sets the row height and fills it
-   under either value. Only the short side moves. */
-.mc-hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: var(--space-6, 32px);
-  align-items: start; margin: 0; }
+/* PLAY · SOLVE · WATCH (his 12-13): three equal columns on a computer (the puzzle's a little wider in a narrow
+   window), and under 780px of card the phone's one column, centered, in the same order.
+   ⚠ A CONTAINER QUERY, NOT A MEDIA QUERY: the card's width moves with the menu rail as well as the window.
+   ⚠ `minmax(0, 1fr)`: a bare `1fr` has an auto minimum, and the board's 400px would widen its own column. */
+.mc-table { container-type: inline-size; }
+.mc-three { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 440px; margin: 0 auto; }
+.mc-col { display: flex; flex-direction: column; min-width: 0; }
+/* the three words over their columns: quiet, so the cards are the loud things */
+.mc-eye { margin: 0 0 12px; padding: 0; border: 0; color: var(--fd-wood-ink); font-size: 0.78rem;
+  font-weight: 700; line-height: 1.2; letter-spacing: 0.16em; text-transform: uppercase; }
+@container (min-width: 780px) {
+  .mc-three { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--space-5, 24px); max-width: none; }
+  /* the row is as tall as the puzzle's panel; the green card and the poster fill it */
+  .mc-col > :last-child { flex: 1 1 auto; }
+}
+@container (min-width: 880px) { .mc-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* THE LOCKUP, OUTSIDE THE SHEET ────────────────────────────────────
    Title and tagline stand together on the town sky, above the card.
    ⚠ `baseline` alignment, NOT `center` — two lines of different size read as one line only
@@ -967,235 +817,56 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .mcb-p { transition: none; }
   .mcb-offer, .mcb-card { animation: none; } }
 
-/* The board block — sized to sit beside the copy without stealing from it. No hover lift:
-   this is a chessboard you play on, not a card you click, and a board that rises when the
-   mouse crosses it reads as a link and invites a click anywhere. The rook is the affordance. */
-.mc-board { display: flex; flex-direction: column; align-items: center; justify-content: center;
-  min-height: 190px; padding: var(--space-4, 16px); }
+/* The board block. No hover lift: a board that rises under the mouse reads as a link. The rook is the affordance. */
+.mc-board { display: flex; flex-direction: column; align-items: center; width: 100%; }
 
-/* ── PHONE / THE INSTALLED APP: THE TITLE COMES FIRST ─────────────────────────────
-   Nate, 2026-08-03: "on the app version of the home page, the puzzle is at the very
-   top. Let's move that below the McPuppy Chess title."
+/* THE PUZZLE'S PANEL: the board, its line, and the rating under it (his 12-13: "Move the rating under the puzzle"). */
+.mc-solve { display: flex; flex-direction: column; align-items: center; padding: 16px 14px 14px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.42); border: 1px solid rgba(185, 139, 87, 0.28); }
+.mc-solve .mc-resume { width: min(400px, 100%); margin: 12px 0 0; }
+.mc-solve .mc-resume a.rs-go { gap: 4px 14px; padding: 9px 34px 9px 12px; }
 
-   The board used to be `order:-1` — dead first, above everything. That was the right
-   instinct (open on chess, not on a paragraph) taken one step too far: opening the app
-   gave you a chessboard with no name on it, so the one screen that has to say WHOSE
-   site this is said it second. The title lands first now — it is outside the card
-   entirely (`title_outside`), with the tagline beside it — and the board sits directly
-   under it, with the Play Now door under the board.
+/* HIS NEWEST VIDEO: a shelf card (_pjcc-34-video.scss) as tall as the row beside the puzzle.
+   ⚠ `aspect-ratio: auto`: a shelf card is 9:16, and at this width it would set the whole row's height. */
+.mc-watch { aspect-ratio: auto; min-height: 360px; }
+.mc-watch img { object-position: 50% 35%; }
+.mc-watch:focus-visible { outline-color: var(--fd-ink); }
+@container (min-width: 780px) { .mc-watch { min-height: 0; } }
 
-   ⚠ THE WRAPPER DIV IS GONE, AND SO IS `display: contents`. The hero used to hold a
-   `.mc-hero-copy` block with a title, a lede and a button in it, and dissolving that
-   block was the only way the board could slot BETWEEN two of its children. Two of the
-   three have since left the card, so the hero is two items in source order and the
-   whole trick — plus the `gap: 0` it forced, plus the note about the 80px of air it
-   would otherwise have added — is unnecessary. `order` on the board is the entire
-   mobile layout now. If a second thing ever returns to the left column, read this
-   paragraph before reaching for `display: contents` again.
+/* the rooms with no column, in one line */
+.mc-also { margin: 22px 0 0; text-align: center; color: var(--fd-ink-3); font-size: 0.92rem; }
+.mc-also-go, .mc-also-go:hover, .mc-also-go:focus-visible { color: var(--fd-go-ink); font-weight: 700; white-space: nowrap; }
+.mc-also-go:hover, .mc-also-go:focus-visible { text-decoration: underline; }
 
-   `gap` still goes to zero: the elements carry their own spacing, and a 32px grid gap
-   between a board and the door under it is a hole on a 390px screen. */
-@media (max-width: 760px) {
-  .mc-hero { grid-template-columns: 1fr; gap: 0; }
-  .mc-board { order: -1; }
-  /* ⚑ THE 480px CAP IS A DESKTOP FIX AND IT STOPS HERE (2026-08-11). In one column there is
-     no second column for the card to stretch across, so the width that made it a banner up
-     there is just the page's width down here — and a 480px card left-aligned under a
-     full-bleed board would read as an offset accident on a tablet. Full width, as before. */
-  .mc-door.mc-lead, .mc-lead-col { max-width: none; }
-  /* the board's own breathing room, now that no gap supplies it — and no title above it
-     inside the card, so it carries its own top step instead of borrowing the title's. */
-  .mc-board { min-height: 0; padding: 0 0 var(--space-4, 16px); }
-}
-
-/* SECTION HEADS — quiet; the button is the loud thing */
-/* Section heads are MAPLE and quiet. They used to be gold - which meant the page had a
-   gold heading, a gold button, gold door icons and a gold arrow, and "the one gold thing"
-   was a rule the page broke four times over. The rule under it is the theme's hairline,
-   not the site's purple h2 border (switched off in _pjcc-25-front-door.scss). */
-/* ⚠ --fd-wood-INK, not --fd-wood — this heading is TEXT on the translucent sheet. The
-   decorative walnut measured 4.01:1 here even at the old 0.85 alpha, a real AA miss that
-   predates the transparency pass and was found by re-measuring for it. */
-.mc-h2 { color: var(--fd-wood-ink); font-size: 0.92rem; letter-spacing: 0.16em; text-transform: uppercase;
-  font-family: 'Share Tech Mono', monospace; font-weight: 400;
-  margin: 0 0 var(--space-4, 16px); padding-bottom: 10px;
-  border-bottom: 1px solid var(--fd-rule); }
-
-/* FOUR DOORS — explicit 4 / 2x2 / 1, never auto-fit. auto-fit put THREE across at the
-   real content width and orphaned Academy on a row of its own; four doors want to read as
-   a set, and 2x2 is the honest fallback. (Content width varies with the docked rail, so
-   "it fits at 1280" is not something to design around.) */
-/* ⚑ THREE ACROSS SINCE 2026-08-10. It went to three when the grid reached six doors (Find
-   Your Rating and Notation Blitz joined); four columns would have left two orphans on a
-   second row and the set would stop reading as a set — the same defect the 2x2 phone rule
-   below exists to fix, one breakpoint up.
-
-   ⚠ THERE ARE FIVE DOORS NOW (2026-08-11 — Notation Blitz came off this page), so this is
-   3 + 2 with one empty cell rather than the two clean rows of three it was written for.
-   Three is still the right count: 2-across would put a lone card on a third row, which is
-   the orphan problem again and worse. Kept as an explicit `repeat(3, ...)` rather than
-   `auto-fit` so the row does not silently re-column itself the next time a door comes or
-   goes — the column count is a decision, not a side effect.
-   ⭐ This paragraph said "SIX doors now" for the length of one deploy after there were five.
-   A comment that states a count is a comment that goes stale; it was caught by a live check
-   grepping for the removed door's NAME, which is the only reason anybody noticed. */
-.mc-doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3, 12px); margin: 0 0 var(--space-7, 44px); }
-/* ⚠ 2x2 GOES ALL THE WAY DOWN — there is no 1-up breakpoint, and that is the point
-   (2026-08-04). The four doors used to stack single-file below 520px, which cost 781px of a
-   390px phone: a column of four full-width cards that a thumb scrolls past one at a time.
-   The set stopped reading as a set exactly where the screen was smallest.
-
-   That contradicted the rule written directly above — four doors want to READ AS A SET, and
-   2x2 is the honest fallback. 2x2 was already the layout from 520 to 1080px; the phone was
-   the one width where the page gave up on it.
-
-   MEASURED on the live page at 390x844: the door grid goes 781px → 467px and the whole page
-   2481px → 2167px, which is 2.94 screens → 2.57. It matters because of WHAT sits below the
-   doors: the three facts (`sky_note` — free, no account, works offline) close the page out on
-   the sky, and they are the first thing a parent actually wants to know. They landed at screen
-   2.72 and they land at 2.34 now. Nothing moved relative to anything else and nothing was
-   reworded — the page in front of them just got shorter.
-
-   The Gauntlet's arch lines up with the other titles because `.mc-door-ico` pins the art
-   block to 71px on every card. */
-@media (max-width: 1080px) { .mc-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* Flat panels with a wood hairline along the top, not bordered boxes. Four bordered
-   cards in a row read as "card soup"; the hairline gives them a shelf to sit on and lets
-   the hover do the work. Icons are maple - see the note on .mc-h2 about gold. */
-.mc-door { position: relative; display: block; text-decoration: none; padding: 20px 18px 22px;
-  background: var(--fd-panel); border: 1px solid var(--fd-rule); border-radius: var(--r-md, 12px);
-  transition: transform .14s ease, border-color .14s ease, background .14s ease; }
-.mc-door::before { content: ''; position: absolute; top: -1px; left: 14px; right: 14px; height: 2px;
-  border-radius: 2px; background: var(--fd-wood); opacity: 0.5; transition: opacity .14s ease; }
-.mc-door:hover { transform: translateY(-3px); border-color: var(--fd-grain);
-  background: var(--fd-panel-hi); text-decoration: none; }
-.mc-door:hover::before { opacity: 1; }
-/* ⚠⚠ THE ART BLOCK IS A FIXED HEIGHT ON ALL FOUR, because one of them is not a 26px
-   glyph: the Gauntlet's arch is 60px tall with a row of pips under it, and grid stretches
-   the cards to match. Without a shared height the other three titles sit ~45px HIGHER than
-   the Gauntlet's and the row reads as four unrelated boxes. The glyphs are centered in the
-   band rather than pinned to its top, so the extra room reads as breathing space. */
-.mc-door-ico { display: flex; align-items: center; min-height: 71px;
-  font-size: 30px; line-height: 1; color: var(--fd-wood); margin-bottom: 10px; }
-/* ⚠ `> b`, NOT ` b` — AND THAT ANGLE BRACKET IS THE WHOLE FIX FOR THE GAUNTLET GLYPH.
-   `.gdoor-glyph` is a <b> too, and it lives inside this card. `.mc-door b` is (0,1,1) and
-   `.gdoor-glyph` is (0,1,0), so the door's piece lost its accent color to --fd-ink and its
-   size to 1.05rem — a near-black smudge in a brass arch, on the one card that exists to show
-   the door. Nothing errored; it just quietly painted the wrong color. Direct-child selectors
-   here mean any art a card ever carries keeps its own styling. */
-.mc-door > b { display: block; color: var(--fd-ink); font-size: 1.05rem; margin-bottom: 5px; }
-/* ⚑ No descriptions under More Ways In since 2026-12-12, his: "under More Ways In, remove the descriptions".
-   test:style fails one put back. */
-
-/* THE DOORS LINE UP: the art is 71px on every card (⚠ the Gauntlet's art is `.gdoor`, not
-   `.mc-door-ico`, so it needs its own rule), and under 1080px a title reserves two tight lines,
-   so a title that wraps ("The Gauntlet" on a phone) leaves every card the same height. */
-.mc-door--gauntlet .gdoor { min-height: 71px; justify-content: center; }
-@media (max-width: 1080px) {
-  .mc-door > b { line-height: 1.3; min-height: 2.6em; }
-}
-/* ONE VIDEO CARD AT A TIME (12-12): while a tournament card stands, the Watch card after it steps aside, or the grid is seven. */
-.mc-door[data-until] + .mc-door--watch { display: none; }
-
-/* ══ THE LEAD DOOR — the one primary thing (2026-08-04) ═══════════════════════════
-   It is `.mc-door` first and `.mc-lead` second, so it IS one of the boxes and inherits every
-   one of their rules; this class only says how it is MORE. Four ways, and no more than four —
-   add a fifth and the two stop reading as the same object:
-
-     1. it is GREEN.    The only filled color on the page (the old pill's --fd-go, kept).
-     2. it is BIGGER.   More padding, a larger title, a larger icon.
-     3. it has an ARROW. None of the paper doors do.
-     4. it sits ABOVE.  In the hero, on the tabletop, beside the board.
-
-   ⚠ IT MUST STAY BELOW THE `.mc-door` RULES IN THIS FILE. `.mc-lead:hover` and
-   `.mc-door:hover` are both (0,2,0), so the winner is whichever is written last — put this
-   block above them and the green card turns paper-colored the moment you touch it. Written
-   here, next to what it extends, for that reason and not only for readability.
-
-   ⚠ `.mc-door.mc-lead`, not `.mc-lead`, on the one rule that sets `color`. The theme file
-   carries `body.theme-chess .mc-door { color: var(--fd-ink) }` at (0,2,0) — a bare `.mc-lead`
-   is (0,1,0) and loses, and every child without its own color would inherit near-black onto
-   green. Matching specificity lets document order decide, and this <style> is in the body.
-
-   The 2026-07-29 lesson outlives the pill and is why there is no `filter` here: THE HOVER
-   GOES DEEPER, NEVER BRIGHTER. The old gold button got lighter under the cursor, so the
-   loudest thing on the page turned up when you reached for it.
-
-   Contrast on the green: white is 5.07:1 on --fd-go (AA). ⚠ White small type at 0.94 alpha
-   is the AA floor here (0.88 measures 4.32:1). */
-/* ⚑ SMALLER, 2026-08-10 (Nate: "make the green Play Now button smaller"). Padding 24/22/26
-   → 18/18/20, the title 1.5rem → 1.3rem, the icon 32 → 26. All four of the ways it is MORE
-   than a paper door survive — it is still the only green thing, still bigger, still the only
-   one with an arrow, still above the rest — which is the line that must not be crossed. Picked
-   from a render of the real page, not from arithmetic: at 1.15rem the title stops out-reading
-   the four titles below it and the hero loses its anchor. */
-/* ⚑⚑ SMALLER AGAIN, 2026-08-11 ("make the green play now box a little smaller please") — and
-   the second ask is the interesting one, because the first pass took the two levers I was
-   LOOKING at (padding, type) and left the one that actually sets its size alone:
-
-     THE CARD IS NOT SIZED. IT IS STRETCHED. It is a grid item in `1.1fr 0.9fr`, so it took
-     the whole left column — 582px on his screen — to hold three short lines. Trimming padding
-     off a 582px banner cannot stop it being a banner. Measured, not guessed: 582 x 139 = 81k
-     px², against a paper door's 355 x 181 = 64k.
-
-   So it is 480px wide now and no longer stretches: 81k → 67k px², a 17% cut on top of August
-   10th's 16%. ⚠ 480 IS A FLOOR, NOT A TASTE. Shrink-to-content lands at 338px, which is
-   NARROWER than the 355px paper doors below it — the page's lead would become its smallest
-   card and "it is BIGGER" quietly stops being true. Anything under ~460 crosses that line by
-   area. Picked from a labeled candidate render at his own window size (1512 wide, rail
-   docked), where his 582 reproduced to the pixel ([[pick-visual-values-from-a-render]]).
-
-   ⚑⚑ 420 AND SHORTER, 2026-08-11 THIRD PASS. He drew a red line on a screenshot: "trim the
-   length of the green box even further still, to roughly where the red line I drew is. Take
-   down the height of the box a bit as well." Measured off his image — his sheet renders 1200
-   wide, so it is 1:1 — the box ran 161→641 and his line stands at 580. That is **419px**, so
-   420. Height comes down with the padding (18/18/20 → 13/16/15) and the icon (26 → 21).
-
-   ⚠ THIS CROSSES THE FLOOR I NAMED THIS MORNING, KNOWINGLY. I wrote that ~460 was the limit
-   because below it the lead is smaller BY AREA than a 355×181 paper door: at 420×123 it is
-   52k against their 64k. He asked anyway, so it ships — but the reason the card still reads
-   as the lead is now down to three of its four ways rather than four: it is the only GREEN
-   thing, the only one with an ARROW, and it sits ABOVE. "Bigger" is now only true of its
-   WIDTH (420 vs 355). If the hierarchy ever looks wrong, that is the line that broke, and
-   the cheapest repair is height, not width — he picked the width himself.
-
-   ⚠⚠ IT IS `max-width`, AND `width: 480px` IS A TRAP I SHIPPED FOR TEN MINUTES. A grid item
-   in an `fr` column has `min-width: auto`, so a stated width becomes the column's MINIMUM and
-   the column grows to it. Measured at a 980px window: the card stayed 480 while the board's
-   column was squeezed — i.e. "make it smaller" made it eat the board at mid widths. A
-   `max-width` never demands anything, so the item is min(column, 480) and the fr split is
-   untouched. Caught by driving eight widths, not by reading the rule. `justify-self` is left
-   alone deliberately: a stretched item that cannot reach its stretch size falls back to
-   start alignment, which is where this card wants to be anyway. */
-.mc-door.mc-lead { background: var(--fd-go); border-color: var(--fd-go); color: #ffffff;
-  padding: 13px 16px 15px; box-shadow: 0 8px 22px rgba(46, 125, 71, 0.2);
-  max-width: 420px; }
-/* the paper doors wear a wood hairline along the top; on the green one it would read as mud */
-.mc-lead::before { background: rgba(255, 255, 255, 0.55); opacity: 0.8; }
-.mc-lead .mc-door-ico { color: #ffffff; font-size: 21px; margin-bottom: 5px; }
-.mc-lead > b { color: #ffffff; font-size: 1.3rem; letter-spacing: -0.01em; margin-bottom: 5px; }
-/* the lead card has no neighbors to line up with, so it keeps a tight art block */
-.mc-lead .mc-door-ico { min-height: 0; }
-/* the arrow clears the title's line, not the card's corner — `right`/`top` are absolute
-   against the card, which is `position:relative` already (`.mc-door`) */
-/* ⚑ FOLLOWS THE PADDING DOWN (2026-08-11). These are absolute against the card, so they do
-   NOT move when the padding shrinks — the arrow would have kept sitting at the old 20/24 and
-   drifted out of line with the icon it is supposed to balance. Re-set to the new inset. */
-.mc-lead-arw { position: absolute; right: 16px; top: 17px; font-size: 1.2rem; line-height: 1;
-  color: #ffffff; transition: transform .14s ease; }
-.mc-lead:hover { background: var(--fd-go-2); border-color: var(--fd-go-2);
-  box-shadow: 0 14px 30px rgba(46, 125, 71, 0.28); }
-.mc-lead:hover::before { opacity: 1; }
+/* ══ THE PLAY CARD — the one green thing (2026-08-04; his board on it 2026-12-13) ════════════════════
+   ⚠ THE HOVER GOES DEEPER, NEVER BRIGHTER (--fd-go-2): the loudest thing must not turn up when you reach for it.
+   ⚠ PURE WHITE TYPE: white is 5.07:1 on --fd-go, and small white type under 0.94 alpha fails AA (0.86 is 4.2:1).
+   ⚠ ONE COLUMN: the picture is 170px tall and `contain`, so a phone sees the whole board and the puzzle below it. */
+.mc-lead { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px;
+  background: var(--fd-go); color: #ffffff; box-shadow: 0 8px 22px rgba(46, 125, 71, 0.2);
+  transition: transform .14s ease, background .14s ease, box-shadow .14s ease; }
+.mc-lead:hover { transform: translateY(-3px); background: var(--fd-go-2); box-shadow: 0 14px 30px rgba(46, 125, 71, 0.28); }
+.mc-lead-art { display: block; width: 100%; height: 170px; object-fit: contain; background: #09080e; }
+.mc-lead-go { display: flex; align-items: center; gap: 12px; padding: 16px 20px 4px; color: #ffffff; text-decoration: none; }
+.mc-lead-go::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.mc-lead-go:hover, .mc-lead-go:focus { color: #ffffff; text-decoration: none; }
+.mc-lead-go:focus-visible { outline: none; }
+.mc-lead-go:focus-visible::after { outline: 3px solid #ffffff; outline-offset: -6px; }
+.mc-lead-ico { font-size: 1.35rem; line-height: 1; }
+.mc-lead-go b { font-size: 1.3rem; letter-spacing: -0.01em; }
+.mc-lead-arw { margin-left: auto; font-size: 1.3rem; line-height: 1; transition: transform .14s ease; }
 .mc-lead:hover .mc-lead-arw { transform: translateX(4px); }
-/* the title runs under the arrow at narrow column widths without this */
-.mc-lead > b { padding-right: 26px; }
-
-/* ⚑ THE NOTATION BLITZ PEEK'S CSS CAME OUT WITH IT (2026-08-10). `.nb-peek`, `.nb-grid`,
-   `.nb-call` and `.mc-door--blitz` were declared here and are not referenced anywhere on the
-   site any more — grepped by SELECTOR, not by filename, before deleting ([[read-before-you-
-   delete]]). The door now uses the shared `.mc-door-ico` slot above, which is where its 71px
-   art block and 10px gap come from, so nothing here was load-bearing for the row's alignment. */
+/* the proofs, under the title on the green */
+.mc-lead .mc-true { padding: 0 20px 14px 53px; }
+.mc-lead .mc-true li { padding: 6px 0; color: #ffffff; }
+.mc-lead .mc-true li + li { border-top-color: rgba(255, 255, 255, 0.22); }
+.mc-lead .mc-true li::before { display: none; }
+.mc-lead .mc-true b { color: #ffffff; }
+@container (min-width: 780px) {
+  /* beside the puzzle the picture takes the height the row leaves, cropping its sides.
+     ⚠ 96, not 180: with all three proofs showing (reduced motion, no JS) 180 made the green card taller than the puzzle at 780 to 880 */
+  .mc-lead-art { flex: 1 1 0; height: auto; min-height: 96px; object-fit: cover; }
+}
 
 /* ══ THE PATREON LINE (2026-08-10) ═══════════════════════════════════════════════════
    Nate: "a Patreon link somewhere — not TOO prominent."
@@ -1205,65 +876,11 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
    thing on the page and deliberately not in the doors grid — every other link here sends you
    further into the site, and this one sends you off it. Something that leaves has to earn its
    place by being findable, not by being loud. It only renders when `patreon_url` is set. */
-.mc-support { text-align: center; margin: 0 0 var(--space-6, 32px);
+.mc-support { text-align: center; margin: 0;
   font-size: 0.84rem; color: var(--fd-ink-3, #7b8492); }
 .mc-support a { color: var(--fd-ink-2, #5b6472); text-decoration: underline;
   text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .mc-support a:hover, .mc-support a:focus-visible { color: var(--fd-go, #2e7d47); }
-
-/* ══ THE GAUNTLET DOOR, IN THE BOX (2026-08-04) ═══════════════════════════════════
-   The LOOK is _sass/_pjcc-21-gauntlet-door.scss and nothing here touches it — that partial
-   is the single source for every copy of this door on the site ([[gauntlet-door-one-file]]),
-   and a fourth hand-maintained twin is the exact failure this page must not repeat. What is
-   below is only SIZE, PLACEMENT and the two things that change because the door is standing
-   on white paper for the first time.
-
-   SIZE: 46×60, down from the canonical 78×100. The four boxes are one row and grid stretches
-   them to the tallest, so a full-height door would have added ~70px to all four. At 46×60 the
-   row grows by about the difference between a 26px glyph and a small lit doorway, which is
-   what this is.
-
-   ⚠ THE PIPS ARE INVISIBLE ON PAPER WITHOUT THE OVERRIDE. `.gdoor-pips i` is
-   rgba(255,255,255,0.14) — a white dot at 14% on a dark hall panel. On a #f7f5f0 card that is
-   white on white: ten climbed floors would show as nothing at all. Re-inked to a dark
-   translucent so "done" (mint) and "current" (the accent) still read against their neighbors.
-
-   ⚠ THE WHISPER IS NOT IN THE MARKUP HERE. `.gdoor-whisper` is absolutely positioned at
-   `top: calc(100% + 5px)`, which on the hall's standalone door is empty air and inside this
-   card is directly on top of the words "The Gauntlet". The card says what it is in plain text
-   already, so the hover caption has nothing to add — it is omitted rather than hidden. */
-.mc-door--gauntlet .gdoor { align-items: flex-start; gap: 7px; margin-bottom: 10px; }
-/* ⚑ WIDTH AND HEIGHT, AND NOTHING ELSE (2026-08-05). Three more lines stood here — two
-   radii and a font-size — every one of them a hand-correction for a leaf that did not
-   scale with its arch. The partial expresses the whole leaf as a share of the arch's width
-   now (`container-type: inline-size` + cqw), so this caller states its SIZE and the door
-   takes care of being the same door. The old 19px was the partial's 32 × 46/78; the
-   container arithmetic produces 18.9 on its own. See _sass/_pjcc-21-gauntlet-door.scss. */
-/* ⚠ 60 → 59 (2026-08-05). height = width ÷ 0.78, and 46/60 was 0.767 — inside the test's
-   ±0.02 tolerance and still the worst-proportioned copy on the site. "Uniform is key" has
-   been asked for four times; a tolerance is a place for drift to hide, so every declared
-   arch is now within 0.004 of canon and tests/doors.check.js holds it to ±0.01. */
-.mc-door--gauntlet .gdoor-arch { width: 46px; height: 59px; }
-.mc-door--gauntlet .gdoor-pips { gap: 2px; }
-.mc-door--gauntlet .gdoor-pips i { width: 4px; height: 4px; background: rgba(30, 35, 44, 0.18); }
-/* ⚑ HOVERING THE CARD OPENS THE DOOR — AND NOT ONE TRANSFORM LIVES HERE (2026-08-04).
-   Ten floor-specific open rules stood in this block for a few hours, hand-copied out of the
-   partial so the whole card would be the hover target instead of just the 46px arch. Nate,
-   the same day: "remember to always make the door uniform inside the Gauntlet and any other
-   page the doors exist. Uniform is key." He is right, and those ten lines were a twin the
-   moment they were written — the exact drift [[gauntlet-door-one-file]] exists to prevent.
-
-   The partial owns it now. `.gdoor-host` is a fifth trigger in its shared `gd-open` mixin, so
-   ANY container can declare itself the door's hover target and inherit every floor treatment,
-   every open distance and every future floor for free. The card wears the class; that is the
-   whole integration. If a door ever opens differently here than in the games hall or inside
-   the game, the bug is in the partial, and fixing it fixes all four at once. */
-
-/* THE LEFT COLUMN: the green door, the resume line, the proofs, capped at the door's 420px so the stack
-   keeps one right edge. ⚠ `max-width`, never `width`: a stated width on a grid item grows its `fr`
-   column and squeezes the board. */
-.mc-lead-col { max-width: 420px; display: flex; flex-direction: column;
-  gap: var(--space-4, 16px); }
 
 /* PICK UP WHERE YOU LEFT OFF — only ever visible to somebody who has been here before.
    ⚠ `[hidden]` needs the explicit `display:none` because the rule below sets `display`
@@ -1299,8 +916,8 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
    classless anchor here, and the global `a` purple inherits into un-colored children. */
 .mc-resume { margin: 0 0 2px; display: block; }
 .mc-resume[hidden] { display: none; }
-.mc-resume a.rs-go { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 22px;
-  min-height: 44px; padding: 9px 16px; border-radius: 14px;
+.mc-resume a.rs-go { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 22px;
+  min-height: 44px; padding: 9px 40px 9px 16px; border-radius: 14px;
   background: rgba(255, 253, 247, 0.72); border: 1px solid rgba(185, 139, 87, 0.32);
   border-left: 3px solid var(--fd-go); color: var(--fd-ink); text-decoration: none;
   transition: border-color var(--dur-fast, 0.15s) var(--ease-out, ease); }
@@ -1311,9 +928,11 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
   font-weight: 700; color: var(--fd-ink-3); }
 .mc-resume .rs-num { color: var(--fd-go-ink); font-weight: 800; font-size: 1.3rem;
   letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-.mc-resume .rs-arrow { margin-left: auto; color: var(--fd-go-ink); font-weight: 800; font-size: 1.1rem; }
+/* ⚠ THE ARROW SITS OUTSIDE THE WRAP: in the flow it took a line of its own wherever the two numbers just fit (325px, 12-13) */
+.mc-resume .rs-arrow { position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--fd-go-ink); font-weight: 800; font-size: 1.1rem; }
 @media (max-width: 480px) {
-  .mc-resume a.rs-go { gap: 4px 14px; padding: 9px 12px; }
+  .mc-resume a.rs-go { gap: 4px 14px; padding: 9px 34px 9px 12px; }
   .mc-resume .rs-stat { gap: 6px; }
   .mc-resume .rs-num { font-size: 1.15rem; }
 }
@@ -1471,7 +1090,7 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
    and moved to `.awake-lamp` in _layouts/home.html. */
 
 @media (prefers-reduced-motion: reduce) {
-  .mc-door { transition: none; }
+  .mc-lead, .mc-lead-arw { transition: none; }
 }
 </style>
 
@@ -1881,10 +1500,12 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
     }, 4600);
     function hold() { held = true; }
     function release() { held = false; }
-    list.addEventListener('mouseenter', hold);
-    list.addEventListener('mouseleave', release);
-    list.addEventListener('focusin', hold);
-    list.addEventListener('focusout', release);
+    /* ⚠ ON THE CARD, not the list: the Play link's ::after covers the card, so the list never sees the mouse */
+    var host = list.closest('.mc-lead') || list;
+    host.addEventListener('mouseenter', hold);
+    host.addEventListener('mouseleave', release);
+    host.addEventListener('focusin', hold);
+    host.addEventListener('focusout', release);
   })();
 
   var again = document.getElementById('mcb-again');
@@ -1909,28 +1530,13 @@ html.reduce-flourish .page-note-out .tg-x-glyph { animation: none; opacity: 1; }
 })();
 </script>
 
-{%- comment -%} ══ THE GAUNTLET DOOR, HYDRATED ═════════════════════════════════════
-     2026-08-04, Nate: "add the APPROPRIATE gauntlet door to the gauntlet box."
-
-     The door in the card is already painted — arch, leaf, seam, all static markup, exactly
-     like the board above it. The script only tells it WHICH floor it is standing at, so the
-     leaf hanging in the arch belongs to the room you are about to walk into.
-
-     ⚑ THE SCRIPT MOVED OUT ON 2026-08-19, to /assets/js/pjcc-gauntlet-door.js, and it took
-     the ladder names, the ten accents and the ten glyphs with it. This page and games.md
-     each carried their own copy of all four, both labeled "keep in sync" — and the fix
-     Nate asked for that day (the door should open at the floor the ACCOUNT reached, not the
-     one this browser remembers) would have had to be written twice and drift twice.
-     The LOOK was already one file (_sass/_pjcc-21-gauntlet-door.scss); the STATE is now too.
-     [[gauntlet-door-one-file]] · [[one-fix-every-instance]] {%- endcomment -%}
-<script src="{{ '/assets/js/pjcc-gauntlet-door.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/pjcc-video.js' | relative_url }}" data-src="{{ '/assets/data/videos.json' | relative_url }}" defer></script>
 
 <script>
 /* ══ PICK UP WHERE YOU LEFT OFF ══════════════════════════════════════════════════════
    Puzzle rating + clean solves, painted from this browser first, then raised by the account.
    ⚠ In a try/catch: Safari private mode THROWS on localStorage, and this must not take the
-   board and the gauntlet door down with it. */
+   board down with it. */
 (function () {
   var el = document.getElementById('mc-resume');
   if (!el) return;

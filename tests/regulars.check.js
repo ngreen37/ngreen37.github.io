@@ -254,7 +254,7 @@ check('the OPEN count agrees', openGame === openData && openGame > 0, openGame +
    the bench stood names it. */
 const front = fs.readFileSync(FRONT, 'utf8').replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '');
 check('the front door does not draw the bench (his 12-12)',
-      /mc-lead-col/.test(front) && !/mc-bench|site\.data\.regulars|at the tables/i.test(front),
+      /mc-col--play/.test(front) && !/mc-bench|site\.data\.regulars|at the tables/i.test(front),
       'the seat list came off the front door: it comes back only if he asks');
 
 /* ⭐ his 12-12 pick #2, "Play Garrett" under every booth Short: chesswild.com/<voice> seats a viewer across from that

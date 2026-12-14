@@ -36,13 +36,13 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     + 'and no Championship Eye or puzzle sync in the profile' + (left.length ? '  -> ' + left.join(', ') : ''));
 }
 
-/* ── 1b. the front door's tournament card (his 11-27): first in the grid, pulled by the viewer's own date ─────────── */
+/* ── 1b. a tournament card on the front door (his 11-27), pulled by the viewer's own date. None stands since the three
+   columns (his 12-13); the next one carries `data-until`, with the one-line gate script after it. ─────────────────── */
 {
-  const home = read('index.md').replace(/\r\n/g, '\n');
-  const grid = (/<div class="mc-doors">\n([\s\S]*?)\n<\/div>\n/.exec(home) || [])[1] || '';
-  const gate = /<div class="mc-doors">\n[\s\S]*?\n<\/div>\n\n<script>([^\n]*)<\/script>\n/.exec(home);
-  const lead = /^\s*<a class="mc-door" href="\{\{ '([^']+)' \| relative_url \}\}" data-until="(\d{4})-(\d\d)-(\d\d)"[^>]*>/.exec(grid);
-  const cards = (grid.match(/data-until=/g) || []).length, wc = grid.indexOf("'/wc/' | relative_url") >= 0;
+  const markup = read('index.md').replace(/\r\n/g, '\n').replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '').split('<style>')[0];
+  const lead = /<a class="[^"]*" href="\{\{ '([^']+)' \| relative_url \}\}" data-until="(\d{4})-(\d\d)-(\d\d)"[^>]*>/.exec(markup);
+  const gate = /<script>(\(function \(\) \{ var d = new Date\(\)[^\n]*)<\/script>/.exec(markup);
+  const cards = (markup.match(/data-until=/g) || []).length, wc = markup.indexOf("'/wc/' | relative_url") >= 0;
   const day = (n) => {
     const t = new Date(Date.UTC(+lead[2], lead[3] - 1, +lead[4] + n)), y = t.getUTCFullYear(), mo = t.getUTCMonth(), d = t.getUTCDate();
     let gone = false;
@@ -51,9 +51,9 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
       : [{ getAttribute: () => lead[2] + '-' + lead[3] + '-' + lead[4], remove: () => { gone = true; } }] } });
     return !gone;
   };
-  ok(grid && (cards === 0 ? !wc : cards === 1 && lead && gate && day(0) && !day(1) && day(-9) && !day(40)),
-    '⭐ the front door\'s tournament card leads the grid and is gone from the day after its last day, by the viewer\'s own date, no deploy needed (his 11-27)  ['
-    + (lead ? lead[1] + ' until ' + lead[2] + '-' + lead[3] + '-' + lead[4] : cards ? 'NOT FIRST' : wc ? '/wc/ HAS NO LAST DAY' : 'no tournament card') + ']');
+  ok(markup.indexOf('class="mc-three"') > 0 && (cards === 0 ? !wc : cards === 1 && lead && gate && day(0) && !day(1) && day(-9) && !day(40)),
+    '⭐ a tournament card on the front door is gone from the day after its last day, by the viewer\'s own date, no deploy needed (his 11-27)  ['
+    + (lead ? lead[1] + ' until ' + lead[2] + '-' + lead[3] + '-' + lead[4] : cards ? 'NO DATE GATE' : wc ? '/wc/ HAS NO LAST DAY' : 'no tournament card') + ']');
 }
 
 (async () => {

@@ -766,8 +766,9 @@ body.theme-chess .mc-table {
      cancel 36px/44px; the card went to 44px/56px on 2026-08-04 ("make the white box bigger")
      and a band still pulling -44px would have left a 12px gutter of bare sheet down each side
      of the tabletop, which reads as a misaligned panel rather than as a full-bleed surface. */
-  margin: -44px -56px var(--space-6, 32px);
-  padding: 48px 56px 36px;
+  /* ⚑ the bottom is tight since 12-13: the band holds the whole page now, and the Patreon line sits just under it */
+  margin: -44px -56px 18px;
+  padding: 48px 56px 18px;
   border-bottom: 1px solid var(--fd-rule);
   border-radius: var(--r-lg, 16px) var(--r-lg, 16px) 0 0;
   /* on paper the "pool of warm light" is the other way up: the band is a shade WARMER
@@ -817,8 +818,8 @@ body.theme-chess .mc-table::before {
   /* …and the bleed has to match that padding exactly or the band pulls away from the card's
      edges on one axis. */
   body.theme-chess .mc-table {
-    margin: -24px -20px var(--space-5, 24px);
-    padding: 26px 20px 24px;
+    margin: -24px -20px 16px;
+    padding: 26px 20px 16px;
   }
 }
 

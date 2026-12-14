@@ -1012,16 +1012,19 @@ console.log('\n── HOUSE RULES ───────────────�
     'resting spot = the t=0 spot on the 100vw → -440px path');
 }
 
-/* ── HIS 12-12: "under More Ways In, remove the descriptions" ─────────────────────────────────── */
+/* ── HIS 12-13: "Play. Solve. Watch. Move the rating under the puzzle. Show only open rooms on the front door." ─── */
 {
-  const home = fs.readFileSync(path.join(ROOT, 'index.md'), 'utf8').replace(/\r\n/g, '\n')
-    .replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '');
-  const grid = (/<div class="mc-doors">\n([\s\S]*?)\n<\/div>\n/.exec(home) || [])[1] || '';
-  const cards = (grid.match(/class="mc-door[ "]/g) || []).length;
-  const writes = /querySelector\('small'\)/.test(fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-video.js'), 'utf8'));
-  check('the front door: no card under More Ways In has a description, and the tournament card\'s script writes none',
-    cards >= 4 && !/<small/.test(grid) && !writes,
-    cards + ' cards' + (/<small/.test(grid) ? ' · a <small> is back in the grid' : '') + (writes ? ' · pjcc-video.js writes one' : ''));
+  const strip = (t) => t.replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '');
+  const markup = strip(fs.readFileSync(path.join(ROOT, 'index.md'), 'utf8').replace(/\r\n/g, '\n').replace(/^---[\s\S]*?\n---\n/, '')).split('<style>')[0];
+  const cols = [...markup.matchAll(/<section class="mc-col mc-col--(\w+)"/g)].map((m) => m[1]);
+  const solve = (/<section class="mc-col mc-col--solve"[\s\S]*?<\/section>/.exec(markup) || [''])[0];
+  const board = solve.indexOf('id="mcb"'), rating = solve.indexOf('id="mc-resume"');
+  const locked = markup.match(/is-locked|aria-disabled|id="gauntlet-door"|>\s*(?:The Gauntlet|Academy)\s*</g) || [];
+  const words = [...strip(fs.readFileSync(path.join(ROOT, '_includes/tagline.html'), 'utf8')).matchAll(/>(\w+)\.<\/(?:a|span)>/g)].map((m) => m[1]);
+  check('the front door is Play, Solve, Watch (his 12-13): three columns in that order, the rating under the puzzle, no locked room, and the tagline names the same three',
+    cols.join() === 'play,solve,watch' && board > 0 && rating > board && !locked.length && words.join() === 'Play,Solve,Watch',
+    cols.join(' · ') + ' · tagline ' + words.join(' ') + (locked.length ? ' · LOCKED: ' + locked.join(', ') : '')
+      + (board > 0 && rating > board ? '' : ' · the rating is not under the puzzle'));
 }
 
 /* ── HIS 12-09: "AM I GOING TO GET NOTIFIED SOMEHOW THAT SOMEONE CHALLENGES ME?" ─────────────────

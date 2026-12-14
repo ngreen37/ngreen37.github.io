@@ -8,7 +8,7 @@ layout: null
 permalink: /chess/
 sitemap: false
 tab_title: ChessWild.com
-description: ChessWild.com — free chess for everyone. Play a real game, solve a puzzle, or learn from scratch.
+description: ChessWild.com — free chess for everyone. Play a real game, solve a puzzle, or watch a video.
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -60,13 +60,13 @@ description: ChessWild.com — free chess for everyone. Play a real game, solve 
   <script>try{var q=location.search.indexOf('source=pwa')>-1?'?source=pwa':'';location.replace({{ '/' | relative_url | jsonify }}+q);}catch(e){}</script>
   <meta http-equiv="refresh" content="0; url={{ '/' | relative_url }}">
   <title>ChessWild.com</title>
-  <meta name="description" content="ChessWild.com — free chess for everyone. Play a real game, solve a puzzle, or learn from scratch.">
+  <meta name="description" content="ChessWild.com — free chess for everyone. Play a real game, solve a puzzle, or watch a video.">
   <link rel="canonical" href="{{ '/' | absolute_url }}">
   <meta name="theme-color" content="#0a0714">
   <meta name="robots" content="noindex, follow">
   <meta property="og:type" content="website">
   <meta property="og:title" content="ChessWild.com">
-  <meta property="og:description" content="Free chess for everyone — play a real game, solve a puzzle, or learn from scratch.">
+  <meta property="og:description" content="Free chess for everyone — play a real game, solve a puzzle, or watch a video.">
   <meta property="og:url" content="{{ '/' | absolute_url }}">
   <meta property="og:image" content="{{ '/assets/images/chesswild-share-card.jpg' | absolute_url }}">
   <link rel="icon" href="{{ '/assets/images/favicon.svg' | relative_url }}">
