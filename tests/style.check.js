@@ -1015,6 +1015,18 @@ console.log('\n── HOUSE RULES ───────────────�
     off.length === 0 && sheet && bodyPaper.length === 0,
     [off.join(' · '), sheet ? '' : 'no paper sheet rule', bodyPaper.length ? 'paper on ' + bodyPaper.join(' · ') : ''].filter(Boolean).join(' · ')
       || READING.length + ' pages, posts and tag pages');
+  /* /tags/' list is bare links on the sheet: with no rule of their own they wore `body.theme-bw a`'s #aaa, 1.97:1 on the
+     paper (live 12-15). Graded against the paper token, so another color that reads passes. */
+  const lum = (h) => h.slice(1).match(/../g).map((x) => parseInt(x, 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const paper = (/--rd-paper: (#[0-9a-f]{6});/i.exec(css) || [])[1];
+  const tagInk = (/\.tag-page \.tag-index a \{ color: (#[0-9a-f]{6}); \}/i.exec(css) || [])[1];
+  const tagList = /<ul class="tag-index">/.test(read('tags.html'));
+  check('\u2026and /tags/\' list reads on the paper: its links carry a color of their own that passes AA there',
+    tagList && !!paper && !!tagInk && ratio(tagInk, paper) >= 4.5,
+    !tagList ? 'tags.html: no tag-index list' : !tagInk ? 'no color for .tag-page .tag-index a' : !paper ? 'no --rd-paper'
+      : tagInk + ' on ' + paper + ' = ' + ratio(tagInk, paper).toFixed(2) + ':1');
 }
 
 /* ── a short post never reads "0 min read" (10 of 30 did until 12-14): the layout's arithmetic, run ── */

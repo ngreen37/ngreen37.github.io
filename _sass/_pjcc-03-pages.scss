@@ -78,6 +78,13 @@
   }
 }
 
+/* /tags/: every tag, a bare link each. ⚠ `.tag-page` in front, as above: on the paper `body.theme-bw a`'s #aaa read 1.97:1 */
+.tag-page .tag-index a {
+  color: #7a4f24;
+
+  &:hover { color: #1e232c; }
+}
+
 .tag-count {
   color: #565d69;
   font-size: 0.9rem;

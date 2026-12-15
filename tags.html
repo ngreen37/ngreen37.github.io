@@ -7,7 +7,7 @@ body_class: theme-bw
 
 <div class="tag-page">
 <h1 class="tag-title">All Tags</h1>
-<ul>
+<ul class="tag-index">
   {% assign sorted_tag_pages = site.tag_pages | sort_by: "title" %}
   {% for tag_page in sorted_tag_pages %}
     <li>
