@@ -10,7 +10,7 @@ const { findChrome } = require('./harness');
 const pp = require(path.join(ROOT, 'node_modules/puppeteer-core'));
 
 let PASS = 0, FAIL = 0;
-function ok(cond, msg) { if (cond) { PASS++; console.log('  ✓ PASS  ' + msg); } else { FAIL++; console.log('  ✗ FAIL  ' + msg); } }
+function ok(cond, msg, d) { if (cond) { PASS++; console.log('  ✓ PASS  ' + msg); } else { FAIL++; console.log('  ✗ FAIL  ' + msg + (d !== undefined ? '   ' + d : '')); } }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const GAME = '/assets/games/pjcc_marchland.html';
 const MARKER = 'setSound(sndOn);\nnewCampaign(chosenLevel);';
@@ -113,6 +113,10 @@ function serve(block) {
     });
     ok(clash.throwing && !clash.roll, 'two machines\' battle throws its dice on the table and opens no roll screen');
     /* Map: Flat, and back */
+    /* ⚠ TWO FRAMES FIRST (12-15): the dice's first draw on the table stalls this software GPU's frames for ~30 s with
+       the page idle, and the flat map shows only on the table's next frame: pressed inside the stall, it read sand-on
+       3 s later in 2 runs of 8 */
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.evaluate(() => { const $ = (id) => document.getElementById(id); $('screen-roll').classList.remove('on'); $('screen-map').classList.add('on'); });
     await page.click('.mapview');
     /* ⚠ WAITED FOR, NOT SLEPT (11-17): 120 ms missed the flat map's fade once with the machine busy */
@@ -124,7 +128,7 @@ function serve(block) {
     await page.waitForFunction(() => __mc.SAND.on() && document.querySelector('.mapview').textContent === 'Map: Sand table', { timeout: 3000 }).catch(() => {});
     const again = await page.evaluate(() => __mc.SAND.on() && document.querySelector('.mapview').textContent);
     ok(!flat.on && !flat.sand && flat.btn === 'Map: Flat' && flat.op === '1' && flat.kept === '1' && again === 'Map: Sand table',
-       '"Map: Flat" puts the flat map back and is kept for this device; pressed again, the sand table');
+       '"Map: Flat" puts the flat map back and is kept for this device; pressed again, the sand table', JSON.stringify({ flat, again }));
     /* the eight-sided die: each number on one face, opposite faces adding to nine */
     const faces = await page.evaluate(() => PJCCSand.FACES);
     ok(faces.length === 8 && faces.map((f) => f[3]).sort().join() === '1,2,3,4,5,6,7,8' &&
@@ -155,7 +159,10 @@ function serve(block) {
     await p2.setViewport({ width: 375, height: 740 });
     p2.on('pageerror', (e) => errs.push(e.message));
     await p2.goto(`http://127.0.0.1:${srv.address().port}${GAME}`, { waitUntil: 'load' });
-    await p2.evaluate(() => localStorage.setItem('pjcc.campaign.foes.v1', JSON.stringify(['Maxwell', 'Vince', 'Wes'])));
+    /* ⚠ CARDS AND FOG OFF, AS ABOVE: a new server is a new origin with its own storage, and a round-one Truce on holding 3
+       or its neighbor refused the attack below (1 run in 12, 12-15) */
+    await p2.evaluate(() => { localStorage.setItem('pjcc.campaign.cards', '0'); localStorage.setItem('pjcc.campaign.fog', '0');
+      localStorage.setItem('pjcc.campaign.foes.v1', JSON.stringify(['Maxwell', 'Vince', 'Wes'])); });
     await p2.reload({ waitUntil: 'load' });
     await p2.click('#go');
     await sleep(1500);
@@ -164,9 +171,10 @@ function serve(block) {
     const roll = await p2.evaluate(() => { const G = __mc.G; while (G.phase === 'deploy' && G.toPlace > 0) __mc.tapLand(__mc.idsOf('m')[3]); return true; });
     await sleep(500);
     const flatRoll = await p2.evaluate(() => { const G = __mc.G; __mc.tapLand(3); __mc.tapLand(__mc.nbrs(3).filter((j) => G.own[j] !== 'm')[0]);
-      return document.getElementById('screen-roll').classList.contains('on'); });
-    ok(!none.up && !none.sand && none.btn && none.nodes === 16 && roll && flatRoll,
-       'with no 3D to show the map stays flat, the switch is not offered, and the roll screen opens straight away');
+      return { on: document.getElementById('screen-roll').classList.contains('on'), card: G.card, truce: G.truce, phase: G.phase, busy: G.busy }; });
+    ok(!none.up && !none.sand && none.btn && none.nodes === 16 && roll && flatRoll.on,
+       'with no 3D to show the map stays flat, the switch is not offered, and the roll screen opens straight away',
+       JSON.stringify({ none, flatRoll }));
   } catch (e) {
     FAIL++; console.log('  ✗ FAIL  harness threw: ' + e.message);
   } finally {
