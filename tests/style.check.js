@@ -993,6 +993,44 @@ console.log('\n── HOUSE RULES ───────────────�
      purple.slice(0, 8).join(' · ')].filter(Boolean).join(' · '));
 }
 
+/* ── …and the pages you read are paper: theme-bw or theme-studio, on a cream SHEET ── */
+{
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+  const bodyClass = (f) => ((/^---\n[\s\S]*?^body_class:\s*(.+)$/m.exec(read(f)) || [])[1] || '').trim();
+  const READING = ['blog.md', 'chess-lessons.md', 'projects.md', 'mailing-list.md', 'direct-line.md', 'contact.md',
+    'educators.md', 'goods.md', 'tags.html'];
+  const off = READING.filter((f) => !/^theme-(bw|studio)\b/.test(bodyClass(f))).map((f) => f + ' is ' + (bodyClass(f) || 'unthemed'));
+  const cfg = read('_config.yml');
+  ['posts', 'tag_pages'].forEach((t) => {
+    if (!new RegExp('type: "' + t + '"\\n\\s+values:\\n\\s+body_class: theme-bw\\b').test(cfg)) off.push('_config.yml ' + t + ' default');
+  });
+  const css = require('sass').compileString(read('assets/css/style.scss').replace(/^---[\s\S]*?---/, ''),
+    { loadPaths: [path.join(ROOT, '_sass')], silenceDeprecations: ['import'] }).css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
+  const sheet = /body\.theme-bw \.page-card, body\.theme-studio \.page-card, body\.theme-bw \.post, body\.theme-bw \.tag-page \{ background: var\(--rd-paper\);/.test(css);
+  /* ⚠ the SHEET, never the body: /500/ and /recovery/ are theme-bw with no sheet, and their white copy sits on the sky */
+  const bodyPaper = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((m) => m[1].split(',').every((x) => /^body\.theme-(bw|studio)$/.test(x.trim())) && /background[^;]*--rd-paper/.test(m[2]))
+    .map((m) => m[1].trim());
+  check('…and the pages you read are paper (his 12-14): theme-bw or theme-studio, the cream on the sheet and never the body',
+    off.length === 0 && sheet && bodyPaper.length === 0,
+    [off.join(' · '), sheet ? '' : 'no paper sheet rule', bodyPaper.length ? 'paper on ' + bodyPaper.join(' · ') : ''].filter(Boolean).join(' · ')
+      || READING.length + ' pages, posts and tag pages');
+}
+
+/* ── a short post never reads "0 min read" (10 of 30 did until 12-14): the layout's arithmetic, run ── */
+{
+  const tpl = fs.readFileSync(path.join(ROOT, '_layouts/post.html'), 'utf8');
+  const m = /\{\{\s*page\.content\s*\|\s*number_of_words\s*((?:\|\s*[a-z_]+:\s*\d+\s*)*)\}\}\s*min read/.exec(tpl);
+  const F = { plus: (a, b) => a + b, minus: (a, b) => a - b, times: (a, b) => a * b,
+    divided_by: (a, b) => Math.floor(a / b), at_least: (a, b) => Math.max(a, b) };
+  const mins = (w) => m[1].split('|').map((x) => x.trim()).filter(Boolean)
+    .reduce((v, x) => { const [f, n] = x.split(/:\s*/); return F[f] ? F[f](v, +n) : NaN; }, w);
+  const W = [1, 113, 199, 200, 201, 450];
+  check('a short post never reads "0 min read": the read time rounds up',
+    !!m && W.every((w) => mins(w) >= 1 && Math.abs(mins(w) - w / 200) <= 1),
+    m ? W.map((w) => w + ' words → ' + mins(w)).join(' · ') : 'no read time in _layouts/post.html made of filters this check can run (plus, minus, times, divided_by, at_least)');
+}
+
 /* ── HIS 12-09: "AM I GOING TO GET NOTIFIED SOMEHOW THAT SOMEONE CHALLENGES ME?" ─────────────────
    On the site, yes: Play Chess in the menu counts the Challenge McPuppy tables waiting on the Creator.
    pjcc-mymove.js runs here for real, against a fake account and a fake table list. */

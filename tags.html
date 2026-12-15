@@ -2,9 +2,11 @@
 layout: default
 title: Tags
 permalink: /tags/
+body_class: theme-bw
 ---
 
-<h1>All Tags</h1>
+<div class="tag-page">
+<h1 class="tag-title">All Tags</h1>
 <ul>
   {% assign sorted_tag_pages = site.tag_pages | sort_by: "title" %}
   {% for tag_page in sorted_tag_pages %}
@@ -13,3 +15,4 @@ permalink: /tags/
     </li>
   {% endfor %}
 </ul>
+</div>

@@ -37,28 +37,29 @@ body_class: theme-bw
    terminal cursor and a pulsing address are the opposite of "way more formal", and both were
    the only users of their keyframes. The rise-in stays — it is the site's ordinary entrance. */
 .hello-page { max-width: 720px; margin: 0 auto; padding: 8px 0 56px;
-  --ink:#eeeef2; --mut:rgba(238,238,242,0.72); }
+  --ink:#1e232c; --mut:#333944; }
 
 .hello-hero { position:relative; text-align:center; padding:76px 30px 72px; border-radius:22px;
   overflow:hidden;
   background:
-    radial-gradient(120% 90% at 50% -10%, rgba(255,255,255,0.10), transparent 60%),
-    linear-gradient(160deg, #1a1a1e 0%, #0b0b0d 78%);
-  border:1px solid rgba(255,255,255,0.14);
+    radial-gradient(120% 90% at 50% -10%, rgba(255,255,255,0.55), transparent 60%),
+    #f3ecdc;
+  border:1px solid rgba(0,0,0,0.10);
   box-shadow:0 24px 60px -28px rgba(0,0,0,0.75);
   animation: hello-rise .9s cubic-bezier(.22,1,.36,1) both; }
 /* ⚠ A STATIC HAIRLINE, NOT THE OLD SWEEP. The silver band used to slide across the top of the
    hero on a 7s loop; a moving light on a contact page is a flourish, and this page is not
    flourishing any more. */
 .hello-hero::before { content:""; position:absolute; inset:0 0 auto 0; height:3px;
-  background:linear-gradient(90deg, rgba(232,232,238,0), #b9b9c2 50%, rgba(232,232,238,0)); }
+  background:linear-gradient(90deg, rgba(122,79,36,0), #7a4f24 50%, rgba(122,79,36,0)); }
 
-.hello-headline { font-family:'Poppins',sans-serif; font-weight:700; letter-spacing:-0.5px;
+/* ⚠ `.hello-hero` in front: `body.theme-bw h1` (0,1,2) outranks a lone class; the color is the fallback where text can't take the gradient */
+.hello-hero .hello-headline { color:#1e232c; font-family:'Poppins',sans-serif; font-weight:700; letter-spacing:-0.5px;
   line-height:1.08; font-size:clamp(34px,4.6vw,52px); margin:0;
-  background:linear-gradient(100deg, #fff 0%, #d0d0d6 60%, #8a8a92 100%);
+  background:linear-gradient(100deg, #1e232c 0%, #333944 60%, #565d69 100%);
   -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
 
-.hello-rule { width:64px; height:1px; margin:26px auto; background:rgba(255,255,255,0.32); }
+.hello-rule { width:64px; height:1px; margin:26px auto; background:rgba(30,35,44,0.25); }
 
 .hello-line { margin:0 auto; max-width:46ch; font-size:clamp(15px,1.9vw,17px); line-height:1.75;
   color:var(--mut); }

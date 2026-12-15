@@ -3,6 +3,7 @@ layout: page
 title: Merch
 permalink: /goods/
 brand: mcpuppy
+body_class: theme-studio
 ---
 
 <div class="goods-head">
@@ -59,9 +60,10 @@ brand: mcpuppy
 
 <style>
 .goods-head { text-align:center; max-width:720px; margin:0 auto 2rem; }
-.goods-title { font-size:2.4rem; font-weight:900; color:#fff; margin:0.3rem 0 0.5rem; }
-.goods-sub { color:#cdbcf2; font-size:1rem; line-height:1.6; }
-.goods-soon { display:inline-block; font-weight:800; color:#1a0f3d; background:#F5C518; border-radius:999px; padding:1px 12px; letter-spacing:0.02em; }
+/* ⚠ `.page-body` in front: `body.theme-studio h1` and `a` (0,1,2) outrank a lone class */
+.page-body .goods-title { font-size:2.4rem; font-weight:900; color: #1e232c; margin:0.3rem 0 0.5rem; }
+.goods-sub { color: #333944; font-size:1rem; line-height:1.6; }
+.goods-soon { display:inline-block; font-weight:800; color: #16181d; background:#F5C518; border-radius:999px; padding:1px 12px; letter-spacing:0.02em; }
 
 /* ⚠⚠ `minmax(0, 1fr)`, NOT `1fr` — 2026-08-19, and this is the bug Nate reported as "it
    shouldn't slide left to right (the whole window)". A `1fr` track is `minmax(auto, 1fr)`,
@@ -83,7 +85,7 @@ brand: mcpuppy
 .goods-section--alt { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
 @media (max-width:760px){ .goods-section, .goods-section--alt { grid-template-columns:minmax(0,1fr); gap:22px; } }
 
-.goods-copy h2 { color:#fff; font-size:1.5rem; font-weight:800; margin:0; text-align:center; }
+.goods-copy h2 { color: #1e232c; font-size:1.5rem; font-weight:800; margin:0; text-align:center; }
 
 /* ---- Gold goal cards (fanned mockups) ----
    ⭐ THE FAN HAS ONE DIAL, AND IT IS `font-size` ON THE CONTAINER (2026-08-19). Every
@@ -151,7 +153,7 @@ brand: mcpuppy
 
 /* ---- CTA ---- */
 .goods-cta { text-align:center; margin:0 0 1rem; }
-.goods-btn { display:inline-block; text-decoration:none; font-weight:800; font-size:0.92rem; border-radius:999px;
-  padding:11px 22px; background:#F5C518; color:#1a0f3d; border:2px solid #F5C518; transition:transform .12s, filter .12s; }
+.page-body .goods-btn { display:inline-block; text-decoration:none; font-weight:800; font-size:0.92rem; border-radius:999px;
+  padding:11px 22px; background:#F5C518; color: #16181d; border:2px solid #F5C518; transition:transform .12s, filter .12s; }
 .goods-btn:hover { transform:translateY(-2px); filter:brightness(1.07); }
 </style>

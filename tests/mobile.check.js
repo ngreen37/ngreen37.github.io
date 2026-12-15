@@ -304,16 +304,27 @@ const WIDTHS = [320, 360, 390, 430];
   {
     const ALL = fs.readdirSync(ROOT).filter((f) => f.endsWith('.md') &&
       !/^(README|CONTENT-CLEANUP)/.test(f));
+    /* ⚠ posts too, on their own sheet: no post was swept, and every one's 500px Spotify
+       embed ran past a phone's column (12-14) */
+    const POSTS = fs.readdirSync(path.join(ROOT, '_posts'))
+      .filter((f) => f.endsWith('.md') && f !== 'README.md').map((f) => '_posts/' + f);
+    /* ⚠ a raw `![alt](/path)` is one unbreakable run of text that kramdown never serves */
+    const img = (s) => s.replace(/!\[([^\]]*)\]\((\/[^)\s]+)\)/g, (m, a, src) =>
+      '<img alt="' + a + '" src="file:///' + ROOT.split(path.sep).join('/') + src + '">');
     const slid = [];
-    for (const f of ALL) {
-      const tmp = path.join(os.tmpdir(), 'pjcc_sweep_' + Date.now() + '_' + f + '.html');
+    for (const f of ALL.concat(POSTS)) {
+      const post = f.startsWith('_posts/');
+      const tmp = path.join(os.tmpdir(), 'pjcc_sweep_' + Date.now() + '_' + path.basename(f) + '.html');
       fs.writeFileSync(tmp,
         '<!doctype html><html><head><meta charset="utf-8">' +
         '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
         '<style>' + siteCss + '</style>' +
-        '<style>html{overflow-x:visible !important}</style></head><body class="theme-hall">' +
-        '<main class="page-content"><div class="wrapper"><div class="page-card">' +
-        liquid(read(f)) + '</div></div></main></body></html>');
+        '<style>html{overflow-x:visible !important}</style></head>' +
+        (post ? '<body class="theme-bw"><main class="page-content"><div class="wrapper">' +
+                '<article class="post"><div class="post-content">' + img(liquid(read(f))) + '</div></article>'
+              : '<body class="theme-hall"><main class="page-content"><div class="wrapper">' +
+                '<div class="page-card">' + liquid(read(f)) + '</div>') +
+        '</div></main></body></html>');
       for (const w of [320, 390]) {
         await page.setViewport({ width: w, height: 800, deviceScaleFactor: 1 });
         await page.goto('file:///' + tmp.split(path.sep).join('/'), { waitUntil: 'load' });
@@ -348,7 +359,8 @@ const WIDTHS = [320, 360, 390, 430];
       fs.unlinkSync(tmp);
     }
     check('⚠⚠ NOT ONE page pans sideways at 320 or 390px', slid.length === 0,
-      slid.length ? slid.join(' · ') : ALL.length + ' pages swept with the real stylesheet');
+      slid.length ? slid.join(' · ') : ALL.length + ' pages and ' + POSTS.length +
+        ' posts swept with the real stylesheet');
   }
 
   /* ══ PART 1d — THE SITE HEADER, WITH SOMEBODY SIGNED IN ═══════════════════════════

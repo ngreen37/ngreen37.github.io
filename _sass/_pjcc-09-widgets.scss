@@ -652,64 +652,61 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
    Restore from git if a world-state line ever wants a new home. */
 
 /* 33 — Chess Lessons: Opening of Week */
-.cl-opening { margin: 28px 0; background: rgba(13, 8, 30, 0.7); border: 1px solid rgba(245, 197, 24, 0.18); border-radius: 6px; padding: 18px 22px; font-family: 'Share Tech Mono', monospace; }
-.cl-opening-label { font-size: 9px; letter-spacing: 0.22em; color: rgba(245, 197, 24, 0.42); text-transform: uppercase; margin-bottom: 10px; }
-.cl-opening-eco { font-size: 10px; color: #00ff41; letter-spacing: 0.1em; margin-bottom: 4px; }
-.cl-opening-name { font-size: 16px; color: #F5C518; font-weight: 700; font-family: 'Poppins', sans-serif; margin-bottom: 8px; }
-.cl-opening-moves { font-size: 12px; color: #9b87c0; padding: 6px 10px; background: rgba(45, 27, 105, 0.3); border-radius: 3px; letter-spacing: 0.06em; margin-bottom: 8px; }
-.cl-opening-note { font-size: 11px; color: rgba(196, 181, 253, 0.6); line-height: 1.7; font-style: italic; }
+.cl-opening { margin: 28px 0; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: 6px; padding: 18px 22px; font-family: 'Share Tech Mono', monospace; }
+.cl-opening-label { font-size: 9px; letter-spacing: 0.22em; color: #7a4f24; text-transform: uppercase; margin-bottom: 10px; }
+.cl-opening-eco { font-size: 10px; color: #17492a; letter-spacing: 0.1em; margin-bottom: 4px; }
+.cl-opening-name { font-size: 16px; color: #1e232c; font-weight: 700; font-family: 'Poppins', sans-serif; margin-bottom: 8px; }
+.cl-opening-moves { font-size: 12px; color: #333944; padding: 6px 10px; background: rgba(30, 35, 44, 0.06); border-radius: 3px; letter-spacing: 0.06em; margin-bottom: 8px; }
+.cl-opening-note { font-size: 11px; color: #565d69; line-height: 1.7; font-style: italic; }
 
 /* 34 — Piece hierarchy */
 .cl-piece-chart { margin: 28px 0; font-family: 'Share Tech Mono', monospace; }
-.cl-piece-chart-label { font-size: 9px; letter-spacing: 0.22em; color: rgba(245, 197, 24, 0.42); text-transform: uppercase; margin-bottom: 14px; }
+.cl-piece-chart-label { font-size: 9px; letter-spacing: 0.22em; color: #7a4f24; text-transform: uppercase; margin-bottom: 14px; }
 .cl-piece-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.cl-piece-sym { font-size: 20px; width: 28px; text-align: center; color: #ddd6f3; flex-shrink: 0; }
-.cl-piece-name { font-size: 10px; color: #9b87c0; width: 58px; letter-spacing: 0.06em; flex-shrink: 0; }
-.cl-piece-bar-wrap { flex: 1; height: 7px; background: rgba(255, 255, 255, 0.05); border-radius: 2px; overflow: hidden; }
-.cl-piece-bar { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #2D1B69 0%, #F5C518 100%); width: 0; transition: width 1.3s cubic-bezier(0.22, 1, 0.36, 1); }
-.cl-piece-val { font-size: 12px; color: #FFE566; width: 22px; text-align: right; flex-shrink: 0; }
+.cl-piece-sym { font-size: 20px; width: 28px; text-align: center; color: #1e232c; flex-shrink: 0; }
+.cl-piece-name { font-size: 10px; color: #565d69; width: 58px; letter-spacing: 0.06em; flex-shrink: 0; }
+.cl-piece-bar-wrap { flex: 1; height: 7px; background: rgba(30, 35, 44, 0.08); border-radius: 2px; overflow: hidden; }
+.cl-piece-bar { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #7a4f24 0%, #d9a91a 100%); width: 0; transition: width 1.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.cl-piece-val { font-size: 12px; color: #1e232c; width: 22px; text-align: right; flex-shrink: 0; }
 
 /* 35 — Endgame position of week */
-.cl-endgame { margin: 28px 0; background: rgba(10, 7, 20, 0.7); border: 1px solid rgba(155, 135, 192, 0.18); border-radius: 6px; padding: 18px 22px; font-family: 'Share Tech Mono', monospace; }
-.cl-endgame-label { font-size: 9px; letter-spacing: 0.22em; color: rgba(155, 135, 192, 0.48); text-transform: uppercase; margin-bottom: 10px; }
-.cl-endgame-week { font-size: 10px; color: #9d8ecb; /* a11y 2026-07-13: was 1.9:1 */ margin-bottom: 6px; letter-spacing: 0.08em; }
-.cl-endgame-name { font-size: 15px; color: #9b87c0; font-weight: 700; font-family: 'Poppins', sans-serif; margin-bottom: 6px; }
-.cl-endgame-desc { font-size: 11px; color: rgba(196, 181, 253, 0.58); line-height: 1.7; margin-bottom: 12px; }
-.cl-endgame-link { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: #9b87c0; text-decoration: none; border: 1px solid rgba(155, 135, 192, 0.28); padding: 5px 12px; border-radius: 3px; transition: color 0.2s, border-color 0.2s; }
-.cl-endgame-link:hover { color: #ddd6f3; border-color: #9b87c0; text-decoration: none; }
+.cl-endgame { margin: 28px 0; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: 6px; padding: 18px 22px; font-family: 'Share Tech Mono', monospace; }
+.cl-endgame-label { font-size: 9px; letter-spacing: 0.22em; color: #7a4f24; text-transform: uppercase; margin-bottom: 10px; }
+.cl-endgame-week { font-size: 10px; color: #565d69; margin-bottom: 6px; letter-spacing: 0.08em; }
+.cl-endgame-name { font-size: 15px; color: #1e232c; font-weight: 700; font-family: 'Poppins', sans-serif; margin-bottom: 6px; }
+.cl-endgame-desc { font-size: 11px; color: #333944; line-height: 1.7; margin-bottom: 12px; }
+/* ⚠ `.cl-endgame` in front: `body.theme-bw a` (0,1,2) outranks a lone class on a link */
+.cl-endgame .cl-endgame-link { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: #7a4f24; text-decoration: none; border: 1px solid rgba(122, 79, 36, 0.35); padding: 5px 12px; border-radius: 3px; transition: color 0.2s, border-color 0.2s; }
+.cl-endgame .cl-endgame-link:hover { color: #1e232c; border-color: #7a4f24; text-decoration: none; }
 
-/* a11y 2026-07-22: the whole Chess Lessons page ran its small labels at 28-68% alpha,
-   which measured 2.27-4.2:1 against the card — nine AA failures, the worst cluster on the
-   site. Alphas raised to clear 4.5:1; the gold and lavender hues are unchanged, so the
-   page still reads the same, just legibly. */
-.game-feed-label { margin-bottom: 12px; font-family: 'Share Tech Mono', monospace; font-size: 10px; color: rgba(245, 197, 24, 0.78); letter-spacing: 0.12em; }
+.game-feed-label { margin-bottom: 12px; font-family: 'Share Tech Mono', monospace; font-size: 10px; color: #7a4f24; letter-spacing: 0.12em; }
 
 /* 39 — Chess resources briefing */
 .cl-resources { margin: 28px 0; font-family: 'Share Tech Mono', monospace; }
-.cl-resources-label { font-size: 9px; letter-spacing: 0.22em; color: rgba(167, 139, 250, 0.5); text-transform: uppercase; margin-bottom: 14px; }
-.cl-resource-card { display: flex; align-items: flex-start; gap: 14px; background: rgba(13, 8, 30, 0.7); border: 1px solid rgba(167, 139, 250, 0.16); border-left: 2px solid #a78bfa; border-radius: 4px; padding: 12px 16px; margin-bottom: 10px; text-decoration: none; transition: border-color 0.2s, background 0.2s; }
-.cl-resource-card:hover { border-left-color: #F5C518; border-color: rgba(245, 197, 24, 0.25); background: rgba(18, 9, 58, 0.65); text-decoration: none; }
-.cl-resource-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.cl-resources-label { font-size: 9px; letter-spacing: 0.22em; color: #7a4f24; text-transform: uppercase; margin-bottom: 14px; }
+.cl-resource-card { display: flex; align-items: flex-start; gap: 14px; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.12); border-left: 2px solid #7a4f24; border-radius: 4px; padding: 12px 16px; margin-bottom: 10px; text-decoration: none; transition: border-color 0.2s, background 0.2s; }
+.cl-resource-card:hover { border-left-color: #d9a91a; border-color: rgba(122, 79, 36, 0.35); background: #e6dcc4; text-decoration: none; }
+.cl-resource-icon { color: #7a4f24; font-size: 18px; flex-shrink: 0; margin-top: 1px; }
 .cl-resource-info { display: flex; flex-direction: column; gap: 3px; }
-.cl-resource-name { font-size: 12px; color: #F5C518; }
-.cl-resource-desc { font-size: 11px; color: rgba(179, 162, 214, 0.95); line-height: 1.55; }
-.cl-resource-tag { display: inline-block; font-size: 9px; color: rgba(186, 165, 252, 0.95); border: 1px solid rgba(167, 139, 250, 0.22); padding: 1px 6px; border-radius: 2px; }
+.cl-resource-name { font-size: 12px; color: #7a4f24; }
+.cl-resource-desc { font-size: 11px; color: #333944; line-height: 1.55; }
+.cl-resource-tag { display: inline-block; font-size: 9px; color: #565d69; border: 1px solid rgba(30, 35, 44, 0.18); padding: 1px 6px; border-radius: 2px; }
 
 /* 40 — Tactics streak */
-.cl-streak { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: rgba(10, 7, 20, 0.7); border: 1px solid rgba(245, 197, 24, 0.18); border-radius: 6px; margin: 16px 0; font-family: 'Share Tech Mono', monospace; }
+.cl-streak { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: 6px; margin: 16px 0; font-family: 'Share Tech Mono', monospace; }
 .cl-streak-fire { font-size: 22px; }
 .cl-streak-info { display: flex; flex-direction: column; gap: 2px; }
-.cl-streak-label { font-size: 10px; letter-spacing: 0.2em; color: rgba(245, 197, 24, 0.78); text-transform: uppercase; }
-.cl-streak-count { font-size: 20px; color: #FFE566; font-weight: 700; line-height: 1; }
-.cl-streak-sub { font-size: 10px; color: rgba(179, 162, 214, 0.95); letter-spacing: 0.08em; }
+.cl-streak-label { font-size: 10px; letter-spacing: 0.2em; color: #7a4f24; text-transform: uppercase; }
+.cl-streak-count { font-size: 20px; color: #1e232c; font-weight: 700; line-height: 1; }
+.cl-streak-sub { font-size: 10px; color: #565d69; letter-spacing: 0.08em; }
 
 /* 22/38 — Daily scenario */
-.cl-scenario { margin: 28px 0; background: rgba(18, 9, 58, 0.55); border: 1px solid rgba(245, 197, 24, 0.2); border-radius: 6px; padding: 18px 22px; font-family: 'Share Tech Mono', monospace; }
-.cl-scenario-label { font-size: 9px; letter-spacing: 0.22em; color: rgba(245, 197, 24, 0.42); text-transform: uppercase; margin-bottom: 10px; }
-.cl-scenario-day { font-size: 10px; color: #9d8ecb; /* a11y 2026-07-13: was 1.9:1 */ margin-bottom: 6px; letter-spacing: 0.08em; }
-.cl-scenario-title { font-size: 15px; color: #FFE566; font-weight: 700; font-family: 'Poppins', sans-serif; margin-bottom: 8px; }
-.cl-scenario-body { font-size: 12px; color: #9b87c0; line-height: 1.8; }
-.cl-scenario-tag { display: inline-block; font-size: 9px; letter-spacing: 0.1em; color: #00ff41; border: 1px solid rgba(0, 255, 65, 0.28); padding: 2px 8px; border-radius: 2px; margin-top: 10px; }
+.cl-scenario { margin: 28px 0; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: 6px; padding: 18px 22px; font-family: 'Share Tech Mono', monospace; }
+.cl-scenario-label { font-size: 9px; letter-spacing: 0.22em; color: #7a4f24; text-transform: uppercase; margin-bottom: 10px; }
+.cl-scenario-day { font-size: 10px; color: #565d69; margin-bottom: 6px; letter-spacing: 0.08em; }
+.cl-scenario-title { font-size: 15px; color: #1e232c; font-weight: 700; font-family: 'Poppins', sans-serif; margin-bottom: 8px; }
+.cl-scenario-body { font-size: 12px; color: #333944; line-height: 1.8; }
+.cl-scenario-tag { display: inline-block; font-size: 9px; letter-spacing: 0.1em; color: #17492a; border: 1px solid rgba(23, 73, 42, 0.35); padding: 2px 8px; border-radius: 2px; margin-top: 10px; }
 
 /* 2026-07-13 touch sweep: the lessons page's standalone controls measured under the tap
    floor on a phone (profile link 186x13, Lichess link 126x30). */

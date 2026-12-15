@@ -101,6 +101,11 @@ defaults:
       type: "posts"
     values:
       body_class: theme-bw
+  - scope:
+      path: ""
+      type: "tag_pages"
+    values:
+      body_class: theme-bw
   # keep raw asset files (game HTML, vendor, videos, images) OUT of sitemap.xml —
   # the wrapper pages are the canonical URLs
   - scope:

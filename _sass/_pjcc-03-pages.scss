@@ -33,37 +33,44 @@
 .tag-page {
   max-width: 760px;
   margin: 0 auto;
+  padding: 36px 44px;
+  border-radius: var(--r-lg);
+  border: 1px solid transparent;
+}
+@media (max-width: 700px) {
+  .tag-page { padding: 24px 20px; }
 }
 
 .tag-header {
   margin-bottom: 40px;
   padding-bottom: 28px;
-  border-bottom: 1px solid #3d2b8a;
+  border-bottom: 1px solid rgba(30, 35, 44, 0.14);
 }
 
-.tag-back {
+/* ⚠ `.tag-page` in front: a tag page is theme-bw, and `body.theme-bw a` (0,1,2) outranks a bare `.tag-back a` */
+.tag-page .tag-back {
   margin-bottom: 16px;
 
   a {
-    color: #9b87c0;
+    color: #7a4f24;
     text-decoration: none;
     font-size: 0.9rem;
     font-family: 'Inter', sans-serif;
     font-weight: 500;
 
-    &:hover { color: #F5C518; }
+    &:hover { color: #1e232c; }
   }
 }
 
-.tag-title {
+.tag-page .tag-title {
   font-size: 2.2rem;
-  color: #F5C518;
+  color: #1e232c;
   margin-bottom: 8px;
 
   .tag-label {
     font-size: 0.85rem;
     font-weight: 600;
-    color: #9b87c0;
+    color: #7a4f24;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     display: block;
@@ -72,7 +79,7 @@
 }
 
 .tag-count {
-  color: #6b5a8e;
+  color: #565d69;
   font-size: 0.9rem;
   font-family: 'Inter', sans-serif;
 }
@@ -84,14 +91,14 @@
 }
 
 .tag-post-card {
-  background: #1c1540;
-  border: 1px solid #3d2b8a;
+  background: #ebe2cc;
+  border: 1px solid rgba(30, 35, 44, 0.14);
   border-radius: var(--r-sm);
   padding: 24px 28px;
   transition: border-color 0.2s, transform 0.2s;
 
   &:hover {
-    border-color: #F5C518;
+    border-color: #7a4f24;
     transform: translateY(-2px);
   }
 }
@@ -106,7 +113,7 @@
 
 .tag-post-date {
   font-size: 0.8rem;
-  color: #6b5a8e;
+  color: #565d69;
   font-family: 'Inter', sans-serif;
   white-space: nowrap;
 }
@@ -117,20 +124,20 @@
   gap: 6px;
 }
 
-.tag-post-title {
+.tag-page .tag-post-title {
   font-size: 1.25rem;
   margin-bottom: 10px;
 
   a {
-    color: #ddd6f3;
+    color: #1e232c;
     text-decoration: none;
 
-    &:hover { color: #F5C518; }
+    &:hover { color: #7a4f24; }
   }
 }
 
 .tag-post-excerpt {
-  color: #9b87c0;
+  color: #565d69;
   font-size: 0.92rem;
   line-height: 1.6;
 }

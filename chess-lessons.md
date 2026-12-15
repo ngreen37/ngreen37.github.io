@@ -70,16 +70,16 @@ body_class: theme-bw
 <style>
   .cc-roster { max-width: 900px; margin: 26px auto; }
   .cc-head { text-align: center; margin-bottom: 20px; }
-  .cc-eyebrow { display: inline-block; font-size: 0.72rem; letter-spacing: 0.22em; color: #F5C518; font-weight: 700; }
+  .cc-eyebrow { display: inline-block; font-size: 0.72rem; letter-spacing: 0.22em; color: #7a4f24; font-weight: 700; }
   .cc-title { margin: 6px 0 8px; font-size: 1.5rem; }
-  .cc-disclaimer { font-size: 0.82rem; font-style: italic; color: #9a927f; max-width: 620px; margin: 0 auto; line-height: 1.55; }
-  .cc-disclaimer a { color: #cbb45a; }
+  .cc-disclaimer { font-size: 0.82rem; font-style: italic; color: #565d69; max-width: 620px; margin: 0 auto; line-height: 1.55; }
+  .cc-disclaimer a { color: #7a4f24; }
 
   .cc-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
   @media (min-width: 720px) { .cc-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 460px)); justify-content: center; } }
 
   .cc-card {
-    background: #161512; border: 1px solid rgba(245,197,24,0.16);
+    background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.12);
     border-top: 3px solid var(--cc); border-radius: var(--r-md); padding: 16px 16px 18px;
     display: flex; flex-direction: column;
   }
@@ -87,44 +87,44 @@ body_class: theme-bw
   .cc-avatar {
     flex: none; width: 52px; height: 52px; border-radius: 50%;
     display: grid; place-items: center; font-size: 1.7rem; line-height: 1;
-    background: rgba(255,255,255,0.04); border: 2px solid var(--cc); color: var(--cc);
+    background: rgba(30, 35, 44, 0.04); border: 2px solid var(--cc); color: #8a6100;
   }
   .cc-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   @media (pointer: coarse) { .cc-name { padding: 8px 4px; margin: -8px -4px; display: inline-block; } }  /* touch sweep 2026-07-13 */
-  .cc-name { font-weight: 800; font-size: 1.1rem; color: #f2ecdd; text-decoration: none; }
-  .cc-name:hover { color: var(--cc); }
-  .cc-kanji { font-weight: 500; color: var(--cc); opacity: 0.85; }
-  .cc-spec { font-size: 0.76rem; color: #9a927f; }
-  .cc-rate { font-size: 0.82rem; color: #d9d0bd; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-  .cc-rate b { color: #F5C518; }
-  .cc-count { color: #93897a; }  /* a11y 2026-07-13: was 4.0:1 */
+  /* ⚠ `.cc-card` in front: `body.theme-bw a` (0,1,2) outranks a lone class on a link */
+  .cc-card .cc-name { font-weight: 800; font-size: 1.1rem; color: #1e232c; text-decoration: none; }
+  .cc-card .cc-name:hover { color: #7a4f24; }
+  .cc-kanji { font-weight: 500; color: #8a6100; opacity: 0.85; }
+  .cc-spec { font-size: 0.76rem; color: #565d69; }
+  .cc-rate { font-size: 0.82rem; color: #333944; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .cc-rate b { color: #1e232c; }
+  .cc-count { color: #565d69; }
 
-  /* a11y 2026-07-13: the rating stars were #45403a — 1.8:1, unreadable. */
-  .cc-stars { position: relative; display: inline-block; color: #a89778; letter-spacing: 1px; white-space: nowrap; }
-  .cc-stars-on { position: absolute; left: 0; top: 0; overflow: hidden; color: #F5C518; white-space: nowrap; }
+  .cc-stars { position: relative; display: inline-block; color: rgba(30, 35, 44, 0.22); letter-spacing: 1px; white-space: nowrap; }
+  .cc-stars-on { position: absolute; left: 0; top: 0; overflow: hidden; color: #855a00; white-space: nowrap; }
   .cc-stars.mini { font-size: 0.8rem; }
 
   .cc-badge {
-    margin: 12px 0 10px; font-size: 0.76rem; color: #bfe8cf;
-    background: rgba(76,201,138,0.08); border: 1px solid rgba(76,201,138,0.22);
+    margin: 12px 0 10px; font-size: 0.76rem; color: #17492a;
+    background: rgba(46, 125, 71, 0.08); border: 1px solid rgba(46, 125, 71, 0.28);
     border-radius: 7px; padding: 7px 9px; line-height: 1.4;
   }
-  .cc-badge a { color: #8fe0b0; }
+  .cc-badge a { color: #17492a; }
   .cc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  .cc-chips span { font-size: 0.68rem; color: #b5ac97; background: rgba(255,255,255,0.05); border-radius: 999px; padding: 3px 9px; }
-  .cc-bio { font-size: 0.85rem; color: #cfc7b4; line-height: 1.5; margin: 0 0 12px; }
+  .cc-chips span { font-size: 0.68rem; color: #565d69; background: rgba(30, 35, 44, 0.06); border-radius: 999px; padding: 3px 9px; }
+  .cc-bio { font-size: 0.85rem; color: #333944; line-height: 1.5; margin: 0 0 12px; }
 
-  .cc-quote { margin: auto 0 0; padding: 10px 12px; border-left: 3px solid var(--cc); background: rgba(255,255,255,0.03); border-radius: 0 8px 8px 0; }
-  .cc-quote p { margin: 5px 0 6px; font-size: 0.82rem; color: #e6ddca; line-height: 1.5; font-style: italic; }
-  .cc-quote cite { font-size: 0.72rem; color: #9a927f; font-style: normal; }
+  .cc-quote { margin: auto 0 0; padding: 10px 12px; border-left: 3px solid var(--cc); background: rgba(255, 255, 255, 0.35); border-radius: 0 8px 8px 0; }
+  .cc-quote p { margin: 5px 0 6px; font-size: 0.82rem; color: #333944; line-height: 1.5; font-style: italic; }
+  .cc-quote cite { font-size: 0.72rem; color: #565d69; font-style: normal; }
 
   .cc-wall { margin-top: 22px; }
-  .cc-wall-label { font-size: 0.72rem; letter-spacing: 0.2em; color: #9a927f; text-align: center; margin-bottom: 12px; }
+  .cc-wall-label { font-size: 0.72rem; letter-spacing: 0.2em; color: #7a4f24; text-align: center; margin-bottom: 12px; }
   .cc-wall-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
   @media (min-width: 720px) { .cc-wall-grid { grid-template-columns: repeat(3, 1fr); } }
-  .cc-mini { background: #161512; border: 1px solid rgba(245,197,24,0.12); border-radius: var(--r-sm); padding: 12px 14px; }
-  .cc-mini p { margin: 6px 0 6px; font-size: 0.82rem; color: #e6ddca; line-height: 1.5; font-style: italic; }
-  .cc-mini cite { font-size: 0.72rem; color: #9a927f; font-style: normal; }
+  .cc-mini { background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.12); border-radius: var(--r-sm); padding: 12px 14px; }
+  .cc-mini p { margin: 6px 0 6px; font-size: 0.82rem; color: #333944; line-height: 1.5; font-style: italic; }
+  .cc-mini cite { font-size: 0.72rem; color: #565d69; font-style: normal; }
 </style>
 
 <div class="lessons-game-feed">
@@ -271,7 +271,7 @@ document.querySelectorAll('.stat-number').forEach(function(el) {
   <div class="cl-piece-row"><span class="cl-piece-sym">♝</span><span class="cl-piece-name">Bishop</span><div class="cl-piece-bar-wrap"><div class="cl-piece-bar" data-w="33"></div></div><span class="cl-piece-val">3</span></div>
   <div class="cl-piece-row"><span class="cl-piece-sym">♜</span><span class="cl-piece-name">Rook</span><div class="cl-piece-bar-wrap"><div class="cl-piece-bar" data-w="55"></div></div><span class="cl-piece-val">5</span></div>
   <div class="cl-piece-row"><span class="cl-piece-sym">♛</span><span class="cl-piece-name">Queen</span><div class="cl-piece-bar-wrap"><div class="cl-piece-bar" data-w="100"></div></div><span class="cl-piece-val">9</span></div>
-  <div class="cl-piece-row"><span class="cl-piece-sym">♚</span><span class="cl-piece-name">King</span><div class="cl-piece-bar-wrap"><div class="cl-piece-bar" data-w="100" style="background:linear-gradient(90deg,#2D1B69 0%,#FFE566 100%)"></div></div><span class="cl-piece-val">∞</span></div>
+  <div class="cl-piece-row"><span class="cl-piece-sym">♚</span><span class="cl-piece-name">King</span><div class="cl-piece-bar-wrap"><div class="cl-piece-bar" data-w="100" style="background:linear-gradient(90deg,#5f3e1e 0%,#f0c419 100%)"></div></div><span class="cl-piece-val">∞</span></div>
 </div>
 
 <!-- #35 Endgame Position of the Week -->

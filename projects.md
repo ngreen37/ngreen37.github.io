@@ -155,26 +155,26 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
    rule across the page; the receipts row underneath is what fills the space the second
    clock used to take. */
 .pj-clocks { display: grid; grid-template-columns: 1fr; margin: var(--space-4) 0 var(--space-3);
-  background: #131218; border: 1px solid #2a2830; border-radius: var(--r-sm); overflow: hidden; }
+  background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: var(--r-sm); overflow: hidden; }
   /* adoption: margin 16→--space-4 (exact) / 22→24 (--space-5, 2px rhythm snap); border-radius 10px = --r-sm exact (a small panel — could move to --r-md per the Surface Kit, but --r-sm keeps the current look) */
 .pj-clock { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline;
   gap: 2px var(--space-2); padding: var(--space-3) var(--space-4); }
   /* adoption: col-gap 8px = --space-2, padding 12/16 = --space-3/--space-4 (all exact); the 2px row-gap stays literal (below the scale) */
-.pj-clock + .pj-clock { border-left: 1px solid #2a2830; }
+.pj-clock + .pj-clock { border-left: 1px solid rgba(30, 35, 44, 0.14); }
 /* the "still working" pulse — the only motion left in the ribbon */
 .pj-clock-dot { grid-row: 1; width: 6px; height: 6px; border-radius: 50%; background: #caa24a;
   align-self: center; animation: pjPulse 2.4s ease-in-out infinite; }
 @keyframes pjPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 .pj-clock-k { grid-row: 1; font-family: 'Share Tech Mono', monospace; font-size: 10px;
-  letter-spacing: 0.18em; text-transform: uppercase; color: #8a8592; white-space: nowrap; }
+  letter-spacing: 0.18em; text-transform: uppercase; color: #565d69; white-space: nowrap; }
 .pj-clock-n { grid-row: 2; grid-column: 1 / 3; font-family: 'Poppins', sans-serif;
-  font-size: 1.7rem; font-weight: 800; line-height: 1.15; color: #f2efe8; }
+  font-size: 1.7rem; font-weight: 800; line-height: 1.15; color: #1e232c; }
 .pj-clock-c { grid-row: 2; font-family: 'Share Tech Mono', monospace; font-size: 11px;
-  color: #8a8592; }
+  color: #565d69; }
 /* .pj-clock-tag (the gold ★ milestone tag) went with the milestones, 2026-07-13. */
 @media (max-width: 560px){
   .pj-clocks { grid-template-columns: 1fr; }
-  .pj-clock + .pj-clock { border-left: none; border-top: 1px solid #2a2830; }
+  .pj-clock + .pj-clock { border-left: none; border-top: 1px solid rgba(30, 35, 44, 0.14); }
 }
 @media (prefers-reduced-motion: reduce){ .pj-clock-dot { animation: none; } }
 
@@ -251,15 +251,15 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
 /* ── "Also on the board" — the four not-started things, at the weight they deserve ── */
 .pj-also { margin: var(--space-5) 0 var(--space-4); }
 .pj-also-h { font-family: 'Share Tech Mono', monospace; font-size: 10px;
-  letter-spacing: 0.18em; text-transform: uppercase; color: #8a8592;
+  letter-spacing: 0.18em; text-transform: uppercase; color: #565d69;
   margin: 0 0 var(--space-3); font-weight: 600; }
 .pj-also-list { list-style: none; margin: 0; padding: 0; display: grid;
   grid-template-columns: 1fr 1fr; gap: 2px var(--space-4); }
 .pj-also-list li { display: flex; align-items: baseline; gap: 10px;
-  padding: 9px 0; border-top: 1px solid #23212a; font-size: 0.84rem;
-  color: #8a8592; line-height: 1.5; }
-.pj-also-list b { color: #4b4753; font-size: 0.95rem; flex: none; }
-.pj-also-list strong { color: #c9c4d0; font-weight: 600; }
+  padding: 9px 0; border-top: 1px solid rgba(30, 35, 44, 0.10); font-size: 0.84rem;
+  color: #565d69; line-height: 1.5; }
+.pj-also-list b { color: #a3998a; font-size: 0.95rem; flex: none; }
+.pj-also-list strong { color: #333944; font-weight: 600; }
 @media (max-width: 620px) { .pj-also-list { grid-template-columns: 1fr; } }
 
 /* ── "In the Works" — three cryptic boxes under the Academy (2026-08-27) ─────────
@@ -270,36 +270,38 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
    fourth surface treatment on it. */
 .pj-next { margin: var(--space-4) 0 var(--space-5); }
 .pj-next-h { font-family: 'Share Tech Mono', monospace; font-size: 10px;
-  letter-spacing: 0.18em; text-transform: uppercase; color: #8a8592;
+  letter-spacing: 0.18em; text-transform: uppercase; color: #565d69;
   margin: 0 0 var(--space-3); font-weight: 600; }
 .pj-next-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
-.pj-next-box { background: #131218; border: 1px solid #2a2830;
+.pj-next-box { background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14);
   border-radius: var(--r-sm); padding: var(--space-4); }
-.pj-next-box b { display: block; color: #4b4753; font-size: 0.95rem; line-height: 1;
+.pj-next-box b { display: block; color: #a3998a; font-size: 0.95rem; line-height: 1;
   margin-bottom: var(--space-2); }
 .pj-next-box strong { display: block; font-family: 'Poppins', sans-serif; font-weight: 800;
-  font-size: 0.95rem; color: #c9c4d0; letter-spacing: -0.01em; }
+  font-size: 0.95rem; color: #333944; letter-spacing: -0.01em; }
 .pj-next-box span { display: block; margin-top: 5px; font-family: 'Share Tech Mono', monospace;
-  font-size: 11px; color: #8a8592; line-height: 1.5; }
+  font-size: 11px; color: #565d69; line-height: 1.5; }
 /* One column below 620, matching .pj-also-list — three boxes at a third of a phone width
    would set two of the three names on two lines each. */
 @media (max-width: 620px) { .pj-next-grid { grid-template-columns: 1fr; } }
+/* ⚠ (0,3,0): the sheet's heading ink (`body.theme-studio .page-body h2`, 0,2,2) outranks a label's own class */
+.page-card .page-body .pj-next-h, .page-card .page-body .pj-also-h, .page-card .page-body .pj-receipts-h { color: #565d69; }
 
 
 /* ── receipts — numbers that only go up ───────────────────────────────────────── */
 .pj-receipts { margin: 0 0 var(--space-5); }
 .pj-receipts-h { font-family: 'Share Tech Mono', monospace; font-size: 10px;
-  letter-spacing: 0.18em; text-transform: uppercase; color: #8a8592;
+  letter-spacing: 0.18em; text-transform: uppercase; color: #565d69;
   margin: 0 0 var(--space-3); font-weight: 600; }
 .pj-receipts-list { list-style: none; margin: 0; padding: 0; display: flex;
   flex-wrap: wrap; gap: var(--space-3) 0; }
 .pj-receipts-list li { flex: 1 1 128px; padding: 0 var(--space-4);
-  border-left: 1px solid #2a2830; }
+  border-left: 1px solid rgba(30, 35, 44, 0.14); }
 .pj-receipts-list li:first-child { border-left: none; padding-left: 0; }
 .pj-receipts-list b { display: block; font-family: 'Poppins', sans-serif;
-  font-size: 1.45rem; font-weight: 800; line-height: 1.1; color: #caa24a; }
+  font-size: 1.45rem; font-weight: 800; line-height: 1.1; color: #735a1c; }
 .pj-receipts-list span { display: block; margin-top: 3px;
-  font-family: 'Share Tech Mono', monospace; font-size: 10.5px; color: #8a8592;
+  font-family: 'Share Tech Mono', monospace; font-size: 10.5px; color: #565d69;
   line-height: 1.45; }
 @media (max-width: 620px) {
   .pj-receipts-list li { flex: 1 1 40%; border-left: none; padding: 0 var(--space-2); }
@@ -604,36 +606,23 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
 </section>
 
 <style>
-/* Special thanks — quiet, but it carries weight (Nate 2026-07-12) */
-/* 2026-07-21: recolored into the room it lives in. These four were the last of the P&JCC
-   palette on this page — a lilac label (#cdbcf2), near-white lavender names (#e6dcff),
-   a violet muses line (#b7a4e0) and an arcade-gold rule (#F5C518) — sitting inside
-   theme-studio's warm monochrome. Exactly the complaint Nate made about the counters on
-   2026-07-12 ("shouting in a color the room no longer speaks"), just never applied here.
-   Now on the studio's own scale: #f2efe8 for the names (same as .pj-clock-n, and they
-   stay the one thing here with weight), #8a8592 for both labels (same as .pj-clock-k),
-   and the studio's brass #caa24a for the rule. Same sizes, same hierarchy, one accent
-   per room. The NAMES THEMSELVES are Nate's dedication and are not to be edited.
-
-   The label needs the extra `.mcp-thanks` on the front to land: it's an <h3>, and
-   `body.theme-studio h1..h6 { color:#f2efe8 }` (_pjcc-02-studio.scss:680) out-specifies a
-   lone class no matter what order the page's own <style> comes in. Which means the old
-   lilac #cdbcf2 was never actually rendering — the label has been the same near-white as
-   the names this whole time, flattening the hierarchy the comment below describes. Two
-   classes (0,2,0) beat one class plus two types (0,1,2), so this one sticks. */
+/* Special thanks — quiet, but it carries weight (Nate 2026-07-12). The NAMES THEMSELVES are Nate's dedication and
+   are not to be edited. The names in ink, the labels quiet, the rule in the studio's brass.
+   ⚠ (0,3,0) on the label: it is an <h3>, and the sheet's heading ink (`body.theme-studio .page-body h3`, 0,2,2)
+   outranks a two-class rule. */
 .mcp-thanks { max-width: 640px; margin: 3.2rem auto var(--space-4); padding: 0 var(--space-1); text-align: center; }
   /* adoption: bottom 1rem = --space-4, padding 4px = --space-1 (exact); 3.2rem top stays literal */
 .mcp-thanks-rule { width: 70px; height: 2px; margin: 0 auto 1.6rem;
   background: linear-gradient(90deg, transparent, #caa24a, transparent); }
 .mcp-thanks-block { margin: 0 0 1.7rem; }
-.mcp-thanks .mcp-thanks-sub { color: #8a8592; font-size: 0.72rem; font-weight: 600;
+.page-body .mcp-thanks .mcp-thanks-sub { color: #565d69; font-size: 0.72rem; font-weight: 600;
   letter-spacing: 0.05em; text-transform: uppercase; margin: 0 0 var(--space-2); }
   /* adoption: 0.5rem = --space-2 exact. The three thanks font-sizes (0.72/0.82/0.86rem) stay
      literal ON PURPOSE — they're a deliberate size hierarchy the --step--1 range would flatten. */
 /* the names carry the section, so they're the one thing here with any weight —
    still small, but brighter than the label above them */
-.mcp-thanks-names { color: #f2efe8; font-size: 0.86rem; line-height: 1.85; margin: 0; }
-.mcp-thanks-muses { color: #8a8592; font-size: 0.82rem; line-height: 1.85; margin: 0; font-style: italic; }
+.mcp-thanks-names { color: #1e232c; font-size: 0.86rem; line-height: 1.85; margin: 0; }
+.mcp-thanks-muses { color: #565d69; font-size: 0.82rem; line-height: 1.85; margin: 0; font-style: italic; }
 </style>
 
 

@@ -30,8 +30,8 @@ html.reduce-flourish .lost-signal-title::after { animation: none; opacity: 0; }
 .lessons-game-feed {
   margin-top: 48px;
   padding: 28px 24px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ebe2cc;
+  border: 1px solid rgba(30, 35, 44, 0.14);
   border-radius: var(--r-sm);
 }
 
@@ -40,7 +40,7 @@ html.reduce-flourish .lost-signal-title::after { animation: none; opacity: 0; }
 .lessons-game-msg {
   font-family: 'Share Tech Mono', monospace;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.5);
+  color: #565d69;
   letter-spacing: 0.1em;
 }
 
@@ -336,12 +336,12 @@ html.reduce-flourish .lost-signal-title::after { animation: none; opacity: 0; }
   gap: 12px;
   padding: 8px 12px;
   border-radius: 6px;
-  background: rgba(255,255,255,0.025);
-  border: 1px solid rgba(255,255,255,0.06);
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(30, 35, 44, 0.10);
   text-decoration: none;
   transition: background 0.15s;
 
-  &:hover { background: rgba(255,255,255,0.06); }
+  &:hover { background: rgba(255, 255, 255, 0.7); }
 
   /* ⛑ THE ROW WRAPS ON A PHONE (2026-08-20). Four items, a 12px gap and no wrapping came
      to 300px inside a 240px box at 390px — 14px of which reached the document and slid the
@@ -365,17 +365,15 @@ html.reduce-flourish .lost-signal-title::after { animation: none; opacity: 0; }
   text-align: center;
   flex-shrink: 0;
 }
-.game-result--win  { color: #4ade80; }
-.game-result--loss { color: #f87171; }
-.game-result--draw { color: rgba(255,255,255,0.45); }
+.game-result--win  { color: #1f6b3c; }
+.game-result--loss { color: #b42318; }
+.game-result--draw { color: #565d69; }
 
 .game-type {
   font-family: 'Share Tech Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.12em;
-  /* a11y 2026-07-22: was 9px at 30% white = 2.67:1, well under AA's 4.5. This is the
-     game's format label on the recent-games list — real information, not decoration. */
-  color: rgba(255,255,255,0.62);
+  color: #565d69;
   width: 56px;
   flex-shrink: 0;
 }
@@ -383,7 +381,7 @@ html.reduce-flourish .lost-signal-title::after { animation: none; opacity: 0; }
 .game-opponent {
   font-family: 'Share Tech Mono', monospace;
   font-size: 13px;
-  color: rgba(255,255,255,0.75);
+  color: #1e232c;
   flex: 1;
   /* ⚠ a chess.com username is one unbreakable word: a 20-letter one slid the Academy 6px at 320px (11-27) */
   min-width: 0;
@@ -393,17 +391,14 @@ html.reduce-flourish .lost-signal-title::after { animation: none; opacity: 0; }
 .game-opp-rating {
   font-family: 'Share Tech Mono', monospace;
   font-size: 11px;
-  /* a11y 2026-07-22: 30% -> 62% (2.67:1 -> 4.6:1). An opponent's rating is the whole
-     point of the line; it was the dimmest thing on it. */
-  color: rgba(255,255,255,0.62);
+  color: #565d69;
   flex-shrink: 0;
 }
 
 .game-date {
   font-family: 'Share Tech Mono', monospace;
   font-size: 11px;
-  /* a11y 2026-07-22: 28% -> 60% (2.48:1 -> 4.5:1). */
-  color: rgba(255,255,255,0.6);
+  color: #565d69;
   flex-shrink: 0;
   /* ⚠ `flex-shrink: 0` STAYS, and shrinking it was my first and wrong fix: it took the
      date to 0 width while its 36px of content still overflowed, because content does not
@@ -417,22 +412,23 @@ html.reduce-flourish .lost-signal-title::after { animation: none; opacity: 0; }
   text-align: right;
 }
 
-.game-feed-profile-link {
+/* ⚠ `.game-feed-footer` in front: `body.theme-bw a` (0,1,2) outranks a lone class on a link */
+.game-feed-footer .game-feed-profile-link {
   font-family: 'Share Tech Mono', monospace;
   font-size: 11px;
-  color: rgba(255,255,255,0.35);
+  color: #7a4f24;
   text-decoration: none;
   letter-spacing: 0.08em;
   transition: color 0.15s;
 
-  &:hover { color: rgba(255,255,255,0.75); }
+  &:hover { color: #1e232c; }
 }
 
 .chess-stats-widget {
   margin-top: 32px;
   padding: 24px;
-  background: rgba(255,255,255,0.025);
-  border: 1px solid rgba(255,255,255,0.07);
+  background: #ebe2cc;
+  border: 1px solid rgba(30, 35, 44, 0.14);
   border-radius: var(--r-sm);
 }
 
@@ -440,7 +436,7 @@ html.reduce-flourish .lost-signal-title::after { animation: none; opacity: 0; }
   font-family: 'Share Tech Mono', monospace;
   font-size: 10px;
   letter-spacing: 0.18em;
-  color: rgba(255,255,255,0.28);
+  color: #7a4f24;
   margin-bottom: 20px;
   text-transform: uppercase;
 }
@@ -461,7 +457,7 @@ html.reduce-flourish .lost-signal-title::after { animation: none; opacity: 0; }
   font-family: 'Share Tech Mono', monospace;
   font-size: 9px;
   letter-spacing: 0.16em;
-  color: rgba(255,255,255,0.3);
+  color: #565d69;
   margin-bottom: 8px;
 }
 
@@ -469,6 +465,6 @@ html.reduce-flourish .lost-signal-title::after { animation: none; opacity: 0; }
   font-family: 'Poppins', sans-serif;
   font-size: 28px;
   font-weight: 700;
-  color: rgba(255,255,255,0.85);
+  color: #1e232c;
   line-height: 1;
 }

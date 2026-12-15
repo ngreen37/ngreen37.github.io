@@ -41,10 +41,8 @@ body.theme-studio a:hover { color: #e6c877; }
 body.theme-studio .site-header { background: #0a090e; border-image: linear-gradient(to right, #3a3730 60%, #caa24a 60%) 1; }
 body.theme-studio .site-footer { background: #0a090e; border-top-color: #caa24a; }
 body.theme-studio .footer-copy { color: #95908a; }  /* a11y 2026-07-13: was 2.7:1 */
-body.theme-studio .page-card { background: #131218; border-color: #2a2830; box-shadow: 0 12px 40px rgba(0,0,0,0.7); }
 body.theme-studio .page-title { color: #f2efe8; border-bottom-color: #2a2830; }
-body.theme-studio .page-body { color: #c9c6d0; }
-body.theme-studio .projects-intro { color: #b9b4c4; border-left: 2px solid #caa24a; padding-left: 14px; font-style: italic; }
+body.theme-studio .projects-intro { color: var(--rd-quiet); border-left: 2px solid #caa24a; padding-left: 14px; font-style: italic; }
 /* body.theme-studio .projects-footer-note deleted 2026-07-13 with its markup (the footer blog line). */
 
 body.theme-bw {
@@ -89,11 +87,29 @@ body.theme-bw .footer-copy {
   color: #8a8a8a;  /* a11y 2026-07-13: was 2.7:1 */
 }
 
-/* Page card */
-body.theme-bw .page-card {
-  background: #111111;
-  border-color: #2a2a2a;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
+/* ── THE READING SHEET (his 12-14: "do number 4 one look family") ──
+   The McPuppy pages are read, so they are paper: cream under the dark masthead, on the flat black sky.
+   The rooms you play and watch in are charcoal (theme-hall).
+   ⚠ SCOPED TO THE SHEETS (.page-card, .post, .tag-page), never the body: /500/ and /recovery/ wear
+   theme-bw with no sheet, and their white-on-black rules below still serve them. */
+body.theme-bw,
+body.theme-studio {
+  --rd-paper: #f3ecdc;
+  --rd-panel: #ebe2cc;
+  --rd-edge: rgba(30, 35, 44, 0.14);
+  --rd-ink: #1e232c;     /* 13.4:1 on the paper */
+  --rd-ink-2: #333944;   /* 9.9:1 */
+  --rd-quiet: #565d69;   /* 5.6:1 */
+  --rd-wood: #7a4f24;    /* labels and links, 6.0:1 */
+}
+
+body.theme-bw .page-card,
+body.theme-studio .page-card,
+body.theme-bw .post,
+body.theme-bw .tag-page {
+  background: var(--rd-paper);
+  border-color: rgba(0, 0, 0, 0.10);
+  box-shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.85);
 }
 
 body.theme-bw .page-title {
@@ -101,11 +117,12 @@ body.theme-bw .page-title {
   border-bottom-color: #2a2a2a;
 }
 
-body.theme-bw .page-body {
-  color: #cccccc;
+body.theme-bw .page-body,
+body.theme-studio .page-body {
+  color: var(--rd-ink-2);
 }
 
-/* h2/h3 in page body */
+/* h2/h3 on the black body */
 body.theme-bw h2 {
   color: #ffffff;
   border-bottom-color: #2a2a2a;
@@ -113,6 +130,22 @@ body.theme-bw h2 {
 
 body.theme-bw h3 {
   color: #dddddd;
+}
+
+/* …and on the sheet */
+body.theme-bw .page-body h2, body.theme-studio .page-body h2, body.theme-bw .post-content h2, body.theme-bw .tag-page h2,
+body.theme-bw .page-body h3, body.theme-studio .page-body h3, body.theme-bw .post-content h3, body.theme-bw .tag-page h3,
+body.theme-bw .page-body h4, body.theme-studio .page-body h4, body.theme-bw .post-content h4 {
+  color: var(--rd-ink);
+  border-bottom-color: var(--rd-edge);
+}
+
+/* ⚠ `:not([class])`: a bare `body.theme-bw .page-body a` would out-specify every page's own button-link rule */
+body.theme-bw .page-body a:not([class]), body.theme-studio .page-body a:not([class]), body.theme-bw .post-content a:not([class]) {
+  color: var(--rd-wood);
+}
+body.theme-bw .page-body a:not([class]):hover, body.theme-studio .page-body a:not([class]):hover, body.theme-bw .post-content a:not([class]):hover {
+  color: var(--rd-ink);
 }
 
 /* Blog list */
@@ -123,13 +156,13 @@ body.theme-bw h3 {
 /* Tags */
 body.theme-bw .tag,
 body.theme-bw .blog-tags .tag {
-  background: #181818;
-  color: #bbbbbb;
-  border-color: #333333;
+  background: rgba(30, 35, 44, 0.05);
+  color: var(--rd-ink-2);
+  border-color: rgba(30, 35, 44, 0.18);
 
   &:hover {
-    background: #333333;
-    color: #ffffff;
+    background: var(--rd-ink);
+    color: var(--rd-paper);
   }
 }
 
@@ -150,58 +183,58 @@ body.theme-bw .lessons-stats {
 }
 
 body.theme-bw .stat-card {
-  background: #0d0d0d;
-  border-color: #ffffff;
+  background: var(--rd-panel);
+  border-color: var(--rd-ink);
 }
 
 body.theme-bw .stat-number {
-  color: #ffffff;
+  color: var(--rd-ink);
 }
 
 body.theme-bw .stat-label {
-  color: #949494;  /* a11y 2026-07-13: was 3.4:1 */
+  color: var(--rd-quiet);
 }
 
 body.theme-bw .lessons-info p {
-  color: #cccccc;
+  color: var(--rd-ink-2);
 }
 
 body.theme-bw .lessons-info strong {
-  color: #ffffff;
+  color: var(--rd-ink);
 }
 
-/* Post (individual blog posts also get B&W via their layout → default) */
-body.theme-bw .post {
-  background: #111111;
-  border-color: #2a2a2a;
-}
-
+/* Post (posts are theme-bw by _config.yml's defaults) */
 body.theme-bw .post-header h1,
 body.theme-bw .post-title {
-  color: #ffffff;
+  color: var(--rd-ink);
 }
 
 body.theme-bw .post-meta {
-  color: #555555;
+  color: var(--rd-quiet);
 }
 
 body.theme-bw .post-content {
-  color: #cccccc;
+  color: var(--rd-ink-2);
 }
 
 body.theme-bw .post-content strong {
-  color: #ffffff;
+  color: var(--rd-ink);
+}
+
+/* Every post's Spotify embed is width="500": wider than a phone's column */
+body.theme-bw .post-content iframe {
+  max-width: 100%;
 }
 
 body.theme-bw .post-nav a {
-  background: #181818;
-  color: #cccccc;
-  border-color: #2a2a2a;
+  background: var(--rd-panel);
+  color: var(--rd-ink-2);
+  border-color: var(--rd-edge);
 
   &:hover {
-    background: #ffffff;
-    color: #000000;
-    border-color: #ffffff;
+    background: var(--rd-ink);
+    color: var(--rd-paper);
+    border-color: var(--rd-ink);
   }
 }
 
@@ -229,7 +262,7 @@ body.theme-bw .post-meta {
 }
 
 body.theme-bw .post-content {
-  border-left: 2px solid rgba(255, 255, 255, 0.07);
+  border-left: 2px solid var(--rd-edge);
   padding-left: 20px;
 }
 

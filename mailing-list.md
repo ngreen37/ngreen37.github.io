@@ -111,34 +111,34 @@ body_class: theme-studio
    accent (the studio's letter/broadcast signature — distinct from the arcade gold and
    the Direct Line's live teal). Monochrome panels, one signal color. */
 .ml-hero { max-width: 680px; }
-.ml-eyebrow { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.16em; color: #8b9096; text-transform: uppercase; margin-bottom: 6px; }
-.ml-intro { color: #c9c9d0; max-width: 680px; line-height: 1.65; }
-.ml-intro b { color: #f2f2f4; }
+.ml-eyebrow { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.16em; color: #565d69; text-transform: uppercase; margin-bottom: 6px; }
+.ml-intro { color: #333944; max-width: 680px; line-height: 1.65; }
+.ml-intro b { color: #1e232c; }
 
 .ml-form { display: flex; gap: 8px; flex-wrap: wrap; margin: 1.2rem 0 0.4rem; }
 /* recolor the shared gold/purple form controls to the graphite + ink-blue signature
    (page-scoped so other pages' .pjcc-btn / .pjcc-input keep the arcade look) */
-.ml-form .pjcc-input, .ml-invite-input { background: #15151b; border: 1px solid rgba(255,255,255,0.18); color: #f2f2f4; }
-.ml-form .pjcc-input:focus, .ml-invite-input:focus { border-color: #5b8def; }
-.ml-form .pjcc-btn, .ml-share-btn { background: #5b8def; color: #0a1020; border: 2px solid #5b8def; font-weight: 800; }
-.ml-form .pjcc-btn:hover, .ml-share-btn:hover { background: #7ba3ff; border-color: #7ba3ff; }
+.ml-form .pjcc-input, .ml-invite-input { background: #fbf8f1; border: 1px solid rgba(30, 35, 44, 0.25); color: #1e232c; }
+.ml-form .pjcc-input:focus, .ml-invite-input:focus { border-color: #2c5aa8; }
+.ml-form .pjcc-btn, .ml-share-btn { background: #2c5aa8; color: #ffffff; border: 2px solid #2c5aa8; font-weight: 800; }
+.ml-form .pjcc-btn:hover, .ml-share-btn:hover { background: #24498a; border-color: #24498a; }
 
-.ml-msg { min-height: 1.3em; font-size: 0.9rem; color: #c9c9d0; }
-.ml-msg.ok { color: #6bd39a; }
-.ml-msg.err { color: #ff7a7a; }
-.ml-fineprint { color: #9a9aa2; font-size: 0.8rem; margin-top: 2px; }
+.ml-msg { min-height: 1.3em; font-size: 0.9rem; color: #333944; }
+.ml-msg.ok { color: #1f6b3c; }
+.ml-msg.err { color: #b42318; }
+.ml-fineprint { color: #565d69; font-size: 0.8rem; margin-top: 2px; }
 
-.ml-h2 { color: #f2efe8; margin: 26px 0 10px; font-size: 1.1rem; border-left: 3px solid #5b8def; padding-left: 10px; }
+.ml-h2 { color: #1e232c; margin: 26px 0 10px; font-size: 1.1rem; border-left: 3px solid #2c5aa8; padding-left: 10px; }
 .ml-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.ml-cell { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.13); border-left: 3px solid rgba(91,141,239,0.55); border-radius: var(--r-md); padding: 13px 14px; }
+.ml-cell { background: rgba(30, 35, 44, 0.04); border: 1px solid rgba(30, 35, 44, 0.14); border-left: 3px solid rgba(44, 90, 168, 0.6); border-radius: var(--r-md); padding: 13px 14px; }
 .ml-cell-ico { font-size: 22px; display: block; margin-bottom: 4px; }
-.ml-cell b { color: #f2f2f4; display: block; font-size: 0.92rem; }
-.ml-cell small { color: #a6a6ae; font-size: 0.8rem; line-height: 1.5; display: block; margin-top: 2px; }
+.ml-cell b { color: #1e232c; display: block; font-size: 0.92rem; }
+.ml-cell small { color: #565d69; font-size: 0.8rem; line-height: 1.5; display: block; margin-top: 2px; }
 
-.ml-refnote { color: #b0b0b8; max-width: 600px; line-height: 1.6; }
-.ml-refnote b { color: #e6e6ea; }
+.ml-refnote { color: #333944; max-width: 600px; line-height: 1.6; }
+.ml-refnote b { color: #1e232c; }
 .ml-invite { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; max-width: 600px; }
-.ml-invite-input { flex: 1; min-width: 200px; font-size: 0.82rem; color: #8fb2ff; }
-.ml-share-flash { color: #6bd39a; font-size: 0.84rem; display: inline-block; min-height: 1.2em; margin-top: 4px; }
-.ml-refbanner { background: rgba(91,141,239,0.10); border: 1px solid rgba(91,141,239,0.5); border-radius: var(--r-md); padding: 12px 16px; margin-bottom: 14px; color: #bcd0ff; font-size: 0.9rem; }
+.ml-invite-input { flex: 1; min-width: 200px; font-size: 0.82rem; color: #2c5aa8; }
+.ml-share-flash { color: #1f6b3c; font-size: 0.84rem; display: inline-block; min-height: 1.2em; margin-top: 4px; }
+.ml-refbanner { background: rgba(44, 90, 168, 0.08); border: 1px solid rgba(44, 90, 168, 0.45); border-radius: var(--r-md); padding: 12px 16px; margin-bottom: 14px; color: #24498a; font-size: 0.9rem; }
 </style>
