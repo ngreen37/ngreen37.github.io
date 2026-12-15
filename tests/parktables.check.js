@@ -1407,6 +1407,14 @@ const BOT = 'maxwell';
       (window.__asked = window.__asked || []).push(elo);
       return f.call(this, elo, r === null ? o : Object.assign({}, o, { roll: +r, roll2: +r }));
     }; });
+    /* ⚠ HIS BLIND SPOT IS PINNED OFF WHERE `__sighted` IS SET: about one think in five it read the dead ending as +54,
+       outside the ±40 a draw needs, so the draw check failed at random (12-14). Counted, so a trap that stops reaching
+       the page fails the check instead of quietly bringing the coin back. */
+    trap('PJCCChessAI', (A) => { const f = A.bestMove; A.bestMove = function (S, p) {
+      if (localStorage.getItem('__sighted') === null) return f.call(this, S, p);
+      window.__sighted = (window.__sighted || 0) + 1;
+      return f.call(this, S, Object.assign({}, p, { blind: 0 }));
+    }; });
   });
   const LOST = 'e2e4 e7e5 g1f3 d8h4 f3h4';   // the bot is Black, to move, a queen down
   // 61 legal plies into N+2P against B+2P, level: +7 for Black by the engine's own read (12-10)
@@ -1415,14 +1423,15 @@ const BOT = 'maxwell';
     'f5g4 b3b4 a5b4 c3b4 d7d6 g2g3 e8d7 g3g4 a6a2 d3d4 e5d4 c2d4 a2c2 d4c2 h6f4 g4f4 d7c8 f4f5 c8d7 c2e3';
   const plies = (s) => (s || '').trim() ? s.trim().split(/\s+/).length : 0;
   const board = () => pv.evaluate(() => ({ state: (document.querySelector('.pt-state') || {}).textContent || '',
-    save: JSON.parse(localStorage.getItem('pjcc.park.bot.v1')) || {}, asked: (window.__asked || []).slice(),
+    save: JSON.parse(localStorage.getItem('pjcc.park.bot.v1')) || {}, asked: (window.__asked || []).slice(), sighted: window.__sighted || 0,
     draw: (document.getElementById('pt-bot-draw') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height,
     on: (document.getElementById('pt-bot-play-on') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height }));
-  const sitAt = async (bot, extra, roll, botToMove) => {
+  const sitAt = async (bot, extra, roll, botToMove, sighted) => {
     await pv.goto(URL, { waitUntil: 'networkidle2' });
-    await pv.evaluate((s, r) => { localStorage.setItem('pjcc.park.bot.v1', s); localStorage.setItem('pjcc.pt.side.v1', 'w');
-      if (r === null) localStorage.removeItem('__roll'); else localStorage.setItem('__roll', r); },
-      JSON.stringify(Object.assign({ bot, done: 0, pc: 'w', tc: '', logged: 1 }, extra)), roll);
+    await pv.evaluate((s, r, sg) => { localStorage.setItem('pjcc.park.bot.v1', s); localStorage.setItem('pjcc.pt.side.v1', 'w');
+      if (r === null) localStorage.removeItem('__roll'); else localStorage.setItem('__roll', r);
+      if (sg) localStorage.setItem('__sighted', '1'); else localStorage.removeItem('__sighted'); },
+      JSON.stringify(Object.assign({ bot, done: 0, pc: 'w', tc: '', logged: 1 }, extra)), roll, !!sighted);
     await pv.goto(URL + '?table=' + bot, { waitUntil: 'networkidle2' });
     if (botToMove) await pv.waitForFunction((n) => { const s = JSON.parse(localStorage.getItem('pjcc.park.bot.v1')) || {};
       return s.done || (s.moves || '').trim().split(/\s+/).length > n; }, { timeout: 15000, polling: 150 }, plies(extra.moves)).catch(() => {});
@@ -1447,7 +1456,7 @@ const BOT = 'maxwell';
      !low.save.done && plies(low.save.moves) === 10 && low.asked[0] === 400,
      JSON.stringify({ moves: low.save.moves, done: low.save.done, asked: low.asked }));
 
-  const offered = await sitAt('argus', { moves: DEAD, cps: [0, 0, 0, 0, 0] }, '0', true);
+  const offered = await sitAt('argus', { moves: DEAD, cps: [0, 0, 0, 0, 0] }, '0', true, true);
   if (SHOTS) await pv.screenshot({ path: path.join(SHOTDIR, '22-bot-offers-draw.png') });
   /* ⚠ 44 IS A THUMB'S FLOOR, so it is measured at a phone's width: the site's buttons are 40 on a desk and 44 under
      620px (_pjcc-10-a11y.scss), and he plays on an iPhone */
@@ -1456,8 +1465,10 @@ const BOT = 'maxwell';
     const e = document.getElementById(id); return e ? Math.round(e.getBoundingClientRect().height) : 0; }));
   await pv.setViewport({ width: 1000, height: 1250 });
   ok('⭐ in a dead ending a bot from 1000 offers a draw by itself, with both answers 44px tall on a phone',
-     offered.state === 'Dominic offers a draw. Your move.' && offered.save.offer === 62 && offered.draw > 0 && thumb[0] >= 44 && thumb[1] >= 44,
-     '"' + offered.state + '" · offer ' + offered.save.offer + ' · ' + thumb.join('/') + 'px at 390 wide (' + offered.draw + '/' + offered.on + ' on a desk)');
+     offered.state === 'Dominic offers a draw. Your move.' && offered.save.offer === 62 && offered.draw > 0 && thumb[0] >= 44 && thumb[1] >= 44 &&
+       offered.sighted > 0,
+     '"' + offered.state + '" · offer ' + offered.save.offer + ' · ' + thumb.join('/') + 'px at 390 wide (' + offered.draw + '/' + offered.on + ' on a desk)' +
+       (offered.sighted ? '' : ' · HIS BLIND SPOT WAS NOT PINNED'));
   const ASKED = { moves: 'e2e4 e7e5', offer: 2, offers: { n: 1, at: 2 } };
   await sitAt('argus', ASKED, null, false);
   await pv.evaluate(() => document.getElementById('pt-bot-play-on').click());
