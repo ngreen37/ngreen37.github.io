@@ -1845,7 +1845,8 @@ const ENDED = "document.getElementById('endcard').classList.contains('on')";
       if (!(await phaseIs('deploy'))) break;
       const left = await page.evaluate(() => document.querySelectorAll('.node.mine.can').length);
       if (!left) break;
-      await page.click('.node.mine.can');
+      /* ⚠ THROUGH evaluate, NOT page.click: a handle went stale here one run in six (12-15); see tapNth below */
+      await page.evaluate(() => { const n = document.querySelector('.node.mine.can'); if (n) n.click(); });
       await new Promise((r) => setTimeout(r, 90));
     }
     /* ── THREE ATTACKS AND NOT A FOURTH ──
@@ -1995,7 +1996,7 @@ const ENDED = "document.getElementById('endcard').classList.contains('on')";
       for (let i = 0; i < 8; i++) {
         if (!(await phaseIs('deploy'))) break;
         if (!(await page.evaluate(() => document.querySelectorAll('.node.mine.can').length))) break;
-        await page.click('.node.mine.can');
+        await page.evaluate(() => { const n = document.querySelector('.node.mine.can'); if (n) n.click(); });
         await wait(90);
       }
       await page.waitForFunction(() => document.querySelector('.phasebar span[data-p="attack"].on') !== null, { timeout: 9000 });
@@ -2113,7 +2114,7 @@ const ENDED = "document.getElementById('endcard').classList.contains('on')";
       for (let i = 0; i < 8; i++) {
         if (!(await phaseIs('deploy'))) break;
         if (!(await page.evaluate(() => document.querySelectorAll('.node.mine.can').length))) break;
-        await page.click('.node.mine.can');
+        await page.evaluate(() => { const n = document.querySelector('.node.mine.can'); if (n) n.click(); });
         await wait(90);
       }
       await page.waitForFunction(() => document.querySelector('.phasebar span[data-p="attack"].on') !== null, { timeout: 9000 });
@@ -2164,6 +2165,9 @@ const ENDED = "document.getElementById('endcard').classList.contains('on')";
      page reported "TimeoutError: Waiting failed" and never named the rule it had broken. Green
      must name what ran; RED MUST NAME WHAT FAILED. Found by mutation-testing, not by reading. */
   console.error('\nCHECK CRASHED IN PHASE 2: ' + (e && e.message ? e.message.split('\n')[0] : e));
+  /* ⚠ AND WHERE: "Node is detached from document" came one run in six on 12-15 and named no line */
+  const at = String(e && e.stack || '').split('\n').filter((l) => l.includes('marchland.check.js')).map((l) => l.trim());
+  if (at.length) console.error('  ' + at.join('\n  '));
   console.error('  (the page itself may be throwing — phase 1 below still ran in full)');
   report('CHESSWILD: CAMPAIGN — PHASE 1 ONLY, PHASE 2 DID NOT FINISH');
   process.exit(1);
