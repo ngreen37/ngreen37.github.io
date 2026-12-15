@@ -90,8 +90,13 @@ never be hidden behind an ordinary cloud deck. (`PJCC_TIME.eclipse()` /
 
 ## Hidden Pages
 
+### /games/checker-house/ — the Checker Town trial *(2026-12-15)*
+Its one door is the flickering "i" in "Works Offline" on the front door (his 12-15; that "i" opened /classified/ until then).
+- The Checker House alone, from a new game. Leaving the house ends the trial; Play again starts a fresh one, as often as you like.
+- Nothing is kept: the game runs in a sandboxed frame, told `?trial=1`.
+
 ### /classified/
-The main classified document. Not linked from nav.
+The main classified document. Not linked from nav, and since 2026-12-15 no linked page leads in (the front door's "i" went to the trial). Its last door is the "i" in "making" on /pjcc/, which nothing links to.
 - Hold-to-reveal redacted passages (hold click/tap on redacted text)
 - Access log animates in with fake timestamps, then appends your operative ID after ~1 second
 - Random classified stamp appears in a corner on load (CLEARANCE: DELTA, EYES ONLY, etc.)

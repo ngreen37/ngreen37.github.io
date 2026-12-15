@@ -5,9 +5,10 @@ permalink: /
 title: ChessWild.com
 title_outside: true
 wordmark: true
-# ⛑⛑ The flickering "i" in "Offline" is the only door to /classified/ (his 08-26). The markup lives here because YAML never
-# meets kramdown; the rules that make it a door are at the foot of this page's style block. Move both or neither.
-sky_note: 'Free · No Account Required · Works Offl<a class="tg-x" href="/classified/" tabindex="-1" aria-hidden="true"><i class="tg-x-glyph">i</i></a><i class="sr-only">i</i>ne'
+# ⛑⛑ The flickering "i" in "Offline" is the only door to the Checker Town trial (his 12-15; from his 08-26 until then it
+# opened /classified/, which no linked page opens now). The markup lives here because YAML never meets kramdown; the rules that make
+# it a door are at the foot of this page's style block. Move both or neither.
+sky_note: 'Free · No Account Required · Works Offl<a class="tg-x" href="/games/checker-house/" tabindex="-1" aria-hidden="true"><i class="tg-x-glyph">i</i></a><i class="sr-only">i</i>ne'
 body_class: theme-hall title-screen
 tab_title: ChessWild.com — free chess for everyone
 description: Free chess for everyone — play a real game, solve a puzzle, or watch a video. Set in the world of Princess and the Journey to Chess City, by McPuppy Studios.

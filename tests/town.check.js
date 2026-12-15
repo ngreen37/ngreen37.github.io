@@ -89,6 +89,14 @@ const PAGE = `<!doctype html><meta charset="utf-8"><title>t</title>
 <script src="/assets/js/pjcc-profile.js"></script><body>`;
 
 /* /games/fork-in-the-road/ minus Jekyll: the room reads the Champ's query off its PARENT. */
+/* /games/checker-house/ minus Jekyll: the trial's own page and script, around a stand-in for the game in its frame that,
+   when the page says go, says what the game says when you leave the house. (The game's half is its probe: cases.sh trial.) */
+const TRIAL_FILE = path.join(ROOT, 'games/checker-house/index.html');
+const TRIAL_SRC = fs.existsSync(TRIAL_FILE) ? fs.readFileSync(TRIAL_FILE, 'utf8').replace(/\r\n/g, '\n') : '';
+const TRIAL_PAGE = '<!doctype html><meta charset="utf-8"><body>' + TRIAL_SRC.replace(/^---\n[\s\S]*?\n---\n/, '')
+  .replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '')
+  .replace(/\{\{\s*"([^"]+)"\s*\|\s*relative_url\s*\}\}/g, '$1') + '</body>';
+const TRIAL_GAME = '<!doctype html><script>addEventListener("message", function (e) { if (e.data === "go") parent.postMessage("ct-trial-over", "*"); });</script>';
 const FORK_WRAP = '<!doctype html><meta charset="utf-8"><iframe src="/assets/games/pjcc_fork.html" style="width:480px;height:556px"></iframe>';
 
 const TYPES = { '.js': 'text/javascript', '.html': 'text/html' };
@@ -96,6 +104,10 @@ const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
   if (url === '/t/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(PAGE); }
   if (url === '/w/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(FORK_WRAP); }
+  if (url === '/ch/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(TRIAL_PAGE); }
+  if (url === '/assets/games/checker-town/index.html' && /[?&]trial=1(?:&|$)/.test(req.url)) {
+    res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(TRIAL_GAME);
+  }
   if (url === '/games/checker-town/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end('<title>town</title>'); }
   const f = path.join(ROOT, url);
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
@@ -9720,6 +9732,49 @@ const server = http.createServer((req, res) => {
       }
     } else {
       ok(false, 'the Godot project is missing from ' + GD);
+    }
+    /* ══ THE TRIAL (his 12-15: "a trial version of checker town. You can only be in the Checker House. Once you leave,
+       trial run is over. can be used inifitely") ══ The front door's "i" opens it (test:style). */
+    {
+      const fmT = (/^---\n([\s\S]*?)\n---\n/.exec(TRIAL_SRC) || ['', ''])[1];
+      ok(/^permalink: \/games\/checker-house\/$/m.test(fmT) && /^sitemap: false$/m.test(fmT) && /^noindex: true$/m.test(fmT)
+          && !/^locked:/m.test(fmT) && !/pjcc\.proto\.key|pjcc\.nrun\.clean|id="proto-gate"/.test(TRIAL_SRC),
+        'the trial is a page of its own, open to anyone: no gate, out of the sitemap and out of search',
+        TRIAL_SRC ? '' : 'games/checker-house/index.html is missing');
+      const gsT = (() => { try { return fs.readFileSync(path.join(GD, 'core/game_state.gd'), 'utf8'); } catch (e) { return ''; } })();
+      const said = (/postMessage\('([^']+)'/.exec(gsT) || [])[1];
+      ok(!!said && TRIAL_SRC.includes("e.data !== '" + said + "'"),
+        '…and the page listens for the very word the game posts when you leave the house', said || 'the game posts nothing');
+      const tp = await browser.newPage();
+      const built = [];
+      try {
+        await tp.goto('http://localhost:' + PORT + '/ch/', { waitUntil: 'load', timeout: 20000 });
+        for (let round = 0; round < 3; round++) {
+          await tp.click('#ct-load');
+          await tp.waitForSelector('iframe', { timeout: 5000 });
+          const f = await tp.evaluate(() => { const x = document.querySelector('iframe'); return { src: x.getAttribute('src'), sb: x.getAttribute('sandbox') }; });
+          await tp.evaluate(() => window.postMessage('ct-trial-over', '*'));
+          await new Promise((r) => setTimeout(r, 200));
+          f.still = await tp.evaluate(() => !!document.querySelector('iframe') && !document.querySelector('.ct-over'));
+          await tp.evaluate(() => document.querySelector('iframe').contentWindow.postMessage('go', '*'));
+          await tp.waitForSelector('.ct-over', { timeout: 5000 }).catch(() => null);
+          f.end = await tp.evaluate(() => ({ frames: document.querySelectorAll('iframe').length,
+            said: ((document.querySelector('.ct-over') || {}).textContent || '').trim() !== '',
+            again: !!document.querySelector('#ct-stage #ct-load'), focused: (document.activeElement || {}).id || '' }));
+          built.push(f);
+        }
+      } catch (e) {
+        built.push({ error: String(e && e.message || e) });
+      } finally { await tp.close(); }
+      const shut = (f) => f && /^\/assets\/games\/checker-town\/index\.html\?trial=1$/.test(f.src || '') && typeof f.sb === 'string'
+        && /\ballow-scripts\b/.test(f.sb) && !/allow-same-origin|allow-top-navigation|allow-popups/.test(f.sb);
+      ok(built.length === 3 && built.every(shut),
+        '⛑ the trial plays the real build, told ?trial=1, in a frame sandboxed to its scripts: no same origin (the account, the site\'s storage and every save stay out of reach), no navigating the page, no popups',
+        JSON.stringify(built.map((f) => f.error || f.src + ' [' + f.sb + ']')));
+      ok(built.length === 3 && built.every((f) => f.still), '…a word from anywhere but its own frame ends nothing');
+      ok(built.length === 3 && built.every((f) => f.end && f.end.frames === 0 && f.end.said && f.end.again && f.end.focused === 'ct-load'),
+        '…its own frame\'s word does: the frame is gone, the page says so and offers it again, focused, three times running',
+        JSON.stringify(built.map((f) => f.end || f.error)));
     }
   } finally {
     await browser.close();

@@ -1,0 +1,99 @@
+---
+layout: game
+title: "Checker Town: Trial"
+description: "The Checker House, yours to look around."
+permalink: /games/checker-house/
+sitemap: false
+noindex: true
+no_sky: true
+---
+
+{% comment %} THE CHECKER TOWN TRIAL (his 12-15: "a trial version of checker town. You can only be in the Checker House.
+     Once you leave, trial run is over. can be used inifitely"). Its one door is the front door's flickering "i". The game is
+     Checker Town's own build, told ?trial=1 (GameState.trial): a new game, no save read or written, over at the first room
+     that is not the house.
+     ⛑ SANDBOXED, SCRIPTS ONLY. The frame is a stranger to the site: it cannot reach the account, the site's storage or a
+     real save (IndexedDB is shut to it, so the engine keeps user:// in memory), and it cannot navigate this page. The game
+     says it is over with postMessage, which a sandbox lets through. The gated page is unsandboxed so it can sync; this
+     one must not.
+     ⚠ No link to the gated game, and nothing that says how it opens. {% endcomment %}
+
+<div class="game-frame-wrap fits-phone above-fold ct-frame">
+  <div id="ct-stage">
+    <button type="button" id="ct-load">Start the trial</button>
+    <p class="ct-note">9.8&nbsp;MB the first time. Cached after that.</p>
+  </div>
+</div>
+
+<div class="game-info">
+  <p><strong>Stay in the Checker House as long as you like.</strong> Leave it and the trial is over. Nothing in the
+  trial is saved, and you can start it again any time.</p>
+</div>
+
+<style>
+  .ct-frame iframe { height: 640px; }
+  @media (max-width: 600px) { .ct-frame iframe { height: 560px; } }
+  /* ⚠ the stage matches the frame it is standing in for, or the cabinet jumps on load */
+  .ct-frame #ct-stage { height: 640px; }
+  @media (max-width: 600px) { .ct-frame #ct-stage { height: 560px; } }
+  @media (pointer: coarse) {
+    .ct-frame #ct-stage { max-height: min(calc(100svh - 48px), calc(100svh - 210px)); }
+  }
+  .ct-frame #ct-stage {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 0.9rem;
+    position: relative; z-index: 1;
+    border: 2px solid #2f333a; border-radius: 11px; background: #16181d;
+  }
+  #ct-load {
+    font: 700 1rem/1 inherit; letter-spacing: 0.04em;
+    color: #ffffff; background: #2e7d47;
+    border: 0; border-radius: 999px; padding: 0.85rem 1.7rem;
+    cursor: pointer; min-height: 44px;
+  }
+  #ct-load:hover, #ct-load:focus-visible { background: #24663a; }
+  .ct-frame .ct-note { margin: 0; color: #8b93a1; font-size: 0.82rem; }
+  .ct-frame .ct-over { margin: 0; color: #eef1f5; font-size: 1.25rem; font-weight: 700; }
+</style>
+
+<script>
+/* The frame is built on a press, never in the markup (the engine is 9.8 MB), and again on every Play again: a new frame
+   is a new engine with nothing in it, so the trial starts over as often as anyone likes. */
+(function () {
+  var SRC = '{{ "/assets/games/checker-town/index.html" | relative_url }}?trial=1';
+  var frame = null;
+  function start() {
+    var f = document.createElement('iframe');
+    f.src = SRC;
+    f.title = 'Checker Town trial';
+    f.setAttribute('sandbox', 'allow-scripts allow-downloads');
+    /* ⚠ a sandboxed frame is not 'self': without allow= it gets no fullscreen, no pad and no sound until a tap */
+    f.setAttribute('allow', 'fullscreen; gamepad; autoplay');
+    var stage = document.getElementById('ct-stage');
+    stage.parentNode.replaceChild(f, stage);
+    frame = f;
+    try { f.focus(); } catch (e) {}
+  }
+  /* ⚠ ONLY OUR FRAME'S WORD ENDS IT: the source is checked, not just the message */
+  window.addEventListener('message', function (e) {
+    if (!frame || e.source !== frame.contentWindow || e.data !== 'ct-trial-over') return;
+    var stage = document.createElement('div');
+    stage.id = 'ct-stage';
+    var said = document.createElement('p');
+    said.className = 'ct-over';
+    said.textContent = 'The trial is over.';
+    var again = document.createElement('button');
+    again.type = 'button';
+    again.id = 'ct-load';
+    again.textContent = 'Play again';
+    again.addEventListener('click', start);
+    stage.appendChild(said);
+    stage.appendChild(again);
+    frame.parentNode.replaceChild(stage, frame);
+    frame = null;
+    again.focus();
+  });
+  var btn = document.getElementById('ct-load');
+  if (btn) btn.addEventListener('click', start);
+})();
+</script>

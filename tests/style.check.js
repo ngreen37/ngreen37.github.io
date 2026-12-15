@@ -940,15 +940,15 @@ console.log('\n── HOUSE RULES ───────────────�
     .map((m) => ({ green: /\bts-go--play\b/.test(m[1]), href: m[2], attrs: m[3], name: m[4], inner: m[5] }));
   const watch = doors[2] || {};
   const locked = markup.match(/is-locked|aria-disabled|gdoor|\b(?:The Gauntlet|Academy)\b/g) || [];
-  const egg = /^sky_note: '[^\n]*<a class="tg-x" href="\/classified\/"/m.test(fm) && /\.page-note-out \.tg-x-glyph \{ animation: tgx-radio /.test(css);
-  check('the front door is a title screen (his 12-14): the lockup, then Play Chess (the one green door), Solve, Watch with the newest video, no locked room, and the flickering "i" still opens /classified/',
+  const egg = /^sky_note: '[^\n]*<a class="tg-x" href="\/games\/checker-house\/"/m.test(fm) && /\.page-note-out \.tg-x-glyph \{ animation: tgx-radio /.test(css);
+  check('the front door is a title screen (his 12-14): the lockup, then Play Chess (the one green door), Solve, Watch with the newest video, no locked room, and the flickering "i" opens the Checker Town trial (his 12-15)',
     /^title_outside: true$/m.test(fm) && /^wordmark: true$/m.test(fm)
       && doors.map((d) => d.name + ' ' + d.href).join() === 'Play Chess /games/park-tables/,Solve /games/fork-in-the-road/,Watch /watch/'
       && doors.map((d) => d.green).join() === 'true,false,false'
       && /data-video-door="\*"/.test(watch.attrs || '') && /data-video-door-line/.test(watch.inner || '')
       && !locked.length && egg,
     doors.map((d) => d.name + (d.green ? ' (green)' : '') + ' → ' + d.href).join(' · ')
-      + (locked.length ? ' · LOCKED: ' + locked.join(', ') : '') + (egg ? '' : ' · THE /classified/ DOOR IS GONE'));
+      + (locked.length ? ' · LOCKED: ' + locked.join(', ') : '') + (egg ? '' : ' · THE TRIAL\'S DOOR IS GONE'));
 }
 
 /* ── HIS 12-14: "do numbers five and 6" — the 404 wears the site's look, and keeps his SIGNAL LOST egg (_pjcc/easter-eggs.md) ── */
