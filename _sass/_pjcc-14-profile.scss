@@ -10,15 +10,15 @@
   gap: 10px 14px;
   padding: 12px 16px;
   border-radius: var(--r-md);
-  background: linear-gradient(135deg, #1f1147 0%, #2c1a63 60%, #34206f 100%);
-  border: 1px solid #6b5fa0;
-  box-shadow: 0 0 18px rgba(245,197,24,0.10), inset 0 0 24px rgba(0,0,0,0.25);
-  color: #cdbcf2;
+  background: linear-gradient(135deg, #1d2026 0%, #23262d 60%, #262a31 100%);
+  border: 1px solid #3a3f47;
+  box-shadow: 0 0 18px rgba(216,185,138,0.08), inset 0 0 24px rgba(0,0,0,0.25);
+  color: #b9c0cb;
   font-size: 0.9rem;
 }
 .pjcc-bar.pjcc-bar-in {
-  border-color: #F5C518;
-  box-shadow: 0 0 22px rgba(245,197,24,0.28), inset 0 0 24px rgba(0,0,0,0.25);
+  border-color: #d8b98a;
+  box-shadow: 0 0 22px rgba(216,185,138,0.22), inset 0 0 24px rgba(0,0,0,0.25);
 }
 
 /* The CLOSED sign-in offer (2026-07-22). A signed-out visitor meets this below the
@@ -39,10 +39,10 @@
   min-height: 44px;
   padding: 6px 18px;
   border-radius: 999px;
-  border-color: #4b3f7a;
+  border-color: #3a3f47;
   font-size: 0.84rem;
 }
-.pjcc-bar-quiet .pjcc-btn-ghost:hover { border-color: #F5C518; color: #F5C518; }
+.pjcc-bar-quiet .pjcc-btn-ghost:hover { border-color: #d8b98a; color: #eef1f5; }
 
 /* Logged-in identity block */
 /* ⚠ A FIXED CIRCLE OVERRIDES THE em DEFAULT. `.av-mini` sizes itself off font-size, which
@@ -54,9 +54,9 @@
   display: flex; align-items: center; justify-content: center;
   font-size: 26px; line-height: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #3a2a72, #160c33);
-  border: 2px solid #F5C518;
-  box-shadow: 0 0 12px rgba(245,197,24,0.45);
+  background: radial-gradient(circle at 35% 30%, #2f333a, #16181d);
+  border: 2px solid #d8b98a;
+  box-shadow: 0 0 12px rgba(216,185,138,0.35);
 }
 .pjcc-id { display: flex; flex-direction: column; gap: 1px; }
 .pjcc-codename { color: #F5C518; font-weight: 800; font-size: 1.02rem; letter-spacing: 0.4px; }
@@ -120,34 +120,34 @@
 .pip-8 { color: #ffb066; }   /* Omega */
 .pip-9 { color: #ffe08a; text-shadow: 0 0 8px rgba(255,224,138,0.55); }   /* Alpine */
 .pjcc-title { font-size: 0.62rem; vertical-align: middle; background: rgba(245,197,24,0.16); color: #F5C518; border: 1px solid #F5C518; border-radius: 999px; padding: 1px 7px; margin-left: 4px; font-weight: 700; letter-spacing: 0.03em; }
-.pjcc-sub { color: #b9a8e6; font-size: 0.76rem; }
+.pjcc-sub { color: #8b93a1; font-size: 0.76rem; }
 .pjcc-credits { color: #6bffb8; font-weight: 700; }
 .pjcc-spacer { flex: 1 1 auto; }
 
 /* Prompts (logged out / claim) */
-.pjcc-label { color: #d7c9f5; }
-.pjcc-label strong { color: #F5C518; }
+.pjcc-label { color: #b9c0cb; }
+.pjcc-label strong { color: #eef1f5; }
 .pjcc-input {
-  background: #0d0722; border: 1px solid #6b5fa0; border-radius: 6px;
-  color: #f0e6ff; padding: 7px 11px; font-size: 0.9rem; min-width: 180px;
+  background: #16181d; border: 1px solid #3a3f47; border-radius: 6px;
+  color: #eef1f5; padding: 7px 11px; font-size: 0.9rem; min-width: 180px;
 }
-.pjcc-input:focus { outline: none; border-color: #F5C518; }
+.pjcc-input:focus { outline: none; border-color: #d8b98a; }
 
 .pjcc-btn {
-  background: #F5C518; color: #1a0f3d; border: none; border-radius: 6px;
+  background: #F5C518; color: #16181d; border: none; border-radius: 6px;
   padding: 7px 16px; font-weight: 800; cursor: pointer; font-size: 0.85rem;
   transition: background 0.15s, transform 0.1s;
 }
 .pjcc-btn:hover { background: #ffd740; }
 .pjcc-btn:active { transform: scale(0.97); }
 .pjcc-btn-ghost {
-  background: transparent; color: #b9a8e6; border: 1px solid #6b5fa0;
+  background: transparent; color: #b9c0cb; border: 1px solid #3a3f47;
   padding: 6px 12px; font-weight: 600;
 }
-.pjcc-btn-ghost:hover { background: #2a1d55; color: #f0e6ff; }
+.pjcc-btn-ghost:hover { background: #262a31; color: #eef1f5; }
 
 .pjcc-trophy {
-  text-decoration: none; color: #1a0f3d; background: #6bffb8;
+  text-decoration: none; color: #16181d; background: #6bffb8;
   border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 0.82rem;
 }
 .pjcc-trophy:hover { background: #8fffcb; }
@@ -158,11 +158,11 @@
   width: 42px; height: 42px; font-size: 23px; line-height: 1;
   display: flex; align-items: center; justify-content: center;
   border-radius: 50%; cursor: pointer;
-  background: #160c33; border: 2px solid #6b5fa0;
+  background: #16181d; border: 2px solid #3a3f47;
   transition: transform 0.1s, border-color 0.15s, box-shadow 0.15s;
 }
-.pjcc-pick:hover { transform: scale(1.12); border-color: #F5C518; box-shadow: 0 0 12px rgba(245,197,24,0.5); }
-.pjcc-pick.sel { border-color: #F5C518; box-shadow: 0 0 12px rgba(245,197,24,0.6); }
+.pjcc-pick:hover { transform: scale(1.12); border-color: #d8b98a; box-shadow: 0 0 12px rgba(216,185,138,0.45); }
+.pjcc-pick.sel { border-color: #d8b98a; box-shadow: 0 0 12px rgba(216,185,138,0.55); }
 
 /* ---- Leaderboards page ----
    ⚑ DE-PURPLED 2026-08-11 (Nate: "de-purple the Leaderboard, park tables, play now, etc box").
@@ -253,24 +253,24 @@
 .lb-ghost { background: rgba(255,255,255,0.05); border: 1px solid #3a3f47; border-left: 3px solid #F5C518;
   border-radius: 8px; padding: 8px 14px; margin-bottom: 12px; color: #cfd5dd; font-size: 0.9rem; }
 .lb-ghost b { color: #F5C518; }
-.lb-more { background: #2D1B69; color: #F5C518; border: 1px solid #6b5fa0; border-radius: 999px;
+.lb-more { background: #22262e; color: #dfe4ea; border: 1px solid #3a3f47; border-radius: 999px;
   padding: 8px 20px; cursor: pointer; font-weight: 700; margin-top: 14px; }
-.lb-more:hover:not(:disabled) { background: #F5C518; color: #1a0f3d; }
+.lb-more:hover:not(:disabled) { border-color: #d8b98a; color: #fff; }
 .lb-more:disabled { opacity: 0.6; cursor: default; }
-.lb-end { color: #9a7fd4; margin-top: 14px; font-size: 0.8rem; letter-spacing: 0.05em; }
+.lb-end { color: #8b93a1; margin-top: 14px; font-size: 0.8rem; letter-spacing: 0.05em; }
 
 /* Opt-in coaching panel on game pages */
-.coach { max-width: 860px; margin: 0 auto 1.4rem; background: #160c33; border: 1px solid #6b5fa0; border-radius: var(--r-sm); padding: 2px 16px; }
-.coach summary { cursor: pointer; color: #F5C518; font-weight: 700; padding: 12px 0; }
-.coach ol { color: #c9a7ff; line-height: 1.7; margin: 0 0 12px; padding-left: 1.2rem; }
+.coach { max-width: 860px; margin: 0 auto 1.4rem; background: #16181d; border: 1px solid #3a3f47; border-radius: var(--r-sm); padding: 2px 16px; }
+.coach summary { cursor: pointer; color: #d8b98a; font-weight: 700; padding: 12px 0; }
+.coach ol { color: #b9c0cb; line-height: 1.7; margin: 0 0 12px; padding-left: 1.2rem; }
 .coach li { margin-bottom: 6px; }
-.coach strong { color: #f0e6ff; }
+.coach strong { color: #eef1f5; }
 
 /* --- creator ghost (added v2 retention) ---
    The streak FLAME card (.dsr-flame*) and the SEASON strip (.dsr-season*) were removed
    2026-07-12 with the dossier cut-down: the streak is a chip in the profile header now,
    and the season's only payoff was the Hall of Fame, which is gone. Restore from git. */
-.dsr-ghost { display:inline-block; font-size:0.74rem; color:#c9a7ff; background:rgba(157,127,212,0.16);
+.dsr-ghost { display:inline-block; font-size:0.74rem; color:#b9c0cb; background:rgba(255,255,255,0.08);
   border-radius:6px; padding:1px 7px; margin-top:2px; }
 .dsr-ghost.beat { color:#6bffb8; background:rgba(107,255,184,0.14); }
 
@@ -307,19 +307,19 @@
 .gift-ov {
   position: fixed; inset: 0; z-index: 9998; display: flex;
   align-items: center; justify-content: center; padding: 20px;
-  background: rgba(8, 5, 22, 0.72);
+  background: rgba(8, 9, 12, 0.72);
 }
 .gift-sheet {
   position: relative; width: min(400px, 100%);
-  background: #1c1540; border: 1px solid #3d2b8a; border-radius: var(--r-lg);
+  background: #1d2026; border: 1px solid #2f333a; border-radius: var(--r-lg);
   box-shadow: 0 24px 60px rgba(0,0,0,0.55); padding: 26px 24px 22px; text-align: center;
 }
 .gift-x {
   position: absolute; top: 6px; right: 8px; width: 44px; height: 44px;
-  background: none; border: 0; color: #9b87c0; font-size: 22px; line-height: 1; cursor: pointer;
+  background: none; border: 0; color: #8b93a1; font-size: 22px; line-height: 1; cursor: pointer;
   &:hover { color: #fff; }
 }
-.gift-h   { font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: #9b87c0; margin: 0; }
+.gift-h   { font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: #8b93a1; margin: 0; }
 .gift-who { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.35rem;
             color: #F5C518; margin: 4px 0 18px; word-break: break-word; }
 .gift-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
@@ -330,10 +330,10 @@
   color: #06120c; background: #6bffb8; border: 0; border-radius: 999px; cursor: pointer;
   transition: transform .12s ease, filter .12s ease;
   &:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
-  &:disabled { background: #2c2550; color: #6b6390; cursor: not-allowed; }
+  &:disabled { background: #262a31; color: #7b8290; cursor: not-allowed; }
 }
 .gift-bal { margin: 0; font-size: 0.86rem; line-height: 1.6; color: #b9c0cb; }
-.gift-bal b { color: #f0e6ff; }
+.gift-bal b { color: #eef1f5; }
 /* ⚠ THESE TWO MUST OUT-SPECIFY `.gift-bal b` ABOVE. Both are worn BY a <b> inside .gift-bal,
    so a bare `.gift-ok` (0-1-0) loses to `.gift-bal b` (0-1-1) and the outcome of every send
    rendered in the same plain white — shipped that way, with a green test suite, because
@@ -365,33 +365,33 @@
 .op-face {
   flex: 0 0 auto; width: 62px; height: 62px; display: flex;
   align-items: center; justify-content: center; font-size: 40px; line-height: 1;
-  background: #150f33; border: 1px solid #3d2b8a; border-radius: 50%; overflow: hidden;
+  background: #16181d; border: 1px solid #2f333a; border-radius: 50%; overflow: hidden;
   .fa-svg { width: 100%; height: 100%; display: block; }
 }
 .op-id { display: block; min-width: 0; }
 .op-id .gift-h   { display: block; }
 .op-id .gift-who { display: block; margin: 2px 0 0; font-size: 1.28rem; }
 .op-cl { display: block; margin-top: 3px; font-size: 0.82rem; color: #b9c0cb;
-         i { color: #9b87c0; font-style: normal; } }
+         i { color: #8b93a1; font-style: normal; } }
 
 /* three figures, evenly split. Credits and rounds always; the rating only once it has
    been earned (see the note in pjcc-gift.js — an unplayed 250 is a default, not a fact). */
 .op-figs { display: flex; gap: 8px; margin: 16px 0 0; }
 .op-fig {
   flex: 1 1 0; min-width: 0; text-align: center; padding: 9px 4px;
-  background: #150f33; border: 1px solid #2c2158; border-radius: var(--r-sm);
+  background: #16181d; border: 1px solid #2f333a; border-radius: var(--r-sm);
   b { display: block; font-family: 'Poppins', sans-serif; font-weight: 800;
-      font-size: 1.05rem; color: #f0e6ff; }
+      font-size: 1.05rem; color: #eef1f5; }
   small { display: block; margin-top: 1px; font-size: 0.66rem; letter-spacing: 1.2px;
-          text-transform: uppercase; color: #9b87c0; }
+          text-transform: uppercase; color: #8b93a1; }
 }
-.op-since { margin: 10px 0 0; font-size: 0.78rem; color: #9b87c0; }
-.op-none  { margin: 8px 0 0; font-size: 0.86rem; color: #9b87c0; }
+.op-since { margin: 10px 0 0; font-size: 0.78rem; color: #8b93a1; }
+.op-none  { margin: 8px 0 0; font-size: 0.86rem; color: #8b93a1; }
 
-.op-sec { margin-top: 18px; padding-top: 15px; border-top: 1px solid #2c2158; }
+.op-sec { margin-top: 18px; padding-top: 15px; border-top: 1px solid #2f333a; }
 .op-h {
   margin: 0 0 10px; font-family: 'Inter', sans-serif; font-size: 0.7rem; font-weight: 700;
-  letter-spacing: 2px; text-transform: uppercase; color: #9b87c0;
+  letter-spacing: 2px; text-transform: uppercase; color: #8b93a1;
   i { font-style: normal; letter-spacing: 0; text-transform: none; color: #b9c0cb; }
 }
 
@@ -401,8 +401,8 @@
 .op-pet-art { flex: 0 0 auto; width: 54px; height: 54px; }
 .op-pet-txt {
   b { display: block; font-family: 'Poppins', sans-serif; font-weight: 700;
-      font-size: 0.98rem; color: #f0e6ff; }
-  small { display: block; font-size: 0.76rem; color: #9b87c0; }
+      font-size: 0.98rem; color: #eef1f5; }
+  small { display: block; font-size: 0.76rem; color: #8b93a1; }
 }
 
 /* trophies — earned only, as chips that wrap. A grid would leave a ragged last row on a
@@ -411,8 +411,8 @@
 .op-tro {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 10px; border-radius: 999px;
-  background: #241a52; border: 1px solid #3d2b8a;
-  font-size: 0.78rem; color: #f0e6ff;
+  background: #262a31; border: 1px solid #2f333a;
+  font-size: 0.78rem; color: #eef1f5;
 }
 .op-tro-ic { font-size: 0.95rem; line-height: 1; }
 
@@ -434,10 +434,10 @@
   display: inline-flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 18px;              /* 44 = the standing tap floor */
   font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 0.92rem;
-  color: #cdbcf2; background: none;
-  border: 1px solid #4b3f7a; border-radius: 999px; cursor: pointer;
+  color: #b9c0cb; background: none;
+  border: 1px solid #3a3f47; border-radius: 999px; cursor: pointer;
   transition: border-color .14s ease, color .14s ease, background .14s ease;
-  &:hover:not(:disabled), &:focus-visible { border-color: #F5C518; color: #F5C518; }
+  &:hover:not(:disabled), &:focus-visible { border-color: #d8b98a; color: #eef1f5; }
   &:disabled { opacity: 0.55; cursor: default; }
 }
 /* THE ON STATE — the OWNED chip, and this was picked off a render rather than reasoned.
@@ -463,7 +463,7 @@
 /* ⚠ THIS LINE IS THE FEATURE'S ONLY EXPLANATION AND IT HAS TO STAY. "They aren't told"
    is the whole difference between a bookmark and a friend request, and it is the answer
    to the question a cautious kid (or their parent) asks first. */
-.op-fol-note { margin: 8px 0 0; font-size: 0.76rem; color: #9b87c0; }
+.op-fol-note { margin: 8px 0 0; font-size: 0.76rem; color: #8b93a1; }
 
 /* the "Players You Follow" panel on the dossier — faces and names, nothing else. Every
    row opens the shared card, so this owns no bio of its own and can never drift from it. */
@@ -471,10 +471,10 @@
 .dsr-fol {
   display: inline-flex; align-items: center; gap: 9px;
   min-height: 44px; padding: 5px 14px 5px 6px;
-  background: #241a52; border: 1px solid #3d2b8a; border-radius: 999px;
-  color: #f0e6ff; font-size: 0.86rem; cursor: pointer;
+  background: #262a31; border: 1px solid #2f333a; border-radius: 999px;
+  color: #eef1f5; font-size: 0.86rem; cursor: pointer;
   transition: border-color .14s ease, color .14s ease;
-  &:hover, &:focus-visible { border-color: #F5C518; color: #F5C518; }
+  &:hover, &:focus-visible { border-color: #d8b98a; color: #eef1f5; }
 }
 .dsr-fol-av {
   /* ⚠ `overflow: hidden` WAS HERE AND IT DECAPITATED THE CROWN — removed 2026-08-25.
@@ -485,7 +485,7 @@
      `.fa-svg` rules carry `border-radius: 50%`. */
   width: 32px; height: 32px; flex: 0 0 auto; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-size: 19px; line-height: 1; background: #150f33;
+  font-size: 19px; line-height: 1; background: #16181d;
   .fa-svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
 }
 .dsr-fol-nm { font-family: 'Poppins', sans-serif; font-weight: 700; }
@@ -532,7 +532,7 @@
 .frag-slot {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 4px; min-height: 92px; padding: 14px 14px; text-align: center;
-  border: 1px dashed #3d2b8a; background: #1c1443;
+  border: 1px dashed #2f333a; background: #1d2026;
   /* ⭐ THE 4–40px RANGE IS THE PICK, off a three-intensity grid rendered side by side.
      7–27px was so subtle every socket read as the same rounded rectangle — "different
      shapes" nobody could see. 3–52px went the other way: the big corners start eating the
@@ -545,20 +545,20 @@
 .frag-slot:nth-child(4) { border-radius: 10px 34px 38px 6px / 36px 12px 28px 9px; }
 .frag-slot:nth-child(5) { border-radius: 32px 8px 14px 40px / 9px 30px 10px 36px; }
 .frag-slot:nth-child(6) { border-radius: 6px 30px 40px 11px / 34px 10px 32px 7px; }
-.frag-slot .frag-mark { font-size: 20px; line-height: 1; color: #4a3a86; }
+.frag-slot .frag-mark { font-size: 20px; line-height: 1; color: #444a52; }
 .frag-slot .frag-name {
-  font-size: 0.7rem; letter-spacing: 0.04em; color: #6f5fa8; line-height: 1.25;
+  font-size: 0.7rem; letter-spacing: 0.04em; color: #808895; line-height: 1.25;
 }
 /* the deed. Quiet — the name is the object, this is the caption under it. */
 .frag-slot .frag-how {
-  font-size: 0.62rem; line-height: 1.35; color: #9b8fc4;
+  font-size: 0.62rem; line-height: 1.35; color: #929aa7;
   max-width: 15em; text-wrap: balance;
 }
 .frag-slot.got {
-  border-style: solid; border-color: #F5C518; background: #2a1f52;
+  border-style: solid; border-color: #F5C518; background: #2a2418;
   box-shadow: 0 0 14px -6px rgba(245, 197, 24, 0.7);
   .frag-mark { color: #F5C518; }
-  .frag-name { color: #f0e6ff; font-weight: 700; }
+  .frag-name { color: #eef1f5; font-weight: 700; }
 }
-.frag-line { margin: 0 0 4px; font-size: 0.84rem; color: #ab9fc9; }
+.frag-line { margin: 0 0 4px; font-size: 0.84rem; color: #b9c0cb; }
 .frag-line b { color: #F5C518; }

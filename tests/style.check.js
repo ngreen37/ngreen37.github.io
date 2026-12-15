@@ -973,6 +973,26 @@ console.log('\n── HOUSE RULES ───────────────�
     doors.join(' · ') + (egg ? '' : ' · THE GLITCH IS GONE'));
 }
 
+/* ── HIS 12-14: "do number 4 one look family" ── the rooms you play and watch in are charcoal (theme-hall). */
+{
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n');
+  const bodyClass = (f) => ((/^---\n[\s\S]*?^body_class:\s*(.+)$/m.exec(read(f)) || [])[1] || '').trim();
+  const DARK = ['index.md', '404.html', 'games.md', 'games/park-tables/index.html', 'watch.md', 'wc.md', 'leaderboards.md',
+    'dossier.md', 'collection.md', 'shopkeeper.md'];
+  const offDark = DARK.filter((f) => !/^theme-hall\b/.test(bodyClass(f)));
+  const gameBody = (/<body[^>]*>/.exec(read('_layouts/game.html')) || [''])[0];
+  /* the purple these rooms wore until 12-14, read with comments stripped (a comment may still name a color it replaced) */
+  const RETIRED = /#(?:160c33|1a0f3d|1a1040|1f1147|221347|2c1a63|34206f|2d1b69|6b5fa0|4a3a7a|3d2b8a|140c30|1b1140|1c1540|33265e|3a2a6a|3a2a72|f0e6ff|cdbcf2|b9a8e6|c9a7ff|9a7fd4|9b87c0|a896d4|d3c5f3)\b/gi;
+  const ROOMS = ['_layouts/game.html', '_sass/_pjcc-14-profile.scss', '_sass/_pjcc-16-creator.scss', '_sass/_pjcc-15-games.scss',
+    'games.md', 'dossier.md', 'collection.md', 'shopkeeper.md'];
+  const purple = ROOMS.flatMap((f) => (read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').match(RETIRED) || [])
+    .map((c) => f + ' ' + c));
+  check('one look family (his 12-14): the rooms you play and watch in are charcoal, the game cabinet included, and none of their rules wears the old purple',
+    offDark.length === 0 && gameBody === '<body class="theme-hall">' && purple.length === 0,
+    [offDark.map((f) => f + ' is ' + (bodyClass(f) || 'unthemed')).join(' · '), gameBody === '<body class="theme-hall">' ? '' : 'game layout ' + gameBody,
+     purple.slice(0, 8).join(' · ')].filter(Boolean).join(' · '));
+}
+
 /* ── HIS 12-09: "AM I GOING TO GET NOTIFIED SOMEHOW THAT SOMEONE CHALLENGES ME?" ─────────────────
    On the site, yes: Play Chess in the menu counts the Challenge McPuppy tables waiting on the Creator.
    pjcc-mymove.js runs here for real, against a fake account and a fake table list. */

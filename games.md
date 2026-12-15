@@ -2,6 +2,7 @@
 layout: default
 title: Games
 permalink: /games/
+body_class: theme-hall
 ---
 
 
@@ -166,8 +167,8 @@ permalink: /games/
 
 /* the master reset — one quiet switch at the foot of the hall */
 .ghub-reset-row { text-align:center; margin-top:14px; }  
-.ghub-reset { background:none; border:1px solid rgba(154,127,212,0.35); border-radius:999px;
-  color:#7d6bb0; font-family:'Share Tech Mono', monospace; font-size:10px;
+.ghub-reset { background:none; border:1px solid rgba(255,255,255,0.18); border-radius:999px;
+  color:#8b93a1; font-family:'Share Tech Mono', monospace; font-size:10px;
   letter-spacing:0.12em; padding:6px 14px; cursor:pointer;
   transition:color .2s, border-color .2s; }
 .ghub-reset:hover { color:#ff8a8a; border-color:#ff8a8a; }
@@ -257,7 +258,7 @@ a.wb-chip:hover, a.wb-chip:focus-visible { background: #1d4462; border-color: va
    over the tile. */
 .ghub-all .gcard[data-slug] > .gcard-icon,
 .ghub-all .gcard[data-slug] > .gcard-body { position:relative; z-index:1; }
-.ghub-all .gcard-tag { margin:0.2rem 0 0; font-size:0.72rem; line-height:1.4; color:#cdbdf0; }
+.ghub-all .gcard-tag { margin:0.2rem 0 0; font-size:0.72rem; line-height:1.4; color:#d3d8df; }
 /* the one-word eyebrow above each working title — visual shared, the word set per slug */
 .ghub-all .gcard[data-slug="notation-run"]  .gcard-body h3::before,
 .ghub-all .gcard[data-slug="clearance-delta"] .gcard-body h3::before,

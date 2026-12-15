@@ -2,6 +2,7 @@
 layout: page
 title: Shopkeeper
 permalink: /shopkeeper/
+body_class: theme-hall
 ---
 
 
@@ -214,30 +215,30 @@ this shelf plus the pieces you earn and the ones only the altar gives back.</p>
 </script>
 
 <style>
-.qm-intro { color: #9a7fd4; max-width: 640px; }
-.qm-bal { color: #f0e6ff; font-size: 1.05rem; margin: 0.4rem 0 1rem; }
+.qm-intro { color: #8b93a1; max-width: 640px; }
+.qm-bal { color: #eef1f5; font-size: 1.05rem; margin: 0.4rem 0 1rem; }
 .qm-bal strong { color: #6bffb8; }
-.qm-h { color: #F5C518; font-size: 1rem; margin: 1.4rem 0 0.6rem; }
+.qm-h { color: #d8b98a; font-size: 1rem; margin: 1.4rem 0 0.6rem; }
 .qm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; max-width: 720px; }
-.qm-item { background: #160c33; border: 1px solid #6b5fa0; border-radius: var(--r-md); padding: 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.qm-item { background: #16181d; border: 1px solid #3a3f47; border-radius: var(--r-md); padding: 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .qm-item.on { border-color: #F5C518; box-shadow: 0 0 14px rgba(245,197,24,0.3); }
 .qm-emoji { font-size: 38px; }
 .qm-title-label { font-size: 0.95rem; font-weight: 800; color: #F5C518; min-height: 38px; display: flex; align-items: center; justify-content: center; text-align: center; }
-.qm-swatch { width: 100%; height: 34px; border-radius: 8px; border: 2px solid #F5C518; margin-bottom: 4px; }
-.qm-price { color: #b9a8e6; font-size: 0.78rem; }
+.qm-swatch { width: 100%; height: 34px; border-radius: 8px; border: 2px solid #d8b98a; margin-bottom: 4px; }
+.qm-price { color: #b9c0cb; font-size: 0.78rem; }
 /* The Vault: no-sale collectables won at the altar (2026-07-27) — amber, not gold, so
    they read as a different class of thing from anything the Shopkeeper stocks. */
 /* SELL — deliberately the quietest thing on the tile. Buying and equipping are what the
    Quartermaster is for; selling back at a quarter is a way out of a purchase you regret,
    not a feature to advertise. It only speaks up once it's armed. */
-.qm-sell { background: transparent; border: 1px solid rgba(185,168,230,0.32); color: #9a8fd4;
+.qm-sell { background: transparent; border: 1px solid rgba(255,255,255,0.18); color: #8b93a1;
   border-radius: 999px; font: inherit; font-size: 0.72rem; padding: 5px 11px; min-height: 32px;
   cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
 .qm-sell:hover:not(:disabled) { color: #ffb066; border-color: rgba(255,176,102,0.55); }
 .qm-sell.armed { color: #1a0f05; background: #ffb066; border-color: #ffb066; font-weight: 800; }
 .qm-sell:disabled { opacity: .5; cursor: default; }
 @media (pointer: coarse) { .qm-sell { min-height: 44px; padding: 5px 14px; } }
-.qm-item.qm-vault { border-color: #ffb066; background: linear-gradient(160deg,#2a1608,#160c33); }
+.qm-item.qm-vault { border-color: #ffb066; background: linear-gradient(160deg,#2a1d10,#16181d); }
 .qm-item.qm-vault .qm-price { color: #ffb066; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.66rem; font-weight: 800; }
 .qm-item.qm-vault .qm-title-label { color: #ffd7a8; }
 </style>

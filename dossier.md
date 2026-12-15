@@ -2,6 +2,7 @@
 layout: page
 title: Your Profile
 permalink: /dossier/
+body_class: theme-hall
 ---
 
 
@@ -619,7 +620,7 @@ permalink: /dossier/
     var c = document.createElement('canvas'); c.width = 600; c.height = 340;
     var g = c.getContext('2d');
     var grad = g.createLinearGradient(0, 0, 600, 340);
-    grad.addColorStop(0, '#1f1147'); grad.addColorStop(1, '#34206f');
+    grad.addColorStop(0, '#16181d'); grad.addColorStop(1, '#262a31');
     g.fillStyle = grad; g.fillRect(0, 0, 600, 340);
     g.strokeStyle = theme.accent; g.lineWidth = 6; g.strokeRect(10, 10, 580, 320);
     g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -628,12 +629,12 @@ permalink: /dossier/
     g.fillStyle = theme.accent; g.font = 'bold 42px Poppins, system-ui, sans-serif';
     g.fillText(prof.codename, 195, 92);
     var ttl = PJCC.titleLabel(prof);
-    g.fillStyle = '#cdbcf2'; g.font = '21px Inter, system-ui, sans-serif';
+    g.fillStyle = '#b9c0cb'; g.font = '21px Inter, system-ui, sans-serif';
     g.fillText((ttl ? ttl + ' · ' : '') + rank.name, 195, 132);
     g.fillText('Level ' + lvl.level + ' · ' + lvl.stage, 195, 164);
     g.fillStyle = '#6bffb8'; g.font = 'bold 32px Poppins, system-ui, sans-serif';
     g.fillText(credits + ' credits', 110, 255);
-    g.fillStyle = '#9a7fd4'; g.font = '16px Inter, system-ui, sans-serif';
+    g.fillStyle = '#8b93a1'; g.font = '16px Inter, system-ui, sans-serif';
     g.fillText('chesswild.com · Princess and the Journey to Chess City', 30, 312);
     c.toBlob(function (blob) {
       if (!blob) return;
@@ -663,20 +664,20 @@ permalink: /dossier/
 <style>
 /* ---- the greeting (the whole "command strip" — clock, daily-mission module, fragment
        grid, climb module — was cut 2026-07-12 with its styles; see the note up top) ---- */
-.cc-greet { color: #c9a7ff; margin: 12px 0 16px; }
-.cc-greet a { color: #F5C518; }
+.cc-greet { color: #b9c0cb; margin: 12px 0 16px; }
+.cc-greet a { color: #6bffb8; }
 
 /* ---- operative profile ---- */
-.dsr-card { background: var(--surface-2); border: 1px solid #6b5fa0; border-radius: var(--r-md); padding: 1.2rem 1.4rem; max-width: 560px; }
-.dsr-h { color: #F5C518; margin: 1.6rem 0 0.6rem; font-size: 1.05rem; }
+.dsr-card { background: var(--surface-2); border: 1px solid #3a3f47; border-radius: var(--r-md); padding: 1.2rem 1.4rem; max-width: 560px; }
+.dsr-h { color: #d8b98a; margin: 1.6rem 0 0.6rem; font-size: 1.05rem; }
 
 /* ---- the board you built (2026-09-05) — Checker Town's sixteen, where you stood them.
        ⚠ A CANVAS SIZES ITSELF IN JS and the module writes both dimensions, so nothing here
        may set a width: the two would fight and the loser is the crisp one on a phone. What
        this owns is the space around it and the caption over it. ---- */
 .dsr-board { margin: 0.9rem 0 0.2rem; }
-.dsr-board-cap { color: #b9a8e6; font-size: 0.88rem; margin: 0 0 0.5rem; }
-.dsr-board-cap b { color: #F5C518; }
+.dsr-board-cap { color: #b9c0cb; font-size: 0.88rem; margin: 0 0 0.5rem; }
+.dsr-board-cap b { color: #eef1f5; }
 .pjb-board { display: block; border-radius: 6px; max-width: 100%; height: auto; }
 
 /* a foldable section — the service record (shut by default; see the note in the renderer).
@@ -686,12 +687,12 @@ permalink: /dossier/
 .dsr-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline;
   gap: 9px; flex-wrap: wrap; }
 .dsr-fold > summary::-webkit-details-marker { display: none; }
-.dsr-fold > summary::before { content: '▸'; color: #9a7fd4; align-self: center;
+.dsr-fold > summary::before { content: '▸'; color: #8b93a1; align-self: center;
   transition: transform 0.2s ease; }
 .dsr-fold[open] > summary::before { transform: rotate(90deg); }
-.dsr-fold > summary:hover .dsr-fold-t { color: #ffd740; }
-.dsr-fold-t { color: #F5C518; font-size: 1.05rem; font-weight: 700; }
-.dsr-fold-hint { color: #9a7fd4; font-size: 0.8rem; }
+.dsr-fold > summary:hover .dsr-fold-t { color: #eadbb8; }
+.dsr-fold-t { color: #d8b98a; font-size: 1.05rem; font-weight: 700; }
+.dsr-fold-hint { color: #8b93a1; font-size: 0.8rem; }
 .dsr-fold-body { padding-top: 0.6rem; }
 
 /* 2026-07-13 touch sweep: the inline "sign in" link in the greeting measured 53x20. */
@@ -700,24 +701,24 @@ permalink: /dossier/
 }
 /* .dsr-head / .dsr-avatar / .dsr-ident / .dsr-name / .dsr-title-flair are GONE with the
    second box (2026-07-27) — the account facts below are painted into the identity card. */
-.dsr-rank { color: #b9a8e6; font-size: 0.88rem; margin-bottom: 6px; }
-.dsr-dim { color: #8a7ab8; font-size: 0.92em; }
+.dsr-rank { color: #b9c0cb; font-size: 0.88rem; margin-bottom: 6px; }
+.dsr-dim { color: #8b93a1; font-size: 0.92em; }
 .idn-account { margin: 8px 0 2px; }
 .idn-account .pjcc-sub { font-size: 0.76rem; }
 .dsr-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .dsr-streak { display: inline-block; font-size: 0.76rem; font-weight: 700; color: #ffb066; background: rgba(255,140,60,0.14); border: 1px solid rgba(255,140,60,0.45); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
-.dsr-xp { background: #221347; border: 1px solid #6b5fa0; border-radius: 999px; height: 8px; overflow: hidden; margin-bottom: 4px; }
+.dsr-xp { background: #1d2026; border: 1px solid #3a3f47; border-radius: 999px; height: 8px; overflow: hidden; margin-bottom: 4px; }
 .dsr-xp-fill { background: linear-gradient(90deg,#6bffb8,#F5C518); height: 100%; }
 /* the climb + the puzzle rating: the two rows that now ARE "The journey" section, since the
    seven-stop map above them was scrapped 2026-08-04 */
 .dsr-climb { display: flex; align-items: center; gap: 10px; margin-top: 6px; max-width: 560px;
-  background: linear-gradient(135deg, rgba(42,28,14,0.9), rgba(58,42,16,0.92)); border: 1px solid #F5C518;
+  background: linear-gradient(135deg, rgba(42,28,14,0.9), rgba(58,42,16,0.92)); border: 1px solid #d8b98a;
   border-radius: var(--r-sm); padding: 10px 14px; color: #e7d6b0; text-decoration: none; font-size: 0.88rem;
   transition: box-shadow .14s, transform .12s; }
-.dsr-climb:hover { transform: translateY(-1px); box-shadow: 0 0 22px -8px #F5C518; text-decoration: none; color: #fff; }
-.dsr-climb b { color: #F5C518; }
-.dsr-climb-glyph { color: #F5C518; font-size: 1.2rem; line-height: 1; flex-shrink: 0; }
-.dsr-climb-go { margin-left: auto; color: #F5C518; font-weight: 900; flex-shrink: 0; }
+.dsr-climb:hover { transform: translateY(-1px); box-shadow: 0 0 22px -8px #d8b98a; text-decoration: none; color: #fff; }
+.dsr-climb b { color: #eef1f5; }
+.dsr-climb-glyph { color: #d8b98a; font-size: 1.2rem; line-height: 1; flex-shrink: 0; }
+.dsr-climb-go { margin-left: auto; color: #d8b98a; font-weight: 900; flex-shrink: 0; }
 /* (THE JOURNEY MAP WAS HERE — SCRAPPED 2026-08-04, Nate: "Scrap the Journey map and the
    little character by it." It was a seven-stop strip — Checker Town → Chess City — with
    your avatar and your companion standing on the furthest stop you'd reached. Its whole
@@ -728,12 +729,12 @@ permalink: /dossier/
    The `JOURNEY` array itself STAYS in pjcc-profile.js: it still backs the Globetrotter
    achievement ("play every game at least once"), which has nothing to do with the map. */
 .dsr-ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; max-width: 720px; }
-.dsr-ach { background: #160c33; border: 1px solid #6b5fa0; border-radius: var(--r-sm); padding: 12px; text-align: center; }
+.dsr-ach { background: #16181d; border: 1px solid #3a3f47; border-radius: var(--r-sm); padding: 12px; text-align: center; }
 .dsr-ach.got { border-color: #F5C518; box-shadow: 0 0 10px rgba(245,197,24,0.2); }
 .dsr-ach.locked { opacity: 0.4; filter: grayscale(0.6); }
 .dsr-ach-icon { font-size: 26px; }
-.dsr-ach-label { color: #f0e6ff; font-weight: 700; font-size: 0.84rem; margin: 4px 0 2px; }
-.dsr-ach-desc { color: #9a7fd4; font-size: 0.72rem; line-height: 1.3; }
+.dsr-ach-label { color: #eef1f5; font-weight: 700; font-size: 0.84rem; margin: 4px 0 2px; }
+.dsr-ach-desc { color: #8b93a1; font-size: 0.72rem; line-height: 1.3; }
 /* ══ THE TROPHY SHELF SLIDES SIDEWAYS ON A PHONE (2026-08-20) ════════════════
    Nate: “I want the achievements to be on one row, slide-able, on the mobile site too” —
    and separately, “maybe the locked ones are on the second row and all the others are on the
@@ -774,7 +775,7 @@ permalink: /dossier/
 }
 /* (the standalone streak FLAME card and the SEASON strip were cut 2026-07-12 — the streak
     is a chip in the header now, and the season's only payoff was the Hall of Fame.) */
-.dsr-ghost { display:inline-block; font-size:0.74rem; color:#9a7fd4; } .dsr-ghost.beat { color:#6bffb8; }
+.dsr-ghost { display:inline-block; font-size:0.74rem; color:#8b93a1; } .dsr-ghost.beat { color:#6bffb8; }
 .dsr-invite { display: flex; gap: 8px; flex-wrap: wrap; max-width: 560px; }
 .dsr-invite input { flex: 1 1 280px; }
 </style>

@@ -14,9 +14,8 @@
 .ghub { position: relative; padding: 26px 18px 34px; margin: 0 0 1.4rem; border-radius: var(--r-md); overflow: hidden;
   background:
     radial-gradient(120% 80% at 50% -10%, rgba(120,60,20,0.40), transparent 60%),
-    radial-gradient(80% 60% at 50% 120%, rgba(80,30,120,0.32), transparent 60%),
-    linear-gradient(180deg, rgba(12,10,20,0.62) 0%, rgba(6,5,9,0.70) 100%);
-  border: 1px solid #2a2030; box-shadow: inset 0 0 90px rgba(0,0,0,0.46); }
+    linear-gradient(180deg, rgba(22,24,29,0.62) 0%, rgba(12,13,16,0.70) 100%);
+  border: 1px solid #2f333a; box-shadow: inset 0 0 90px rgba(0,0,0,0.46); }
 /* ember flecks */
 .ghub::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.5;
   background:
@@ -28,14 +27,14 @@
    row LEFT of the Vault, doubled (44px round → 88px round, glyph 21px → 42px). */
 .ghub-trophy { width:88px; height:88px; border-radius:50%; flex:0 0 auto; align-self:center;
   display:flex; align-items:center; justify-content:center; font-size:42px; text-decoration:none;
-  background:rgba(20,14,30,0.8); border:1px solid #6b5530; box-shadow:0 0 16px rgba(255,170,60,0.35);
+  background:rgba(22,24,29,0.8); border:1px solid #6b5530; box-shadow:0 0 16px rgba(255,170,60,0.35);
   transition:transform .15s, box-shadow .15s, border-color .15s; }
 .ghub-trophy:hover { transform:translateY(-2px); border-color:#ffcf6b; box-shadow:0 0 26px rgba(255,200,90,0.7); }
 
 .ghub-head { text-align:center; position:relative; z-index:2; margin:6px 0 22px; }
 .ghub-eyebrow { font-family:'Poppins',sans-serif; font-size:11px; font-weight:700; letter-spacing:5px;
-  text-transform:uppercase; color:#c98a3a; margin:0 0 8px; }
-.ghub-sub { font-family:'Poppins',sans-serif; font-size:12.5px; color:#9a8a72; margin:10px 0 0; letter-spacing:1px; }
+  text-transform:uppercase; color:#d8b98a; margin:0 0 8px; }
+.ghub-sub { font-family:'Poppins',sans-serif; font-size:12.5px; color:#b9c0cb; margin:10px 0 0; letter-spacing:1px; }
 
 /* (The category-PORTAL system — .ghub-grid / .ghub-portal / .ghp-* / .ghub-divider /
    .ghub-grid--sub — was removed 2026-07-18 when the Games Hall collapsed to one combined
@@ -46,7 +45,7 @@
 /* ---------------- HALL PAGES (shared) ---------------- */
 .hall-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 1.1rem; flex-wrap:wrap; }
 .hall-back { text-decoration:none; font-family:'Poppins',sans-serif; font-weight:700; font-size:0.82rem;
-  color:#cdbcf2; border:1px solid #6b5fa0; border-radius:999px; padding:6px 14px; }
+  color:#b9c0cb; border:1px solid #3a3f47; border-radius:999px; padding:6px 14px; }
 .hall-back:hover { border-color:#F5C518; color:#F5C518; }
 .hall-trophy { text-decoration:none; font-size:20px; }
 
@@ -68,11 +67,11 @@
 .hall--default .gcard { background:#241451; border:1px solid var(--accent,#F5C518); }
 .hall--default .gcard:hover { transform:translateY(-2px); background:#3d2a7a; box-shadow:0 0 18px -5px var(--accent,#F5C518); }
 .hall--default .gcard-icon { color:var(--accent,#F5C518); }
-.hall--default .gcard-body h3 { color:#f0e6ff; }
-.hall--default .gcard-body p { color:#d3c5f3; }
+.hall--default .gcard-body h3 { color:#eef1f5; }
+.hall--default .gcard-body p { color:#d3d8df; }
 .hall--default .gcard-best { color:#6bffb8; border:1px solid #2f6b50; background:rgba(107,255,184,0.1); }
 .hall--default .gcard-new { background:#6bffb8; color:#042; }
-.hall--default .gcard-soon { background:#F5C518; color:#1a0f3d; }
+.hall--default .gcard-soon { background:#F5C518; color:#16181d; }
 .hall--default .gcard-dead { background:#7c7c7c; color:#0a0a16; }
 .hall--default .gcard.soon { border-style:dashed; }
 .hall--default .gcard.dead { border-style:dashed; border-color:#4f466e;

@@ -15,7 +15,7 @@
   --aura: #F5C518;
   position: relative; width: var(--idn-size, 72px); height: var(--idn-size, 72px);
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  border-radius: 50%; background: radial-gradient(circle at 38% 30%, #3a2a72, #160c33);
+  border-radius: 50%; background: radial-gradient(circle at 38% 30%, #2f333a, #16181d);
   border: 2px solid var(--aura); box-shadow: 0 0 16px -2px var(--aura);
 }
 .idn-av .idn-glyph { font-size: calc(var(--idn-size, 72px) * 0.56); line-height: 1; user-select: none; -webkit-user-select: none; }
@@ -40,7 +40,7 @@
 }
 .idn-av .idn-emblem {
   position: absolute; bottom: -8%; right: -8%; font-size: calc(var(--idn-size, 72px) * 0.30);
-  background: #140c30; border: 1.5px solid var(--aura); border-radius: 50%;
+  background: #131519; border: 1.5px solid var(--aura); border-radius: 50%;
   width: calc(var(--idn-size, 72px) * 0.40); height: calc(var(--idn-size, 72px) * 0.40);
   display: flex; align-items: center; justify-content: center; line-height: 1;
 }
@@ -112,7 +112,7 @@
 }
 .idn-av .av-mini .idn-emblem {
   bottom: -8%; right: -8%; font-size: calc(var(--idn-size, 72px) * 0.30);
-  background: #140c30; border: 1.5px solid var(--aura); border-radius: 50%;
+  background: #131519; border: 1.5px solid var(--aura); border-radius: 50%;
   width: calc(var(--idn-size, 72px) * 0.40); height: calc(var(--idn-size, 72px) * 0.40);
   display: flex; align-items: center; justify-content: center; filter: none;
 }
@@ -123,7 +123,7 @@
 /* ---- the always-on identity card on the Dossier (works offline / signed-out) */
 .idn-card {
   display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
-  background: linear-gradient(135deg, #1f1147, #34206f); border: 1px solid #6b5fa0;
+  background: linear-gradient(135deg, #1d2026, #262a31); border: 1px solid #3a3f47;
   border-radius: var(--r-md); padding: 16px 18px; margin: 6px 0 4px;
 }
 .idn-card .idn-meta { flex: 1 1 220px; min-width: 200px; }
@@ -132,35 +132,35 @@
    Town") — Nate: "We don't need the fake job title (maybe later when the series is
    underway)". The Role field still exists in the forge editor and still saves; it just
    isn't printed on the profile card. */
-.idn-card .idn-bio  { color: #9a8fd0; font-size: 0.78rem; margin-top: 5px; line-height: 1.45; font-style: italic; }
+.idn-card .idn-bio  { color: #8b93a1; font-size: 0.78rem; margin-top: 5px; line-height: 1.45; font-style: italic; }
 .idn-card .idn-pet-chip {
   display: inline-flex; align-items: center; gap: 6px; margin-top: 9px;
-  background: #160c33; border: 1px solid #4a3a7a; border-radius: 999px; padding: 4px 11px;
-  color: #cdbcf2; font-size: 0.76rem; font-weight: 700;
+  background: #16181d; border: 1px solid #3a3f47; border-radius: 999px; padding: 4px 11px;
+  color: #b9c0cb; font-size: 0.76rem; font-weight: 700;
 }
 .idn-card .idn-pet-chip .ipc-em { font-size: 1.05rem; }
 .idn-card .idn-actions { display: flex; flex-direction: column; gap: 8px; }
 .idn-edit-btn {
-  background: linear-gradient(135deg, #F5C518, #ffd740); color: #1a0f3d; border: none;
+  background: linear-gradient(135deg, #F5C518, #ffd740); color: #16181d; border: none;
   border-radius: 999px; padding: 9px 18px; font-weight: 800; cursor: pointer; font-family: inherit;
   letter-spacing: 0.02em; white-space: nowrap; transition: box-shadow .15s, transform .1s;
 }
 .idn-edit-btn:hover { box-shadow: 0 0 16px rgba(245,197,24,0.5); }
 .idn-edit-btn:active { transform: scale(0.97); }
-.idn-edit-btn.ghost { background: #2D1B69; color: #f0e6ff; border: 1px solid #6b5fa0; }
-.idn-edit-btn.ghost:hover { border-color: #F5C518; box-shadow: none; }
+.idn-edit-btn.ghost { background: #22262e; color: #eef1f5; border: 1px solid #3a3f47; }
+.idn-edit-btn.ghost:hover { border-color: #d8b98a; box-shadow: none; }
 
 /* ---- the Forge overlay --------------------------------------------------- */
 .forge-ov {
   position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-start; justify-content: center;
-  background: rgba(8, 5, 18, 0.88); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  background: rgba(8, 9, 12, 0.88); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
   overflow-y: auto; padding: 22px 12px; animation: forge-fade .2s ease;
 }
 .forge-ov.hidden { display: none; }
 @keyframes forge-fade { from { opacity: 0; } to { opacity: 1; } }
 .forge {
-  width: min(820px, 100%); border-radius: var(--r-lg); border: 1px solid #F5C518; overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.6); color: #f0e6ff; background: linear-gradient(180deg, #1b1140, #140c30);
+  width: min(820px, 100%); border-radius: var(--r-lg); border: 1px solid #d8b98a; overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.6); color: #eef1f5; background: linear-gradient(180deg, #1d2026, #131519);
 }
 
 /* stage: live preview of whatever you're building
@@ -221,7 +221,7 @@
   touch-action: manipulation; line-height: 1;
 }
 .forge-zoom:hover { background: rgba(0,0,0,0.6); }
-.forge-zoom.on { background: rgba(245,197,24,0.9); color: #1a0f3d; border-color: #F5C518; }
+.forge-zoom.on { background: rgba(245,197,24,0.9); color: #16181d; border-color: #F5C518; }
 .forge-zoom:focus-visible { outline: 2px solid #F5C518; outline-offset: 2px; }
 /* on the narrowest phones the word would push the ✕ off the row — the glyph carries it */
 @media (max-width: 380px) { .forge-zoom .fz-txt { display: none; } .forge-zoom { padding: 0 9px; } }
@@ -229,21 +229,21 @@
 .forge-stage .fp-role { color: #e6dbff; font-size: 0.76rem; font-weight: 600; margin-top: 1px; min-height: 1em; }
 
 /* tabs */
-.forge-tabs { display: flex; gap: 0; background: #140c30; border-bottom: 1px solid #2a1c5a; }
+.forge-tabs { display: flex; gap: 0; background: #131519; border-bottom: 1px solid #262a31; }
 .forge-tab {
-  flex: 1; background: transparent; color: #9a7fd4; border: none; border-bottom: 2px solid transparent;
+  flex: 1; background: transparent; color: #8b93a1; border: none; border-bottom: 2px solid transparent;
   padding: 12px 8px; font-family: inherit; font-weight: 800; font-size: 0.9rem; cursor: pointer; letter-spacing: .02em;
 }
 .forge-tab .ft-em { font-size: 1.05rem; margin-right: 5px; }
-.forge-tab:hover { color: #cdbcf2; }
+.forge-tab:hover { color: #b9c0cb; }
 .forge-tab.on { color: #F5C518; border-bottom-color: #F5C518; background: rgba(245,197,24,0.06); }
 
 /* body */
 .forge-body { padding: 14px 16px 22px; }
 .forge-section { margin-top: 16px; }
 .forge-section:first-child { margin-top: 4px; }
-.forge-section h3 { color: #F5C518; font-size: 0.9rem; margin: 0 0 8px; letter-spacing: 0.02em; display: flex; align-items: center; gap: 8px; }
-.forge-section h3 small { color: #9a7fd4; font-weight: 600; font-size: 0.74rem; letter-spacing: 0; }
+.forge-section h3 { color: #d8b98a; font-size: 0.9rem; margin: 0 0 8px; letter-spacing: 0.02em; display: flex; align-items: center; gap: 8px; }
+.forge-section h3 small { color: #8b93a1; font-weight: 600; font-size: 0.74rem; letter-spacing: 0; }
 
 /* part grids (base, hats, emblems, pets) */
 .forge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
@@ -254,7 +254,7 @@
      · `touch-action: manipulation` opts out of double-tap-to-zoom on this element, which is
        the other thing that can make a first tap feel like it did not register. */
 .forge-cell {
-  background: #160c33; border: 1px solid #4a3a7a; border-radius: var(--r-sm); padding: 8px 2px; text-align: center;
+  background: #16181d; border: 1px solid #3a3f47; border-radius: var(--r-sm); padding: 8px 2px; text-align: center;
   font: inherit; color: inherit; -webkit-appearance: none; appearance: none;
   display: block; width: 100%; touch-action: manipulation;
   cursor: pointer; transition: border-color .12s, transform .08s, background .12s; position: relative;
@@ -264,10 +264,10 @@
    (the lift) — the SECOND tap fires the select. Gating the hover behind `hover: hover`
    means a finger never triggers the hover state, so one tap toggles. Same fix the site
    uses elsewhere for touch. */
-@media (hover: hover) { .forge-cell:hover { border-color: #F5C518; transform: translateY(-2px); } }
+@media (hover: hover) { .forge-cell:hover { border-color: #d8b98a; transform: translateY(-2px); } }
 .forge-cell.on { border-color: #6bffb8; box-shadow: 0 0 10px rgba(107,255,184,0.25); background: rgba(107,255,184,0.08); }
 .forge-cell .fc-em { font-size: 26px; line-height: 1; display: block; }
-.forge-cell .fc-n { font-size: 0.6rem; color: #9a7fd4; margin-top: 3px; font-weight: 700; line-height: 1.1; }
+.forge-cell .fc-n { font-size: 0.6rem; color: #8b93a1; margin-top: 3px; font-weight: 700; line-height: 1.1; }
 
 /* ── THE FACE PICKER (2026-08-03) ─────────────────────────────────────────────
    ⚠ EVERY DIMENSION HERE IS FIXED, AND THAT IS THE BUG FIX, not tidiness.
@@ -283,7 +283,7 @@
 .forge-cell--face .fc-face {
   display: block; width: 46px; height: 46px; margin: 0 auto;
   border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 38% 30%, #3a2a72, #160c33);
+  background: radial-gradient(circle at 38% 30%, #2f333a, #16181d);
 }
 .forge-cell--face .fc-face .fa-svg { width: 46px; height: 46px; display: block; }
 
@@ -296,14 +296,14 @@
 /* ⚠ THE HINT UNDER THE AVATAR TOGGLE — 2026-08-25. A new class rather than a reused one
    because nothing in this panel had a sub-line before; `npm run sweep` flags it the day
    the markup goes, which is the point of not borrowing an unrelated selector. */
-.forge-avpet-hint { margin: 6px 0 0; font-size: 0.76rem; color: #9a8bc4; line-height: 1.4; }
+.forge-avpet-hint { margin: 6px 0 0; font-size: 0.76rem; color: #8b93a1; line-height: 1.4; }
 
 .forge-seg {
   display: inline-flex; margin: 0 0 8px; padding: 2px; gap: 2px; border-radius: 999px;
   background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.10);
 }
 .forge-seg-b {
-  border: 0; background: none; color: #cbbcf2; cursor: pointer; touch-action: manipulation;
+  border: 0; background: none; color: #b9c0cb; cursor: pointer; touch-action: manipulation;
   font: 700 11px/1 inherit; letter-spacing: 0.02em; padding: 7px 13px; border-radius: 999px;
   transition: background .12s, color .12s;
 }
@@ -319,7 +319,7 @@
   .forge-seg-b { min-height: 40px; padding: 0 16px; }
 }
 @media (hover: hover) { .forge-seg-b:hover { color: #fff; background: rgba(255,255,255,0.08); } }
-.forge-seg-b.on { background: #F5C518; color: #1a0f3d; }
+.forge-seg-b.on { background: #F5C518; color: #16181d; }
 .forge-seg-b:focus-visible { outline: 2px solid #F5C518; outline-offset: 2px; }
 
 .forge-sw-row { display: flex; flex-wrap: wrap; gap: 9px; }
@@ -329,8 +329,8 @@
   position: relative; transition: transform .08s; box-shadow: inset 0 0 0 2px rgba(0,0,0,.25);
 }
 @media (hover: hover) { .forge-sw:hover { transform: scale(1.1); } }
-.forge-sw.on { border-color: #fff; box-shadow: 0 0 0 2px #140c30, 0 0 10px var(--sw, #fff); }
-.forge-sw.none { background: #221347; display: flex; align-items: center; justify-content: center; color: #9a7fd4; font-size: 16px; }
+.forge-sw.on { border-color: #fff; box-shadow: 0 0 0 2px #131519, 0 0 10px var(--sw, #fff); }
+.forge-sw.none { background: #1d2026; display: flex; align-items: center; justify-content: center; color: #8b93a1; font-size: 16px; }
 /* KEYBOARD, WHICH THESE NEVER HAD. As divs they were not focusable at all, so the whole
    Forge was mouse-only; as buttons they are in the tab order and need a ring that is visible
    against both the dark panel and every swatch color they can sit on. */
@@ -367,39 +367,39 @@
    ⚠ One line, reserved: `min-height` so the section does not jump when it fills in. */
 .forge-aura-word {
   margin: 9px 0 0; min-height: 1.25em;
-  font-size: 0.78rem; letter-spacing: 0.02em; color: #b9a8e6;
+  font-size: 0.78rem; letter-spacing: 0.02em; color: #b9c0cb;
 }
 .forge-aura-word.is-locked { color: #ffb43a; animation: forge-word-in 0.22s ease-out; }
 @keyframes forge-word-in { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
 
 /* text fields (name / role / bio) */
 .forge-fields { display: grid; gap: 10px; }
-.forge-field label { display: block; font-size: 0.74rem; color: #b9a8e6; font-weight: 700; margin-bottom: 3px; letter-spacing: .02em; }
+.forge-field label { display: block; font-size: 0.74rem; color: #b9c0cb; font-weight: 700; margin-bottom: 3px; letter-spacing: .02em; }
 .forge-field input, .forge-field textarea {
-  width: 100%; box-sizing: border-box; background: #160c33; border: 1px solid #4a3a7a; border-radius: 9px;
-  color: #f0e6ff; padding: 9px 11px; font-family: inherit; font-size: 0.86rem; resize: vertical;
+  width: 100%; box-sizing: border-box; background: #16181d; border: 1px solid #3a3f47; border-radius: 9px;
+  color: #eef1f5; padding: 9px 11px; font-family: inherit; font-size: 0.86rem; resize: vertical;
 }
-.forge-field input:focus, .forge-field textarea:focus { outline: none; border-color: #F5C518; }
-.forge-field .fld-count { float: right; font-weight: 600; color: #6b5fa0; }
+.forge-field input:focus, .forge-field textarea:focus { outline: none; border-color: #d8b98a; }
+.forge-field .fld-count { float: right; font-weight: 600; color: #8b93a1; }
 /* the "🎲 Give me a title" dice under the Role field (2026-07-15 Nate) */
-.forge-title-rand { justify-self: start; margin-top: -4px; background: #221347; color: #cdbcf2;
-  border: 1px solid #4a3a7a; border-radius: 8px; padding: 7px 12px; font-family: inherit;
+.forge-title-rand { justify-self: start; margin-top: -4px; background: #1d2026; color: #b9c0cb;
+  border: 1px solid #3a3f47; border-radius: 8px; padding: 7px 12px; font-family: inherit;
   font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: border-color .12s, color .12s; }
-@media (hover: hover) { .forge-title-rand:hover { border-color: #F5C518; color: #F5C518; } }
+@media (hover: hover) { .forge-title-rand:hover { border-color: #d8b98a; color: #eef1f5; } }
 .forge-title-rand:active { transform: scale(0.98); }
 
 /* footer actions */
 .forge-foot { display: flex; gap: 10px; align-items: center; margin-top: 20px; flex-wrap: wrap; }
 .forge-save {
-  background: linear-gradient(135deg, #F5C518, #ffd740); color: #1a0f3d; border: none; border-radius: var(--r-sm);
+  background: linear-gradient(135deg, #F5C518, #ffd740); color: #16181d; border: none; border-radius: var(--r-sm);
   padding: 11px 22px; font-weight: 800; cursor: pointer; font-family: inherit; font-size: 0.92rem;
 }
 .forge-save:hover { box-shadow: 0 0 16px rgba(245,197,24,0.5); }
 .forge-save:active { transform: scale(0.98); }
-.forge-rand { background: #2D1B69; color: #f0e6ff; border: 1px solid #6b5fa0; border-radius: var(--r-sm); padding: 11px 16px; cursor: pointer; font-family: inherit; font-weight: 700; font-size: 0.88rem; }
-.forge-rand:hover { border-color: #F5C518; }
-.forge-den-link { margin-left: auto; color: #9a7fd4; font-size: 0.8rem; font-weight: 700; background: none; border: none; cursor: pointer; text-decoration: underline; font-family: inherit; }
-.forge-den-link:hover { color: #F5C518; }
+.forge-rand { background: #22262e; color: #eef1f5; border: 1px solid #3a3f47; border-radius: var(--r-sm); padding: 11px 16px; cursor: pointer; font-family: inherit; font-weight: 700; font-size: 0.88rem; }
+.forge-rand:hover { border-color: #d8b98a; }
+.forge-den-link { margin-left: auto; color: #8b93a1; font-size: 0.8rem; font-weight: 700; background: none; border: none; cursor: pointer; text-decoration: underline; font-family: inherit; }
+.forge-den-link:hover { color: #eef1f5; }
 
 /* ── the promoted Den panel, top of the Companion tab (2026-07-28) ─────────────
    Nate: "The companion den is too small and tucked away. Let's promote that a bit
@@ -409,14 +409,14 @@
 .forge-den {
   display: flex; align-items: center; gap: 12px;
   margin: 2px 0 14px; padding: 12px 14px;
-  background: linear-gradient(180deg, rgba(90, 66, 160, 0.28), rgba(40, 26, 82, 0.28));
-  border: 1px solid #4a3a86; border-radius: var(--r-md);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  border: 1px solid #3a3f47; border-radius: var(--r-md);
 }
 .forge-den-face { flex: none; width: 46px; height: 46px; display: grid; place-items: center;
   font-size: 34px; line-height: 1; }
 .forge-den-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.forge-den-body b { color: #f0e6ff; font-size: 0.92rem; font-weight: 700; }
-.forge-den-body span { color: #b9a8e6; font-size: 0.76rem; line-height: 1.45; }
+.forge-den-body b { color: #eef1f5; font-size: 0.92rem; font-weight: 700; }
+.forge-den-body span { color: #b9c0cb; font-size: 0.76rem; line-height: 1.45; }
 .forge-den-go {
   margin-left: auto; flex: none; cursor: pointer; font-family: inherit;
   font-size: 0.8rem; font-weight: 700; white-space: nowrap;
@@ -433,7 +433,7 @@
 
 .forge-toast {
   position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); z-index: 1100;
-  background: #F5C518; color: #1a0f3d; font-weight: 800; padding: 9px 18px; border-radius: 999px;
+  background: #F5C518; color: #16181d; font-weight: 800; padding: 9px 18px; border-radius: 999px;
   box-shadow: 0 6px 20px rgba(0,0,0,0.4); animation: forge-toast .3s ease;
 }
 @keyframes forge-toast { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }

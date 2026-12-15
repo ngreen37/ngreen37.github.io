@@ -6,12 +6,12 @@
     /* Game layout overrides */
     .game-page-header {
       padding: 1.2rem 0 0.6rem;
-      border-bottom: 1px solid #F5C518;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
       margin-bottom: 1.4rem;
     }
 
     .game-page-header h1 {
-      color: #F5C518;
+      color: #eef1f5;
       font-size: 1.4rem;
       font-weight: 700;
       letter-spacing: 0.05em;
@@ -20,7 +20,7 @@
     }
 
     .game-page-header p {
-      color: #9a7fd4;
+      color: #b9c0cb;
       font-size: 0.85rem;
       margin: 0;
     }
@@ -69,7 +69,7 @@
       .game-page-header h1 { font-size: 1.1rem; }
     }
 
-    /* The "front window" — a glowing arcade-cabinet bezel around every game. */
+    /* The "front window": an arcade-cabinet bezel around every game, in the charcoal rooms' colors (his 12-14: "one look family"). */
     .game-frame-wrap {
       position: relative;
       width: 100%;
@@ -77,9 +77,9 @@
       margin: 0 auto 1.8rem;
       padding: 14px;
       border-radius: 18px;
-      background: linear-gradient(160deg, #2a1a5e 0%, #160c33 100%);
-      box-shadow: 0 0 0 1px rgba(245,197,24,0.35),
-                  0 0 46px -10px rgba(245,197,24,0.55),
+      background: linear-gradient(160deg, #23262d 0%, #121418 100%);
+      box-shadow: 0 0 0 1px rgba(216,185,138,0.40),
+                  0 0 46px -10px rgba(216,185,138,0.30),
                   0 26px 64px -22px rgba(0,0,0,0.85);
     }
     /* inner bezel + soft inner glow */
@@ -87,8 +87,8 @@
       content: "";
       position: absolute; inset: 7px;
       border-radius: 13px;
-      border: 1px solid rgba(245,197,24,0.28);
-      box-shadow: inset 0 0 34px rgba(245,197,24,0.07);
+      border: 1px solid rgba(216,185,138,0.28);
+      box-shadow: inset 0 0 34px rgba(216,185,138,0.06);
       pointer-events: none; z-index: 2;
     }
     /* a little "power" light on the cabinet */
@@ -106,9 +106,9 @@
       position: relative; z-index: 1;
       width: 100%;
       height: 520px;
-      border: 2px solid #F5C518;
+      border: 2px solid #d8b98a;
       border-radius: 11px;
-      background: #1a0f3d;
+      background: #16181d;
     }
     @media (prefers-reduced-motion: reduce) { .game-frame-wrap::after { animation: none; } }
 
@@ -191,12 +191,12 @@
     .game-info {
       max-width: 860px;
       margin: 0 auto;
-      color: #c9a7ff;
+      color: #b9c0cb;
       font-size: 0.9rem;
     }
 
     .game-info h2 {
-      color: #F5C518;
+      color: #d8b98a;
       font-size: 1rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
@@ -211,12 +211,12 @@
 
     .game-info ul li::before {
       content: "♟ ";
-      color: #F5C518;
+      color: #d8b98a;
       margin-right: 4px;
     }
 
     .game-info strong {
-      color: #f0e6ff;
+      color: #eef1f5;
     }
 
     .page-content {
@@ -228,16 +228,16 @@
        (_includes/site-header.html), so the drawer, ⌘K, language toggle and Contact are
        identical to every other page and the lang-toggle inherits the site-wide style. */
 
-    .game-dispatch { max-width: 860px; margin: 1.8rem auto 0; background: rgba(45,27,105,0.4); border: 1px solid #3a2a6a; border-radius: 12px; padding: 14px 16px; }
-    .game-dispatch-text { color: #cfc3ee; font-size: 0.9rem; margin-bottom: 8px; }
-    .game-dispatch-text b { color: #F5C518; }
+    .game-dispatch { max-width: 860px; margin: 1.8rem auto 0; background: rgba(22,24,29,0.72); border: 1px solid #2f333a; border-radius: 12px; padding: 14px 16px; }
+    .game-dispatch-text { color: #b9c0cb; font-size: 0.9rem; margin-bottom: 8px; }
+    .game-dispatch-text b { color: #eef1f5; }
     .game-dispatch-form { display: flex; gap: 8px; flex-wrap: wrap; }
     .game-dispatch-msg { min-height: 1.2em; font-size: 0.84rem; margin: 6px 0 0; }
     .game-dispatch-msg.ok { color: #6bffb8; }
     .game-dispatch-msg.err { color: #ff6b6b; }
   </style>
 </head>
-<body>
+<body class="theme-hall">
   <script>
     /* Restore the docked-rail state BEFORE paint so the desktop rail never flashes at the
        wrong width (full logic + persistence in pjcc-eggs.js; only meaningful at >=901px).
