@@ -99,19 +99,22 @@ const TRIAL_PAGE = '<!doctype html><meta charset="utf-8"><body>' + TRIAL_SRC.rep
 const TRIAL_GAME = '<!doctype html><script>addEventListener("message", function (e) { if (e.data === "go") parent.postMessage("ct-trial-over", "*"); });</script>';
 const FORK_WRAP = '<!doctype html><meta charset="utf-8"><iframe src="/assets/games/pjcc_fork.html" style="width:480px;height:556px"></iframe>';
 
-const TYPES = { '.js': 'text/javascript', '.html': 'text/html' };
+let REAL_TRIAL = false;   // the frame gets the real build in place of the stand-in (the 0-wide check)
+const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.wasm': 'application/wasm' };
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
   if (url === '/t/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(PAGE); }
   if (url === '/w/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(FORK_WRAP); }
   if (url === '/ch/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(TRIAL_PAGE); }
-  if (url === '/assets/games/checker-town/index.html' && /[?&]trial=1(?:&|$)/.test(req.url)) {
+  if (url === '/assets/games/checker-town/index.html' && /[?&]trial=1(?:&|$)/.test(req.url) && !REAL_TRIAL) {
     res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(TRIAL_GAME);
   }
   if (url === '/games/checker-town/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end('<title>town</title>'); }
   const f = path.join(ROOT, url);
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
-  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
+  // ⚠ THE TRIAL'S FRAME HAS NO ORIGIN (sandboxed to its scripts): its fetches are cross-origin, as GitHub Pages allows
+  res.writeHead(200, Object.assign({ 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' },
+    url.startsWith('/assets/games/checker-town/') ? { 'Access-Control-Allow-Origin': '*' } : {}));
   fs.createReadStream(f).pipe(res);
 });
 
@@ -9782,6 +9785,63 @@ const server = http.createServer((req, res) => {
       ok(built.length === 3 && built.every((f) => f.end && f.end.frames === 0 && f.end.said && f.end.again && f.end.focused === 'ct-load'),
         '…its own frame\'s word does: the frame is gone, the page says so and offers it again, focused, three times running',
         JSON.stringify(built.map((f) => f.end || f.error)));
+    }
+    /* ⛑ THE REAL BUILD ON THE REAL TRIAL PAGE, ITS FRAME 0 WIDE FOR 400 ms WHILE THE FIRST LINE IS UP (12-15: aspect
+       "expand" divided by zero and the house was never drawn again). Drawn = colors on a 16x10 grid over the middle, each
+       channel to 32 levels: a room measured 48-51, the pick 30, a gray world or a box over everything 1. */
+    {
+      REAL_TRIAL = true;
+      const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+      const gl = await puppeteer.launch({ executablePath: exe, headless: 'new',
+        args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+      const said = [];
+      let up = false, colors = -1;
+      try {
+        const zp = await gl.newPage();
+        await zp.setViewport({ width: 1280, height: 900 });
+        zp.on('console', (m) => said.push(m.text()));
+        await zp.goto('http://localhost:' + PORT + '/ch/', { waitUntil: 'load', timeout: 20000 });
+        await zp.click('#ct-load');
+        for (let i = 0; i < 240 && !up; i++) {
+          const f = zp.frames().find((x) => x !== zp.mainFrame() && /checker-town\/index\.html/.test(x.url()));
+          up = !!f && await f.evaluate(() => !!document.querySelector('canvas') && !document.getElementById('status')).catch(() => false);
+          if (!up) await nap(250);
+        }
+        if (up) {
+          await nap(2500);
+          await zp.keyboard.press('Enter');
+          await nap(3000);
+          await zp.evaluate(() => new Promise((done) => {
+            const f = document.querySelector('iframe'), was = f.style.width;
+            f.style.width = '0px';
+            setTimeout(() => { f.style.width = was; done(); }, 400);
+          }));
+          await nap(2500);
+          const box = await zp.$eval('iframe', (f) => { const r = f.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; });
+          // ⚠ captureBeyondViewport false: puppeteer's default resizes the page to shoot it, and that made the frame 0 wide
+          const png = await zp.screenshot({ clip: box, captureBeyondViewport: false, encoding: 'base64' });
+          colors = await zp.evaluate(async (src) => {
+            const img = new Image();
+            await new Promise((r, j) => { img.onload = r; img.onerror = j; img.src = src; });
+            const c = document.createElement('canvas');
+            c.width = img.width; c.height = img.height;
+            const g = c.getContext('2d');
+            g.drawImage(img, 0, 0);
+            const seen = new Set();
+            for (let i = 0; i < 16; i++) for (let j = 0; j < 10; j++) {
+              const d = g.getImageData(Math.round(img.width * (0.1 + 0.8 * i / 15)), Math.round(img.height * (0.15 + 0.6 * j / 9)), 1, 1).data;
+              seen.add((d[0] >> 3) + ',' + (d[1] >> 3) + ',' + (d[2] >> 3));
+            }
+            return seen.size;
+          }, 'data:image/png;base64,' + png);
+        }
+      } catch (e) {
+        said.push('THREW ' + (e && e.message || e));
+      } finally { await gl.close(); REAL_TRIAL = false; }
+      const refused = said.filter((t) => /isfinite|THREW/.test(t));
+      ok(up && refused.length === 0 && colors >= 12,
+        '⛑ the real build on the trial page lives through its frame going 0 wide: no size the engine refused, and the room still drawn',
+        JSON.stringify({ up, refused: refused.length, colors, first: (refused[0] || '').slice(0, 120) }));
     }
   } finally {
     await browser.close();
