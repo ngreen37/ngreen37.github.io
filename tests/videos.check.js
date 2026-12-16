@@ -40,6 +40,15 @@ const bad = vids.filter((v) => {
 ok(vids.length > 0 && !bad.length && new Set(vids.map((v) => v.id)).size === vids.length,
   'every listed video has its own id, a kind, a day and its poster beside it at the poster\'s size  [' + vids.length + ' videos]', bad.map((v) => v.id).join(' '));
 const wc = vids.filter((v) => v.series === 'wc2026');
+/* ⭐ what a card calls a video (his 12-15 "go ahead on the trim"), as the front door's Watch door does: his title less
+   the channel's name and the hashtags, split at its dash; a game's own video keeps its label and note. ⚠ The RULE, run on
+   whatever the hourly job has filed: a check on today's titles would stop tomorrow's push. */
+function shownAs(v) {
+  if (v.game) return [v.label, v.note || ''];
+  const t = String(v.label || v.title || '').replace(/[\s-]*(#\w+\s*)+$/, '').replace(/\s+-\s+ChessWild\b.*$/i, '').replace(/^ChessWild\b[\s-]*/i, '');
+  const i = t.indexOf(' - ');
+  return i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, v.note || ''];
+}
 // ⚠ a match-wide video (his 12-09 "Every Game So Far") joins the series with no game: it needs only a label
 const recaps = wc.filter((v) => v.game);
 const wrong = recaps.filter((v) => {
@@ -145,7 +154,7 @@ ok(rowAt('/watch/') > rowAt('/games/park-tables/') && rowAt('/games/park-tables/
         iframes: document.querySelectorAll('iframe').length, w: r.width, h: r.height, wide: document.documentElement.scrollWidth,
         watch: Array.prototype.filter.call(document.querySelectorAll('[data-video-game]'), (x) => !x.hidden).length };
     }, wc.map((v) => v.id));
-    ok(a.n === wc.length && a.first.indexOf('Play ' + newest.label) === 0 && a.posters && a.iframes === 0 && !asked.length,
+    ok(a.n === wc.length && a.first.indexOf('Play ' + shownAs(newest)[0]) === 0 && a.posters && a.iframes === 0 && !asked.length,
       '⭐ /wc/ shows every recap newest first, each poster its own, and nothing is asked of YouTube before a tap  [' + a.n + ' posters, first: ' + a.first + ']',
       asked.slice(0, 2).join(' '));
     ok(a.wide <= 390 && a.w >= 44 && Math.abs(a.h / a.w - 16 / 9) < 0.02,
@@ -190,6 +199,12 @@ ok(rowAt('/watch/') > rowAt('/games/park-tables/') && rowAt('/games/park-tables/
     const s = await page.evaluate(() => Array.prototype.map.call(document.querySelectorAll('.vid-series'), (x) => x.querySelector('h2').textContent + ':' + x.querySelectorAll('.vid-card').length));
     ok(s.length === (data.series || []).filter((x) => vids.some((v) => v.series === x.key)).length + (vids.some((v) => !v.series) ? 1 : 0) && s[0].indexOf(':') > 0,
       '⭐ /watch/ has a shelf for each series that has a video  [' + s.join(' · ') + ']');
+    const trimmed = vids.filter((v) => v.id && v.poster).map((v) => shownAs(v).join(' | ')).sort();
+    const cards = (await page.evaluate(() => Array.prototype.map.call(document.querySelectorAll('.vid-series .vid-label'),
+      (l) => (l.querySelector('b') || {}).textContent + ' | ' + ((l.querySelector('small') || {}).textContent || '')))).sort();
+    ok(JSON.stringify(cards) === JSON.stringify(trimmed),
+      '⭐ every card on /watch/ says his title without the channel\'s name or the hashtags, split at its dash (his 12-15)',
+      cards.filter((c) => !trimmed.includes(c)).slice(0, 3).join(' · '));
     await page.close();
     /* ⭐ his 12-14: the front door is a title screen. Its three doors stand in one column in that order, each a full tap
        target inside the screen, and Watch names his newest video, which a tap plays on /watch/ (his 12-12) */

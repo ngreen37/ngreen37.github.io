@@ -21,16 +21,24 @@
     return t && Date.now() - t < NEW_DAYS * 864e5;
   }
   function watchUrl(v) { return 'https://www.youtube.com/' + (v.kind === 'short' ? 'shorts/' + v.id : 'watch?v=' + v.id); }
-  function named(v) { return v.label + (v.note ? ', ' + v.note : '') + (v.secs ? ', ' + v.secs + ' seconds' : ''); }
+  /* what a card and the player call a video: the front door's trim (his 12-15 "go ahead on the trim"); a game's own
+     video keeps its label and note, its shelf already named for the match */
+  function shown(v) {
+    if (v.game) return [v.label, v.note || ''];
+    var t = parts(v);
+    return [t[0], t[1] || v.note || ''];
+  }
+  function named(v) { var t = shown(v); return t[0] + (t[1] ? ', ' + t[1] : '') + (v.secs ? ', ' + v.secs + ' seconds' : ''); }
 
   /* ── a shelf: posters in a row that a thumb swipes and a mouse steps through ───────── */
   function card(v, i) {
+    var t = shown(v);
     return '<li><button type="button" class="' + CARD[v.kind] + '" data-i="' + i + '" aria-label="Play ' + esc(named(v)) + '">'
       + '<img src="' + esc(BASE + v.poster) + '" alt="" loading="lazy" decoding="async" width="' + (v.kind === 'short' ? '360" height="640' : '640" height="360') + '">'
       + '<span class="vid-go" aria-hidden="true"></span>'
       + (fresh(v) ? '<span class="vid-new" aria-hidden="true">New</span>' : '')
       + (v.secs ? '<span class="vid-len" aria-hidden="true">' + clock(v.secs) + '</span>' : '')
-      + '<span class="vid-label" aria-hidden="true"><b>' + esc(v.label) + '</b>' + (v.note ? '<small>' + esc(v.note) + '</small>' : '') + '</span>'
+      + '<span class="vid-label" aria-hidden="true"><b>' + esc(t[0]) + '</b>' + (t[1] ? '<small>' + esc(t[1]) + '</small>' : '') + '</span>'
       + '</button></li>';
   }
   function shelf(host) {
@@ -109,11 +117,12 @@
     if (i < 0 || i >= list.length) return;
     at = i;
     var v = list[i];
+    var t = shown(v);
     var frame = box.querySelector('.vid-frame');
     frame.className = FRAME[v.kind];
     frame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?autoplay=1&playsinline=1&rel=0"'
-      + ' title="' + esc(v.label) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
-    box.querySelector('.vid-cap').innerHTML = '<b>' + esc(v.label) + '</b>' + (v.note ? ' · ' + esc(v.note) : '')
+      + ' title="' + esc(t[0]) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+    box.querySelector('.vid-cap').innerHTML = '<b>' + esc(t[0]) + '</b>' + (t[1] ? ' · ' + esc(t[1]) : '')
       + ' · <a href="' + esc(watchUrl(v)) + '" target="_blank" rel="noopener">Open on YouTube</a>';
     box.querySelector('[data-go="-1"]').disabled = i === 0;
     box.querySelector('[data-go="1"]').disabled = i === list.length - 1;
@@ -161,7 +170,9 @@
   function parts(v) {
     if (v.game) return [v.label, ((data.series || []).filter(function (s) { return s.key === v.series; })[0] || {}).title || ''];
     // his YouTube title less the channel's name and the hashtags: "ChessWild Find the Move - … #chess" → Find the Move / …
-    var t = String(v.label || v.title || '').replace(/[\s-]*(#\w+\s*)+$/, '').replace(/^ChessWild\b[\s-]*/i, '');
+    // (and "… - ChessWild Breakdown" at the end)
+    var t = String(v.label || v.title || '').replace(/[\s-]*(#\w+\s*)+$/, '').replace(/\s+-\s+ChessWild\b.*$/i, '')
+      .replace(/^ChessWild\b[\s-]*/i, '');
     var i = t.indexOf(' - ');
     return i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, ''];
   }
