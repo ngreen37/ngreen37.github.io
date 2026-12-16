@@ -9800,8 +9800,9 @@ const server = http.createServer((req, res) => {
         const zp = await gl.newPage();
         await zp.setViewport({ width: 1280, height: 900 });
         zp.on('console', (m) => said.push(m.text()));
-        // ⛑ A 3D SHADER VERSION IS ~5 s OF A FIRST LOAD ON WINDOWS (12-16): Godot compiles 4 catch-all programs (no
-        // DISABLE_LIGHT* define) for each version the moment it exists. Counted inside the game's own frame.
+        // ⛑ GODOT'S STOCK WEB ENGINE COMPILES 4 CATCH-ALL PROGRAMS (no DISABLE_LIGHT* define) PER 3D MATERIAL SETUP THE
+        // MOMENT IT EXISTS, ~2.3 s EACH ON WINDOWS (12-16); the game's own (godot_web/) compiles only what is drawn.
+        // Counted inside the game's own frame.
         await zp.evaluateOnNewDocument(() => {
           if (typeof WebGL2RenderingContext === 'undefined') return;
           const P = WebGL2RenderingContext.prototype, src = new WeakMap(), att = new WeakMap();
@@ -9812,7 +9813,7 @@ const server = http.createServer((req, res) => {
             if (q === this.LINK_STATUS && !p.__ct) {
               p.__ct = 1;
               const all = (att.get(p) || []).map((s) => src.get(s) || '').join('\n');
-              if (all.includes('scene_data') && !/^#define DISABLE_LIGHT/m.test(all)) console.log('CT catch-all');
+              if (all.includes('scene_data')) console.log(/^#define DISABLE_LIGHT/m.test(all) ? 'CT drawn' : 'CT catch-all');
             }
             return gp.call(this, p, q);
           };
@@ -9859,10 +9860,10 @@ const server = http.createServer((req, res) => {
       ok(up && refused.length === 0 && colors >= 12,
         '⛑ the real build on the trial page lives through its frame going 0 wide: no size the engine refused, and the room still drawn',
         JSON.stringify({ up, refused: refused.length, colors, first: (refused[0] || '').slice(0, 120) }));
-      const catchAll = said.filter((t) => t === 'CT catch-all').length;
-      ok(up && catchAll >= 4 && catchAll <= 8,
-        '⛑ the trial\'s house makes two 3D shader versions, Godot\'s own and the people\'s: a third is ~5 s more of a first load on Windows (TownPlayerModel.lean_material)',
-        catchAll + ' catch-all programs, 4 a version');
+      const catchAll = said.filter((t) => t === 'CT catch-all').length, drawn = said.filter((t) => t === 'CT drawn').length;
+      ok(up && catchAll === 0 && drawn >= 1 && drawn <= 2,
+        '⛑ the trial\'s house compiles only the 3D shaders it draws (the game\'s own web engine, godot_web/: Godot\'s stock one was 17 s to a first visit on Windows, ours 7.5), and those for one material setup (TownPlayerModel.lean_material)',
+        catchAll + ' catch-all and ' + drawn + ' drawn 3D programs');
     }
   } finally {
     await browser.close();

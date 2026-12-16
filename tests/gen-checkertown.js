@@ -118,6 +118,29 @@ progressive_web_app/enabled=false
   }
 }
 
+/* ⛑ OUR OWN WEB ENGINE (12-16): Godot 4.7 with the game's godot_web/checker-town-web.patch, which compiles only the
+   shaders something draws. A first visit on a Windows PC went from 17 s to 7.5 s. Stamped into the Web preset each
+   build, so no export of the site's game ever uses Godot's stock engine. ⚠ NOT engine/: that is Stockfish's, and it
+   ships beside the native .exe. */
+const ENGINE = 'res://godot_web/web_nothreads_release.zip';
+if (!fs.existsSync(path.join(PROJECT, 'godot_web', 'web_nothreads_release.zip'))) {
+  die('no engine at ' + path.join(PROJECT, 'godot_web', 'web_nothreads_release.zip') + ' (the game\'s own web engine).');
+}
+{
+  const cfg = fs.readFileSync(PRESET, 'utf8');
+  const parts = cfg.split(/^(?=\[preset\.)/m);
+  const web = parts.find((s) => /^\[preset\.\d+\]/.test(s) && /^platform="Web"$/m.test(s));
+  const n = web ? /^\[preset\.(\d+)\]/.exec(web)[1] : '';
+  const i = parts.findIndex((s) => s.startsWith('[preset.' + n + '.options]'));
+  if (!web || i < 0 || !/^custom_template\/release=.*$/m.test(parts[i])) die('no Web preset options to stamp the engine into, in ' + PRESET);
+  parts[i] = parts[i].replace(/^custom_template\/release=.*$/m, 'custom_template/release="' + ENGINE + '"');
+  const next = parts.join('');
+  if (next !== cfg) {
+    fs.writeFileSync(PRESET, next, 'utf8');
+    console.log('stamped the game\'s own web engine (godot_web/) into the export preset');
+  }
+}
+
 const presetSrc = fs.readFileSync(PRESET, 'utf8');
 if (!/variant\/thread_support=false/.test(presetSrc)) {
   die('the Web preset has thread support ON.\n' +
@@ -166,4 +189,4 @@ for (const x of rows) {
 console.log('  ' + 'TOTAL'.padEnd(24) + mb(tot.raw).padStart(9) + mb(tot.gz).padStart(22));
 console.log('\n  the .pck is the game and is what changes when you edit a .gd file: ' +
             kb(fs.statSync(pck).size));
-console.log('  the .wasm is the engine and changes only with the Godot version.\n');
+console.log('  the .wasm is the engine (the game\'s own, godot_web/) and changes only when that is rebuilt.\n');
