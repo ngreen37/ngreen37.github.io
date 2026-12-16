@@ -3,8 +3,10 @@
  * chess pieces (King7, wp_0.1, Chess_Rook1) or a character (Nate_1.3); consecutive saves of one thing are its history. A save
  * may name a clip he animated to play: Nate_1.3:walk2. Ships nothing: it renders in a copy of the board.
  * Run:  npm run history -- Chessboard1 Chessboard2 Chessboard3 Chessboard4 Chessboard5 wp_0.1 pawn4 knight3 wb_01 bishop2 Chess_Rook1 rook1 Queen1 Queen2 Queen3 Queen4 King1 King6 King7
- *       npm run history -- character_0.1 character_0.2 character_0.3 enemy_0.4 Nate_0.5 Nate_0.7 Nate_0.8 Nate_0.9 Nate_1.3:walk2 Nate_1.5:Wave_1
+ *       npm run history -- character_0.1 character_0.2 character_0.3 enemy_0.4 Nate_0.5 Nate_0.7 Nate_0.8 Nate_0.9 Nate_1.3:walk2 Nate_1.5:Wave_1 --name "Player X"
  *       … --stills 1,6,13 (frames only)   --name "…"   --hook "I MODELED|ALL OF THIS"   --sub "…"
+ * ⭐ --name ON A CHARACTER IS WHAT HE IS CALLED (his 12-15: "Rename Nate to Player X and re-do the evolution video"): the hook,
+ *   the big word and every save's label say it with the save's number ("Player X 0.5"), never his file's name.
  * ⛑ HIS RULE (12-07): "have any python scripted pieces stay out that were done by AI": a save carrying a script, or named for one,
  *   is refused (the May set embeds its build script; Chessboard_Claude1, Chessboard_Script_0, the Ocean boards), and CubeChessboard_3 (his 12-08).
  * ⭐ HIS 12-07 ON QUEEN3, "it's a big difference before the smoothing": an earlier save is shown AS SAVED (his shading, faceted where
@@ -70,6 +72,26 @@ function findBlender() {
   for (const v of vers) if (fs.existsSync(path.join(base, v, 'blender.exe'))) return path.join(base, v, 'blender.exe');
   throw new Error('Blender not found — set BLENDER=path/to/blender.exe');
 }
+/** <want>.blend in the first of FOLDERS that has it, at its top or in a folder under it (12-09: Blender_Laptop went into
+ *  People/, Chess_Pieces/ and the rest). ⚠ Two of one name under one folder is refused: which one he meant is his. */
+function findBlend(want) {
+  for (const root of FOLDERS) {
+    if (!fs.existsSync(root)) continue;
+    const hits = [];
+    const walk = (d, depth) => {
+      let ents = [];
+      try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+      for (const e of ents) {
+        if (e.isFile() && e.name.toLowerCase() === want + '.blend') hits.push(path.join(d, e.name));
+        else if (e.isDirectory() && depth < 3) walk(path.join(d, e.name), depth + 1);
+      }
+    };
+    walk(root, 0);
+    if (hits.length > 1) throw new Error(`${want}.blend is in ${hits.length} places under ${root}: ${hits.join(', ')}`);
+    if (hits.length) return hits[0];
+  }
+  return null;
+}
 /** King6 → K, Chess_Rook1 → R, his September per-side saves wp_0.1 / bb_01 → P / B; Chessboard3 → a board; else a character. */
 function kindOf(base) {
   if (/^chessboard_?\d+(\.\d+)*$/i.test(base)) return 'board';
@@ -94,14 +116,20 @@ for (let i = 0; i < args.length; i++) {
   else names.push(args[i]);
 }
 if (!names.length) throw new Error('name saves, oldest first: npm run history -- King1 King6 King7');
+/** What a save is called on screen and in the description: his file's name, or with --name on a character the name and
+ *  the save's number (Nate_0.5 → Player X 0.5). */
+const shownAs = (s) => {
+  if (!(opt.name && s.L === 'figure')) return s.base;
+  const v = /(\d+(?:\.\d+)*)$/.exec(s.base);
+  return opt.name + (v ? ' ' + v[1] : '');
+};
 const saves = names.map((n) => {
   const [name, clip] = n.split(':');
   const want = name.replace(/\.blend$/i, '').toLowerCase();
   if (/claude|script/i.test(want)) throw new Error(`${name}: named for a script — scripted pieces stay out (his rule, 12-07)`);
   if (want === 'cubechessboard_3') throw new Error(`${name}: made the day of the scripted boards — out (his call, 12-08)`);
-  const dir = FOLDERS.find((d) => fs.existsSync(d) && fs.readdirSync(d).some((f) => f.toLowerCase() === want + '.blend'));
-  if (!dir) throw new Error(name + '.blend is in none of ' + FOLDERS.join(', '));
-  const file = path.join(dir, fs.readdirSync(dir).find((f) => f.toLowerCase() === want + '.blend'));
+  const file = findBlend(want);
+  if (!file) throw new Error(name + '.blend is in none of ' + FOLDERS.join(', ') + ', nor in a folder under one');
   const base = path.basename(file, '.blend');
   const when = fs.statSync(file).mtime;
   return { file, base, L: kindOf(base), clip: clip || '', when, date: MONTHS[when.getMonth()] + ' ' + when.getDate() };
@@ -184,9 +212,10 @@ for (const g of groups) {
         ` · ${s === last ? 'as the board shows it' : 'as saved, ' + (s.smooth ? 'smooth' : 'faceted')}` +
         `${s.same ? '' : ' (modeled at another scale)'}${s.note ? ' · ' + s.note : ''}`);
     }
-    out.push({ scene: 'res://history/' + gi + '-' + i + '.glb', file: s.base + '.blend', date: s.date, note: s.note, clip: s.clip });
+    out.push({ scene: 'res://history/' + gi + '-' + i + '.glb', file: shownAs(s) + (g.L === 'figure' && opt.name ? '' : '.blend'),
+      date: s.date, note: s.note, clip: s.clip });
   });
-  const word = g.L === 'figure' ? last.base.replace(/[_ ]?\d+(\.\d+)*$/, '').toUpperCase() : WORD[g.L].toUpperCase();
+  const word = g.L === 'figure' ? (opt.name || last.base.replace(/[_ ]?\d+(\.\d+)*$/, '')).toUpperCase() : WORD[g.L].toUpperCase();
   parts.push({ letter: g.L === 'figure' ? '' : g.L, word, tall: g.L === 'figure' ? HEIGHT.K : HEIGHT[g.L], saves: out });
 }
 if (!parts.length) throw new Error('name a piece or a character to stand on the board');
@@ -234,7 +263,7 @@ fs.writeFileSync(path.join(OUT, name + '.txt'), [
     : boards.length ? 'I modeled our chessboard and every piece, save by save #shorts' : 'I modeled every piece on our chessboard, save by save #shorts',
   '',
   'DESCRIPTION',
-  'Oldest first: ' + groups.map((g) => g.saves.map((s) => `${s.base} (${s.date})`).join(' → ')).join(' · ') + '.',
+  'Oldest first: ' + groups.map((g) => g.saves.map((s) => `${shownAs(s)} (${s.date})`).join(' → ')).join(' · ') + '.',
   'Modeled by hand in Blender by McPuppy Studios. Free chess for everyone at chesswild.com · mcpuppystudios.com',
   ''].join('\r\n'));
 console.log(`${mp4}  ${secs.toFixed(1)} s · his knocks ${lv.events} · ${lv.lufs} LUFS · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
