@@ -5953,7 +5953,7 @@ const server = http.createServer((req, res) => {
              && /var own := "res:\/\/art\/%s\.glb" % who\s*\n\s*var path := own if ResourceLoader\.exists\(own\) else MODEL_PATH/.test(makeF)
              && /if path == MODEL_PATH and LOOKS\.has\(who\):\s*\n\s*vp\._dress\(LOOKS\[who\]\)/.test(makeF)
              && /"natalie": \{/.test((/const LOOKS := \{([\s\S]*?)\n\}/.exec(pmW) || [0, ''])[1]),
-            '⭐ Nate and Natalie to play  (his): art/<who>.glb is that person once it exists, until then nate.glb repainted',
+            '⭐ Player X (nate) and Player Y (natalie) to play  (his): art/<who>.glb is that person once it exists, until then nate.glb repainted',
             playable.join(' · ') || 'none');
           ok(/TownPlayerModel\.make\(CELL\)/.test(ppW) && !/GameState\.character/.test(ppW),
             '⚠ …and the townsfolk are never her: their one rig is baked off nate.glb as it ships',
@@ -5975,11 +5975,16 @@ const server = http.createServer((req, res) => {
             return [w, cut && new RegExp('"' + cut + '": \\[').test(cutsW) ? cut : ''];
           });
           /* his, 2026-10-26: "add four more characters.  A japanese boy, japanese girl, a black girl, black boy.   Shohei, Hana,
-             Jameis, and Emery."  Asked which is which: "Emery girl, Jameis boy" */
-          ok(['nate', 'natalie', 'habsa', 'munawar', 'shohei', 'hana', 'jameis', 'emery'].every((w) => playable.includes(w)) && dressed.every(([, c]) => c)
+             Jameis, and Emery."  Asked which is which: "Emery girl, Jameis boy"
+             his, 12-15: "Cut out six of the characters and just stick with the main two.  Rename Nate to Player X …  Rename
+             the female character Player Y" */
+          const rosterNames = Object.fromEntries([...((/const PLAYABLE := \{([^}]*)\}/.exec(pmW) || [0, ''])[1]).matchAll(/"(\w+)": "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+          const cutSix = ['habsa', 'munawar', 'shohei', 'hana', 'jameis', 'emery'];
+          ok(JSON.stringify(rosterNames) === JSON.stringify({ nate: 'Player X', natalie: 'Player Y' }) && dressed.every(([, c]) => c)
+             && cutSix.every((w) => new RegExp('"' + w + '": \\{[^}]*"cut": "\\w+"').test(looksW))
              && /var cut: Array = CUTS\.get\(str\(look\.get\("cut", ""\)\), \[\]\)/.test(dressF) && /_build_hair\(cut, /.test(dressF),
-            '⭐ eight to play: Nate, Natalie, Habsa, Munawar, Shohei, Hana, Jameis and Emery  (his); everyone without a .glb of their own wears a look and a haircut, or they are Nate, cap and all',
-            dressed.map(([w, c]) => w + ' ' + (c || 'NO CUT')).join(' · '));
+            '⭐ the main two to play, Player X and Player Y  (his 12-15); Player Y wears her look and haircut, and the six he cut keep theirs off the roster, one entry from back',
+            JSON.stringify(rosterNames) + ' · ' + dressed.map(([w, c]) => w + ' ' + (c || 'NO CUT')).join(' · '));
           /* his, 2026-10-26: "Natalie still gets called a "he" so let's correct that for the two female characters (i.e. when the
              weightlifting plates drop" */
           const pron = Object.fromEntries([...((/const PRONOUN := \{([^}]*)\}/.exec(pmW) || [0, ''])[1]).matchAll(/"(\w+)": "(\w+)"/g)].map((m) => [m[1], m[2]]));
@@ -5987,7 +5992,7 @@ const server = http.createServer((req, res) => {
           ok(playable.length > 0 && playable.every((w) => pron[w] === 'he' || pron[w] === 'she') && pron.natalie === 'she' && pron.habsa === 'she' && pron.hana === 'she' && pron.emery === 'she'
              && pron.shohei === 'he' && pron.jameis === 'he'
              && /var he: String = TownPlayerModel\.PRONOUN\.get\(GameState\.character, "he"\)/.test(sayL) && !/"He |"he |\bhe tires/.test(sayL),
-            '⭐ the bench press says she for Natalie, Habsa, Hana and Emery  (his): everyone you can play has a he or a she, and no line of the lift types one',
+            '⭐ the bench press says she for Player Y  (his; and for Habsa, Hana and Emery, off the roster): everyone you can play has a he or a she, and no line of the lift types one',
             playable.map((w) => w + ' ' + (pron[w] || 'NONE')).join(' · '));
           /* his, 2026-10-26: "Let's make Habsa and Munawar a little darker skinned.  Let's put a hijab on Habsa." */
           const lin = (h) => [0, 2, 4].map((i) => { const c = parseInt(h.substr(i, 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
@@ -6052,7 +6057,7 @@ const server = http.createServer((req, res) => {
              && /var pick := Lines\.list\(WHO, "bro" if _bro else kind\)/.test(comeK)
              && /Lines\.list\(WHO, "bro_thanks" if _bro else "thanks"\)/.test(fnGd(knW, 'interact'))
              && (kw.bro || []).length >= 1 && (kw.bro_thanks || []).length >= 1 && (kw.talk || []).length >= 1,
-            '⭐ the White Knight rescues Natalie every time, and mostly just comes over to bro down with Nate  (his)',
+            '⭐ the White Knight rescues Player Y every time, and mostly just comes over to bro down with Player X  (his)',
             (kw.bro || []).length + ' [bro] lines, ' + (kw.bro_thanks || []).length + ' [bro_thanks]');
           ok(nr && nr[0] >= 3 && tune('knight_nate_every') >= nr[0],
             '⛑ …and "mostly" is the slider\'s own low end: his rescue is one visit in ' + (nr ? nr[0] : '?') + ' at the most, never half of them',
@@ -9074,19 +9079,21 @@ const server = http.createServer((req, res) => {
           const twW = rd('town.gd'), lnW = rd('lines.gd');
           const playable = [...((/const PLAYABLE := \{([\s\S]*?)\}/.exec(pmW) || [0, ''])[1]).matchAll(/"(\w+)":/g)].map((m) => m[1]);
           const keepOut = (((/const DOGS_OUTDOORS := \[([^\]]*)\]/.exec(pmW) || [0, ''])[1]).match(/"\w+"/g) || []).map((x) => x.slice(1, -1));
-          ok(keepOut.join(' ') === 'habsa munawar' && keepOut.every((k) => playable.includes(k))
+          const looksD = (/const LOOKS := \{([\s\S]*?)\n\}/.exec(pmW) || [0, ''])[1];
+          ok(keepOut.join(' ') === 'habsa munawar' && keepOut.every((k) => new RegExp('"' + k + '": \\{').test(looksD))
              && /static func outdoors\(\) -> bool:\s*\n\treturn TownPlayerModel\.DOGS_OUTDOORS\.has\(GameState\.character\)/.test(dgW),
-            '⭐ Habsa and Munawar keep the dogs outdoors  (his #7): one list, and the dogs ask it', keepOut.join(', '));
+            '⭐ Habsa and Munawar keep the dogs outdoors  (his #7): one list, and the dogs ask it (off the roster since his 12-15, kept for when they come back)',
+            keepOut.join(', '));
           const DOGS3 = ['Princess', 'Milo', 'Argus'];
           const hiMiss = [];
           for (const d of DOGS3) for (const id of playable) {
             const rows = words(d)['hello_' + id] || [];
             if (rows.length !== 1 || !rows[0].startsWith(d + ' ')) hiMiss.push(d + '/' + id);
           }
-          ok(playable.length === 8 && hiMiss.length === 0
+          ok(playable.join(' ') === 'nate natalie' && hiMiss.length === 0
              && /if first_today and animal:\s*\n\s*_greeted = Lines\.one\(who, "hello_" \+ GameState\.character, _greeted\)/.test(npcW),
-            '⭐ the dogs know who you are  (his #7): the first time each sees you in a day, its own trick for each of the eight',
-            hiMiss.join(' ') || '24 rows, every one what the dog DOES, starting with its name');
+            '⭐ the dogs know who you are  (his #7): the first time each sees you in a day, its own trick for each of the two you can play',
+            hiMiss.join(' ') || '6 rows, every one what the dog DOES, starting with its name');
           /* ⚠⚠ NO MOUTH, NO NOSE, NO WET DOG: every plain row with one of these has a _dry row the game reads instead */
           const MOUTH = /\b(mouths?|lick\w*|teeth|drool\w*|slobber\w*|chew\w*|carr(?:y|ies|ied)|nose[sd]?|nosing|chin|tongue|wet|soak\w*)\b/i;
           const wet = [];
