@@ -4064,7 +4064,7 @@ const server = http.createServer((req, res) => {
         ok(/var bed := TownBed\.new\(\)/.test(homeG) && /HomeBoard\.new\(\)/.test(homeG)
            && /DogBed\.new\(\)/.test(homeG) && /dog\.at_home = true/.test(homeG)
            && !/TownBed\.new\(\)|HomeBoard/.test(townG),
-          '⭐ the bed, her bed and the board are in the house, and out of the square  (for whoever keeps the dogs outdoors, theirs are in the yard home.gd builds)');
+          '⭐ the bed, her bed and the board are in the house, and out of the square');
         const shown = /const SHOWN := \[([\s\S]*?)\n\t\]/.exec(hb);
         const sl = shown ? strs(shown[1]) : [];
         ok(sl.length === 4 && sl.every((s) => /^(She|You)\b/.test(s) && !/"/.test(s)),
@@ -4834,16 +4834,15 @@ const server = http.createServer((req, res) => {
             '⛑ ONLY HUMANS TALK: what you do, then what the dog did, starting with its name',
             '⚠ and no line at their boards may say a dog can play — that is Princess\'s to give away');
           ok(/\n\tnow = turn\(\)\s*\n\s*for d in left_out:\s*\n\s*tidy\.erase\(d\)\s*\n\s*bump\[d\] = int\(bump\.get\(d, 0\)\) \+ 1\s*\n\s*left_out\.clear\(\)/.test(fnGd(hm, 'arrive'))
-             && /if not TownDog\.outdoors\(\):\s*\n\s*NateHome\.arrive\(\)/.test(fnGd(hm, '_furnish_room'))
-             && /NateHome\.arrive\(\)/.test(fnGd(hm, 'furnish_yard'))
+             && /NateHome\.arrive\(\)/.test(fnGd(hm, '_furnish_room'))
              && /static var left_out: Dictionary = \{\}/.test(hm) && /static var tidy: Dictionary = \{\}/.test(hm)
              && /static var bump: Dictionary = \{\}/.test(hm) && /static var seen: Dictionary = \{\}/.test(hm)
              && /NateHome\.left_out\[dog\] = true/.test(fnIn(hb2, 'leave_out'))
              && !/left_out|NateHome\.(now|tidy|bump|seen)\b/.test(gs2),
             '⭐ you leave the lesson out, and the room you come back into is what became of it',
             '⚠ static, never saved or pushed: it outlives the walk outside and nothing else');
-          ok(/if NateHome\.wrecked\(dog\):\s*\n\s*open_talk\(prompt_text, _floored\(dog\)/.test(theirs)
-             && theirs.indexOf('_floored(dog)') < theirs.indexOf('"id": "teach"')
+          ok(/if NateHome\.wrecked\(dog\):\s*\n\s*open_talk\(prompt_text, str\(FLOORED\[dog\]\)/.test(theirs)
+             && theirs.indexOf('str(FLOORED[dog])') < theirs.indexOf('"id": "teach"')
              && /if id == "tidy":\s*\n\s*NateHome\.tidy\[dog\] = NateHome\.now\s*\n\s*queue_redraw\(\)\s*\n\s*changed\.emit\(\)/.test(fnIn(hb2, '_on_chose'))
              && /low\.changed\.connect\(queue_redraw\)/.test(hm),
             '…and the mess comes first: nobody is taught anything until the pieces are picked up',
@@ -5969,50 +5968,32 @@ const server = http.createServer((req, res) => {
              && /att\.bone_name = "Head"/.test(hairF) && !/global_transform/.test(hairF + fnGd(pmW, '_in_pivot')),
             '⭐ …Natalie is his rig with the cap off and long hair held to the head bone, her paint on a copy  (the GLB\'s mesh and paint are everybody\'s)',
             '⚠ the cap and the eyes are one paint: the cap is its biggest piece, the eyes the two little ones');
-          /* ── two more, 2026-10-25 ── his: "let's make two more characters:  one more boy and one more girl - call them
-             Habsa and Munawar."  Asked which is which: "Habsa girl, Munawar boy" */
+          /* ── Player Y on his rig: her look and her haircut ── */
           const looksW = (/const LOOKS := \{([\s\S]*?)\n\}/.exec(pmW) || [0, ''])[1];
           const cutsW = (/const CUTS := \{([\s\S]*?)\n\}/.exec(pmW) || [0, ''])[1];
           const dressed = playable.filter((w) => w !== 'nate' && !fs.existsSync(path.join(GD, 'art', w + '.glb'))).map((w) => {
             const cut = (new RegExp('"' + w + '": \\{[^}]*"cut": "(\\w+)"').exec(looksW) || [])[1];
             return [w, cut && new RegExp('"' + cut + '": \\[').test(cutsW) ? cut : ''];
           });
-          /* his, 2026-10-26: "add four more characters.  A japanese boy, japanese girl, a black girl, black boy.   Shohei, Hana,
-             Jameis, and Emery."  Asked which is which: "Emery girl, Jameis boy"
-             his, 12-15: "Cut out six of the characters and just stick with the main two.  Rename Nate to Player X …  Rename
-             the female character Player Y" */
+          /* his, 12-15: "Cut out six of the characters and just stick with the main two.  Rename Nate to Player X …  Rename
+             the female character Player Y"; 12-16: "Yes delete the other six characters" */
           const rosterNames = Object.fromEntries([...((/const PLAYABLE := \{([^}]*)\}/.exec(pmW) || [0, ''])[1]).matchAll(/"(\w+)": "([^"]+)"/g)].map((m) => [m[1], m[2]]));
-          const cutSix = ['habsa', 'munawar', 'shohei', 'hana', 'jameis', 'emery'];
+          const sixRe = /(?<![a-z])(?:habsa|munawar|shohei|jameis|emery)(?![a-z])|"hana"|hello_hana/i;
+          const sixLeft = GD_ALL.filter((n) => /\.(gd|txt|tscn|tres|cfg)$/.test(n)).filter((n) => sixRe.test(rd(n)));
+          const cutKeys = [...cutsW.matchAll(/^\t"(\w+)": \[/gm)].map((m) => m[1]);
           ok(JSON.stringify(rosterNames) === JSON.stringify({ nate: 'Player X', natalie: 'Player Y' }) && dressed.every(([, c]) => c)
-             && cutSix.every((w) => new RegExp('"' + w + '": \\{[^}]*"cut": "\\w+"').test(looksW))
+             && cutKeys.length > 0 && cutKeys.every((c) => dressed.some(([, d]) => d === c)) && sixLeft.length === 0
              && /var cut: Array = CUTS\.get\(str\(look\.get\("cut", ""\)\), \[\]\)/.test(dressF) && /_build_hair\(cut, /.test(dressF),
-            '⭐ the main two to play, Player X and Player Y  (his 12-15); Player Y wears her look and haircut, and the six he cut keep theirs off the roster, one entry from back',
-            JSON.stringify(rosterNames) + ' · ' + dressed.map(([w, c]) => w + ' ' + (c || 'NO CUT')).join(' · '));
+            '⭐ the main two to play, Player X and Player Y  (his 12-15), Player Y in her look and haircut; the other six are deleted, named nowhere in the game, and no haircut is left over for nobody  (his 12-16)',
+            sixLeft.length ? 'still named in: ' + sixLeft.join(' ') : JSON.stringify(rosterNames) + ' · ' + dressed.map(([w, c]) => w + ' ' + (c || 'NO CUT')).join(' · ') + ' · cuts: ' + cutKeys.join(' '));
           /* his, 2026-10-26: "Natalie still gets called a "he" so let's correct that for the two female characters (i.e. when the
              weightlifting plates drop" */
           const pron = Object.fromEntries([...((/const PRONOUN := \{([^}]*)\}/.exec(pmW) || [0, ''])[1]).matchAll(/"(\w+)": "(\w+)"/g)].map((m) => [m[1], m[2]]));
           const sayL = fnGd(code(rd('lift.gd')), '_say');
-          ok(playable.length > 0 && playable.every((w) => pron[w] === 'he' || pron[w] === 'she') && pron.natalie === 'she' && pron.habsa === 'she' && pron.hana === 'she' && pron.emery === 'she'
-             && pron.shohei === 'he' && pron.jameis === 'he'
+          ok(playable.length > 0 && playable.every((w) => pron[w] === 'he' || pron[w] === 'she') && pron.natalie === 'she'
              && /var he: String = TownPlayerModel\.PRONOUN\.get\(GameState\.character, "he"\)/.test(sayL) && !/"He |"he |\bhe tires/.test(sayL),
-            '⭐ the bench press says she for Player Y  (his; and for Habsa, Hana and Emery, off the roster): everyone you can play has a he or a she, and no line of the lift types one',
+            '⭐ the bench press says she for Player Y  (his): everyone you can play has a he or a she, and no line of the lift types one',
             playable.map((w) => w + ' ' + (pron[w] || 'NONE')).join(' · '));
-          /* his, 2026-10-26: "Let's make Habsa and Munawar a little darker skinned.  Let's put a hijab on Habsa." */
-          const lin = (h) => [0, 2, 4].map((i) => { const c = parseInt(h.substr(i, 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
-          const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-          let nateSkin = null;
-          try {
-            const glb = fs.readFileSync(path.join(GD, 'art', 'nate.glb')), jn = glb.readUInt32LE(12);
-            const sk = (JSON.parse(glb.slice(20, 20 + jn).toString('utf8')).materials || []).find((m) => m.name === 'skin');
-            nateSkin = sk ? sk.pbrMetallicRoughness.baseColorFactor.slice(0, 3) : null;
-          } catch (e) { nateSkin = null; }
-          const skinOf = (w) => (new RegExp('"' + w + '": \\{[^}]*"skin": "([0-9a-fA-F]{6})"').exec(looksW) || [])[1];
-          const darker = ['habsa', 'munawar'].map((w) => [w, skinOf(w)]);
-          ok(!!nateSkin && darker.every(([, s]) => s && lum(lin(s)) < lum(nateSkin))
-             && /"habsa": \{[^}]*"cut": "hijab", "hijab": "[0-9a-fA-F]{6}"/.test(looksW) && /"hijab": \[/.test(cutsW)
-             && /_build_hair\(cut, Color\(str\(look\.get\(str\(look\["cut"\]\), look\["hair"\]\)\)\)\)/.test(dressF),
-            '⭐ Habsa wears a hijab, and she and Munawar are a little darker than Nate  (his; Nate\'s own skin read off nate.glb)',
-            darker.map(([w, s]) => w + ' ' + (s || 'NO SKIN')).join(' · '));
           /* his, 2026-10-26: "let's default to having sound off during testing phase" */
           ok(/var sound_on: bool = false/.test(gsW) && /"sound": sound_on/.test(fnGd(gsW, 'save_state'))
              && /sound_on = bool\(d\.get\("sound", false\)\)/.test(fnGd(gsW, 'load_state')) && !/"sound_on"/.test(gsW)
@@ -6484,7 +6465,7 @@ const server = http.createServer((req, res) => {
           const dealt = +(/for i in (\d+):\s*\n\s*all\.append\(\[SIDE\[i % 16\], i >= 16\]\)/.exec(spillFn) || [0, 0])[1];
           ok(side.split('').sort().join('') === 'bbknnppppppppqrr' && dealt === 31 && side[dealt % 16] === 'p'
              && /if act\(\) == "mess" and bool\(scene\.get\("happy", false\)\):\s*\n\s*_piece\("p", true,/.test(bvM),
-            '⭐ Milo\'s are all over the place, and they add up: 31 dealt between the floor and his board, the 32nd in his mouth  (under his paw for whoever keeps the dogs outdoors)',
+            '⭐ Milo\'s are all over the place, and they add up: 31 dealt between the floor and his board, the 32nd in his mouth',
             'the one left out is white\'s last pawn — the pawn BoardView paints under his nose');
           const nSpots = (((/const SCATTER := \[([\s\S]*?)\n\]/.exec(hm) || [0, ''])[1]).match(/Vector2\(/g) || []).length;
           const nR = /var n := rng\.randi_range\(SCATTER\.size\(\) - (\d+), SCATTER\.size\(\) - (\d+)\)/.exec(spillFn);
@@ -8319,7 +8300,7 @@ const server = http.createServer((req, res) => {
 
             /* ⭐ THE KENNEL IN THE SQUARE (his 11-10: "Have come-home dogs stay in or around the kennel") */
             const skT = rd('stray_kennel.gd'), twK = rd('town.gd'), hmK = rd('home.gd');
-            const kennelK = hmK.slice(hmK.indexOf('class Kennel extends Node2D:'), hmK.indexOf('class YardMess extends Node2D:'));
+            const kennelK = hmK.slice(hmK.indexOf('class Kennel extends Node2D:'), hmK.indexOf('class Fridge extends Node2D:'));
             const kAt = (/const KENNEL_AT := Vector2\((-?[\d.]+), (-?[\d.]+)\)/.exec(twK) || [0, NaN, NaN]).slice(1).map(Number);
             const kPitch = +((/const PITCH := ([\d.]+)/.exec(kennelK) || [0, NaN])[1]);
             const kRects = Object.fromEntries([...fnGd(twK, 'region_rect').matchAll(/"(\w+)":\s*\n\s*return Rect2\((-?[\d.]+), (-?[\d.]+), ([\d.]+), ([\d.]+)\)/g)]
@@ -8328,9 +8309,9 @@ const server = http.createServer((req, res) => {
             const kIn = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
             const kEnds = [-1, 1].map((d) => [kAt[0] + d * (2.5 * kPitch + 34), kAt[1]]).concat([[kAt[0], kAt[1] - 78], [kAt[0], kAt[1] + 30]]);
             const kennelOff = offOf({
-              'a doghouse each, the yard\'s own': /^# ══ THE KENNEL ══/.test(skT) && /\nclass_name StrayKennel\nextends Interactable\n/.test(skT)
+              'a doghouse each': /^# ══ THE KENNEL ══/.test(skT) && /\nclass_name StrayKennel\nextends Interactable\n/.test(skT)
                 && /NateHome\.Kennel\.house\(self, x, coat\)/.test(fnGd(skT, '_draw')) && /TownDog\.paint_sitting\(self, "", Vector2\(x, 8\.0\), 1\.0, false, 0\.0, coat\)/.test(fnGd(skT, '_draw'))
-                && /house\(self, float\(i - 1\) \* PITCH, TownDog\.COATS\[DOORS\[i\]\]\)/.test(kennelK) && /static func house\(ci: CanvasItem, x: float, coat: Array\) -> void:/.test(kennelK),
+                && /static func house\(ci: CanvasItem, x: float, coat: Array\) -> void:/.test(kennelK),
               'each keeps the place it came to': /for id in GameState\.dogs\.found:\s*\n\t\tif DogBook\.STRAYS\.has\(id\):\s*\n\t\t\tout\.append\(str\(id\)\)/.test(fnGd(skT, 'homes')),
               'in at night, its own hours': /return m < TownDog\.OUT_AT \+ TownDog\._slop\(id, "out", doy - 1\)/.test(fnGd(skT, 'asleep'))
                 && /return m >= TownDog\.IN_AT \+ TownDog\._slop\(id, "in", doy\)/.test(fnGd(skT, 'asleep')) && !/TownDog\.indoors/.test(fnGd(skT, 'asleep'))
@@ -8344,7 +8325,7 @@ const server = http.createServer((req, res) => {
               'suite': /^[^#\n]*\bkennelhome\b/m.test(suiteT),
             });
             ok(kennelOff.length === 0,
-              '⭐⭐ THE KENNEL IN THE SQUARE  (his 11-10: "Have come-home dogs stay in or around the kennel"): once a stray has come home a doghouse stands for it east of his checker, the yard\'s own doghouse with its collar over the door; they line up in the order they came and none ever moves; by day each sits in its doorway, at night it is in (the house dogs\' hours, each its own minutes, never the house\'s wait for Princess); walk up and the Journal opens on its Kennel page (probed: two home, out by day, in at night, the page)',
+              '⭐⭐ THE KENNEL IN THE SQUARE  (his 11-10: "Have come-home dogs stay in or around the kennel"): once a stray has come home a doghouse stands for it east of his checker, with its collar over the door; they line up in the order they came and none ever moves; by day each sits in its doorway, at night it is in (the house dogs\' hours, each its own minutes, never the house\'s wait for Princess); walk up and the Journal opens on its Kennel page (probed: two home, out by day, in at night, the page)',
               kennelOff.length ? 'off: ' + kennelOff.join(' · ') : 'the row, the hours, the page');
             /* ⭐ WHOEVER SITS ACROSS, THE ROOM'S LIGHT AND THEIR ANSWER, ON THE SITE TOO (his 11-10: "yes on the website port") */
             const b3J = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-board3d.js'), 'utf8');
@@ -8959,7 +8940,7 @@ const server = http.createServer((req, res) => {
           ok(/own\[i\] = own\[i\]\.replace\("\{you\}", you\)/.test(fnGd(linW, 'list'))
              && /return str\(TownPlayerModel\.PLAYABLE\.get\(GameState\.character, "you"\)\)/.test(fnGd(linW, 'you_name'))
              && /if first_today and not animal:\s*\n\s*_greeted = "%s, %s\. %s" % \[TownClock\.greeting\(\), Lines\.you_name\(\), _greeted\]/.test(npcW),
-            '⭐ the town says your name  (his #4): the first talk of the day opens "Morning, Habsa.", and {you} in any line is whoever you play',
+            '⭐ the town says your name  (his #4): the first talk of the day opens "Morning, Player X.", and {you} in any line is whoever you play',
             '⚠ ONLY HUMANS TALK: a dog says nobody\'s name');
           ok(/news\.append\("%s took %s: %s\." % \[you,/.test(papRaw) && /news\.append\("%s beat the CEO\." % you\)/.test(papRaw),
             '…and the paper names you for what you took');
@@ -9074,120 +9055,22 @@ const server = http.createServer((req, res) => {
           ok(/return "The town is yours\." if GameState\.story\.finished\(\) else "Walk through the far door, at the back of the Assembly\."/.test(fnGd(jrW, '_next_step'))
              && /"a": "The far door"/.test(fnGd(jrW, '_story_rows')),
             '…and the Journal\'s next step says where the door is until you have gone through it');
-          /* ── 7: the dogs know who you are, and Habsa and Munawar keep them outdoors ── */
-          /* his: "7 (adhere to Habsa and Munawar's muslim views toward dogs in which no saliva can be transferred.  Dog
-             must be DRY as well - don't make it a huge deal, though.  Also, the dogs cannot stay indoors for these
-             characters... we'll have to work around that)" */
-          const pmW = rd('player_model.gd'), dgW = rd('dog.gd'), hmW = rd('home.gd'), bvW = rd('board_view.gd');
-          const twW = rd('town.gd'), lnW = rd('lines.gd');
+          /* ── 7: the dogs know who you are ── */
+          const pmW = rd('player_model.gd');
           const playable = [...((/const PLAYABLE := \{([\s\S]*?)\}/.exec(pmW) || [0, ''])[1]).matchAll(/"(\w+)":/g)].map((m) => m[1]);
-          const keepOut = (((/const DOGS_OUTDOORS := \[([^\]]*)\]/.exec(pmW) || [0, ''])[1]).match(/"\w+"/g) || []).map((x) => x.slice(1, -1));
-          const looksD = (/const LOOKS := \{([\s\S]*?)\n\}/.exec(pmW) || [0, ''])[1];
-          ok(keepOut.join(' ') === 'habsa munawar' && keepOut.every((k) => new RegExp('"' + k + '": \\{').test(looksD))
-             && /static func outdoors\(\) -> bool:\s*\n\treturn TownPlayerModel\.DOGS_OUTDOORS\.has\(GameState\.character\)/.test(dgW),
-            '⭐ Habsa and Munawar keep the dogs outdoors  (his #7): one list, and the dogs ask it (off the roster since his 12-15, kept for when they come back)',
-            keepOut.join(', '));
           const DOGS3 = ['Princess', 'Milo', 'Argus'];
           const hiMiss = [];
-          for (const d of DOGS3) for (const id of playable) {
-            const rows = words(d)['hello_' + id] || [];
-            if (rows.length !== 1 || !rows[0].startsWith(d + ' ')) hiMiss.push(d + '/' + id);
+          for (const d of DOGS3) {
+            for (const id of playable) {
+              const rows = words(d)['hello_' + id] || [];
+              if (rows.length !== 1 || !rows[0].startsWith(d + ' ')) hiMiss.push(d + '/' + id);
+            }
+            for (const h of Object.keys(words(d))) if (h.startsWith('hello_') && !playable.includes(h.slice(6))) hiMiss.push(d + ' [' + h + '] is for nobody');
           }
           ok(playable.join(' ') === 'nate natalie' && hiMiss.length === 0
              && /if first_today and animal:\s*\n\s*_greeted = Lines\.one\(who, "hello_" \+ GameState\.character, _greeted\)/.test(npcW),
-            '⭐ the dogs know who you are  (his #7): the first time each sees you in a day, its own trick for each of the two you can play',
+            '⭐ the dogs know who you are  (his #7): the first time each sees you in a day, its own trick for each of the two you can play, and none for anybody else',
             hiMiss.join(' ') || '6 rows, every one what the dog DOES, starting with its name');
-          /* ⚠⚠ NO MOUTH, NO NOSE, NO WET DOG: every plain row with one of these has a _dry row the game reads instead */
-          const MOUTH = /\b(mouths?|lick\w*|teeth|drool\w*|slobber\w*|chew\w*|carr(?:y|ies|ied)|nose[sd]?|nosing|chin|tongue|wet|soak\w*)\b/i;
-          const wet = [];
-          for (const d of DOGS3) {
-            const w = words(d);
-            for (const h of Object.keys(w)) {
-              if (h.endsWith('_dry') || h.startsWith('hello_')) continue;
-              if (!w[h].some((r) => MOUTH.test(r))) continue;
-              const dry = w[h + '_dry'] || [];
-              if (dry.length === 0) wet.push(d + ' [' + h + '] has no _dry rows');
-            }
-            for (const h of Object.keys(w)) {
-              if (h.endsWith('_dry') || keepOut.some((k) => h === 'hello_' + k)) (w[h] || []).filter((r) => MOUTH.test(r)).forEach((r) => wet.push(d + ' [' + h + ']: ' + r));
-            }
-            if (w.lines_dry && w.lines_dry.length !== (w.lines || []).length) wet.push(d + ': [lines_dry] is not the ladder\'s length');
-          }
-          const listFn = fnGd(lnW, 'list');
-          ok(wet.length === 0
-             && /if TownDog\.is_animal\(who\) and TownDog\.outdoors\(\):\s*\n\s*own\.assign\(_of\(who\)\.get\(heading \+ "_dry", \[\]\)\)\s*\n\s*if own\.is_empty\(\):\s*\n\s*own\.assign\(_of\(who\)\.get\(heading, \[\]\)\)/.test(listFn),
-            '⛑⛑ …and for them no dog\'s mouth or nose touches them or anything of theirs, and no wet dog leans on them: every row that says so has a dry one, read first',
-            wet.slice(0, 3).join(' | ') || 'the dry rows are clean, and the [lines] ladder keeps its length');
-          const hbW = hmW.slice(hmW.indexOf('class HomeBoard extends Interactable:'));
-          const strsW = (t) => [...t.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
-          const fnInW = (src, name) => {
-            const a = src.indexOf('\tfunc ' + name + '(');
-            if (a < 0) return '';
-            const rest = src.slice(a + 1);
-            const b = rest.search(/\n\t(?:static )?func |\n\S/);
-            return b < 0 ? rest : rest.slice(0, b);
-          };
-          const shownL = strsW((/const SHOWN := \[([\s\S]*?)\n\t\]/.exec(hbW) || [0, ''])[1]);
-          const shownD = Object.fromEntries([...((/const SHOWN_DRY := \{([\s\S]*?)\n\t\}/.exec(hbW) || [0, ''])[1]).matchAll(/(\d+): "([^"]*)"/g)].map((m) => [m[1], m[2]]));
-          const floorL = Object.fromEntries([...((/const FLOORED := \{([\s\S]*?)\n\t\}/.exec(hbW) || [0, ''])[1]).matchAll(/"(\w+)": "([^"]*)"/g)].map((m) => [m[1], m[2]]));
-          const floorD = Object.fromEntries([...((/const FLOORED_DRY := \{([\s\S]*?)\n\t\}/.exec(hbW) || [0, ''])[1]).matchAll(/"(\w+)": "([^"]*)"/g)].map((m) => [m[1], m[2]]));
-          const boardWet = shownL.map((r, i) => [String(i), r]).filter(([, r]) => MOUTH.test(r)).filter(([i]) => !shownD[i] || MOUTH.test(shownD[i]))
-            .concat(Object.entries(floorL).filter(([, r]) => MOUTH.test(r)).filter(([k]) => !floorD[k] || MOUTH.test(floorD[k])));
-          ok(shownL.length === 4 && boardWet.length === 0 && Object.entries(floorD).every(([k, r]) => r.startsWith(k + ' '))
-             && /return str\(SHOWN_DRY\.get\(i, SHOWN\[i\]\)\) if TownDog\.outdoors\(\) else str\(SHOWN\[i\]\)/.test(fnInW(hbW, '_shown'))
-             && /return str\(FLOORED_DRY\.get\(d, FLOORED\[d\]\)\) if TownDog\.outdoors\(\) else str\(FLOORED\[d\]\)/.test(fnInW(hbW, '_floored'))
-             && !/SHOWN\[_stage\]|FLOORED\[dog\]/.test(hbW),
-            '…at the boards too: she pushes the knight with a paw, and Argus paws his pieces off rather than carry them',
-            boardWet.map(([k]) => k).join(' ') || 'every board line with a mouth or nose in it has its dry line');
-          const pd = fnGd(bvW, '_paint_dog');
-          ok(/var dry := TownDog\.outdoors\(\)/.test(pd)
-             && /if dry:\s*\n\s*at = home\.lerp\(push \+ Vector2\(0\.714, -0\.79\) \* c, lean\)\s*\n\s*reach = lean\s*\n\s*paw_to = \(move\["at"\] as Vector2\) \+ Vector2\(0\.0, -0\.3 \* c\)\s*\n\s*else:\s*\n\s*at = home\.lerp\(push, lean\)/.test(pd)
-             && /TownDog\.paint_reach\(_art, dog, paw, paw\.lerp\(paw_to, reach\), c \* 0\.40\)/.test(pd)
-             && /_piece\("p", true, at \+ \(Vector2\(-0\.6, 0\.9\) if dry else Vector2\(0\.0, 0\.34\)\) \* c, PI \* 0\.5\)\s*\n(?:\s*#[^\n]*\n)?\s*if dry:\s*\n\s*TownDog\.paint_reach\(/.test(pd),
-            '…and up close the piece moves under a paw, and Milo\'s pawn is under his paw, never in his mouth');
-          /* ⚠⚠ NEVER INDOORS: the house builds none of it for them, and the yard is built by the house's own code */
-          ok(/if not TownDog\.outdoors\(\):\s*\n\s*_furnish_dogs\(\)/.test(fnGd(hmW, '_furnish_room'))
-             && /if not TownDog\.outdoors\(\):\s*\n\s*_draw_mess\(\)/.test(fnGd(hmW, '_decor'))
-             && /TownDog\.princess\(\)/.test(fnGd(hmW, '_furnish_dogs')) && /_lodger\("Argus", /.test(fnGd(hmW, '_furnish_dogs'))
-             && !/TownDog\.(princess|of)\(|DogBed|HomeBoard/.test(fnGd(hmW, '_furnish_room')),
-            '⭐⭐ the dogs never come into the house for them: no dog, no bed, no board and no mess indoors  (his: "the dogs cannot stay indoors for these characters")');
-          const yardFn = fnGd(hmW, 'furnish_yard');
-          const kennelC = hmW.slice(hmW.indexOf('class Kennel extends Node2D:'), hmW.indexOf('class YardMess extends Node2D:'));
-          ok(/if TownDog\.outdoors\(\):\s*\n\s*NateHome\.furnish_yard\(self, HOME_AT\)/.test(fnGd(twW, '_furnish_home'))
-             && (yardFn.match(/HomeBoard\.new\(\)/g) || []).length === 2 && /Kennel\.new\(\)/.test(yardFn) && /YardMess\.new\(\)/.test(yardFn)
-             && /her\.at_home = true/.test(yardFn) && /NateHome\.lodge\(town, name_, yard_bed\(name_, home\) \+ Vector2\(0\.0, 6\.0\)\)\.door_home = yard_gate\(home\)/.test(yardFn)
-             && /table\.stood_up\.connect\(town\._story\)/.test(yardFn)
-             && /const DOORS := \["Princess", "Milo", "Argus"\]/.test(kennelC) && /draw_colored_polygon\(roof, ROOF\)/.test(kennelC),
-            '⭐ …it is all out in a yard by his checker instead: a doghouse each with a roof over every bed, the three boards, and the house\'s copies of the three of them');
-          ok(/if TownDog\.outdoors\(\):\s*\n\s*d\.door_home = NateHome\.yard_gate\(HOME_AT\)/.test(fnGd(twW, '_lane_dog'))
-             && /if door_home != Vector2\.ZERO:\s*\n\s*global_position = door_home/.test(fnGd(dgW, '_step_in')),
-            '…and the lane\'s copy and the yard\'s hand over at one gate, in plain view: one goes out of sight where the other comes in',
-            'from the lane every bed is behind the kennel, and a dog walks a straight line');
-          /* ⚠⚠ EVERY PIECE OF IT IN THE SQUARE'S WINDOW: the south window starts at x -200 below y 560, and the cull
-             dropped two of the boards the first time. */
-          const rrect = Object.fromEntries([...fnGd(twW, 'region_rect').matchAll(/"(\w+)":\s*\n\s*return Rect2\((-?[\d.]+), (-?[\d.]+), ([\d.]+), ([\d.]+)\)/g)]
-            .map((m) => [m[1], { x: +m[2], y: +m[3], w: +m[4], h: +m[5] }]));
-          const sq = /\n\treturn Rect2\((-?[\d.]+), (-?[\d.]+), ([\d.]+), ([\d.]+)\)/.exec(fnGd(twW, 'region_rect'));
-          const homeAt = (/const HOME_AT := Vector2\((-?[\d.]+), (-?[\d.]+)\)/.exec(twW) || [0, NaN, NaN]).slice(1).map(Number);
-          const yardOff = (n) => (new RegExp('const YARD_' + n + ' := Vector2\\((-?[\\d.]+), (-?[\\d.]+)\\)').exec(hmW) || [0, NaN, NaN]).slice(1).map(Number);
-          const inRect = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-          const strayYard = ['KENNEL', 'ARGUS', 'TABLE', 'MILO', 'GATE'].filter((n) => {
-            const [ox, oy] = yardOff(n), x = homeAt[0] + ox, y = homeAt[1] + oy;
-            return !Number.isFinite(x) || !sq || !inRect({ x: +sq[1], y: +sq[2], w: +sq[3], h: +sq[4] }, x, y)
-              || Object.values(rrect).some((r) => inRect(r, x, y));
-          });
-          ok(Object.keys(rrect).length >= 6 && strayYard.length === 0 && !/StaticBody2D/.test(kennelC) && !/_solid\(/.test(yardFn),
-            '⚠⚠ …every piece of the yard is in the square\'s own window, and it is scenery like the night market: nothing out there has a body',
-            strayYard.length ? 'outside the square: ' + strayYard.join(' ') : 'kennel, three boards and the gate, all filed in the square');
-          ok(/if dogs_room:\s*\n\s*var out := TownDog\.outdoors\(\)\s*\n\s*GameState\.character_changed\.connect\(func\(_w: String\) -> void:\s*\n\s*if TownDog\.outdoors\(\) != out:\s*\n\s*_dogs_moved\(\)\)/.test(fnGd(znW, '_ready'))
-             && /\(n as CharacterSelect\)\.closed\.connect\(_rebuild, CONNECT_ONE_SHOT\)/.test(fnGd(znW, '_dogs_moved'))
-             && /_rebuilding = true/.test(fnGd(znW, '_dogs_moved')) && /if is_instance_valid\(_beat\) or _rebuilding:/.test(fnGd(znW, '_story'))
-             && /GameState\.reentry\[scene_file_path\] = player\.global_position/.test(fnGd(znW, '_rebuild'))
-             && /dogs_room = true/.test(fnGd(twW, '_furnish')) && /dogs_room = true/.test(fnGd(hmW, '_furnish_room')),
-            '⚠⚠ …and switching to one of them in the house rebuilds it where you stand, once the cards shut: a dog left indoors for them is the one thing this forbids',
-            'no beat starts in the room that is going, or the opening plays twice');
-          ok(/"by": \{\s*\n\s*"habsa": \["Out in the yard, /.test(stW) && /"munawar": \["Out in the yard, /.test(stW),
-            '…and the opening says their beds are out in the yard');
           /* ── 6: one signature each ── */
           /* his: "One signature each, cosmetic only. A celebration pose, an idle and one item per character, shown on
              the cards and the title screen. Poses need no Blender (the bench press already bends the rig); your clips
@@ -9205,12 +9088,15 @@ const server = http.createServer((req, res) => {
             const g = sigs.find((x) => x.who === id);
             return !g || !items.some(([k]) => k === g.item) || !poses[g.idle] || !(poses[g.win] || g.win === 'clip');
           });
-          ok(sigs.length === 8 && sigBad.length === 0 && new Set(sigs.map((g) => g.item)).size === 8
+          const spare = Object.keys(poses).filter((k) => !sigs.some((g) => g.idle === k || g.win === k))
+            .concat(items.filter(([k]) => !sigs.some((g) => g.item === k)).map(([k]) => k));
+          ok(sigs.map((g) => g.who).join(' ') === playable.join(' ') && sigBad.length === 0 && spare.length === 0
+             && new Set(sigs.map((g) => g.item)).size === sigs.length
              && items.every(([, b]) => ['Head', 'Spine.2', 'Hand.L', 'Hand.R'].includes(b)),
-            '⭐ one signature each  (his #6): a thing to carry, a way to stand and a celebration for every one of the eight, no two holding the same thing',
-            sigBad.join(' ') || sigs.map((g) => g.who + ' ' + g.item).join(', '));
+            '⭐ one signature each  (his #6): a thing to carry, a way to stand and a celebration for each of the two, no two holding the same thing, and no pose or thing left over for nobody',
+            sigBad.join(' ') || (spare.length ? 'for nobody: ' + spare.join(' ') : sigs.map((g) => g.who + ' ' + g.item).join(', ')));
           const tooFar = Object.entries(poses).filter(([, lr]) => lr.some((v) => Math.hypot(v[0], v[1], v[2]) > 0.245)).map(([k]) => k);
-          ok(Object.keys(poses).length >= 10 && tooFar.length === 0,
+          ok(Object.keys(poses).length >= 3 && tooFar.length === 0,
             '⚠ …every pose inside the reach of his short arms  (0.24 of his height: past it is an arm held straight at nothing)',
             tooFar.join(' ') || Object.keys(poses).length + ' poses');
           const csW6 = rd('character_select.gd'), prbW = rd('tests/probe.gd');
