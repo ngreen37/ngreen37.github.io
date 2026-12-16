@@ -240,7 +240,7 @@ body_class: theme-hall
   }
 
   function renderLogin() {
-    setTop('<p class="cc-greet">Uplink open — build your look below, or <a href="#dsr-login">sign in</a> to sync your profile across every device.</p>');
+    setTop('<p class="cc-greet">Build your look below, or <a href="#dsr-login">sign in</a> to sync your profile across every device.</p>');
     el.innerHTML =
       '<div class="dsr-card"><h2 class="dsr-h">Sign In</h2>' +
       '<p class="pjcc-sub">Enter your email and we will send a login link and a 6-digit code. Your handle, avatar and credits follow you.</p>' +
