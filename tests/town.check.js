@@ -1401,10 +1401,10 @@ const server = http.createServer((req, res) => {
            go to bed, eventually making it so there's only a percentage [that a] dream or nightmare shows
            up at all"). Driven by a probe: 28 checks, the dial run at 1.0 and 0.3, 17 mutations. */
         const bd = rdc('bed.gd'), tw = rdc('town.gd');
-        ok(/open_talk\("The bed", ASK, \[/.test(fnGd(bd, 'interact')) && /const ASK := "Which way down\?"/.test(bd)
+        ok(/open_talk\("The bed", ASK, ways\)/.test(fnGd(bd, 'interact')) && /const ASK := "Which way down\?"/.test(bd)
           && ['dream', 'nightmare', 'stay'].every((id) => fnGd(bd, 'interact').includes('"id": "' + id + '"'))
           && /GameState\.worlds\.pack_dream\("first"\) if id == "dream" else GameState\.worlds\.pack_scene\("first"\)/.test(fnGd(bd, '_on_chose')),
-          '⭐ the bed asks which way down: the dream, the nightmare, or not now  (his: "the user can choose either one")');
+          '⭐ the bed asks which way down: the dream, the nightmare, or not now  (his: "the user can choose either one"; the trial\'s bed has no nightmare, his 12-16: cases.sh trial and bed)');
         /* ⛑ 2026-10-03, his: "we shouldn't count days in the game and instead just use the real time the
            user is in". His "Day %d." had no day left to say; you wake to the time. */
         /* ⛑ 2026-10-15, his: "Take out Go to Bed, Dick quote." */
@@ -9800,6 +9800,23 @@ const server = http.createServer((req, res) => {
         const zp = await gl.newPage();
         await zp.setViewport({ width: 1280, height: 900 });
         zp.on('console', (m) => said.push(m.text()));
+        // ⛑ A 3D SHADER VERSION IS ~5 s OF A FIRST LOAD ON WINDOWS (12-16): Godot compiles 4 catch-all programs (no
+        // DISABLE_LIGHT* define) for each version the moment it exists. Counted inside the game's own frame.
+        await zp.evaluateOnNewDocument(() => {
+          if (typeof WebGL2RenderingContext === 'undefined') return;
+          const P = WebGL2RenderingContext.prototype, src = new WeakMap(), att = new WeakMap();
+          const ss = P.shaderSource, at = P.attachShader, gp = P.getProgramParameter;
+          P.shaderSource = function (s, t) { src.set(s, t); return ss.call(this, s, t); };
+          P.attachShader = function (p, s) { if (!att.has(p)) att.set(p, []); att.get(p).push(s); return at.call(this, p, s); };
+          P.getProgramParameter = function (p, q) {
+            if (q === this.LINK_STATUS && !p.__ct) {
+              p.__ct = 1;
+              const all = (att.get(p) || []).map((s) => src.get(s) || '').join('\n');
+              if (all.includes('scene_data') && !/^#define DISABLE_LIGHT/m.test(all)) console.log('CT catch-all');
+            }
+            return gp.call(this, p, q);
+          };
+        });
         await zp.goto('http://localhost:' + PORT + '/ch/', { waitUntil: 'load', timeout: 20000 });
         await zp.click('#ct-load');
         for (let i = 0; i < 240 && !up; i++) {
@@ -9842,6 +9859,10 @@ const server = http.createServer((req, res) => {
       ok(up && refused.length === 0 && colors >= 12,
         '⛑ the real build on the trial page lives through its frame going 0 wide: no size the engine refused, and the room still drawn',
         JSON.stringify({ up, refused: refused.length, colors, first: (refused[0] || '').slice(0, 120) }));
+      const catchAll = said.filter((t) => t === 'CT catch-all').length;
+      ok(up && catchAll >= 4 && catchAll <= 8,
+        '⛑ the trial\'s house makes two 3D shader versions, Godot\'s own and the people\'s: a third is ~5 s more of a first load on Windows (TownPlayerModel.lean_material)',
+        catchAll + ' catch-all programs, 4 a version');
     }
   } finally {
     await browser.close();
