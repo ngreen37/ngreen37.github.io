@@ -1055,6 +1055,12 @@ pre code {
     color: #6b5a8e;
     font-style: italic;
   }
+
+  /* ⛑ The Alpine File's only linked door (his 12-16: "EXTREMELY subtle"): the dotless ı in Princess's
+     *anything*. Its word's color, hovered too (it outranks a:hover): a link's purple or gold would give it away.
+     The ::after is the thumb's way in; the glyph alone is 4px wide. tests/classified.check.js. */
+  .alpine-i { color: inherit; text-decoration: none; position: relative; }
+  .alpine-i::after { content: ""; position: absolute; inset: -6px -8px; }
 }
 
 /* --- Location Pages --- */

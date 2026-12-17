@@ -13,7 +13,7 @@ last_seen: CHECKER TOWN
 field_note: "The first time Princess lost a game she didn't sulk — she asked to watch the whole thing again, move by move, tail thumping at the exact square she went wrong. She can learn anything because she has never once been too proud to be a beginner."
 ---
 
-Princess is the heart of the story -- a dog who can learn *anything*. Chess is simply the first thing she set out to master; the gift for charming everyone she meets runs a close second.
+Princess is the heart of the story -- a dog who can learn *anyth<a class="alpine-i" href="/classified/" tabindex="-1" aria-hidden="true">ı</a><i class="sr-only">i</i>ng*. Chess is simply the first thing she set out to master; the gift for charming everyone she meets runs a close second.
 
 ## Traits
 - **Can learn anything** -- show her something once and she starts mastering it; chess was only the first thing

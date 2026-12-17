@@ -4,6 +4,8 @@
  *    ⚠ body is its own scroller here, so the void is in body.scrollHeight; the document read 88px.
  * 2. The page's <style> parses before its markup. Below it, a stalled parse painted a stock white
  *    burn button: Nate's "a little white popup" on the way in from the "i".
+ * 3. Its one linked door (his 12-16: "EXTREMELY subtle"): the dotless ı in Princess's *anything*, on a
+ *    page the cast does not hide, in its word's color hovered too, and wide enough for a thumb.
  * A REPRO: the layout's own body skeleton + the page + the real stylesheet; no local Jekyll.
  *   node tests/classified.check.js        (also runs inside `npm test`) */
 'use strict';
@@ -37,6 +39,12 @@ const page = read('classified.md').replace(/^---[\s\S]*?\n---\s*/, '');
 const firstTag = (liquid(page).replace(/<!--[\s\S]*?-->/g, '').match(/<([a-z][a-z0-9-]*)/i) || [])[1];
 check('⛑ the page <style> parses before any of its markup', firstTag === 'style', 'first tag: <' + firstTag + '>');
 
+const doorLine = read('_characters/princess.md').split('\n').find((l) => l.includes('class="alpine-i"')) || '';
+const hiddenCast = (read('_config.yml').match(/^hidden_character_urls:\n((?:[ \t]+-[ \t].*\n)+)/m) || [, ''])[1];
+const doorOk = /\*anyth<a class="alpine-i" href="\/classified\/" tabindex="-1" aria-hidden="true">ı<\/a><i class="sr-only">i<\/i>ng\*/.test(doorLine);
+check('⛑ the Alpine File has a door: the dotless ı in Princess\'s *anything* opens it', doorOk && !hiddenCast.includes('/characters/princess/'),
+  !doorOk ? 'no such door in _characters/princess.md' : hiddenCast.includes('/characters/princess/') ? 'her page is on hidden_character_urls' : undefined);
+
 (async () => {
   const exe = findChrome();
   if (!exe) { console.log('\n  (no Chrome found — skipping the browser half)'); done(); }
@@ -67,6 +75,21 @@ check('⛑ the page <style> parses before any of its markup', firstTag === 'styl
       bodyVoid: b.scrollHeight - b.clientHeight,
       docVoid: Math.round(document.scrollingElement.scrollHeight - (foot.getBoundingClientRect().bottom + scrollY)) };
   });
+  const tmp2 = path.join(os.tmpdir(), 'pjcc_alpine_door_' + Date.now() + '.html');
+  fs.writeFileSync(tmp2, '<!doctype html><html><head><meta charset="utf-8"><style>' + siteCss + '</style></head><body>' +
+    '<div class="character-details"><p>' + doorLine.replace(/\*([^*]+)\*/g, '<em>$1</em>') + '</p></div></body></html>');
+  await p.goto('file:///' + tmp2.split(path.sep).join('/'), { waitUntil: 'load' });
+  const look = () => p.evaluate(() => {
+    const a = document.querySelector('.alpine-i'), em = a && a.closest('em');
+    if (!em) return null;
+    const r = a.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, cs = getComputedStyle(a);
+    return { c: cs.color, word: getComputedStyle(em).color, line: cs.textDecorationLine,
+      thumb: [[-8, 0], [8, 0], [0, -12], [0, 12]].every(([dx, dy]) => document.elementFromPoint(x + dx, y + dy) === a) };
+  });
+  const d0 = await look();
+  if (d0) await p.hover('.alpine-i');
+  const d1 = d0 && await look();
+  fs.unlinkSync(tmp2);
   await browser.close();
   fs.unlinkSync(tmp);
 
@@ -80,5 +103,9 @@ check('⛑ the page <style> parses before any of its markup', firstTag === 'styl
     check('⛑ nothing scrolls on past the footer', m.bodyVoid <= 1 && m.docVoid <= 120,
       'body scrolls ' + m.bodyVoid + 'px · document ends ' + m.docVoid + 'px under the footer (its padding is 88)');
   }
+  check('⛑ the door\'s ı looks like the letters around it, hovered too: no link purple, no gold, no underline',
+    !!d1 && d0.c === d0.word && d1.c === d0.word && d1.line === 'none',
+    d1 ? 'the ı ' + d0.c + ', hovered ' + d1.c + ' ' + d1.line + ' · its word ' + d0.word : 'no door in the repro');
+  check('the door\'s ı takes a thumb: it reaches 8px past the 4px glyph each side', !!d0 && d0.thumb);
   done();
 })().catch((e) => { console.error(e); process.exit(1); });
