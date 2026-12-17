@@ -92,7 +92,10 @@ const ok = (cond, msg) => results.push({ pass: !!cond, msg });
     ok(pt && pt.over && pt.hidden && pt.squares === 64 && pt.under === 'pjcc-board3d',
       'Park Tables: the 3D board comes up over the table\'s own board, which hides but keeps its 64 squares  ' + JSON.stringify(pt && { over: pt.over, hidden: pt.hidden, squares: pt.squares, under: pt.under }));
     ok(pt && pt.bad.length === 0, 'Park Tables: every square of it is pressed where it is drawn  [' + ((pt && pt.bad.join(' ')) || 'all 64') + ']');
-    await click(52); await sleep(150); await click(36); await sleep(1500);
+    await click(52); await sleep(150); await click(36);
+    // ⚠ UNTIL HE ANSWERS, NOT A FIXED WAIT: his pause runs 0.5 to 3 s since 12-17 (pjcc-think-time.js), and 1.5 s failed
+    await page.waitForFunction(() => /^e2e4 \w{4}/.test(((JSON.parse(localStorage.getItem('pjcc.park.bot.v1')) || {}).moves || '').trim()),
+      { timeout: 10000, polling: 100 }).catch(() => {});
     const mv = await page.evaluate(() => (JSON.parse(localStorage.getItem('pjcc.park.bot.v1')) || {}).moves || '');
     ok(/^e2e4 \w{4}/.test(mv.trim()), 'Park Tables: two real clicks on the 3D board play e2-e4, and Garrett answers  ["' + mv.trim() + '"]');
     const seatOf = () => page.evaluate(() => { const s = PJCCBoard3D.handles[0] && PJCCBoard3D.handles[0].seat(); return s ? { who: s.who, drawn: s.drawn } : null; });

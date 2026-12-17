@@ -1524,6 +1524,39 @@ const BOT = 'maxwell';
   const moved = await board();
   ok('…and a move declines it, as over a real board',
      /^e2e4 e7e5 g1f3/.test(moved.save.moves) && !moved.save.offer && !moved.save.done, JSON.stringify({ moves: moved.save.moves, offer: moved.save.offer }));
+  /* ── 17. WHAT EACH SIDE TOOK (his 12-17: "it should be noted how much material someone is up, and what pieces are
+     captured") ── by each name, smallest first, before the chip. ⚠ READ OFF HIS SPRITE AS PAINTED: a row of letters would
+     pass a count. */
+  const TRADES = 'e2e4 d7d5 e4d5 g8f6 b1c3 f6d5 c3d5 d8d5';   // a pawn and a knight each way: level, no chip
+  const QUEEN = 'e2e4 e7e5 d1h5 b8c6 h5f7 e8f7';               // Qxf7+ Kxf7: a pawn for the queen, Black +8
+  // ⚠ LEVEL WITH THE NAME, within 5px: it hung a whole line below it
+  const plates = () => pv.evaluate(() => [...document.querySelectorAll('.pt-plate')].map((pl) => {
+    const cms = [...pl.querySelectorAll('.pt-taken .cm')], first = cms[0], row = pl.querySelector('.pt-taken');
+    const cs = first && getComputedStyle(first), r = first && first.getBoundingClientRect();
+    return { took: cms.map((e) => e.dataset.pc + (e.classList.contains('pt-tk-next') ? '+' : '')).join(','),
+      chip: (pl.querySelector('.pt-mat') || {}).textContent || '', said: row ? row.getAttribute('aria-label') : '',
+      art: !first ? '' : /small\.webp/.test(cs.backgroundImage) && cs.fontSize === '0px' ? Math.round(r.width) + 'x' + Math.round(r.height) : 'unpainted',
+      inside: !row || row.getBoundingClientRect().right <= document.documentElement.clientWidth,
+      level: !row || Math.abs((row.getBoundingClientRect().top + row.getBoundingClientRect().bottom) / 2
+        - (pl.querySelector('b').getBoundingClientRect().top + pl.querySelector('b').getBoundingClientRect().bottom) / 2) <= 5 };
+  }));
+  await sitAt('argus', { moves: TRADES }, null, false);
+  await sleep(300);
+  let took = await plates();
+  if (SHOTS) await pv.screenshot({ path: path.join(SHOTDIR, '30-taken-trades.png') });
+  ok('⭐ each plate shows what that side took, smallest first, in his pieces: a pawn and a knight each way, level, so no chip',
+     took.length === 2 && took[0].took === 'P,N+' && took[1].took === 'p,n+' && !took[0].chip && !took[1].chip
+       && took[1].said === 'Captured: pawn, knight' && took[0].art === '24x24' && took[1].art === '24x24' && took.every((t) => t.level),
+     JSON.stringify(took));
+  await sitAt('argus', { moves: QUEEN }, null, false);
+  await sleep(300);
+  await pv.setViewport({ width: 390, height: 844 }); await sleep(250);
+  took = await plates();
+  if (SHOTS) await pv.screenshot({ path: path.join(SHOTDIR, '31-taken-queen-phone.png') });
+  await pv.setViewport({ width: 1000, height: 1250 });
+  ok('…and the side ahead wears the chip after its row, on a phone too: Kxf7 took the queen, +8',
+     took[0].took === 'Q' && took[0].chip === '+8' && took[1].took === 'p' && !took[1].chip && took.every((t) => t.inside),
+     JSON.stringify(took));
   await pv.evaluate(() => { localStorage.removeItem('pjcc.park.bot.v1'); localStorage.removeItem('pjcc.pt.side.v1'); localStorage.removeItem('__roll'); });
   await pv.close();
 

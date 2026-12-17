@@ -7817,6 +7817,68 @@ const server = http.createServer((req, res) => {
                && !/frozen/.test(fnGd(nrT, '_process')) && !/frozen/.test(fnGd(ctT, '_process'))
                && /left\[turn\] = maxf\(0\.0, float\(left\[turn\]\) - dt \* 1000\.0\)/.test(fnGd(ctT, '_process')),
               '⚠ …and the freeze never stops a clock: the mine holds the hop and the pieces\' answer through it, never the floor\'s clock; Notation Blitz\'s beat and the chess clock run on');
+            /* ⭐ A CAPTURE RATTLES ONLY THE PIECE THAT TOOK (his 12-17: "the capture-a-piece shake is still way too much and
+               causes choppiness on the site trial. Let's cut it down further, and only a partial part of the screen shakes") */
+            const joltK = (n) => +((new RegExp('\\nconst ' + n + ' := ([\\d.]+)').exec(fxT) || [])[1]);
+            const capOf = (t, from, to) => { const f = fnGd(t, '_landed'), a = f.indexOf(from); return a < 0 ? '' : f.slice(a, f.indexOf(to, a)); };
+            const caps = [capOf(ctT, 'if taken != "":', 'var cut :='), capOf(dtT, 'if str(s["cap"]) != "":', 'if bool(s["promo"]):')];
+            ok(joltK('JOLT') === 2.5 && joltK('JOLT_SECS') === 0.3 && joltK('JOLT_HZ') === 6
+               && /func jolt\(who: String, px := JOLT\) -> void:\s*\n\tif not calm\(\):\s*\n\t\tjolts\[who\] = \[0\.0, px\]/.test(fxT)
+               && /if not jolts\.has\(who\) or calm\(\):\s*\n\t\treturn Vector2\.ZERO/.test(fnGd(fxT, 'jolted'))
+               && /return Vector2\(sin\(float\(j\[0\]\) \* TAU \* JOLT_HZ\) \* e \* e \* float\(j\[1\]\) \* unit, 0\.0\)/.test(fnGd(fxT, 'jolted'))
+               && caps.every((c) => /_fx\.jolt\("sq:%d" % /.test(c) && !/_fx\.(kick|hit)\(/.test(c))
+               && /_fx\.jolted\("sq:%d" % i\)/.test(fnGd(ctT, '_paint_stage')) && /_b3\.shape\(_view\(i\), sq2, jo \/ _cell\)/.test(fnGd(ctT, '_sync3d'))
+               && /_fx\.jolted\("sq:%d" % i\)/.test(dtT) && /n\.position = world\(v\) \+ Vector3\(nudge\.x, 0\.0, nudge\.y\) \* SQ/.test(fnGd(rd('board3d.gd'), 'shape'))
+               && (bcCase('tablejolt').match(/tablemove:e4d5;capjolt:d5;/g) || []).length === 2 && /key:v;/.test(bcCase('tablejolt'))
+               && new RegExp('^[^#\\n]*\\btablejolt\\b', 'm').test(suiteT),
+              '⭐⭐ A CAPTURE RATTLES ONLY THE PIECE THAT TOOK  (his 12-17: "only a partial part of the screen shakes"): 2.5 side to side at 6 a second, eased out over 0.3 s, at the town\'s chess table and Auston\'s Bootcamp, flat and 3D; no shake of the whole board and no freeze for a capture, and the probe holds the board, the view and the clock still in both views',
+              caps.map((c) => c.replace(/\s+/g, ' ').slice(0, 90)).join(' | '));
+            /* ⭐ WHAT EACH SIDE TOOK, AND WHO IS UP (his 12-17: "it should be noted how much material someone is up, and what
+               pieces are captured"): the Park Tables' row, lifted and run on the probe's own four positions (tallyunit) */
+            const tkC = require('../assets/js/pjcc-chess.js');
+            const tkSrc = ((/\n  var MATV = [^\n]*\n/.exec(PT) || [''])[0]) + ((/\n  function takenBy\(S, fen0, moves, forWhite\)\{[\s\S]*?\n  \}\n/.exec(PT) || [''])[0]);
+            let takenBy = null;
+            try { takenBy = new Function('C', tkSrc + '\nreturn takenBy;')(tkC); } catch (e) {}
+            const tkPlay = (fen0, mv) => { let S = tkC.parseFEN(fen0 || tkC.START_FEN);
+              for (const u of mv.split(' ').filter(Boolean)) {
+                const m = tkC.findMove(S, tkC.sqFromName(u.slice(0, 2)), tkC.sqFromName(u.slice(2, 4)), u[4] || null);
+                if (!m) return null;
+                S = tkC.makeMove(S, m);
+              }
+              return S; };
+            const tk = (fen0, mv, S) => { S = S || tkPlay(fen0, mv); return takenBy && S ? takenBy(S, fen0, mv, true).join('') + '|' + takenBy(S, fen0, mv, false).join('') : 'none'; };
+            const tkGot = [tk(null, 'e2e4 d7d5 e4d5'), tk('4k3/P7/8/8/8/8/8/4K3 w - - 0 1', 'a7a8q'),
+              tk('3qk3/P7/8/8/8/8/8/3QK3 w - - 0 1', 'd1d8 e8d8 a7a8q d8c7'), tk(null, '', tkC.parseFEN('4k3/8/8/8/8/8/8/4K3 w - - 0 1'))].join(' ');
+            const tkUnit = (/\n\t\t\t"tallyunit":[\s\S]*?\n\t\t\t"/.exec(gdTxt('tests/probe.gd')) || [''])[0];
+            ok(tkGot === 'p| | q|Q ppppppppnnbbrrq|PPPPPPPPNNBBRRQ'
+               && /\nconst TAKEN_ORDER := \["p", "n", "b", "r", "q"\]\n/.test(ctT) && /ch = forWhite \? 'pnbrq'\[i\] : 'PNBRQ'\[i\];/.test(PT)
+               && /var pawn := "P" if u\[3\] == "8" else "p"/.test(fnGd(ctT, 'tally')) && /var pawn = u\[3\] === '8' \? 'P' : 'p'/.test(PT)
+               && ['"e2e4", "d7d5", "e4d5"', '"a7a8q"', '"d1d8", "e8d8", "a7a8q", "d8c7"', '"4k3/8/8/8/8/8/8/4K3 w - - 0 1"'].every((s) => tkUnit.includes(s))
+               && /"p,p,p,p,p,p,p,p,n,n,b,b,r,r,q"/.test(tkUnit),
+              '⭐⭐ WHAT EACH SIDE TOOK, AND WHO IS UP  (his 12-17: "it should be noted how much material someone is up, and what pieces are captured"): the Park Tables and the town\'s table count alike, smallest first from the game\'s own start, and a promotion is not a capture (a queen traded before a pawn queens still shows); the page\'s own function gives the probe\'s four answers',
+              tkGot);
+            ok((PT.match(/takenRow\(S, st\.fen0, lab \? lab\.moves : st\.moves, !?white\) \+ matChip\(S, !?white\)/g) || []).length === 2
+               && (PT.match(/takenRow\(S, null, sMoves, !?white\) \+ matChip\(S, !?white\)/g) || []).length === 2
+               && /var sMoves = vw \? String\(m\.moves \|\| ''\)\.trim\(\)\.split\(\/\\s\+\/\)\.slice\(0, viewPly\)\.join\(' '\) : m\.moves;/.test(PT)
+               && /'<i class="cm' \+ \(i && t\[i - 1\] !== p \? ' pt-tk-next' : ''\) \+ '" data-pc="' \+ p \+ '">'/.test(PT)
+               && /\.pt-taken \{ --chess-men: url\(\/assets\/images\/pieces\/small\.webp\); display: inline-flex; vertical-align: middle;/.test(PT)
+               && /func _tally_on\(\) -> bool:\s*\n\treturn puzzle\.is_empty\(\)/.test(ctT) && /func _tally_on\(\) -> bool:\s*\n\treturn false/.test(rd('battle_table.gd'))
+               && /PieceArt\.draw_flat\(_taken, /.test(fnGd(ctT, '_paint_taken')) && /_taken\.queue_redraw\(\)/.test(fnGd(ctT, '_layout'))
+               && ['tabletaken', 'tabletakenphone', 'tabletakentrial', 'champrun', 'campdrops'].every((c) => new RegExp('^[^#\\n]*\\b' + c + '\\b', 'm').test(suiteT))
+               && /tallyunit;taken:mine:-:0;taken:them:-:0;[^"]*tablemove:g3g7;taken:mine:p:4;tableuntil:moves:2:900;taken:mine:p:0;taken:them:q:5;[^"]*key:v;/.test(bcCase('tabletaken'))
+               && /RES=352x560; SEQ="[^"]*taken:mine:p,p,p,p,p,p,p,p,n,n,b,b,r,r,q:31;/.test(bcCase('tabletakenphone')) && /RES=832x640;/.test(bcCase('tabletakentrial'))
+               && /tableis:_run:true;taken:off;/.test(bcCase('champrun')) && /battleis:rule:drops;taken:off;/.test(bcCase('campdrops')),
+              '⭐ …by both names at every table of the Park Tables (the bot\'s and the live one, its moves cut where you browse back) in his pieces off the thumbnail sheet, and at the town\'s chess table on a desktop, a phone and the trial\'s frame; a puzzle and a Campaign battle have none');
+            /* ⭐ IN THE DREAM YOU ENTER CHESS CITY, AND WAKE UP (his 12-17: "In the Dream, you should be able to "enter" Chess
+               City but then you wake up") */
+            const gateT = rd('dream.gd');
+            ok(/banner\(GRANTED\)\s*\n\t\tplayer\.celebrate\(\)[^\n]*\n\t\t_open_gate\(\)/.test(fnGd(gateT, '_join'))
+               && /prompt_text = "Enter Chess City"/.test(gateT) && /func interact\(_p: Node\) -> void:\s*\n\t\tgame\._enter_city\(\)/.test(gateT)
+               && /player\.spin_into\(GATE\)\s*\n\tawait player\.swallowed/.test(fnGd(gateT, '_enter_city'))
+               && /if TownFade\.busy\(\):\s*\n\t\t_back\._through\(player\)\s*\n\telse:\s*\n\t\tTownFade\.cross\(self, func\(\) -> void: _back\._through\(player\), GATE\)/.test(fnGd(gateT, '_enter_city'))
+               && /dreamfill:15;dreamgate:0;nouse:0,-224;dreamfill:1;dreamgate:1;useis:0,-224:Enter Chess City;[^"]*useat:0,-224;[^"]*sceneis:res:\/\/rooms\/home\.tscn;near:Bed@0,70,40/.test(bcCase('dreamgate'))
+               && new RegExp('^[^#\\n]*\\bdreamgate\\b', 'm').test(suiteT),
+              '⭐ IN THE DREAM YOU ENTER CHESS CITY, AND WAKE UP  (his 12-17): once all sixteen are with you the gate at the top of the board says "Enter Chess City", in you go up the road, and you wake beside the bed; shut until the sixteenth');
             const nrF2 = (n) => fnGd(nrT, n);
             ok(/var c := _unlean\(\(p - _o\) \/ _s\)/.test(nrF2('_square_at'))
                && /_beat = 0\.0 if calm else pow\(1\.0 - minf\(since \* 2\.5, 1\.0\), 2\.0\)/.test(nrF2('_on_beat')) && /if screen == "run" and not calm:/.test(nrF2('_on_beat'))

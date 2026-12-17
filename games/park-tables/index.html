@@ -422,6 +422,37 @@ body_class: theme-hall
     var up = forWhite ? d : -d;
     return up > 0 ? ' <em class="pt-mat">+' + up + '</em>' : '';
   }
+  /* ⭐ WHAT EACH SIDE TOOK (his 12-17: "it should be noted how much material someone is up, and what pieces are
+     captured"): the pieces a player took, smallest first, before the chip, counted from the game's own start; Checker
+     Town's table draws the same row (ChessTable.tally, test:town). ⚠ A PROMOTION IS NOT A CAPTURE: its pawn left the
+     board untaken and its piece is one more than the start had, read off the moves, so a queen traded before a pawn
+     queens still shows. */
+  var TAKEN_NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' };
+  function takenBy(S, fen0, moves, forWhite){
+    var gone = {}, out = [], i, n, ch, board = String(fen0 || C.START_FEN).split(' ')[0];
+    for (i = 0; i < board.length; i++){ ch = board[i]; if (MATV[ch.toLowerCase()]) gone[ch] = (gone[ch] || 0) + 1; }
+    for (i = 0; i < 64; i++){ ch = S.b[i]; if (ch) gone[ch] = (gone[ch] || 0) - 1; }
+    String(moves || '').trim().split(/\s+/).forEach(function(u){
+      if (!/^[a-h][1-8][a-h][1-8][qrbn]$/.test(u)) return;
+      var pawn = u[3] === '8' ? 'P' : 'p', to = pawn === 'P' ? u[4].toUpperCase() : u[4];
+      gone[pawn] = (gone[pawn] || 0) - 1;
+      gone[to] = (gone[to] || 0) + 1;
+    });
+    for (i = 0; i < 5; i++){
+      ch = forWhite ? 'pnbrq'[i] : 'PNBRQ'[i];
+      for (n = 0; n < (gone[ch] || 0); n++) out.push(ch);
+    }
+    return out;
+  }
+  // ⚠ HIS PIECES' OWN SPRITE (.cm, the thumbnail sheet): one canvas a piece, redrawn on every render, is what it replaces
+  function takenRow(S, fen0, moves, forWhite){
+    var t = takenBy(S, fen0, moves, forWhite);
+    if (!t.length) return '';
+    return ' <span class="pt-taken" role="img" aria-label="Captured: ' +
+      t.map(function(p){ return TAKEN_NAME[p.toLowerCase()]; }).join(', ') + '">' +
+      t.map(function(p, i){ return '<i class="cm' + (i && t[i - 1] !== p ? ' pt-tk-next' : '') + '" data-pc="' + p + '">' + p + '</i>'; }).join('') +
+      '</span>';
+  }
   // ── the scoresheet — one move pair per LINE, white and black side by side
   //    (2026-07-16 Nate: "put them vertically side-by-side — there's plenty of space")
   function moveRows(sans){
@@ -3127,7 +3158,7 @@ body_class: theme-hall
            merely being on. The `pt-plate-rate--live` class is what animates the change. */
         '<div class="pt-plate">' + bot.icon + ' <b>' + esc(bot.name) + '</b>' +
           ' <i class="pt-plate-rate' + (bot.adaptive ? ' pt-plate-rate--live' : '') + '">(' +
-            botElo(bot) + ' · ' + esc(bot.diff) + ')</i>' + matChip(S, !white) +
+            botElo(bot) + ' · ' + esc(bot.diff) + ')</i>' + takenRow(S, st.fen0, lab ? lab.moves : st.moves, !white) + matChip(S, !white) +
           clockNode(st, white ? 'b' : 'w') + '</div>' +
         /* The arrow marks the move you did NOT make — you know what you just did. In the
            sandbox it marks whatever was played last, either color, because in there
@@ -3136,7 +3167,7 @@ body_class: theme-hall
           (last && (lab || last.mover !== sidePlayed(st)) ? arrowSVG(last, white) : '') + '</div>' +
         '<div class="pt-plate pt-plate--me">' + (white ? '⬜' : '⬛') +
           ' <b>' + esc((prof && prof.codename) || 'You') + '</b>' +
-          (myRate ? ' <i class="pt-plate-rate">(' + myRate.rating + ')</i>' : '') + matChip(S, white) +
+          (myRate ? ' <i class="pt-plate-rate">(' + myRate.rating + ')</i>' : '') + takenRow(S, st.fen0, lab ? lab.moves : st.moves, white) + matChip(S, white) +
           clockNode(st, white ? 'w' : 'b') + '</div>' +
         auraBar(auraHex(prof), -1) +
       '</div>' +
@@ -4204,6 +4235,8 @@ body_class: theme-hall
     var live = g.S, viewing = (viewPly !== null && viewPly < (g.sans || []).length);
     var vw = viewing && window.PJCCReplay ? PJCCReplay.stateAt(m.moves, viewPly) : null;
     var S = vw ? vw.S : live;
+    // ⚠ BROWSING BACK, ITS OWN MOVES: a promotion still to come would read as a capture (takenBy)
+    var sMoves = vw ? String(m.moves || '').trim().split(/\s+/).slice(0, viewPly).join(' ') : m.moves;
     var myTurn = !viewing && m.status === 'active' && ((live.turn === 'w') === white);
     var oppName = white ? (m.black_name || (m.vs_creator ? 'McPuppy (not seated yet)' : 'an open seat')) : m.white_name;
     var canClaim = timeoutClaimable(m);
@@ -4281,11 +4314,11 @@ body_class: theme-hall
             ? '<button class="lb-gift" data-gift="' + esc(oppName) + '" aria-label="Open the file on ' +
               esc(oppName) + '">' + esc(oppName) + '</button>'
             : esc(oppName)) + '</b>' +
-          (oppR ? ' <i class="pt-plate-rate">' + esc(oppR) + '</i>' : '') + matChip(S, !white) + '</div>' +
+          (oppR ? ' <i class="pt-plate-rate">' + esc(oppR) + '</i>' : '') + takenRow(S, null, sMoves, !white) + matChip(S, !white) + '</div>' +
         '<div class="pt-board" role="grid" aria-label="Chess board">' + rows +
           (last && ((last.mover === 'w') !== white) ? arrowSVG(last, white) : '') + '</div>' +
         '<div class="pt-plate pt-plate--me">' + (white ? '⬜' : '⬛') + ' <b>' + esc(myName) + '</b>' +
-          (myR != null ? ' <i class="pt-plate-rate">(' + myR + ')</i>' : '') + matChip(S, white) + '</div>' +
+          (myR != null ? ' <i class="pt-plate-rate">(' + myR + ')</i>' : '') + takenRow(S, null, sMoves, white) + matChip(S, white) + '</div>' +
         auraBar(auraHex(PJCC.getProfile()), -1) +
         say +
       '</div>' +
@@ -5221,6 +5254,12 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
   border: 1px solid #ffd98a;
   border-radius: 999px; padding: 2px 9px; vertical-align: 1px;
   box-shadow: 0 0 10px rgba(245,166,35,0.45); }
+/* What each side took (12-17): a kind's pieces close together, the next kind a step on, as Checker Town's table steps them */
+/* ⚠ middle, NOT A BASELINE: its pieces' letters are 0px, so its baseline is its top and it hung a line below the name */
+.pt-taken { --chess-men: url(/assets/images/pieces/small.webp); display: inline-flex; vertical-align: middle; margin-left: 2px; }
+.pt-taken .cm { display: block; flex: none; width: 24px; height: 24px; font-style: normal; }
+.pt-taken .cm + .cm { margin-left: -17px; }
+.pt-taken .cm.pt-tk-next { margin-left: -10px; }
 .pt-tools { margin-top: 8px; max-width: 420px; }
 .pt-emotes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .pt-emote { background: rgba(255,255,255,0.05); border: 1px solid var(--edge-soft); color: #cfd5dd;
