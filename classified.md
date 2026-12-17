@@ -212,7 +212,7 @@ no_sky: true
 
     <blockquote class="secret-letter">
       <div class="secret-file-tab">REDACTED FILE</div>
-      <p>Person of Interest: Nate <span class="rx" role="img" aria-label="Redacted">█████████</span>
+      <p>Person of Interest: Player X <span class="rx" role="img" aria-label="Redacted">█████████</span>
       — took in Princess and was main participant in
       <span class="rx" role="img" aria-label="Redacted">██████████</span>.</p>
       <footer>page 3 of 3 · the name is struck in every copy</footer>

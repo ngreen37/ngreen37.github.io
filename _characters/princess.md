@@ -22,7 +22,7 @@ Princess is the heart of the story -- a dog who can learn *anything*. Chess is s
 - A people-dog: thrives on attention, affection, and treats
 
 ## Background
-She lives with Nate in Checker Town and accompanies him on every adventure -- from the local bank (where she is, without question, the Star of the Show) to the long road toward Chess City.
+She lives with Player X in Checker Town and accompanies him on every adventure -- from the local bank (where she is, without question, the Star of the Show) to the long road toward Chess City.
 
 ## Role in the Story
 Princess is the reason everything happens. The journey to Chess City begins because of her, and it is her loyalty and curiosity that keep the story moving forward even when the odds are stacked against the both of them. And she never stops growing -- every game, every lesson, every new skill carries her another square forward.

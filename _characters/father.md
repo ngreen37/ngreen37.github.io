@@ -1,7 +1,7 @@
 ---
 layout: character
 # ⛑ 2026-08-25: HE HAS A NAME NOW. `title` is what the site DISPLAYS — the same field
-# that makes murphy read "Gerald" and narrator read "Nate" — so it had to move too;
+# that makes murphy read "Gerald" and narrator read "Player X" — so it had to move too;
 # `full_name` alone changed nothing anybody could see. The file id stays `father`.
 title: Kedar
 full_name: Kedar
@@ -16,7 +16,7 @@ last_seen: THE SAND MINES
 field_note: "He works the Sand Mines and won't say a word about it, but he'll spend a whole hour explaining why the news that matters is never on the front page. What he hands down to his kids isn't money — it's the habit of looking where no one else bothers to."
 ---
 
-Nate's source of stability and some wisdom
+Player X's source of stability and some wisdom
 
 ## Traits
 - Domineering

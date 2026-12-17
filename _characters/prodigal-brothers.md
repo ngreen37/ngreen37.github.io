@@ -26,4 +26,4 @@ scout would be the same idea twice. The Park Tables key for Vince stays `brother
 identifier, not a name.)*
 
 ## Role in the Story
-Ancillary foils that give Nate a surface-level enemy and also gives Robert's *mindset* a shadow, **even they have redeeming qualities**
+Ancillary foils that give Player X a surface-level enemy and also gives Robert's *mindset* a shadow, **even they have redeeming qualities**
