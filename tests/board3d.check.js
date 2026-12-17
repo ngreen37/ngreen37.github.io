@@ -32,19 +32,20 @@ if (b3gd && ctgd) {
   const off = ['TILT', 'FOV', 'EDGE', 'TALLEST', 'SIZE', 'ARC', 'TOPPLE'].filter((n) => !(js(n) > 0 && js(n) === g(b3gd, n)))
     .concat(['SLIDE', 'CARD_AFTER'].filter((n) => !(js(n) > 0 && js(n) === g(ctgd, n))));
   for (const k of ['capture', 'check', 'mate']) {
-    const a = (new RegExp(k + ': \\{ secs: ([\\d.]+), zoom: ([\\d.]+), push: ([\\d.]+), turn: ([\\d.]+), circle: ([\\d.]+) \\}').exec(SRC) || []).slice(1).map(Number);
-    const b = (new RegExp('"' + k + '": \\{ "secs": ([\\d.]+), "zoom": ([\\d.]+), "push": ([\\d.]+), "turn": ([\\d.]+), "circle": ([\\d.]+) \\}').exec(ctgd) || []).slice(1).map(Number);
-    if (a.length !== 5 || a.join() !== b.join()) off.push('CUTS.' + k);
+    const a = (new RegExp(k + ': \\{ secs: ([\\d.]+), zoom: ([\\d.]+), push: ([\\d.]+), turn: ([\\d.]+), circle: ([\\d.]+), reach: ([\\d.]+) \\}').exec(SRC) || []).slice(1).map(Number);
+    const b = (new RegExp('"' + k + '": \\{ "secs": ([\\d.]+), "zoom": ([\\d.]+), "push": ([\\d.]+), "turn": ([\\d.]+), "circle": ([\\d.]+), "reach": ([\\d.]+) \\}').exec(ctgd) || []).slice(1).map(Number);
+    if (a.length !== 6 || a.join() !== b.join()) off.push('CUTS.' + k);
   }
-  /* ⚠ CUT FOUR TIMES, HIS EACH TIME: a capture's close-up on 11-11, every close-up on 11-20, again on 11-23 ("cut the
-     zoom-in effect again by an additional 50%") and on 11-24 ("cut the zoom-in effect in campaign another 33%"): how far
-     each comes in past 1, flat and in 3D */
+  /* ⚠ CUT FIVE TIMES, HIS EACH TIME: how far each close-up comes in past 1 on 11-11, 11-20, 11-23 and 11-24, flat and in
+     3D; then a capture's whole move on 12-17 ("cut it down by 50% at least"): `reach` scales its turn onto the square too,
+     in the envelope both views read */
   {
-    const cut = (k) => (new RegExp(k + ': \\{ secs: [\\d.]+, zoom: ([\\d.]+), push: ([\\d.]+),').exec(SRC) || []).slice(1).map(Number);
+    const cut = (k) => (new RegExp(k + ': \\{ secs: [\\d.]+, zoom: ([\\d.]+), push: ([\\d.]+), turn: [\\d.]+, circle: [\\d.]+, reach: ([\\d.]+)').exec(SRC) || []).slice(1).map(Number);
     const cap = cut('capture'), chk = cut('check'), mt = cut('mate');
-    ok(cap.join() === '1.025125,1.05234375' && chk.join() === '1.03685,1.0879375' && mt.join() === '1.067,1.125625' &&
-       /this\.dist \/ \(1 \+ \(push - 1\) \* a\)/.test(SRC) && /en\.c\.push\)/.test(SRC),
-       '⭐ his 11-24: every close-up comes in a third less far than on 11-23, flat and in 3D  [' + [cap, chk, mt].map((c) => c.join(' / ')).join(' · ') + ']');
+    ok(cap.join() === '1.025125,1.05234375,0.3' && chk.join() === '1.03685,1.0879375,1' && mt.join() === '1.067,1.125625,1' &&
+       /this\.dist \/ \(1 \+ \(push - 1\) \* a\)/.test(SRC) && /en\.c\.push\)/.test(SRC) &&
+       /var a = \(f < rise \? smooth\(f \/ rise\) : \(f > 1 - fall \? smooth\(\(1 - f\) \/ fall\) : 1\)\) \* c\.reach;/.test(SRC),
+       '⭐ his 12-17: a capture\'s close-up makes 30% of its move, its turn onto the square too; a check\'s and a mate\'s all of it  [' + [cap, chk, mt].map((c) => c.join(' / ')).join(' · ') + ']');
   }
   for (const L of ['K', 'Q', 'B', 'N', 'R', 'P']) {
     const a = +((new RegExp('\\b' + L + ': ([\\d.]+)').exec((/var TALL = \{([^}]*)\}/.exec(SRC) || [])[1] || '') || [])[1]);

@@ -121,6 +121,7 @@ body_class: theme-hall
 <script src="{{ '/assets/js/pjcc-studies.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/pjcc-chess-ai.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/pjcc-gauntlet-engine.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/pjcc-think-time.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/pjcc-replay.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/pjcc-game-review.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/pjcc-pgn.js' | relative_url }}"></script>
@@ -1286,18 +1287,20 @@ body_class: theme-hall
     var base = b.movetime;
     if (!tcOf(st) || botClockOff(st)) return base;      // untimed: pure pacing, as ever
     var left = clockLeft(st, botSide(st));
-    var deep = false;
+    var deep = botDeep(st, S);
+    var want = deep ? Math.min(base * 2.5, left / 8) : Math.min(base, left / 30);
+    return Math.max(150, Math.floor(Math.min(want, left - 800)));
+  }
+  function botDeep(st, S){
     try {
       var n = C.legalMoves(S).length;
       var cp = (typeof st.cp === 'number') ? st.cp : null;
       var was = (typeof st.cpPrev === 'number') ? st.cpPrev : null;
-      deep = C.inCheck(S, S.turn) ||
+      return C.inCheck(S, S.turn) ||
              (n >= 2 && n <= 4) ||
              (cp !== null && cp <= CP_LOSING) ||
              (cp !== null && was !== null && (cp - was) <= CP_SWING);
-    } catch (e) { deep = false; }
-    var want = deep ? Math.min(base * 2.5, left / 8) : Math.min(base, left / 30);
-    return Math.max(150, Math.floor(Math.min(want, left - 800)));
+    } catch (e) { return false; }
   }
   /* ⚑ RE-AIMED 2026-09-13 — THE RATING IS STILL THE ONLY DIAL, it just now resolves to two
      different engines. Under 1400 `personaForElo` hands back a measured depth/noise persona
@@ -1569,6 +1572,7 @@ body_class: theme-hall
   }
   /* What the clock READS right now — the bank, minus whatever has run since it started. */
   function clockLeft(st, color){
+    if (paceOn(st, color)) return Math.max(0, paceLeft());
     var ms = clockBankOf(st, color);
     if (clockRunAt && clockSide(st) === color) ms -= (Date.now() - clockRunAt);
     return Math.max(0, ms);
@@ -1578,11 +1582,60 @@ body_class: theme-hall
      for a pause — crediting it when the tab is hidden would hand out free time for looking
      away. And a bank that reached zero gets nothing: you do not earn 5s for flagging. */
   function clockBank(st, moved){
-    var tc = tcOf(st);
-    if (!tc || !clockRunAt) { clockRunAt = 0; return; }
-    var color = clockSide(st), left = clockLeft(st, color);
+    var tc = tcOf(st), color = clockSide(st), paced = paceOn(st, color);
+    if (!tc || (!clockRunAt && !paced)) { clockRunAt = 0; return; }
+    var left = clockLeft(st, color);
+    if (paced) { botPace.ran = paceRan(); if (moved) botPace = null; }
     st[clockKey(color)] = left + ((moved && left > 0) ? tc.inc : 0);
     clockRunAt = 0;
+  }
+  /* ⭐ THE REGULAR'S THINK ON A CLOCK (his 12-17: "random think-times where the opponent pauses three seconds, but the
+     clock moves 5 or 10 or 20 or 30 seconds or anywhere in between. During time pressure, have them act accordingly.
+     As natural as possible"). What the move costs it is PJCCThinkTime.spend, decided as it starts by the position, never
+     by the move it finds; you watch PJCCThinkTime.pause of it while its clock runs spend/pause times real time, then
+     real time till the answer is in. ⚠ THE TOWN'S TABLE IS THE SAME (ui/chess_table.gd _pace_for): test:town.
+     ⚠ NOT BEFORE THE FIRST MOVE: the stopwatch does not run then, and a pause that never runs never ends. */
+  var botPace = null;   // {tok, st, spend, pause (ms), from, ran (ms run before this stretch), held, timer, kind}
+  function paceOn(st, color){
+    return !!botPace && botPace.st === st && botPace.tok === botSeq && color === botSide(st) && clockSide(st) === color;
+  }
+  function paceRan(){ return botPace.ran + (clockRunAt ? Date.now() - clockRunAt : 0); }
+  function paceLeft(){
+    var t = paceRan(), pz = botPace.pause;
+    return botPace.from - ((pz > 0 ? botPace.spend * Math.min(1, t / pz) : 0) + Math.max(0, t - pz));
+  }
+  function botPaceFor(st, S, tok, book){
+    var tc = tcOf(st), T = window.PJCCThinkTime;
+    if (!tc || !T || botClockOff(st) || isStudy(st) || plyCount(st.moves) === 0) return null;
+    var kind = '';
+    try {
+      var L = C.legalMoves(S);
+      kind = L.length <= 1 ? 'forced' : '';
+      if (!kind && S.took >= 0 && L.some(function (m) { return m.to === S.took; })) kind = 'recapture';
+    } catch (e) {}
+    if (!kind && book) kind = 'book';
+    var from = clockBankOf(st, botSide(st));
+    var spend = T.spend({ base: tc.ms, inc: tc.inc, left: from }, S.full || 1, kind, countMen(S) || 32, botDeep(st, S),
+                        (BOTS[st.bot] && BOTS[st.bot].movetime) || 400, T.z());
+    return { tok: tok, st: st, spend: spend, pause: Math.round(T.pause(spend) * 1000), from: from, ran: 0,
+             held: null, timer: 0, kind: kind };
+  }
+  /* The answer waits out the pause, on the clock's own running time (a cut, a hidden tab or the sandbox stops both). */
+  function botHold(tok, st, land){
+    if (!botPace || botPace.tok !== tok || botPace.st !== st) return land();
+    botPace.held = land;
+    paceCheck();
+  }
+  function paceCheck(){
+    var pc = botPace;
+    if (!pc || !pc.held) return;
+    clearTimeout(pc.timer);
+    if (pc.tok !== botSeq || botCur !== pc.st) { botPace = null; return; }
+    var rest = pc.pause - paceRan();
+    if (rest > 0) { pc.timer = setTimeout(paceCheck, Math.max(16, Math.min(rest, 250))); return; }
+    var land = pc.held;
+    pc.held = null;
+    land();
   }
   /* ── RUN, OR DON'T ────────────────────────────────────────────────────────────────
      One place decides. Called from botRender (so every state change re-asks), from the
@@ -3416,13 +3469,18 @@ body_class: theme-hall
        ⚠ The turn guard in studyMove() is the second lock on the same door. */
     var dev = studyMove(st, S);
     if (dev) {
+      botPace = botPaceFor(st, S, tok, true);
       st.studied = dev.fav;                                // remembered so the board can say it once
-      botThinking = false;
-      clockBank(st, true);                                 // his think comes off his own clock
-      var duci = C.nameFromSq(dev.mv.from) + C.nameFromSq(dev.mv.to) + (dev.mv.promo || '');
-      st.moves = ((st.moves || '') + ' ' + duci).trim();
-      botSave(st);
-      return botRender();
+      if (botPace) { botThinking = true; botRender(); }
+      return botHold(tok, st, function () {
+        if (tok !== botSeq || botCur !== st) return;
+        botThinking = false;
+        clockBank(st, true);                               // his think comes off his own clock
+        var duci = C.nameFromSq(dev.mv.from) + C.nameFromSq(dev.mv.to) + (dev.mv.promo || '');
+        st.moves = ((st.moves || '') + ' ' + duci).trim();
+        botSave(st);
+        botRender();
+      });
     }
 
     /* ⭐ HIS SYSTEM, AFTER THE DEVIATION AND BEFORE THE ENGINE. The order is the meaning:
@@ -3437,6 +3495,7 @@ body_class: theme-hall
        the squares they always use does not think about it; the thinking starts when the
        position stops being about development, and you can feel exactly where that was. */
     var sysMv = botSystemMove(st, S);
+    botPace = botPaceFor(st, S, tok, !!sysMv);
     if (sysMv) {
       /* ⛑⛑ FAST, BUT NOT INSTANT, AND THE FIRST VERSION WAS INSTANT. Committing synchronously
          meant the reply landed in the same tick as your move, so clockBank() banked ~0ms and
@@ -3448,9 +3507,9 @@ body_class: theme-hall
          a London move out in 120ms, the CEO takes closer to half a second over a main line —
          so you can feel the difference between a man playing his setup and a man thinking,
          and the moment the search starts is unmistakable. */
-      var wait = Math.max(120, Math.round((bot.movetime || 300) * 0.35));
+      var wait = botPace ? 0 : Math.max(120, Math.round((bot.movetime || 300) * 0.35));
       botThinking = true; botRender();
-      setTimeout(function () {
+      setTimeout(function () { botHold(tok, st, function () {
         /* ⚠ THE SAME STALE GUARD THE ENGINE'S .then CARRIES. Get up from the table during
            the wait and this reply belongs to a game you are no longer in. */
         if (tok !== botSeq || botCur !== st) return;
@@ -3460,7 +3519,7 @@ body_class: theme-hall
         st.moves = ((st.moves || '') + ' ' + suci).trim();
         botSave(st);
         botRender();
-      }, wait);
+      }); }, wait);
       return;
     }
     /* ⭐ THE MOMENT HE LEAVES IT, WRITTEN DOWN ONCE. Everything below this line is the engine
@@ -3476,7 +3535,8 @@ body_class: theme-hall
 
     botThinking = true; botRender();
     PJCCGauntletEngine.move(S, botDial(bot, st, S))
-      .then(function (mv) {
+      .then(function (mv) { botHold(tok, st, function () { botAnswered(mv); }); });
+    function botAnswered(mv) {
         if (tok !== botSeq || botCur !== st) return;   // left the table — drop the reply
         botThinking = false;
         /* ── THE DIAL TURNS ──────────────────────────────────────────────────────
@@ -3559,7 +3619,7 @@ body_class: theme-hall
           } catch (e) {}
         }
         botRender();
-      });
+    }
   }
 
   /* Men left on the board — the endgame trigger, and cheap enough to run per move. */

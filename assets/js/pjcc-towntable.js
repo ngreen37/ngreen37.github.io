@@ -12,9 +12,10 @@
  *
  *  window.PJCCTownTable — a synchronous door, because the town calls it from an iframe:
  *    begin(key)    -> 'ok' | 'none'   a new game against that seat; Stockfish boots in the background
- *    think(json)   -> ticket | ''     json {key, fen0, moves, clock: {left, inc} | null, study, off, elo, sys}; their side
- *                                     to move. ⭐ off: OFF-SCRIPT (a dog's opening they did not know, the town's DogBook):
+ *    think(json)   -> ticket | ''     json {key, fen0, moves, clock: {left, inc} | null, study, off, elo, sys, paced}; their
+ *                                     side to move. ⭐ off: OFF-SCRIPT (a dog's opening they did not know, the town's DogBook):
  *                                     their system dropped, at `elo`. sys: the system they play instead of their own.
+ *                                     ⭐ paced: the town holds the answer for its own pause (TablePace), so none here.
  *    take(ticket)  -> '' until they have moved, then JSON {uci, cp?, sys}
  *    finish(json)  -> 'ok'            json {key, side, result, moves, clean, study}: the site's own records
  */
@@ -120,7 +121,7 @@
         var mv = sm ? C().findMove(S, sm.from, sm.to, sm.promo || null) : null;
         if (mv) {
           setTimeout(function () { ready[tok] = { uci: uci(mv), sys: true }; },
-                     Math.max(120, Math.round((s.movetime || 300) * 0.35)));
+                     q.paced ? 0 : Math.max(120, Math.round((s.movetime || 300) * 0.35)));
           return tok;
         }
       } catch (e) {}
@@ -132,7 +133,7 @@
       }
       /* ⚠ NEVER FASTER THAN HIS OWN PACE: under 1400 the negamax answers in a few ms, and a reply that lands in the
          frame your move did reads as a machine, not somebody across the board. */
-      var wait = Math.min(s.movetime || 300, 650) - (Date.now() - t0);
+      var wait = q.paced ? 0 : Math.min(s.movetime || 300, 650) - (Date.now() - t0);
       var land = function () { ready[tok] = mv ? { uci: uci(mv), cp: mv.evalCp, sys: false } : { uci: '', sys: false }; };
       if (wait > 0) setTimeout(land, wait); else land();
     }, function () { ready[tok] = { uci: '', sys: false }; });

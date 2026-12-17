@@ -629,7 +629,10 @@ const BOT = 'maxwell';
      the game does — on the first move — because the alternative is that sitting down and
      reading the bench for two minutes flags you before you have played a move. It is also
      what chess.com's bots do. Pinned down here so it cannot be quietly "fixed" into a room
-     that punishes arriving. */
+     that punishes arriving.
+     ⚠ THE REGULAR'S DICE PINNED LOW (PJCCThinkTime.z, his 12-17 think times): its move then costs its clock the floor,
+     0.5 s at a full clock, and the punch order below can tell its think from yours. */
+  await p.evaluate(() => { window.PJCCThinkTime.z = () => -2.5; });
   await playOne(1400);
   ck = await clockState();
   ok('⭐ the move that STARTS the game is free — the clock starts with it, not before it',
@@ -640,14 +643,14 @@ const BOT = 'maxwell';
   /* ⚠⚠ AND NOW THE PUNCH ORDER, WHICH IS THE BUG THIS SECTION EXISTS FOR. `clockSide()`
      reads the ply count, so the instant a move is appended it names the OTHER player —
      banking after the append instead of before would charge your think to your opponent,
-     and every total on screen would still look perfectly plausible. Maxwell answers in
-     ~120ms, so a 1.4s think of ours is unmistakably ours. */
+     and every total on screen would still look perfectly plausible. Maxwell's book move costs him
+     the 0.5 s floor, so a 1.4s think of ours is unmistakably ours. */
   const wBefore = ck.mw, bBefore = ck.mb;
   await playOne(1400);
   ck = await clockState();
   const spentW = wBefore - ck.mw, spentB = bBefore - ck.mb;
   ok('⚠⚠ the time you spent thinking came off YOUR clock, not the regular\'s',
-     spentW >= 1000 && spentB < 1000,
+     spentW >= 1000 && spentB >= 450 && spentB < 1000,
      'you spent ' + spentW + 'ms · ' + BOT + ' spent ' + spentB + 'ms');
 
   /* ⚠⚠ THE ANALYSIS BOARD PAUSES IT — a deliberate refusal to charge twice. Opening the
@@ -855,6 +858,36 @@ const BOT = 'maxwell';
   ck = await clockState();
   ok('⭐ a fast move under 5+1 leaves you with MORE than you started with',
      ck.mw > 300000, 'you have ' + ck.mw + 'ms — started at 300000');
+
+  /* ══ 10b′. THE REGULAR THINKS LIKE A PERSON (his 12-17) ══════════════════════════════
+     "Have random think-times where the opponent pauses three seconds, but the clock moves 5 or 10 or 20 or 30 seconds
+     or anywhere in between. During time pressure, have them act accordingly." Its dice pinned high: a reply you watch
+     for three seconds at most costs its clock over twice that, and with five seconds left 1.8 s at most under 5+1
+     (0.18 of what is left and 0.9 of the increment), so it never flags. Timed from your move to its reply. */
+  const regularThinks = async (z, ply) => {
+    await p.evaluate((zz) => { window.PJCCThinkTime.z = () => zz; }, z);
+    const b0 = (await clockState()).mb, t0 = Date.now();
+    await fastMove();
+    for (let i = 0; i < 120 && (await moves()).split(/\s+/).filter(Boolean).length < ply; i++) await sleep(50);
+    const c1 = await clockState();
+    return { wall: Date.now() - t0, cost: b0 - c1.mb + 1000, done: c1.done, n: c1.moves.split(/\s+/).length };
+  };
+  await waitPlies(4);
+  const th = await regularThinks(2.5, 6);
+  ok('⭐ the regular thinks on its clock like a person: three seconds to watch, far more off its clock',
+     th.n === 6 && th.wall <= 3500 && th.cost >= 2 * th.wall && th.cost >= 5000,
+     'you waited ' + th.wall + 'ms · it spent ' + th.cost + 'ms of its clock');
+  await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('pjcc.park.bot.v1'));
+    s.mb = 5000;
+    localStorage.setItem('pjcc.park.bot.v1', JSON.stringify(s));
+  });
+  await p.goto(URL + '?table=' + BOT, { waitUntil: 'networkidle2' });
+  await sleep(300);
+  const tp = await regularThinks(2.5, 8);
+  ok('⭐ …and with five seconds left it hurries, and does not flag',
+     tp.n === 8 && !tp.done && tp.cost <= 1950,
+     'it spent ' + tp.cost + 'ms of its five seconds in ' + tp.wall + 'ms');
 
   /* ══ 10c. THE BOARD DOES NOT MOVE WHEN A CAPTION ARRIVES (2026-09-02) ═══════════
      Nate: *"after one move the board moved down to fit the line 'Queen's gambit' and moved

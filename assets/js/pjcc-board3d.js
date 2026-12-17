@@ -40,13 +40,13 @@
   var TOPPLE = 0.32;               // seconds a taken piece takes to fall
   var SLIDE = 0.16;                // seconds a move takes to cross the board
   var CARD_AFTER = 0.5;            // a mate's cut holds the game's card this long, and no longer
-  // zoom: the flat board's; push: the 3D camera's. ⚠ CUT FOUR TIMES, HIS EACH TIME: a capture's on 11-11 ("It is too
-  // intense."), every close-up on 11-20 ("way too strong: scale it back by 50%"), on 11-23 ("an additional 50%") and on
-  // 11-24 ("another 33%", from the Campaign)
+  // zoom: the flat board's; push: the 3D camera's; reach: the share of the whole move it makes, its turn onto the square
+  // included. ⚠ CUT FIVE TIMES, HIS EACH TIME: how far each comes in on 11-11, 11-20, 11-23 and 11-24; then a capture's
+  // on 12-17 ("cut it down by 50% at least"): its turn onto the square, never cut, slid the board up to 256 px.
   var CUTS = {
-    capture: { secs: 0.40, zoom: 1.025125, push: 1.05234375, turn: 0.0, circle: 0.0 },
-    check: { secs: 0.45, zoom: 1.03685, push: 1.0879375, turn: 0.0, circle: 0.0 },
-    mate: { secs: 1.60, zoom: 1.067, push: 1.125625, turn: 0.06, circle: 0.35 },
+    capture: { secs: 0.40, zoom: 1.025125, push: 1.05234375, turn: 0.0, circle: 0.0, reach: 0.3 },
+    check: { secs: 0.45, zoom: 1.03685, push: 1.0879375, turn: 0.0, circle: 0.0, reach: 1.0 },
+    mate: { secs: 1.60, zoom: 1.067, push: 1.125625, turn: 0.06, circle: 0.35, reach: 1.0 },
   };
   var TALL = { K: 1.65, Q: 1.39, B: 1.34, N: 1.278, R: 1.07, P: 0.97 };
   // ⭐ EACH MODEL IS ONE PIECE FOR BOTH SIDES, worn in LIGHT or DARK: his pawn that bows in defeat (11-18), his bishop and
@@ -922,7 +922,7 @@
   P.envelope = function () {
     var c = CUTS[this.cut.kind], f = Math.max(0, Math.min(1, this.cut.t / c.secs)), mate = this.cut.kind === 'mate';
     var rise = mate ? 0.2 : 0.3, fall = mate ? 0.2 : 0.35;
-    var a = f < rise ? smooth(f / rise) : (f > 1 - fall ? smooth((1 - f) / fall) : 1);
+    var a = (f < rise ? smooth(f / rise) : (f > 1 - fall ? smooth((1 - f) / fall) : 1)) * c.reach;
     return { c: c, f: f, a: a, mate: mate };
   };
   // The flat board's camera in a cut, as the game's stage: [a, b, c, d, e, f] in the board's own pixels, or null.

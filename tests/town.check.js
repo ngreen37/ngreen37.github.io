@@ -6904,7 +6904,7 @@ const server = http.createServer((req, res) => {
             '⛑⛑ ENGINE PROPOSES, REFEREE DISPOSES: their move is played only if the table\'s own rules find it, and one they do not is handed to the stand-in');
           ok(/const TAKEBACKS := 1/.test(tabT) && /if phase != PLAY or result != "" or tb_used >= TAKEBACKS/.test(fnGd(tabT, '_takeback'))
              && /_end\("0-1" if turn == "w" else "1-0"/.test(fnGd(tabT, '_process'))
-             && /left\[turn\] = maxf\(0\.0, float\(left\[turn\]\) - minf\(delta, 0\.25\) \* 1000\.0\)/.test(fnGd(tabT, '_process')),
+             && /var dt := minf\(delta, 0\.25\)[\s\S]*_pace\["t"\] = float\(_pace\.t\) \+ dt[\s\S]*left\[turn\] = maxf\(0\.0, float\(left\[turn\]\) - dt \* 1000\.0\)/.test(fnGd(tabT, '_process')),
             '…one takeback a game, as at the Park Tables, and a flag is a loss  (his: "flagging is a loss")',
             '⚠ and a pause is nobody\'s time: a frame charges a quarter second at most, so the first one back from a hidden tab or the program\'s menu cannot flag you');
           const canonT = fs.readFileSync(path.join(ROOT, '_sass/_pjcc-22-chess-canon.scss'), 'utf8');
@@ -6936,7 +6936,7 @@ const server = http.createServer((req, res) => {
              && /window\.parent\.PJCCTownTable/.test(brT),
             '⭐ on the web the site\'s own brain plays the regular: the page loads the door after the referee, the engine, the systems and the dial, and hands it each seat\'s pace');
           const ttT = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-towntable.js'), 'utf8');
-          const ptThinkT = (PT.match(/function botThinkFor\(b, st, S\)\{[\s\S]*?\n  \}/) || [''])[0];
+          const ptThinkT = (PT.match(/function botThinkFor\(b, st, S\)\{[\s\S]*?\n  \}/) || [''])[0] + (PT.match(/function botDeep\(st, S\)\{[\s\S]*?\n  \}/) || [''])[0];
           const keyT = ['Math.min(base * 2.5, left / 8)', 'Math.min(base, left / 30)', 'Math.max(150, Math.floor(Math.min(want, left - 800)))', '(n >= 2 && n <= 4)'];
           const cpP = /var CP_LOSING = (-?\d+);[\s\S]*?var CP_SWING\s+= (-?\d+);/.exec(PT), cpD = /var CP_LOSING = (-?\d+);[\s\S]*?var CP_SWING\s+= (-?\d+);/.exec(ttT);
           ok(keyT.every((l) => ptThinkT.includes(l) && ttT.includes(l)) && !!cpP && !!cpD && cpP[1] === cpD[1] && cpP[2] === cpD[2]
@@ -7010,6 +7010,97 @@ const server = http.createServer((req, res) => {
              && /if _sf\.score\(\) != null:\s*\n\t+answered_cp = int\(_sf\.score\(\)\)\s*\n\t+_cps\.append\(answered_cp\)/.test(fnGd(brT, '_process')),
             '…for as long as the site\'s thinkFor says: the same pace, thirtieth, 2.5 times and eighth, the same two pawns down and the same swing, off its own scores',
             cpG ? cpG[1] + ' / ' + cpG[2] : 'no constants');
+          /* ⭐ THEIR THINK ON A CLOCK  (his 12-17: "random think-times where the opponent pauses three seconds, but the clock
+             moves 5 or 10 or 20 or 30 seconds or anywhere in between. During time pressure, have them act accordingly. As
+             natural as possible"): the town's TablePace.spend and pause and the site's pjcc-think-time.js, number for number */
+          const ttkT = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-think-time.js'), 'utf8');
+          const TTK = require(path.join(ROOT, 'assets/js/pjcc-think-time.js'));
+          const normK = (t) => (t || '').replace(/"/g, '').replace(/\s+/g, '').replace(/-?\d+(\.\d+)?/g, (x) => String(Number(x)));
+          const kOf = (src, re) => normK((re.exec(src) || [])[1]);
+          const kNames = ['PEAK_S', 'PEAK_INC', 'PEAK_EXP', 'RAMP', 'ENDGAME_MEN', 'ENDGAME', 'STYLE', 'PRESS', 'KIND', 'DEEP', 'SPREAD', 'CAP', 'FLOOR', 'PAUSE'];
+          const kOff = kNames.filter((n) => {
+            const g = kOf(paceT, new RegExp('const ' + n + ' := (\\[[^\\]]*\\]|\\{[^}]*\\}|-?[\\d.]+)'));
+            return !g || g !== kOf(ttkT, new RegExp('\\b' + n + ' = (\\[[^\\]]*\\]|\\{[^}]*\\}|-?[\\d.]+)'));
+          });
+          const etT = gdTxt('tests/engine_test.gd');
+          const rowsK = [...etT.matchAll(/\["([^"]*)", \{ "base": (\d+), "inc": (\d+), "left": (\d+) \}, (\d+), "([a-z]*)", (\d+), (true|false), (\d+), (-?[\d.]+), (\d+), ([\d.]+)\],/g)];
+          const rowOff = rowsK.filter((m) => {
+            const sp = TTK.spend({ base: +m[2], inc: +m[3], left: +m[4] }, +m[5], m[6], +m[7], m[8] === 'true', +m[9], +m[10]);
+            return sp !== +m[11] || Math.abs(TTK.pause(sp) - +m[12]) >= 0.0005;
+          });
+          ok(kOff.length === 0 && rowsK.length >= 20 && rowOff.length === 0 && /^[^#\n]*bash "\$S\/engine\.sh"/m.test(suiteT)
+             && /static func spend\(clock: Dictionary, n: int, kind: String, men: int, is_deep: bool, pace: int, z: float\) -> int:/.test(paceT)
+             && /if inc <= 0\.0:\s*\n\t\tcap = minf\(cap, left \/ CAP\[4\]\)/.test(fnGd(paceT, 'spend')) && /if \(inc <= 0\) cap = Math\.min\(cap, left \/ CAP\[4\]\);/.test(ttkT),
+            '⭐⭐ THEIR THINK ON A CLOCK  (his 12-17: "random think-times where the opponent pauses three seconds, but the clock moves 5 or 10 or 20 or 30 seconds or anywhere in between. During time pressure, have them act accordingly"): what a move costs their clock, fitted on 1.2 million Lichess games, and the pause you watch, the town\'s and the site\'s number for number (engine.sh works ' + rowsK.length + ' cases in the town, and here the site\'s copy answers each the same)',
+            kOff.length ? 'constants off: ' + kOff.join(' ') : (rowOff.length ? 'cases off: ' + rowOff.map((m) => m[1]).join(' · ') : kNames.length + ' constants · ' + rowsK.length + ' cases'));
+          /* a thousand games of sixty moves at every clock either room offers, the brain's own 120-320 ms on top: none flags,
+             a pause is three seconds at most and never longer than what it cost, and a blitz middlegame spreads as people's do */
+          let seedK = 20261217;
+          const rndK = () => ((seedK = (seedK * 1103515245 + 12345) % 2147483648) / 2147483648);
+          const zK = () => Math.max(-2.5, Math.min(2.5, Math.sqrt(-2 * Math.log(1 - rndK())) * Math.cos(2 * Math.PI * rndK())));
+          const simK = (base, inc) => {
+            const r = { flags: 0, mid: 0, ge10: 0, ge20: 0, over: 0, worst: 0, low: [], high: [] };
+            for (let g = 0; g < 1000; g++) {
+              let left = base;
+              for (let n = 1; n <= 60; n++) {
+                const u = rndK(), kind = n <= 6 && u < 0.7 ? 'book' : (u < 0.12 ? 'recapture' : (u < 0.15 ? 'forced' : ''));
+                const sp = TTK.spend({ base, inc, left }, n, kind, Math.max(6, 32 - Math.floor(n * 0.45)), rndK() < 0.2, 1000, zK());
+                const pz = TTK.pause(sp) * 1000, lat = 120 + rndK() * 200;
+                if (pz > sp + 1e-6) r.over++;
+                r.worst = Math.max(r.worst, pz);
+                (left <= 20000 ? r.low : r.high).push(sp);
+                left -= sp + Math.max(0, lat - pz);
+                if (left <= 0) { r.flags++; break; }
+                left += inc;
+                if (n >= 16 && n <= 25 && !kind) { r.mid++; if (sp >= 10000) r.ge10++; if (sp >= 20000) r.ge20++; }
+              }
+            }
+            return r;
+          };
+          const clocksK = { '1+0': [60000, 0], '2+1': [120000, 1000], '5+0': [300000, 0], '5+1': [300000, 1000], '10+0': [600000, 0], '10+5': [600000, 5000] };
+          const simR = {};
+          for (const [k, [b, i]] of Object.entries(clocksK)) simR[k] = simK(b, i);
+          const meanK = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+          const b5 = simR['5+1'], ten = simR['10+0'];
+          ok(Object.values(simR).every((r) => r.flags === 0 && r.over === 0 && r.worst <= 3000)
+             && b5.ge10 / b5.mid >= 0.15 && b5.ge10 / b5.mid <= 0.35 && b5.ge20 / b5.mid >= 0.03 && b5.ge20 / b5.mid <= 0.12
+             && ten.ge20 / ten.mid >= 0.05 && meanK(b5.low) * 2 < meanK(b5.high),
+            '…and over a thousand sixty-move games at each of 1+0, 2+1, 5+0, 5+1, 10+0 and 10+5 none flags, you never watch more than three seconds or longer than the move cost, a 5+1 middlegame takes 10 s or more a quarter of the time and 20 s or more one move in fifteen, and with under twenty seconds left they hurry (people go 2.8 times as fast there at 5+0)',
+            Object.entries(simR).map(([k, r]) => k + ' ' + r.flags).join(' · ') + ' flagged · 5+1: ' + Math.round(100 * b5.ge10 / b5.mid) + '% ≥10 s, ' + (100 * b5.ge20 / b5.mid).toFixed(1) + '% ≥20 s, ' + Math.round(meanK(b5.low)) + ' ms a move under 20 s left against ' + Math.round(meanK(b5.high)) + ' · 10+0: ' + (100 * ten.ge20 / ten.mid).toFixed(1) + '% ≥20 s');
+          const pfG = fnGd(tabT, '_pace_for'), prG = fnGd(tabT, '_process');
+          ok(/_pace = _pace_for\(off\)\s*\n\t_brain\.paced = not _pace\.is_empty\(\)/.test(fnGd(tabT, '_their_turn'))
+             && /if not _clock_on\(\) or not puzzle\.is_empty\(\) or lesson != "":\s*\n\t\treturn \{\}/.test(pfG)
+             && /var kind := "forced" if legal\.size\(\) <= 1 else ""/.test(pfG) && /if int\(x\.to\) == took:\s*\n\t\t\t\tkind = "recapture"/.test(pfG)
+             && /if own != "" and not TableSystems\.next\(own, S, moves\)\.is_empty\(\):\s*\n\t\t\tkind = "book"/.test(pfG)
+             && /TablePace\.spend\(\{ "base": int\(CLOCKS\[clock_i\]\["base"\]\), "inc": inc, "left": from \}, int\(S\.get\("full", 1\)\), kind,\s*\n\t\tmen, TablePace\.deep\(S, _brain\.cps\(\)\), _brain\._pace\(key\), clampf\(randfn\(0\.0, 1\.0\), -2\.5, 2\.5\)\)/.test(pfG)
+             && /if _paced\(\):\s*\n\t\t_pace\["uci"\] = uci\s*\n\t\treturn\s*\n\t_theirs\(m\)/.test(fnGd(tabT, '_on_moved'))
+             && /var cost := \(float\(_pace\.spend\) \* minf\(1\.0, t \/ p\) if p > 0\.0 else 0\.0\) \+ maxf\(0\.0, t - p\) \* 1000\.0\s*\n\t\t\tleft\[turn\] = maxf\(0\.0, float\(_pace\.from\) - cost\)/.test(prG)
+             && /if paced and str\(_pace\.uci\) != "" and float\(_pace\.t\) >= float\(_pace\.pause\):\s*\n\t\t\t_theirs\(/.test(prG)
+             && /"seed": idea_seed,\s*\n\t\t\t"paced": paced \}/.test(brT) && /_sf_floor = 0 if paced else mini\(_pace\(key\), 650\)/.test(brT)
+             && /var floor_ms := 0 if paced else MIN_MS/.test(brT) && /var wait = q\.paced \? 0 : Math\.min\(s\.movetime \|\| 300, 650\)/.test(ttT)
+             && /\btablepace\b/.test(suiteT),
+            '⭐ …at the town\'s table: decided as they start to think, by the position (a forced move, a recapture, their book, their move number, the men left, a deep one, their pace), never by the move they find; their answer held till the pause is up while their clock runs at the spend, and no brain keeps a floor of its own under it (probed: tablepace, their own dice, 30 s seen for 3, a recapture, a forced move, 5 s left)');
+          /* ⭐ "IT LAGS A BIT DURING MAKING MOVES" (his 12-17): measured in Chrome, your press held the whole think (45-140 ms on
+             the site's door, 0.7-2.3 s on the trial's stand-in, whose 2048 nodes between looks at its deadline took 1.5-3 s
+             there); now the brain is asked once your move has landed and its cut is over, inside their pause */
+          ok(/if anim\.is_empty\(\) and _cut\.is_empty\(\):\s*\n\t\t_ask\(\)\s*\n\telse:\s*\n\t\t_ask_due = moves\.size\(\)/.test(fnGd(tabT, '_their_turn'))
+             && /if _ask_due >= 0 and _ask_due == moves\.size\(\) and thinking and anim\.is_empty\(\) and _cut\.is_empty\(\) and phase == PLAY:\s*\n\t\t_ask\(\)/.test(fnGd(tabT, '_process'))
+             && /const WEB_MS := 300/.test(brT) && /if OS\.has_feature\("web"\):\s*\n\t\tpersona\["time_ms"\] = mini\(int\(persona\["time_ms"\]\), WEB_MS\)\s*\n\t\tcall_deferred\("_answer"/.test(brT)
+             && /if \(_nodes & 63\) == 0 and Time\.get_ticks_msec\(\) > _deadline:/.test(aiT)
+             && /tablemove:e2e4;num:ChessTable:_ask_due:=1;tablepace:2:own/.test(gdTxt('tests/cases.sh')),
+            '⭐ …and your move is never held up by their think (his 12-17: "it lags a bit during making moves"): their brain is asked once your piece has landed and its cut is over, inside their pause, and on the web the stand-in looks at its deadline every 64 nodes and keeps to 300 ms (measured in Chrome: a press 26-47 ms where it was 45-140 on the site and 0.7-2.3 s in the trial; probed: asked only after the slide)');
+          const ptPace = (PT.match(/function botPaceFor\(st, S, tok, book\)\{[\s\S]*?\n  \}/) || [''])[0];
+          ok(PT.indexOf("/assets/js/pjcc-think-time.js'") > PT.indexOf("/assets/js/pjcc-chess.js'")
+             && /if \(dev\) \{\s*\n\s*botPace = botPaceFor\(st, S, tok, true\);/.test(PT)
+             && /var sysMv = botSystemMove\(st, S\);\s*\n\s*botPace = botPaceFor\(st, S, tok, !!sysMv\);\s*\n\s*if \(sysMv\) \{/.test(PT)
+             && /kind = L\.length <= 1 \? 'forced' : '';/.test(ptPace) && /kind = 'recapture';/.test(ptPace) && /if \(!kind && book\) kind = 'book';/.test(ptPace)
+             && /T\.spend\(\{ base: tc\.ms, inc: tc\.inc, left: from \}, S\.full \|\| 1, kind, countMen\(S\) \|\| 32, botDeep\(st, S\),/.test(ptPace)
+             && /if \(!tc \|\| !T \|\| botClockOff\(st\) \|\| isStudy\(st\) \|\| plyCount\(st\.moves\) === 0\) return null;/.test(ptPace)
+             && /if \(paceOn\(st, color\)\) return Math\.max\(0, paceLeft\(\)\);/.test(PT) && /if \(paced\) \{ botPace\.ran = paceRan\(\); if \(moved\) botPace = null; \}/.test(PT)
+             && /return botHold\(tok, st, function \(\) \{/.test(PT) && /setTimeout\(function \(\) \{ botHold\(tok, st, function \(\) \{/.test(PT)
+             && /\.then\(function \(mv\) \{ botHold\(tok, st, function \(\) \{ botAnswered\(mv\); \}\); \}\);/.test(PT)
+             && /var wait = botPace \? 0 : Math\.max\(120,/.test(PT),
+            '⭐ …and at the Park Tables the same, the site matching the game: its deviation, its system and its engine each held through the pause on the clock\'s own running time, its clock read and banked at the spend, never before the first move or in a study (test:parktables watches one: three seconds to watch, over twice that off its clock, and hurrying at five seconds left)');
           /* ⭐ THEIR SYSTEMS OFF THE WEB  (his, 2026-10-28: "toward 1.0"): the site's pjcc-systems.js, ported once */
           const tsT = rd('table_systems.gd');
           const sysJ = require(path.join(ROOT, 'assets/js/pjcc-systems.js')).SYS;
@@ -7038,9 +7129,9 @@ const server = http.createServer((req, res) => {
           const sysB = fnGd(brT, 'think');
           ok(atB('if not _web and not stand_in and not study and not off:') > atB('if _web and not stand_in:')
              && atB('if not _web and not stand_in and not study and not off:') < atB('if not _web and not stand_in and elo >= ENGINE_FROM and _sf != null:')
-             && /var wait := maxi\(120, roundi\(float\(GameState\.ladder\.seat_ms\(key\)\) \* 0\.35\)\)/.test(sysB)
-             && /Math\.max\(120, Math\.round\(\(s\.movetime \|\| 300\) \* 0\.35\)\)/.test(ttT),
-            '…first, before Stockfish or the stand-in thinks, as the web brain plays it: fast but not instant (a third of their pace), and never in a study');
+             && /var wait := 0 if paced else maxi\(120, roundi\(float\(GameState\.ladder\.seat_ms\(key\)\) \* 0\.35\)\)/.test(sysB)
+             && /q\.paced \? 0 : Math\.max\(120, Math\.round\(\(s\.movetime \|\| 300\) \* 0\.35\)\)/.test(ttT),
+            '…first, before Stockfish or the stand-in thinks, as the web brain plays it: fast but not instant (a third of their pace), never in a study, and on a clock the table\'s own pause instead');
           ok(/^[^#\n]*bash "\$S\/engine\.sh"/m.test(suiteT) && /\btablesf\b/.test(suiteT) && /\btablesfnone\b/.test(suiteT),
             '…and the suite plays it: engine.sh against the real Stockfish (every pace branch, a mate in one, a stopped search, nothing left running), and a game at Robert\'s table with it and without it');
           /* ⛔ FROM 800 A TRADE IS FINISHED, OFF THE WEB AS ON IT (his 12-10). The site's own: tests/takeback.check.js. */
@@ -7094,10 +7185,10 @@ const server = http.createServer((req, res) => {
           ok(/persona\.ideaSeed = st\.ideaSeed;\s*persona\.back = botBack\(st\);/.test(PT)
              && /function planFor\(persona, seed, list\) \{/.test(ttT) && /persona\.timeMs = ms; planFor\(persona, seed, list \|\| \[\]\);/.test(ttT)
              && /dialFor\(s, S, q\.clock \|\| null, q\.off \? \(\+q\.elo \|\| 0\) : 0, q\.seed, g\.list\)/.test(ttT)
-             && /"seed": idea_seed \}/.test(thinkB) && /persona\["time_ms"\] = 1500\n\tChessAI\.plan_for\(persona, idea_seed, moves\)/.test(thinkB)
+             && /"seed": idea_seed,\s*\n\t+"paced": paced \}/.test(thinkB) && /persona\["time_ms"\] = 1500\n\tChessAI\.plan_for\(persona, idea_seed, moves\)/.test(thinkB)
              && /moves\[moves\.size\(\) - 2\] if moves\.size\(\) >= 2/.test(plG) && /list\[list\.length - 2\]/.test(ttT)
              && /idea_seed = randi\(\)/.test(fnGd(tabT, '_start')) && /idea_seed = int\(g\.get\("idea_seed", randi\(\)\)\)/.test(fnGd(tabT, '_resume'))
-             && /"idea_seed": idea_seed \}\)/.test(fnGd(tabT, '_save')) && /_brain\.idea_seed = idea_seed\n\t_brain\.think\(/.test(fnGd(tabT, '_their_turn')),
+             && /"idea_seed": idea_seed \}\)/.test(fnGd(tabT, '_save')) && /_brain\.idea_seed = idea_seed\n\t_brain\.think\(/.test(fnGd(tabT, '_ask')),
             '⭐ …the seed drawn once a game and kept on the save, as the Park Tables keep theirs, and handed to whichever brain answers',
             'the stand-in\'s plan_for, the site\'s door (planFor), the Park Tables (botBack): its own last move is the one before yours');
           const resOf = (t) => [...(t || '').matchAll(/\[(\d+), \[([^\]]*)\]\]/g)].map((m) => m[1] + ':' + numsOf(m[2])).join(' ');
@@ -7108,7 +7199,7 @@ const server = http.createServer((req, res) => {
              && /^[^#\n]*bash "\$S\/ai\.sh"/m.test(suiteT),
             '⭐ off the web a lost game is resigned on the site\'s numbers: from ' + (cfG || '?') + ', the same chance per move by band and by score (tests/ai.sh plays it)',
             resG);
-          const omG = fnGd(tabT, '_on_moved'), vdG = fnGd(tabT, '_verdict');
+          const omG = fnGd(tabT, '_theirs'), vdG = fnGd(tabT, '_verdict');
           ok(/var v := _verdict\(\)\s*\n\t+if v == "resign":\s*\n\t+_end\("1-0" if side == "w" else "0-1", "%s resigned\." % who\)\s*\n\t+return\s*\n\t+_apply\(m\)/.test(omG)
              && /if v == "draw" and result == "":\s*\n\t+offer = moves\.size\(\)/.test(omG)
              && /_brain\.answered_cp == null/.test(vdG) && /not _concedes\(\)/.test(vdG) && /ChessAI\.verdict_for_elo\(_seat_elo\(\)/.test(vdG)
@@ -7724,7 +7815,7 @@ const server = http.createServer((req, res) => {
               fxOff.length ? 'not wired: ' + fxOff.join(' ') : '5 tables, ' + fxCases.length + ' cases');
             ok(/_now \+= delta[\s\S]*if not _fx\.frozen\(\):\s*\n\t\tif not _anim\.is_empty\(\):[\s\S]*if not _foes\.is_empty\(\):/.test(fnGd(mnT, '_process'))
                && !/frozen/.test(fnGd(nrT, '_process')) && !/frozen/.test(fnGd(ctT, '_process'))
-               && /left\[turn\] = maxf\(0\.0, float\(left\[turn\]\) - minf\(delta, 0\.25\) \* 1000\.0\)/.test(fnGd(ctT, '_process')),
+               && /left\[turn\] = maxf\(0\.0, float\(left\[turn\]\) - dt \* 1000\.0\)/.test(fnGd(ctT, '_process')),
               '⚠ …and the freeze never stops a clock: the mine holds the hop and the pieces\' answer through it, never the floor\'s clock; Notation Blitz\'s beat and the chess clock run on');
             const nrF2 = (n) => fnGd(nrT, n);
             ok(/var c := _unlean\(\(p - _o\) \/ _s\)/.test(nrF2('_square_at'))
@@ -7955,7 +8046,7 @@ const server = http.createServer((req, res) => {
               'placeholders, his': /⭐ PLACEHOLDERS, HIS TO CRAFT/.test(tsT) && /"frown": \[/.test(tsT) && /"smile": \[/.test(tsT),
               'calm, none': /if not REACT\.has\(kind\) or TableFX\.calm\(\) or not is_visible_in_tree\(\):\s*\n\t\treturn/.test(tsF('react')),
               'lean while they think': /thinking = true\s*\n\t_seat\.lean\(true\)/.test(ctF('_their_turn'))
-                && /_seat\.lean\(false\)\s*\n\tvar v := _verdict\(\)[\s\S]*?\n\t_apply\(m\)/.test(ctF('_on_moved')) && /_seat\.lean\(false\)/.test(ctF('_end')),
+                && /_seat\.lean\(false\)\s*\n\tvar v := _verdict\(\)[\s\S]*?\n\t_apply\(m\)/.test(ctF('_theirs')) && /_seat\.lean\(false\)/.test(ctF('_end')),
               'every move judged': /var before := S\s*\n\tS = _make\(S, m\)\s*\n\t_judge\(before, mover\)/.test(ctF('_apply'))
                 && /func _make\(s0: Dictionary, m: Dictionary\) -> Dictionary:\s*\n\treturn ChessRules\.make_move\(s0, m\)/.test(ctF('_make')),
               'only your move': /_face = TableJudge\.verdict\(before, S, side\) if mover == side and _walk\.is_empty\(\) else ""/.test(ctF('_judge')),
@@ -8088,7 +8179,8 @@ const server = http.createServer((req, res) => {
               'played in': /left_mine := DogBook\.moves_at\(GameState\.dogs\.level\(dog\)\)/.test(ctF('_walk_in'))
                 && /if kept >= know:\s*\n\t\t\t\t_off_left = DogBook\.OFF_MOVES/.test(ctF('_walk_in')),
               'off-script, under themselves': /elo = maxi\(int\(ChessAI\.LADDER_1400\[0\]\[0\]\), elo - DogBook\.OFF_ELO\)/.test(ctF('_their_turn'))
-                && /_brain\.think\(key, fen0, moves, elo, c, not study\.is_empty\(\), false, off, _their_sys\(str\(S\.turn\)\)\)/.test(ctF('_their_turn')),
+                && /_ask_args = \{ "elo": elo, "off": off \}/.test(ctF('_their_turn'))
+                && /_brain\.think\(key, fen0, moves, int\(_ask_args\.elo\), c, not study\.is_empty\(\), false, bool\(_ask_args\.off\), _their_sys\(str\(S\.turn\)\)\)/.test(ctF('_ask')),
               'the brain drops its system': /if not _web and not stand_in and not study and not off:/.test(tbT)
                 && /"off": off, "elo": elo if off else null, "sys": sys if sys != "" else null/.test(tbT),
               'and so does the site\'s': /if \(!q\.study && !q\.off && SYS\(\)\)/.test(ttJ) && /var id = q\.sys \|\| /.test(ttJ)
