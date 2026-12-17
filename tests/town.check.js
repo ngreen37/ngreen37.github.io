@@ -95,11 +95,12 @@ const TRIAL_FILE = path.join(ROOT, 'games/checker-house/index.html');
 const TRIAL_SRC = fs.existsSync(TRIAL_FILE) ? fs.readFileSync(TRIAL_FILE, 'utf8').replace(/\r\n/g, '\n') : '';
 const TRIAL_PAGE = '<!doctype html><meta charset="utf-8"><body>' + TRIAL_SRC.replace(/^---\n[\s\S]*?\n---\n/, '')
   .replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '')
-  .replace(/\{\{\s*"([^"]+)"\s*\|\s*relative_url\s*\}\}/g, '$1') + '</body>';
+  .replace(/\{\{\s*"([^"]+)"\s*\|\s*relative_url\s*\}\}/g, '$1') + '<input id="gd-email" type="email"></body>';
 const TRIAL_GAME = '<!doctype html><script>addEventListener("message", function (e) { if (e.data === "go") parent.postMessage("ct-trial-over", "*"); });</script>';
 const FORK_WRAP = '<!doctype html><meta charset="utf-8"><iframe src="/assets/games/pjcc_fork.html" style="width:480px;height:556px"></iframe>';
 
 let REAL_TRIAL = false;   // the frame gets the real build in place of the stand-in (the 0-wide check)
+const FILE_HITS = [];     // each fetch of the engine or the game, and from where
 const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.wasm': 'application/wasm' };
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
@@ -112,6 +113,7 @@ const server = http.createServer((req, res) => {
   if (url === '/games/checker-town/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end('<title>town</title>'); }
   const f = path.join(ROOT, url);
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+  if (/^\/assets\/games\/checker-town\/index\.(wasm|pck)$/.test(url)) FILE_HITS.push(path.basename(url) + (req.headers.origin ? ' from ' + req.headers.origin : ''));
   // ⚠ THE TRIAL'S FRAME HAS NO ORIGIN (sandboxed to its scripts): its fetches are cross-origin, as GitHub Pages allows
   res.writeHead(200, Object.assign({ 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' },
     url.startsWith('/assets/games/checker-town/') ? { 'Access-Control-Allow-Origin': '*' } : {}));
@@ -2876,9 +2878,9 @@ const server = http.createServer((req, res) => {
         ok(/@export var max_view: Vector2 = Vector2\.ZERO/.test(zone),
           '…and every other room is uncapped, which is what ZERO means');
       }
-      ok(/var ways: Array = \[\[true, true\]\] if k > 1\.4 else \[\[false, false\], \[true, false\], \[true, true\]\]/.test(zone)
-        && /"Ore %d"/.test(zone),
-        '\u26a0 the stat row folds in two when the window is narrow  (one row ran under the Journal tab), and in a frame too narrow for it beside the rating  (the trial\'s 832: "Board" ran into "RATING")');
+      ok(/for under in \[false, true\]:/.test(fnGd(zone, '_paint_hud')) && !/"Ore %d|"Energy %d|"Health %d/.test(zone)
+        && /var t := "Board %d\/%d" % \[GameState\.board\.army_count\(\), GameState\.board\.ROSTER\.size\(\)\]\s*if GameState\.challenge\.ceo_beaten:/.test(fnGd(zone, '_stat_line')),
+        '\u2b50 the top row is the board alone (his 12-16: "remove the ore, energy, and health stats from the main screen: it\'s too busy"), and in a frame too narrow for it beside the rating it gives way  (the trial\'s 832: "Board" ran into "RATING")');
       ok(/b\.clip_text = true/.test(fs.readFileSync(GDF('town_ui.gd'), 'utf8')),
         '\u26a0 and a long menu row is clipped rather than bled off the edge of the screen');
       ok(/var narrow: bool = w \/ k < 520\.0/.test(jrn),
@@ -4091,8 +4093,8 @@ const server = http.createServer((req, res) => {
         ok(/func locked_say\(\) -> String:/.test(chalG) && /elif shut != "":/.test(chalG)
           && /play\["text"\] = "Sit down\. Let's play\. — %s" % shut/.test(chalG),
           '…off one hook on TownChallenger, so any seat can say why it is shut');
-        ok(/if not GameState\.story\.dogs_play:\s*\n\s*return "he is a dog"/.test(dogG),
-          '⛑ Milo and Argus cannot be challenged until you know dogs play');
+        ok(/if not GameState\.story\.dogs_play and not GameState\.trial:\s*\n\s*return "he is a dog"/.test(dogG),
+          '⛑ Milo and Argus cannot be challenged until you know dogs play  (but in the trial, whose one game is theirs: his 12-16, #5)');
         /* ⚠⚠ THE REFUSAL MUST NOT GIVE THE SECRET AWAY. "he is a dog" is what you would think
            looking at him; "he can play, you just have not found out" is the game spoiling itself. */
         /* ⚑ 2026-10-12: past the secret it falls through to the lock every seat shares (your rating). */
@@ -5273,7 +5275,7 @@ const server = http.createServer((req, res) => {
               'both rows are added after the menu has already handed an animal its rows');
             ok(/if animal:\s*if not rows\.any\(func \(r: Dictionary\) -> bool: return bool\(r\.get\("on", true\)\) or bool\(r\.get\("tell", false\)\)\):\s*say\(_greeted, 4\.2\)/.test(act),
               '⛑ …with nothing to DO with it, a dog does its line and no box opens');
-            ok(/play\["tell"\] = key != "" and \(not animal or GameState\.story\.dogs_play\)/.test(fnGd(chE, 'menu')),
+            ok(/play\["tell"\] = key != "" and \(not animal or GameState\.story\.dogs_play or GameState\.trial\)/.test(fnGd(chE, 'menu')),
               '⚠ …but a gray row with news in it still opens one: a dog you KNOW plays can say why not today',
               'before the secret it cannot: "he is a dog" is the secret being kept');
             ok(/rows\.append\(\{ "id": "bye", "text": "Walk on\.", "said": "" \}\)\s*open_talk\(who, _greeted, rows\)/.test(act),
@@ -5418,9 +5420,9 @@ const server = http.createServer((req, res) => {
               '   it goes with the stat row: a room that hides one (the crossing, the nightmare) has its own score there');
             ok(/_place_rating\(\)\s*if not _rate_under and is_instance_valid\(_rate_cap\) and _rate_cap\.visible:\s*room = minf\(room, _rate_cap\.position\.x - _stat\.position\.x - 18\.0 \* k\)/.test(paint)
                && /fits = _widest\(f, _stat\.text, fs\) <= room\s*_stat\.add_theme_font_size_override\("font_size", fs\)\s*if fits:\s*break/.test(paint)
-               && /var y: float = \(70\.0 if _rate_under else 8\.0\) \* k/.test(place)
+               && /var y: float = \(48\.0 if _rate_under else 8\.0\) \* k/.test(place)
                && /_rate\.visible and r\.intersects\(Rect2\(_rate_cap\.position,/.test(fnGd(znR, 'hud_over')),
-              '⚠ the stat row gives way to it (shrinks, folds, then the rating takes a line of its own), and a name in the world steps aside for it like the rest of the top');
+              '⚠ the stat row gives way to it (shrinks, then the rating takes a line of its own), and a name in the world steps aside for it like the rest of the top');
             ok((znR.match(/_rating_note\(\)/g) || []).length === 5 && /_rated_by \+= by\s*_paint_hud\(\)\s*call_deferred\("_flush_rating"\)/.test(fnGd(znR, '_report_rating')),
               '   the win that raised it says by how much in its own line, once',
               (znR.match(/_rating_note\(\)/g) || []).length - 1 + ' sentences carry it (three wins and a square that arrives from a game)');
@@ -5564,7 +5566,7 @@ const server = http.createServer((req, res) => {
             ok(/_btns\["map"\] = _button\("Map", _show_map\)/.test(tbC)
                && /func _finger\(\) -> bool:\s*return TouchPad\.probably_touch\(\) and not Pad\.using/.test(tbC)
                && /var j := get_tree\(\)\.get_first_node_in_group\("town_journal"\) as TownJournal\s*if j != null:\s*j\.show_map\(\)/.test(fnGd(tbC, '_show_map'))
-               && /mb\.visible = _finger\(\)/.test(fnGd(tbC, '_layout'))
+               && /mb\.visible = _map_on\(\)/.test(fnGd(tbC, '_layout')) && /return _finger\(\) and not GameState\.trial/.test(fnGd(tbC, '_map_on'))
                && /_place\(tc, Vector2\(16\.0 \* k, 16\.0 \* k\), s\.x - 32\.0 \* k - _map_room\(\)\)/.test(tbC)
                && /if not \(_open and _tab == MAP_TAB\):\s*_map_key\(\)/.test(fnGd(jrC, 'show_map')),
               '…and a finger, with no M and no Select, has the table\'s own Map button  (the town\'s Journal tab is under the table)');
@@ -5738,8 +5740,9 @@ const server = http.createServer((req, res) => {
              && !/"health"/.test(fnGd(gsC, 'push_to_site'))
              && /_s = maxf\(0\.4, 1\.0 - tune\.lift_late \* float\(late\)\)/.test(fnGd(lfC, '_ready')),
             '⭐ a set adds to his health, a meter that starts in the middle; after three a day each is worth half the last, and he fails sooner  (kept here, not on his account)');
-          ok(/"Energy %d\/%d" \+ sep \+ "Health %d\/%d"/.test(fnGd(znC2, '_stat_line')) && /GameState\.body\.health_changed\.connect/.test(znC2),
-            '   …and the health is on the top row beside the energy');
+          ok(/var m := "Energy %d  ·  Health %d" % \[GameState\.body\.energy, int\(GameState\.body\.health/.test(lfC)
+             && !/Health|health_changed\.connect/.test(fnGd(znC2, '_stat_line') + fnGd(znC2, '_build_hud')),
+            '   …and the health is shown at the bench, off the top row  (his 12-16: "remove the ore, energy, and health stats from the main screen")');
           ok(/if _pushing\(\):\s*_go\("out"\)/.test(lift) && /if _h < 0\.9:\s*_note\("Press it up to rack it\."\)/.test(fnGd(lfC, 'rack'))
              && /var hook := _px\(_body\.bench_points\(1\.0, 1\.0\)\["near"\]\)/.test(fnGd(lfC, '_paint')),
             '⭐ the bar rests on a rack: lifted off it to start, and put back only from the top  (his: "Add a rack for the bar to rest on")');
@@ -8611,7 +8614,8 @@ const server = http.createServer((req, res) => {
               'his bishop and knight, one each for both sides': ['B', 'N'].every((L) => fs.existsSync(path.join(GD, 'pieces3d', L + '.glb.import')))
                 && !['wB', 'bB', 'wN', 'bN'].some((c) => fs.existsSync(path.join(GD, 'pieces3d', c + '.glb')))
                 && /const WORD = \{ K: 'king', Q: 'queen', B: 'bishop', N: 'knight', R: 'rook', P: 'pawn' \};/.test(gp3)
-                && /var m := _flat_mat\(\(LIGHT if color == "w" else DARK\)\.linear_to_srgb\(\), 0\.5\)\s*\n\t\tm\.cull_mode = BaseMaterial3D\.CULL_DISABLED/.test(fnGd(b3Txt, '_skin')),
+                && /_skins\[color\] = lit\(\(LIGHT if color == "w" else DARK\)\.linear_to_srgb\(\), 0\.5\)/.test(fnGd(b3Txt, '_skin'))
+                && /m\.cull_mode = BaseMaterial3D\.CULL_DISABLED/.test(fnGd(b3Txt, 'lit')),
               /* ⭐ HIS 11-24 SIZE REVIEW ("now is a good time to set a standard"): the pieces keep their detail levels (without them
                  the 3D board measured 0.7 ms a frame slower) but not the shadow copies (no cost, measured); a prop drawn once
                  into a picture keeps neither; the 2D pieces are stored at 256px here (drawn ≤ ~157px at 1080p) */
@@ -9644,10 +9648,11 @@ const server = http.createServer((req, res) => {
         TRIAL_SRC ? '' : 'games/checker-house/index.html is missing');
       const gsT = (() => { try { return fs.readFileSync(path.join(GD, 'core/game_state.gd'), 'utf8'); } catch (e) { return ''; } })();
       const said = (/postMessage\('([^']+)'/.exec(gsT) || [])[1];
-      ok(!!said && TRIAL_SRC.includes("e.data !== '" + said + "'"),
+      ok(!!said && TRIAL_SRC.includes("if (d === '" + said + "') over();"),
         '…and the page listens for the very word the game posts when you leave the house', said || 'the game posts nothing');
       const tp = await browser.newPage();
       const built = [];
+      const hits0 = FILE_HITS.length;
       try {
         await tp.goto('http://localhost:' + PORT + '/ch/', { waitUntil: 'load', timeout: 20000 });
         for (let round = 0; round < 3; round++) {
@@ -9661,7 +9666,9 @@ const server = http.createServer((req, res) => {
           await tp.waitForSelector('.ct-over', { timeout: 5000 }).catch(() => null);
           f.end = await tp.evaluate(() => ({ frames: document.querySelectorAll('iframe').length,
             said: ((document.querySelector('.ct-over') || {}).textContent || '').trim() !== '',
-            again: !!document.querySelector('#ct-stage #ct-load'), focused: (document.activeElement || {}).id || '' }));
+            again: !!document.querySelector('#ct-stage #ct-load'), focused: (document.activeElement || {}).id || '',
+            list: !!document.querySelector('#ct-stage #ct-list') }));
+          if (f.end.list) { await tp.click('#ct-list'); await new Promise((r) => setTimeout(r, 150)); f.listed = await tp.evaluate(() => (document.activeElement || {}).id || ''); }
           built.push(f);
         }
       } catch (e) {
@@ -9676,6 +9683,58 @@ const server = http.createServer((req, res) => {
       ok(built.length === 3 && built.every((f) => f.end && f.end.frames === 0 && f.end.said && f.end.again && f.end.focused === 'ct-load'),
         '…its own frame\'s word does: the frame is gone, the page says so and offers it again, focused, three times running',
         JSON.stringify(built.map((f) => f.end || f.error)));
+      ok(built.length === 3 && built.every((f) => f.end && f.end.list && f.listed === 'gd-email')
+          && /join\.textContent = 'Join the mailing list';/.test(TRIAL_SRC)
+          && /id="gd-email"/.test(fs.readFileSync(path.join(ROOT, '_layouts/game.html'), 'utf8')),
+        '\u2b50 …and the end is a door (his 12-16, #7): beside Play again, the mailing list, which takes you to the layout\'s own field under the game',
+        JSON.stringify(built.map((f) => (f.end ? f.end.list : 'no end') + '/' + (f.listed || ''))));
+      const got = FILE_HITS.slice(hits0);
+      ok(got.length === 2 && got.includes('index.wasm') && got.includes('index.pck'),
+        '\u2b50 the page fetches the engine and the game once for three plays  (his 12-16, #1: a sandboxed frame has no cache, and every Play again was 13 MB)',
+        JSON.stringify(got));
+      const whT = (() => { try { return fs.readFileSync(path.join(GD, 'web_head.html'), 'utf8'); } catch (e) { return ''; } })();
+      ok(/if \(!frame \|\| e\.source !== frame\.contentWindow\) return;/.test(TRIAL_SRC)
+          && /if \(d && d\.ct === 'file\?' && FILES\.hasOwnProperty\(d\.name\)\) \{ give\(e\.source, d\.name\); return; \}/.test(TRIAL_SRC)
+          && /if \(!\/\[\?&\]trial=1\(\?:&\|\$\)\/\.test\(location\.search\) \|\| self\.origin !== 'null' \|\| window\.parent === window\) return;/.test(whT)
+          && /if \(e\.source !== window\.parent \|\| e\.origin !== home \|\| !d \|\| d\.ct !== 'file'/.test(whT),
+        '\u26d1 …handed to its own frame alone, and taken by the game only in a sandbox, only from the site\'s own page  (unsandboxed, a stranger framing it could hand it code that runs as the site)');
+      ok(/animation: ct-tick 1s steps\(12\) infinite;/.test(whT) && /if \(\/\[\?&\]trial=1\(\?:&\|\$\)\/\.test\(location\.search\)\) soon\(sub\);/.test(whT)
+          && /sub\.textContent = 'Setting up the town\. The first visit takes a few seconds\.';/.test(whT),
+        '\u2b50 the loading screen keeps moving through the browser\'s busy seconds (a ring that ticks 12 times a second), and the trial says what the wait is  (his 12-16, #2)');
+      /* ⭐ HIS 12-16 IN THE GAME: no Journal, four things to try, one game of chess, a look outside */
+      const rdT = (f) => { try { return fs.readFileSync(path.join(GD, f), 'utf8'); } catch (e) { return ''; } };
+      const zT = rdT('core/zone.gd'), tcT = rdT('ui/trial_card.gd'), ctT = rdT('ui/chess_table.gd');
+      ok(/if GameState\.trial:\s*_journal\.process_mode = Node\.PROCESS_MODE_DISABLED\s*_card = TrialCard\.new\(\)\s*_hud\.add_child\(_card\)\s*else:\s*_hud\.add_child\(_journal_tab\(\)\)/.test(fnGd(zT, '_build_hud'))
+          && /return _finger\(\) and not GameState\.trial/.test(fnGd(ctT, '_map_on')) && /if GameState\.trial and keys\.text\.ends_with\(" map"\):/.test(ctT),
+        '\u2b50 no Journal in the trial (his 12-16: "hiding the journal entirely ( it\'s too much; we need to pare it down)"): no tab, J and M open nothing, no Map at its table');
+      const tries = ((/const TRIAL_TRIES := \[([^\]]*)\]/.exec(gsT) || [])[1] || '').replace(/[" ]/g, '');
+      const card = [...tcT.matchAll(/^\t\["(\w+)", "[^"]+"\],$/gm)].map((m) => m[1]).join(',');
+      ok(card === 'lamp,dream,meditate,chess' && tries === card && /GameState\.trial_mark\("lamp"\)/.test(rdT('rooms/home.gd'))
+          && /trial_mark\("dream" if here\.scene_file_path == TRIAL_ALSO\[0\] else "meditate"\)/.test(fnGd(gsT, '_trial_watch'))
+          && /challenge\.challenge_resolved\.connect\(_trial_game\)/.test(gsT) && /trial_mark\("chess"\)/.test(fnGd(gsT, '_trial_game'))
+          && /draw_polyline\(tick, GOLD/.test(tcT),
+        '\u2b50 what to try stands in its corner, each thing ticked as it is done: the lamp, the dream, the meditation and a game  (his 12-16, #6; the tick is drawn: the web font has no \u2713)', card);
+      ok(/if GameState\.trial:\s*return "one game in the trial" if GameState\.trial_played else ""/.test(fnGd(rdT('core/state/state_ladder.gd'), 'rating_short'))
+          && /trial_played = true/.test(fnGd(gsT, '_trial_game')),
+        '\u2b50 one game of chess in the trial (his 12-16, #5): Milo or Argus at any rating, then every seat says so');
+      ok(/const TRIAL_OUTSIDE := "res:\/\/town\/town\.tscn"/.test(gsT) && /const OUTSIDE_SECS := 3\.0/.test(gsT)
+          && /get_tree\(\)\.create_timer\(OUTSIDE_SECS \+ TownFade\.IN\)\.timeout\.connect\(_trial_over\.bind\(true\)\)/.test(fnGd(gsT, '_trial_watch'))
+          && /out\.scene_path = "res:\/\/town\/town\.tscn"/.test(rdT('rooms/checker_room.gd')),
+        '\u2b50 walking out shows the town for 3 s, then its black fades in  (his 12-16, #8); the house\'s own door is the way there');
+    }
+    /* ⭐ HIS 12-16: "the movement is real choppy", and the tables' first open froze. Measured on his PC: Select a Character
+       46 fps → 60; the 3D board's first frame 1.4 s → 0.6 s, the sand table's 1.2 s → 0.9 s; only shadow edges moved. */
+    {
+      const rdG = (f) => { try { return fs.readFileSync(path.join(GD, f), 'utf8'); } catch (e) { return ''; } };
+      const b3G = rdG('ui/board3d.gd'), sdG = rdG('ui/sand_table.gd'), plG = rdG('player/player.gd'), csG = rdG('ui/character_select.gd');
+      ok((b3G.match(/StandardMaterial3D\.new\(\)/g) || []).length === 2 && /StandardMaterial3D\.new\(\)/.test(fnGd(b3G, 'lit'))
+          && /StandardMaterial3D\.new\(\)/.test(fnGd(b3G, 'mark_mat')) && !/StandardMaterial3D\.new\(\)/.test(sdG)
+          && /return Board3D\.lit\(col, rough\)/.test(fnGd(sdG, '_flat'))
+          && /key\.directional_shadow_mode = DirectionalLight3D\.SHADOW_ORTHOGONAL/.test(b3G) && /_key\.directional_shadow_mode = DirectionalLight3D\.SHADOW_ORTHOGONAL/.test(sdG),
+        '\u26d1 every material on both 3D tables is one of two recipes (Board3D.lit, Board3D.mark_mat), lit by one shadow split  (each new one is a shader compiled while the table freezes)');
+      ok(/if n is CharacterSelect or n is TownTable:\s*return SubViewport\.UPDATE_DISABLED/.test(fnGd(plG, '_rig_mode'))
+          && /const SETTLE := 0\.5/.test(csG) && /body\.render_target_update_mode = \(SubViewport\.UPDATE_ALWAYS if _t - _lit_t\[i\] < SETTLE\s*else SubViewport\.UPDATE_DISABLED\)/.test(csG),
+        '\u26d1 his picture rests under the cards and the tables, and a card\'s portrait rests half a second after it was lit  (three 3D passes a frame ran Select a Character at 46 fps on his PC)');
     }
     /* ⛑ THE REAL BUILD ON THE REAL TRIAL PAGE, ITS FRAME 0 WIDE FOR 400 ms WHILE THE FIRST LINE IS UP (12-15: aspect
        "expand" divided by zero and the house was never drawn again). Drawn = colors on a 16x10 grid over the middle, each
@@ -9686,7 +9745,7 @@ const server = http.createServer((req, res) => {
       const gl = await puppeteer.launch({ executablePath: exe, headless: 'new',
         args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
       const said = [];
-      let up = false, colors = -1;
+      let up = false, colors = -1, hits1 = 0;
       try {
         const zp = await gl.newPage();
         await zp.setViewport({ width: 1280, height: 900 });
@@ -9709,6 +9768,7 @@ const server = http.createServer((req, res) => {
             return gp.call(this, p, q);
           };
         });
+        hits1 = FILE_HITS.length;
         await zp.goto('http://localhost:' + PORT + '/ch/', { waitUntil: 'load', timeout: 20000 });
         await zp.click('#ct-load');
         for (let i = 0; i < 240 && !up; i++) {
@@ -9751,6 +9811,10 @@ const server = http.createServer((req, res) => {
       ok(up && refused.length === 0 && colors >= 12,
         '⛑ the real build on the trial page lives through its frame going 0 wide: no size the engine refused, and the room still drawn',
         JSON.stringify({ up, refused: refused.length, colors, first: (refused[0] || '').slice(0, 120) }));
+      const realGot = FILE_HITS.slice(hits1);
+      ok(up && realGot.length === 2 && realGot.every((h) => !/ from /.test(h)),
+        '\u2b50 …and the real build plays off the page\'s own fetch: its frame asks the network for neither file  (his 12-16, #1)',
+        JSON.stringify(realGot));
       const catchAll = said.filter((t) => t === 'CT catch-all').length, drawn = said.filter((t) => t === 'CT drawn').length;
       ok(up && catchAll === 0 && drawn >= 1 && drawn <= 2,
         '⛑ the trial\'s house compiles only the 3D shaders it draws (the game\'s own web engine, godot_web/: Godot\'s stock one was 17 s to a first visit on Windows, ours 7.5), and those for one material setup (TownPlayerModel.lean_material)',

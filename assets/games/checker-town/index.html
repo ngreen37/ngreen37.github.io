@@ -182,8 +182,25 @@ body {
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
   }
 
+  /* ⭐ IT KEEPS MOVING WHILE THE BROWSER IS BUSY (his 12-16, #2): a CSS turn is drawn off the page's own thread, so it
+     ticks on through most of the seconds a first visit spends building the town's graphics, when nothing else moves.
+     ⚠ STEPS, NOT A SMOOTH TURN: twelve changes a second cost the load nothing on his PC, sixty cost it 0.3 s. */
+  #ct-boot::after {
+    content: '';
+    display: block;
+    width: 22px;
+    height: 22px;
+    margin: 14px auto 0;
+    border: 3px solid #F5C518;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: ct-tick 1s steps(12) infinite;
+  }
+  @keyframes ct-tick { to { transform: rotate(360deg); } }
+
   @media (prefers-reduced-motion: reduce) {
     #ct-boot b { animation: none; }
+    #ct-boot::after { display: none; }
   }
 </style>
 <!-- ⛑ A CONTROLLER A BROWSER DOES NOT KNOW (2026-10-14, his: "right now Y appears to be Use"). His
@@ -216,13 +233,99 @@ body {
       box.appendChild(name);
       box.appendChild(sub);
       st.insertBefore(box, st.firstChild);
+      if (/[?&]trial=1(?:&|$)/.test(location.search)) soon(sub);
     } catch (e) {}
+  }
+  /* ⭐ THE TRIAL SAYS WHAT THE WAIT IS (his 12-16, #2), once the download is nearly done: a first visit then spends
+     seconds building the graphics on a still screen, and whatever is up when that starts stays up through it.
+     ⚠ AT 90%, NOT 100%: the build can start before another tick of this timer gets a turn. */
+  function soon(sub) {
+    var bar = document.getElementById('status-progress');
+    var t = setInterval(function () {
+      try {
+        if (!bar || !document.getElementById('status')) { clearInterval(t); return; }
+        if (bar.max > 0 && bar.value >= bar.max * 0.9) {
+          sub.textContent = 'Setting up the town. The first visit takes a few seconds.';
+          clearInterval(t);
+        }
+      } catch (e) { clearInterval(t); }
+    }, 100);
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', paint);
   } else {
     paint();
   }
+})();
+</script>
+<script>
+/* ⭐ THE TRIAL'S TWO BIG FILES COME FROM ITS PAGE (his 12-16, #1): a sandboxed frame has no HTTP cache of its own, so it
+   fetched the engine and the game, 13 MB, on every visit and every Play again. The page fetches them once and hands
+   them over (games/checker-house/), chunk by chunk the first time so the bar still fills; anything unanswered, short
+   or broken goes to the network as before.
+   ⛑ ONLY IN A SANDBOX, ONLY FROM THE SITE'S OWN PAGE: handed-over code runs as this document. Sandboxed that is an
+   opaque origin with nothing to take; unsandboxed it is the site, and a stranger embedding this file could feed it
+   their own. ⚠ NO THROW MAY LEAVE THIS: it runs before the engine. */
+(function () {
+  try {
+    if (!/[?&]trial=1(?:&|$)/.test(location.search) || self.origin !== 'null' || window.parent === window) return;
+    var home = location.origin;
+    var real = window.fetch;
+    var feeds = {};
+    var net = {};                       // a file the page could not give: the network from then on
+    var KIND = { 'index.wasm': 'application/wasm', 'index.pck': 'application/octet-stream' };
+    window.addEventListener('message', function (e) {
+      try {
+        var d = e.data;
+        if (e.source !== window.parent || e.origin !== home || !d || d.ct !== 'file' || !feeds[d.name]) return;
+        feeds[d.name](d);
+      } catch (x) {}
+    });
+    function want(name) {
+      try { return (GODOT_CONFIG.fileSizes || {})[name] || 0; } catch (e) { return 0; }
+    }
+    function handed(name) {
+      return new Promise(function (resolve, reject) {
+        var ctl = null;
+        var got = 0;
+        var head = { headers: { 'Content-Type': KIND[name] } };
+        var wait = setTimeout(function () { stop(); reject(new Error('no answer')); }, 4000);
+        function stop() { clearTimeout(wait); delete feeds[name]; }
+        function broke(c) { stop(); net[name] = true; c.error(new Error('handover broke')); }
+        feeds[name] = function (d) {
+          if (d.kind === 'blob') {
+            stop();
+            if (!(d.blob instanceof Blob) || (want(name) && d.blob.size !== want(name))) { net[name] = true; reject(new Error('stale')); return; }
+            resolve(new Response(d.blob, head));
+            return;
+          }
+          if (d.kind === 'none') { stop(); net[name] = true; reject(new Error('none')); return; }
+          if (!ctl) {
+            clearTimeout(wait);
+            resolve(new Response(new ReadableStream({ start: function (c) { ctl = c; } }), head));
+          }
+          if (d.kind === 'soon') return;  // still coming in: the page's first byte can take longer than the wait
+          if (d.kind === 'chunk' && d.data instanceof Uint8Array) {
+            got += d.data.byteLength;
+            ctl.enqueue(d.data);
+          } else if (d.kind === 'end') {
+            if (want(name) && got !== want(name)) { broke(ctl); return; }
+            stop();
+            ctl.close();
+          } else {
+            broke(ctl);
+          }
+        };
+        window.parent.postMessage({ ct: 'file?', name: name }, '*');
+      });
+    }
+    window.fetch = function (input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      var m = /(?:^|\/)(index\.(?:wasm|pck))(?:[?#]|$)/.exec(url);
+      if (!m || net[m[1]]) return real.apply(this, arguments);
+      return handed(m[1]).catch(function () { net[m[1]] = true; return real(input, init); });
+    };
+  } catch (e) {}
 })();
 </script>
 
@@ -244,7 +347,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2683736,"index.wasm":39540057},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2689140,"index.wasm":39540057},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

@@ -21,7 +21,7 @@ no_sky: true
 <div class="game-frame-wrap fits-phone above-fold ct-frame">
   <div id="ct-stage">
     <button type="button" id="ct-load">Start the trial</button>
-    <p class="ct-note">9.8&nbsp;MB the first time. Cached after that.</p>
+    <p class="ct-note">13&nbsp;MB the first time. Cached after that.</p>
   </div>
 </div>
 
@@ -54,15 +54,70 @@ no_sky: true
   #ct-load:hover, #ct-load:focus-visible { background: #24663a; }
   .ct-frame .ct-note { margin: 0; color: #8b93a1; font-size: 0.82rem; }
   .ct-frame .ct-over { margin: 0; color: #eef1f5; font-size: 1.25rem; font-weight: 700; }
+  .ct-frame .ct-next { display: flex; flex-wrap: wrap; gap: 0.7rem; justify-content: center; }
+  #ct-list {
+    font: 700 1rem/1 inherit; letter-spacing: 0.04em;
+    color: #eef1f5; background: transparent;
+    border: 2px solid #8b93a1; border-radius: 999px; padding: 0.75rem 1.5rem;
+    cursor: pointer; min-height: 44px;
+  }
+  #ct-list:hover, #ct-list:focus-visible { border-color: #eef1f5; }
 </style>
 
 <script>
-/* The frame is built on a press, never in the markup (the engine is 9.8 MB), and again on every Play again: a new frame
+/* The frame is built on a press, never in the markup (the engine is 10 MB), and again on every Play again: a new frame
    is a new engine with nothing in it, so the trial starts over as often as anyone likes. */
 (function () {
-  var SRC = '{{ "/assets/games/checker-town/index.html" | relative_url }}?trial=1';
+  var BASE = '{{ "/assets/games/checker-town/" | relative_url }}';
+  var SRC = BASE + 'index.html?trial=1';
   var frame = null;
+  /* ⭐ THE ENGINE AND THE GAME ARE FETCHED HERE, ONCE (his 12-16, #1): the sandboxed frame has no HTTP cache of its own
+     and fetched all 13 MB on every Play again. This page's fetch is the site's (cached, revalidated) and is handed to
+     each frame that asks: as it arrives the first time, whole after that. The game's web_head.html takes it only from
+     here; a file this page cannot give, the frame fetches itself. */
+  var FILES = { 'index.wasm': null, 'index.pck': null };
+  function tell(w, name, msg) {
+    msg.ct = 'file';
+    msg.name = name;
+    try { w.postMessage(msg, '*'); } catch (e) {}
+  }
+  function grab() {
+    Object.keys(FILES).forEach(function (name) {
+      if (FILES[name]) return;
+      var f = FILES[name] = { chunks: [], blob: null, to: [] };
+      fetch(BASE + name, { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok || !r.body) throw new Error('http ' + r.status);
+        var rd = r.body.getReader();
+        return (function pump() {
+          return rd.read().then(function (x) {
+            if (x.done) {
+              f.blob = new Blob(f.chunks);
+              f.chunks = null;
+              f.to.forEach(function (w) { tell(w, name, { kind: 'end' }); });
+              f.to = [];
+              return;
+            }
+            f.chunks.push(x.value);
+            f.to.forEach(function (w) { tell(w, name, { kind: 'chunk', data: x.value }); });
+            return pump();
+          });
+        })();
+      }).catch(function () {
+        f.to.forEach(function (w) { tell(w, name, { kind: 'fail' }); });
+        FILES[name] = null;
+      });
+    });
+  }
+  function give(w, name) {
+    var f = FILES[name];
+    if (!f) { tell(w, name, { kind: 'none' }); return; }
+    if (f.blob) { tell(w, name, { kind: 'blob', blob: f.blob }); return; }
+    tell(w, name, { kind: 'soon' });
+    f.chunks.forEach(function (c) { tell(w, name, { kind: 'chunk', data: c }); });
+    f.to.push(w);
+  }
   function start() {
+    grab();
     var f = document.createElement('iframe');
     f.src = SRC;
     f.title = 'Checker Town trial';
@@ -74,24 +129,46 @@ no_sky: true
     frame = f;
     try { f.focus(); } catch (e) {}
   }
-  /* ⚠ ONLY OUR FRAME'S WORD ENDS IT: the source is checked, not just the message */
-  window.addEventListener('message', function (e) {
-    if (!frame || e.source !== frame.contentWindow || e.data !== 'ct-trial-over') return;
+  /* ⭐ THE END IS A DOOR (his 12-16, #7): Play again, and the one next step, the mailing list under the game (the
+     layout's form). A Steam wishlist takes that button's place the day there is one. */
+  function over() {
     var stage = document.createElement('div');
     stage.id = 'ct-stage';
     var said = document.createElement('p');
     said.className = 'ct-over';
     said.textContent = 'The trial is over.';
+    var next = document.createElement('div');
+    next.className = 'ct-next';
     var again = document.createElement('button');
     again.type = 'button';
     again.id = 'ct-load';
     again.textContent = 'Play again';
     again.addEventListener('click', start);
+    next.appendChild(again);
+    var mail = document.getElementById('gd-email');
+    if (mail) {
+      var join = document.createElement('button');
+      join.type = 'button';
+      join.id = 'ct-list';
+      join.textContent = 'Join the mailing list';
+      join.addEventListener('click', function () {
+        mail.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        mail.focus({ preventScroll: true });
+      });
+      next.appendChild(join);
+    }
     stage.appendChild(said);
-    stage.appendChild(again);
+    stage.appendChild(next);
     frame.parentNode.replaceChild(stage, frame);
     frame = null;
     again.focus();
+  }
+  /* ⚠ ONLY OUR FRAME IS ANSWERED OR OBEYED: the source is checked, not just the message */
+  window.addEventListener('message', function (e) {
+    if (!frame || e.source !== frame.contentWindow) return;
+    var d = e.data;
+    if (d && d.ct === 'file?' && FILES.hasOwnProperty(d.name)) { give(e.source, d.name); return; }
+    if (d === 'ct-trial-over') over();
   });
   var btn = document.getElementById('ct-load');
   if (btn) btn.addEventListener('click', start);
