@@ -1136,7 +1136,7 @@ const server = http.createServer((req, res) => {
         const jrG = fs.readFileSync(GDF('journal.gd'), 'utf8'), lfG = fs.readFileSync(GDF('lift.gd'), 'utf8'), znG = fs.readFileSync(GDF('zone.gd'), 'utf8');
         ok(/var f: Font = _font\(\)/.test(fnGd(jrG, '_paint')) && /_mixed = Speech\.mixed_font\(\)/.test(fnGd(jrG, '_font'))
            && /_cap\.add_theme_font_override\("font", mixed\)/.test(lfG) && /_stat\.add_theme_font_override\("font", mixed\)/.test(znG)
-           && /_stat\.text \+= sep \+ "★"/.test(znG) && !/"♛"/.test(znG)
+           && /t \+= sep \+ "★"/.test(fnGd(znG, '_stat_line')) && !/"♛"/.test(znG)
            && /^[^#\n]*bash "\$S\/glyphs\.sh"/m.test(fs.readFileSync(path.join(GD, 'tests', 'suite.sh'), 'utf8')),
           '⛑⛑ …and every label that says a ✓, a ♥, an ↑ or the CEO\'s ★ draws it with that font behind it (in a browser the built-in one alone drew boxes), and glyphs.sh asks the engine about every character said');
       }
@@ -2876,9 +2876,9 @@ const server = http.createServer((req, res) => {
         ok(/@export var max_view: Vector2 = Vector2\.ZERO/.test(zone),
           '…and every other room is uncapped, which is what ZERO means');
       }
-      ok(/var wrap: bool = TownZone\.ui_scale\(self\) > 1\.4/.test(zone)
+      ok(/var ways: Array = \[\[true, true\]\] if k > 1\.4 else \[\[false, false\], \[true, false\], \[true, true\]\]/.test(zone)
         && /"Ore %d"/.test(zone),
-        '\u26a0 the stat row folds in two when the window is narrow  (one row ran under the Journal tab)');
+        '\u26a0 the stat row folds in two when the window is narrow  (one row ran under the Journal tab), and in a frame too narrow for it beside the rating  (the trial\'s 832: "Board" ran into "RATING")');
       ok(/b\.clip_text = true/.test(fs.readFileSync(GDF('town_ui.gd'), 'utf8')),
         '\u26a0 and a long menu row is clipped rather than bled off the edge of the screen');
       ok(/var narrow: bool = w \/ k < 520\.0/.test(jrn),
@@ -4852,7 +4852,7 @@ const server = http.createServer((req, res) => {
              && /get_first_node_in_group\("town_cover"\) != null or TownJournal\.is_open\(get_tree\(\)\)/.test(fnGd(zn, '_story'))
              && /board\.stood_up\.connect\(_story\)/.test(hm),
             '⚠⚠ the secret is given away with the close-up already up, and its story beat waits until you look up',
-            'a beat started under a cover narrates behind it and eats its key presses');
+            'a beat started under a cover narrates behind it, unread');
           /* ⚠ RE-DERIVED: in the disc, and inside no furniture's floor box. */
           const boardAt = v2(hm, 'BOARD_AT'), argusAt = v2(hm, 'ARGUS_BED_AT');
           const boxes = [];
@@ -5416,9 +5416,11 @@ const server = http.createServer((req, res) => {
             ok(/_rate\.visible = _stat\.visible\s*_rate_cap\.visible = _stat\.visible/.test(place)
                && /_after_ready\(\)\s*_place_rating\(\)/.test(znR),
               '   it goes with the stat row: a room that hides one (the crossing, the nightmare) has its own score there');
-            ok(/_place_rating\(\)\s*if not wrap and is_instance_valid\(_rate_cap\) and _rate_cap\.visible:\s*room = minf\(room, _rate_cap\.position\.x - _stat\.position\.x - 18\.0 \* k\)/.test(paint)
+            ok(/_place_rating\(\)\s*if not _rate_under and is_instance_valid\(_rate_cap\) and _rate_cap\.visible:\s*room = minf\(room, _rate_cap\.position\.x - _stat\.position\.x - 18\.0 \* k\)/.test(paint)
+               && /fits = _widest\(f, _stat\.text, fs\) <= room\s*_stat\.add_theme_font_size_override\("font_size", fs\)\s*if fits:\s*break/.test(paint)
+               && /var y: float = \(70\.0 if _rate_under else 8\.0\) \* k/.test(place)
                && /_rate\.visible and r\.intersects\(Rect2\(_rate_cap\.position,/.test(fnGd(znR, 'hud_over')),
-              '⚠ the stat row gives way to it, and a name in the world steps aside for it like the rest of the top');
+              '⚠ the stat row gives way to it (shrinks, folds, then the rating takes a line of its own), and a name in the world steps aside for it like the rest of the top');
             ok((znR.match(/_rating_note\(\)/g) || []).length === 5 && /_rated_by \+= by\s*_paint_hud\(\)\s*call_deferred\("_flush_rating"\)/.test(fnGd(znR, '_report_rating')),
               '   the win that raised it says by how much in its own line, once',
               (znR.match(/_rating_note\(\)/g) || []).length - 1 + ' sentences carry it (three wins and a square that arrives from a game)');
@@ -5736,7 +5738,7 @@ const server = http.createServer((req, res) => {
              && !/"health"/.test(fnGd(gsC, 'push_to_site'))
              && /_s = maxf\(0\.4, 1\.0 - tune\.lift_late \* float\(late\)\)/.test(fnGd(lfC, '_ready')),
             '⭐ a set adds to his health, a meter that starts in the middle; after three a day each is worth half the last, and he fails sooner  (kept here, not on his account)');
-          ok(/"Energy %d\/%d" \+ sep \+ "Health %d\/%d"/.test(fnGd(znC2, '_paint_hud')) && /GameState\.body\.health_changed\.connect/.test(znC2),
+          ok(/"Energy %d\/%d" \+ sep \+ "Health %d\/%d"/.test(fnGd(znC2, '_stat_line')) && /GameState\.body\.health_changed\.connect/.test(znC2),
             '   …and the health is on the top row beside the energy');
           ok(/if _pushing\(\):\s*_go\("out"\)/.test(lift) && /if _h < 0\.9:\s*_note\("Press it up to rack it\."\)/.test(fnGd(lfC, 'rack'))
              && /var hook := _px\(_body\.bench_points\(1\.0, 1\.0\)\["near"\]\)/.test(fnGd(lfC, '_paint')),
@@ -9168,18 +9170,21 @@ const server = http.createServer((req, res) => {
             '⚠ …and every probe run starts from no save of any kind  (a Save 2 left behind walked into the next case)');
         }
 
-        /* ⚠⚠ THE THREE WAYS A BEAT COULD HANG THE GAME, all of them one line. */
-        ok(/add_to_group\("town_cover"\)/.test(bt) && /TownZone\.uncovered\(\)/.test(bt),
-          'a beat takes the feet through the town\'s own cover, and hands them back through uncovered()',
-          'without uncovered() the press that ends a beat opens whatever you are standing in');
+        /* ⭐ THE LINES ARE FREE, IN THE WHOLE GAME (his 12-15 for the trial: "you can still move the character and you
+           don't have to click off of them"; his 12-16 yes for the rest): no cover, no press, each line up for a while. */
+        const btCode = bt.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+        ok(!/town_cover|_unhandled_input|take_accept|is_action_pressed|TownZone\.uncovered/.test(btCode),
+          '⭐ a story beat never covers the screen and never waits for a press: you walk while it talks',
+          'a cover stops the feet, and a press to go on is a click he asked to be rid of');
+        ok(/return clampf\(1\.5 \+ 0\.06 \* float\(line\.length\(\)\), 3\.0, 7\.0\)/.test(fnGd(bt, '_read'))
+          && /_left -= delta\s*\n\tif _left <= 0\.0:\s*\n\t\t_next\(\)/.test(fnGd(bt, '_process')),
+          '…each line is up 3 to 7 s by its length, then the next one comes by itself');
+        ok(/if u != null and u\.is_talking\(\):\s*\n\t\treturn/.test(fnGd(bt, '_process')),
+          '⚠ …and it waits under a conversation instead of losing its line',
+          'TownUI.say() refuses while a menu is open: the line would be skipped unread');
         ok(/if _lines\.is_empty\(\) or u == null or u\.is_talking\(\):\s*\n\t\t_finish\(\)/.test(bt),
-          '⚠⚠ an unwritten row, a missing box and an open menu all END the beat instead of covering a dead screen',
+          '⚠⚠ an unwritten row, a missing box and an open menu all END the beat instead of hanging it',
           'TownUI.say() refuses while a menu is open — a beat started there narrates nothing, forever');
-        ok(/const DWELL := 0\.4/.test(bt) && /if _dwell > 0\.0/.test(bt),
-          '⚠ and the press that FIRED the beat cannot also dismiss its first line');
-        ok(/InputEventScreenTouch/.test(bt) && /pad\.take_accept\(\)/.test(bt)
-          && /is_action_pressed\("ui_accept"\)/.test(bt),
-          'a key, a tap and the pad\'s own button all advance it  [[hover-is-three-inputs]]');
 
         /* ⚠ THE RUNNER. Two live moments plus the room it loads in — anything else waits. */
         ok(/GameState\.story\.dogs_discovered\.connect\(_story\)/.test(znS)
