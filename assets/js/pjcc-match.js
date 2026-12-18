@@ -24,7 +24,7 @@
   var boothAsk = null;   // the booth's table, asked once a visit (booth(), below)
   /* ⚑ THE BOOTH'S SWITCH: on once the v3 SQL has run (docs/park-tables-setup.md). Before it, asking for booth_games is a 404
      in every visitor's console, so nothing asks until this is true. */
-  var BOOTH_ON = false;
+  var BOOTH_ON = true;
 
   /* The four phrases — the ENTIRE chat. Preset lines only, no typed text anywhere,
      which is the whole child-safety story. Indexes are what's stored server-side. */
