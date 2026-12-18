@@ -30,6 +30,10 @@ const DATE_Y := 494.0
 const PLATE_Y := 516.0
 const PLATE_FS := 44       ## the recaps' plates are 34: small on a phone
 const FACE := { "K": 90.0 }    ## ⚠ his kings' crosses are flat: at 0 the camera sees one EDGE-ON
+## ⚠ a last piece that is no king stood on e1 through the outro, the set's king never back (his 12-17: "have the knight NOT be
+## on e1 for the last four seconds of video - it looks odd"): as the set grows back it hops to its own square nearest e1
+const HOME := { "Q": "d1", "B": "f1", "N": "g1", "R": "h1", "P": "e2" }
+const HOP := 0.5
 const RANKS := [["R a1", "N b1", "B c1", "Q d1", "K e1", "B f1", "N g1", "R h1"], ["P a2", "P b2", "P c2", "P d2", "P e2", "P f2", "P g2", "P h2"],
 	["p a7", "p b7", "p c7", "p d7", "p e7", "p f7", "p g7", "p h7"], ["r a8", "n b8", "b c8", "q d8", "k e8", "b f8", "n g8", "r h8"]]
 const WIPE_SHADER := "shader_type spatial;
@@ -66,6 +70,7 @@ var s0 := 0.0              ## the end: the set grows back, or the last save play
 var o0 := 0.0              ## the outro
 var total := 0.0
 var open_t := OPEN
+var home := "e1"           ## where the last piece stands at the end
 ## ⭐ HIS VOICE SETS THE PACE (his 12-17, "slow the video down"): plan.pace = { open, wipes, drops, end } in the video's seconds,
 ## from tests/voice.js: the hook holds while he speaks, each board wipes in on his word, each save lands on his word, and the
 ## newest of a piece turns once over all he says about it
@@ -92,6 +97,7 @@ func _initialize() -> void:
 	ink.draw.connect(_paint)
 	set_on = String(plan.get("intro", "set")) == "set"
 	if set_on:
+		home = String(HOME.get(String((plan["groups"] as Array)[-1].get("letter", "")), "e1"))
 		for r in RANKS.size():
 			for e in RANKS[r]:
 				var code := String(e).get_slice(" ", 0)
@@ -99,7 +105,7 @@ func _initialize() -> void:
 				n.position = board.world(String(e).get_slice(" ", 1))
 				n.rotation_degrees.y += float(FACE.get(code, 0.0))
 				board.add_child(n)
-				men.append({ "node": n, "rank": r, "back": code != "K" })
+				men.append({ "node": n, "rank": r, "back": String(e).get_slice(" ", 1) != home })
 	var shot: Dictionary = plan.get("shot", {})
 	var at := Vector2(TiltPaint.CLEAR.get_center().x / 540.0 - 1.0, 1.0 - float(shot.get("at_y", 1090.0)) / 960.0)
 	var list: Array = plan["groups"]
@@ -358,6 +364,7 @@ func _pose_all() -> void:
 		hn.position = e1
 		hn.scale = Vector3.ONE * maxf(1.0 - _ease(gone), 0.001)
 		_clip(hook["ap"], String(hook["clip"]), t)
+	var hop := _ramp(s0, s0 + HOP) if home != "e1" else 0.0
 	for s in saves:
 		var d := float(s["d"])
 		var out := float(s["out"])
@@ -367,7 +374,10 @@ func _pose_all() -> void:
 		var turn := float(s["turn"])
 		var spin := 360.0 * _ease(_ramp(land, land + turn)) if bool(s["final"]) or String(s["clip"]) != "" else 90.0 * _ease(_ramp(d, out))
 		var on := t >= d and t < out + GONE
-		_show(s["node"], on, e1 + Vector3(0.0, FALL * (1.0 - k * k) + 0.25 * go, 0.0), float(s["face"]) + spin, go)
+		var pos := e1 + Vector3(0.0, FALL * (1.0 - k * k) + 0.25 * go, 0.0)
+		if hop > 0.0 and is_same(s, saves[-1]):
+			pos = e1.lerp(board.world(home), _ease(hop)) + Vector3(0.0, 0.7 * sin(PI * hop), 0.0)
+		_show(s["node"], on, pos, float(s["face"]) + spin, go)
 		var from := land + turn if bool(s["final"]) else land
 		if on and String(s["clip"]) != "" and t >= from:
 			# the newest turns at rest, then plays its clip through the outro
