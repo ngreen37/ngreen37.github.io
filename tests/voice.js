@@ -248,7 +248,9 @@ function parts(r) {
     if (cuts) {
       const c = cuts[l.beat];
       if (!c) throw new Error(`${r}.cuts.json names no ${l.beat}`);
-      mine = segs.filter((s) => s[0] >= c[0] - 0.05 && s[1] <= c[1] + 0.05);
+      // ⚠ clipped to the cut, not filtered by it: a stretch starting a breath before the cut was DROPPED, and with it his
+      // "Knight looks a bit rough." (12-18, read-7)
+      mine = segs.map((s) => [Math.max(s[0], c[0]), Math.min(s[1], c[1])]).filter((s) => s[1] - s[0] > 0.05);
       note = ' · cut by hand';
     } else {
       // ⭐ A LINE SAID TWICE (his hook, read-1) is two like halves across a long pause, too slow as one: the second is his take
