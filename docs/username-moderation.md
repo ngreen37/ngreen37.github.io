@@ -36,7 +36,7 @@ table with RLS and **no client read policy** — browsers never see it; only the
   substring): allowlist its *normalized* form.
   ```sql
   select public.pjcc_normalize('Scunthorpe');   -- see the key it stores
-  insert into public.codename_allow(norm) values (public.pjcc_normalize('Scunthorpe'));
+  insert into public.codename_allow(norm) values (public.pjcc_normalize('Scunthorpe')) on conflict do nothing;
   ```
 - **Add/remove a term by hand:**
   ```sql

@@ -3,9 +3,8 @@
 The Park Tables (`/games/park-tables/`) is player-vs-player correspondence chess — and
 "Challenge McPuppy" games against you.
 
-**ALREADY RAN v1? Just re-run Step 1 below — it upgrades in place** (v2, 2026-07-13:
-PJCC Ratings + time controls). Every statement is idempotent: existing tables gain the
-new columns, the functions are replaced, live games are untouched.
+**Already set up? Run only the newest SQL block, v3 at the bottom.** Every block here is safe
+to run again: what is already there stays as it is, and live games are untouched.
 
 **The trust model, honestly stated:** the server enforces WHO may act (your seat, your turn,
 one claim per open table) via SECURITY DEFINER functions — the anon key can't bypass them.
@@ -240,15 +239,11 @@ select id, email from auth.users order by created_at limit 5;
 Then (replace with YOUR id — the account whose codename is Mr. McPuppy):
 
 ```sql
-insert into public.match_config (creator_id) values ('893bf6fe-4fe1-43b1-a272-50717d5a02f0');
+insert into public.match_config (creator_id) values ('893bf6fe-4fe1-43b1-a272-50717d5a02f0')
+  on conflict (creator_id) do nothing;
 ```
 
-## Step 3 — list the game
-
-In `assets/js/pjcc-games-data.js`, uncomment the `park-tables` line. Push. The Arcade hall
-picks it up automatically.
-
-## Step 4 — play a table (your flow)
+## Step 3 — play a table (your flow)
 
 Sign in on `/games/park-tables/` with your own account. Any visitor who taps **Challenge
 McPuppy** creates a table only you can claim; they show under **Waiting for the Creator**

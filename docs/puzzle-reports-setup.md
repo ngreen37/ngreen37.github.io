@@ -107,7 +107,7 @@ select auth.uid();                          -- run while signed in; must match c
 If it comes back empty:
 
 ```sql
-insert into public.match_config (creator_id) values ('<your-auth-uid>');
+insert into public.match_config (creator_id) values ('<your-auth-uid>') on conflict (creator_id) do nothing;
 ```
 
 `/puzzle-reports/` now diagnoses this itself — it names the cause and prints the exact
