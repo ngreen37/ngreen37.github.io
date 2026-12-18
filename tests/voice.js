@@ -8,6 +8,7 @@
  *   level            10 s of the mixer: how loud he is, how quiet the room is
  *   meter            the same, live: a window he talks at until it is green
  *   read             his lines in a window after a 3-2-1, recorded; Esc when he is done → read-N.wav
+ *   talk             no script: <name>/picture.mp4 plays once while he talks, then his voice over it (talk-N.wav)
  *   parts read-N     where each line and each | falls in the read
  *   pace read-N      …and the Short's timeline from it (how long it runs), rendering nothing
  *   render read-N    the Short timed to his voice (history.js --pace), then his voice over it
@@ -161,14 +162,40 @@ ${L.map((l) => `<div class="lab">${esc(l.beat.toUpperCase())}</div><div class="t
     '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'stillimage', out]);
 }
 
-/** He reads; the mixer is recorded from before the window opens until a second after he closes it. */
 async function read() {
-  const L = lines();
   const vid = path.join(os.tmpdir(), 'chesswild-script.mp4');
-  await scriptVideo(L, vid);
+  await scriptVideo(lines(), vid);
+  parts((await record(vid, 'Read your lines', 'read')).r);
+}
+
+/** NO SCRIPT (his 12-17, Player X: "I'll talk over that one - no script - let's just do it"): <episode>/picture.mp4 plays once
+ *  after a 3-2-1 while he talks; each phrase lands where he said it → Drafts/<name> (voice).mp4, no captions. */
+async function talk() {
+  const pic = path.join(EP, 'picture.mp4');
+  const LEN = secsOf(pic);
+  const vid = path.join(os.tmpdir(), 'chesswild-talk.mp4');
+  const n3 = (k) => `drawtext=fontfile='C\\:/Windows/Fonts/arialbd.ttf':text='Starting in ${3 - k}':fontsize=44:fontcolor=white:` +
+    `box=1:boxcolor=black@0.6:boxborderw=14:x=(w-tw)/2:y=h*0.08:enable='between(t,${k},${k + 1})'`;
+  execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-i', pic, '-vf', `scale=540:960,tpad=start_duration=3:start_mode=clone,${[0, 1, 2].map(n3).join(',')}`,
+    '-an', '-c:v', 'libx264', '-preset', 'ultrafast', vid]);
+  const { r, wav, at } = await record(vid, 'Talk over it: it plays once', 'talk');
+  const ph = [];   // voice under 0.7 s apart is one phrase
+  for (const s of voiced(wav, Math.max(at - 0.3, 0), 0.09)) {
+    if (ph.length && s[0] - ph[ph.length - 1][1] < 0.7) ph[ph.length - 1][1] = s[1]; else ph.push([...s]);
+  }
+  const place = ph.map(([s, e]) => [Math.max(s, at), Math.min(e, at + LEN)]).filter(([s, e]) => e - s > 0.1)
+    .map(([s, e], i) => ({ beat: 'talk ' + (i + 1), s, e, to: s - at }));
+  if (!place.length) throw new Error(`${r}: no voice while the picture played`);
+  fs.writeFileSync(path.join(EP, 'place.json'), JSON.stringify({ read: r, place, video: pic }, null, 1));
+  console.log(`${place.length} phrases, ${place.reduce((x, p) => x + p.e - p.s, 0).toFixed(1)} s of him over ${LEN.toFixed(1)} s`);
+  mix(r);
+}
+
+/** The mixer, recorded from before `vid` opens until a second after it closes. at = where its 3 s mark fell in the WAV. */
+async function record(vid, title, stem) {
   let n = 1;
-  while (fs.existsSync(path.join(EP, `read-${n}.wav`))) n++;
-  const wav = path.join(EP, `read-${n}.wav`);
+  while (fs.existsSync(path.join(EP, `${stem}-${n}.wav`))) n++;
+  const wav = path.join(EP, `${stem}-${n}.wav`);
   const rec = spawn('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-f', 'dshow', '-audio_buffer_size', '50', '-i', DEV,
     '-t', '620', '-progress', 'pipe:1', '-stats_period', '0.05', wav]);
   // each clock: the newest time in a chunk against when Node read it; the earliest reading is the least late
@@ -182,7 +209,7 @@ async function read() {
     if (played || us < 600000) return;
     played = true;
     // ⚠ -stats: without it ffplay printed no clock into Node's pipe. Its first frame comes ~1.75 s after it starts
-    const fp = spawn('ffplay', ['-hide_banner', '-autoexit', '-an', '-alwaysontop', '-stats', '-window_title', 'Read your lines', vid]);
+    const fp = spawn('ffplay', ['-hide_banner', '-autoexit', '-an', '-alwaysontop', '-stats', '-window_title', title, vid]);
     fp.stderr.on('data', (c) => {
       const v = newest(String(c), /(?:^|\r|\n)\s*(-?\d+\.\d+) M-V/g);
       if (v !== null) playT.push(performance.now() / 1000 - v);
@@ -191,11 +218,11 @@ async function read() {
   });
   rec.stderr.on('data', (c) => process.stderr.write(c));
   await new Promise((ok) => rec.on('exit', ok));
-  const at = Math.min(...playT) - Math.min(...recT) + 3;   // where ● REC came up
+  const at = Math.min(...playT) - Math.min(...recT) + 3;
   fs.writeFileSync(wav.replace(/\.wav$/, '.json'), JSON.stringify({ rec_at: +at.toFixed(3) }, null, 1));
-  console.log(`read-${n}.wav  ${secsOf(wav).toFixed(1)} s · REC at ${at.toFixed(2)} s`);
+  console.log(`${stem}-${n}.wav  ${secsOf(wav).toFixed(1)} s · the 3-2-1 ended at ${at.toFixed(2)} s`);
   verdict(wav);
-  parts('read-' + n);
+  return { r: `${stem}-${n}`, wav, at };
 }
 
 /** Each line of lines.txt in the read: where it starts and ends, its voiced stretches and each | in it. */
@@ -377,11 +404,12 @@ function render(r) {
 /** His voice where place.json puts it, the quiet between lines digital silence (⛑ his ears heard a -56 dB hiss under a whole
  *  video), his knocks 6 dB down and ducked under him, the whole at -23 LUFS (his ears, 12-03), peaks held at 0.89. */
 function mix(r) {
-  const { read, place } = JSON.parse(fs.readFileSync(path.join(EP, 'place.json'), 'utf8'));
+  const { read, place, video } = JSON.parse(fs.readFileSync(path.join(EP, 'place.json'), 'utf8'));
   if (read !== r) throw new Error(`the draft was timed to ${read}: render ${r} first`);
-  const P = JSON.parse(fs.readFileSync(path.join(EP, r + '.parts.json'), 'utf8'));
+  const pf = path.join(EP, r + '.parts.json');
+  const P = fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf, 'utf8')) : null;
   const wav = path.join(EP, r + '.wav');
-  const draft = path.join(DRAFTS, path.basename(EP) + '.mp4');
+  const draft = video || path.join(DRAFTS, path.basename(EP) + '.mp4');
   const LEN = secsOf(draft);
   const s = stats(wav, 0.3, null, 'highpass=f=80');
   const [l, rr] = s.ch.map((c) => c.rms);
@@ -389,7 +417,7 @@ function mix(r) {
   const rate = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=sample_rate', '-of', 'csv=p=0', wav], { encoding: 'utf8' }).trim();
   let g = `[0:a]${mono},highpass=f=80,asplit=${place.length}${place.map((_, i) => `[f${i}]`).join('')};`;
   place.forEach((p, i) => {
-    const a = Math.max(p.s - PRE, 0), b = p.e + POST;
+    const a = Math.max(p.s - Math.min(PRE, p.to), 0), b = p.e + POST;   // ⚠ a breath before the picture's 0 = a negative adelay
     g += `[f${i}]atrim=start=${a.toFixed(3)}:end=${b.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.04,afade=t=out:st=${(b - a - 0.08).toFixed(3)}:d=0.08,` +
       `adelay=${Math.round((p.to - (p.s - a)) * 1000)}:all=1[l${i}];`;
   });
@@ -410,7 +438,7 @@ function mix(r) {
   execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-i', draft, '-i', tmp, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', mp4]);
   const secs = secsOf(mp4);
   if (Math.abs(secs - LEN) > 0.1) throw new Error(`${mp4} is ${secs} s, the draft ${LEN} s`);
-  fs.writeFileSync(path.join(EP, 'captions.srt'), srt(place, P));
+  if (P) fs.writeFileSync(path.join(EP, 'captions.srt'), srt(place, P));
   console.log(`${mp4}  ${secs.toFixed(1)} s · ${loud(mp4).toFixed(1)} LUFS · peak ${stats(tmp, 0, null).peak.toFixed(1)} dBFS`);
   place.forEach((p) => console.log(`  ${p.beat.padEnd(7)} ${p.to.toFixed(2)}–${(p.to + p.e - p.s).toFixed(2)} s`));
 }
@@ -451,6 +479,6 @@ function srt(place, P) {
   return cues.map((c, i) => `${i + 1}\r\n${ts(c[0])} --> ${ts(c[1])}\r\n${c[2]}\r\n`).join('\r\n');
 }
 
-const go = { level: () => level(+(name || 10)), meter, read, parts: () => parts(take), pace: () => plan(take), render: () => render(take), mix: () => mix(take) }[cmd];
-if (!go) console.log('npm run voice -- level | read "<name>" | parts|pace|render|mix "<name>" read-N');
+const go = { level: () => level(+(name || 10)), meter, read, talk, parts: () => parts(take), pace: () => plan(take), render: () => render(take), mix: () => mix(take) }[cmd];
+if (!go) console.log('npm run voice -- level | meter | read|talk "<name>" | parts|pace|render|mix "<name>" read-N');
 else Promise.resolve(go()).catch((e) => { console.error(e.message || e); process.exit(1); });
