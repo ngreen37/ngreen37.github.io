@@ -284,6 +284,12 @@ function parts(r) {
       if (near) { fix[p] = near.at; after = near.at; }
     }
     const marks = [];
+    // a cut's numbers after its two ends are its | by hand: he said it his own way (12-18, Part 1 read-6), so its letters lie
+    if (cuts && cuts[l.beat].length > 2) {
+      cuts[l.beat].slice(2).forEach((t) => marks.push({ t, how: 'by hand' }));
+      out.push({ beat: l.beat, text: l.text, parts: l.parts, a, b, voiced: mine, marks, rate: l.text.split(' ').length / said, note });
+      return;
+    }
     for (let p = 1; p < l.parts.length; p++) {
       if (fix[p] !== undefined) { marks.push({ t: fix[p], how: `a ${inner.find((x) => x.at === fix[p]).g.toFixed(2)} s pause` }); continue; }
       const lo = Math.max(...Object.keys(fix).map(Number).filter((q) => q < p)), hi = Math.min(...Object.keys(fix).map(Number).filter((q) => q > p));
@@ -440,7 +446,10 @@ function mix(r) {
   execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-i', draft, '-i', tmp, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', mp4]);
   const secs = secsOf(mp4);
   if (Math.abs(secs - LEN) > 0.1) throw new Error(`${mp4} is ${secs} s, the draft ${LEN} s`);
-  if (P) fs.writeFileSync(path.join(EP, 'captions.srt'), srt(place, P));
+  // ⚠ "adlib": true in the cuts = he said it his own way: the script's words would caption what he never said
+  const cf = path.join(EP, r + '.cuts.json');
+  if (fs.existsSync(cf) && JSON.parse(fs.readFileSync(cf, 'utf8')).adlib) fs.rmSync(path.join(EP, 'captions.srt'), { force: true });
+  else if (P) fs.writeFileSync(path.join(EP, 'captions.srt'), srt(place, P));
   console.log(`${mp4}  ${secs.toFixed(1)} s · ${loud(mp4).toFixed(1)} LUFS · peak ${stats(tmp, 0, null).peak.toFixed(1)} dBFS`);
   place.forEach((p) => console.log(`  ${p.beat.padEnd(7)} ${p.to.toFixed(2)}–${(p.to + p.e - p.s).toFixed(2)} s`));
 }
