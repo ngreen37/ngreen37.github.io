@@ -4,7 +4,8 @@
  * may name a clip he animated to play: Nate_1.3:walk2. Ships nothing: it renders in a copy of the board.
  * Run:  npm run history -- Chessboard1 Chessboard2 Chessboard3 Chessboard4 Chessboard5 wp_0.1 pawn4 knight3 wb_01 bishop2 Chess_Rook1 rook1 Queen1 Queen2 Queen3 Queen4 King1 King6 King7
  *       npm run history -- character_0.1 character_0.2 character_0.3 enemy_0.4 Nate_0.5 Nate_0.7 Nate_0.8 Nate_0.9 Nate_1.3:walk2 Nate_1.5:Wave_1 --name "Player X"
- *       … --stills 1,6,13 (frames only)   --name "…"   --hook "I MODELED|ALL OF THIS"   --sub "…"
+ *       … --stills 1,6,13 (frames only)   --name "…"   --hook "I MODELED|ALL OF THIS"   --sub "…"   --title "…"
+ *       … --pace pace.json: his voice times it (tests/voice.js)
  * ⭐ --name ON A CHARACTER IS WHAT HE IS CALLED (his 12-15: "Rename Nate to Player X and re-do the evolution video"): the hook,
  *   the big word and every save's label say it with the save's number ("Player X 0.5"), never his file's name.
  * ⛑ HIS RULE (12-07): "have any python scripted pieces stay out that were done by AI": a save carrying a script, or named for one,
@@ -220,6 +221,17 @@ for (const g of groups) {
 }
 if (!parts.length) throw new Error('name a piece or a character to stand on the board');
 
+// ⭐ --pace pace.json (tests/voice.js, from his voice): { open, wipes, drops, end }, the video's seconds
+let pace;
+if (opt.pace) {
+  pace = JSON.parse(fs.readFileSync(opt.pace, 'utf8'));
+  const n = parts.reduce((k, p) => k + p.saves.length, 0);
+  const up = (a) => a.every((x, i) => i === 0 || x > a[i - 1]);
+  const bad = !(pace.open >= 0.8) ? 'open' : boards.length && (pace.wipes || []).length !== boards.length - 1 ? `wipes (${boards.length - 1} for ${boards.length} boards)`
+    : (pace.drops || []).length !== n ? `drops (${n}, one a save)` : !up([...(pace.wipes || []), ...pace.drops, pace.end]) ? 'order: every time after the one before'
+    : pace.drops.some((x, i) => (i + 1 < n ? pace.drops[i + 1] : pace.end) - x < 0.8) ? 'a save held under 0.8 s' : '';
+  if (bad) throw new Error('--pace: ' + bad);
+}
 const stills = opt.stills ? opt.stills.split(',').map(Number) : [];
 const silent = path.join(dir, 'silent.mp4');
 const thumb = path.join(dir, 'thumb.png');
@@ -232,7 +244,7 @@ const hook = opt.hook || (figure ? 'MEET|' + parts[0].word : boards.length ? 'I 
 fs.writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({ dir: dir.replace(/\\/g, '/'), out: silent.replace(/\\/g, '/'), thumb: thumb.replace(/\\/g, '/'),
   fps: 30, stills, shot: { pitch: +(opt.pitch || 20), dist: +(opt.dist || 3.25), at_y: +(opt.at || 1090) },
   intro: figure ? 'last' : 'set', hook: hook.split('|'), sub: opt.sub || 'in Blender, ' + span,
-  outro: { url: 'chesswild.com', line: 'Free chess for everyone', plate: 'mcpuppystudios.com' }, boards, groups: parts }));
+  outro: { url: 'chesswild.com', line: 'Free chess for everyone', plate: 'mcpuppystudios.com' }, boards, groups: parts, pace }));
 fs.copyFileSync(path.join(__dirname, 'history.gd'), path.join(dir, 'history.gd'));
 
 execFileSync(GODOT, ['--headless', '--path', COPY, '--import'], { stdio: 'ignore', timeout: 300000 });
@@ -259,7 +271,7 @@ fs.writeFileSync(path.join(OUT, name + '.txt'), [
   '⚠ DRAFT: the title and description are yours to write.',
   '',
   'TITLE',
-  figure ? `Meet ${name}: how I made him in Blender, save by save #shorts`
+  opt.title ? opt.title : figure ? `Meet ${name}: how I made him in Blender, save by save #shorts`
     : boards.length ? 'I modeled our chessboard and every piece, save by save #shorts' : 'I modeled every piece on our chessboard, save by save #shorts',
   '',
   'DESCRIPTION',

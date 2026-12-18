@@ -95,6 +95,7 @@
     "wc": "node tests/gen-broadcast.js",
     "wc:lineup": "node tests/wc-lineup.js",
     "history": "node tests/history.js",
+    "voice": "node tests/voice.js",
     "videos": "node tests/videos.js",
     "views": "node tests/views.js"
   },

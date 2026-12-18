@@ -65,10 +65,17 @@ var b1 := INF              ## …to
 var s0 := 0.0              ## the end: the set grows back, or the last save plays on
 var o0 := 0.0              ## the outro
 var total := 0.0
+var open_t := OPEN
+## ⭐ HIS VOICE SETS THE PACE (his 12-17, "slow the video down"): plan.pace = { open, wipes, drops, end } in the video's seconds,
+## from tests/voice.js: the hook holds while he speaks, each board wipes in on his word, each save lands on his word, and the
+## newest of a piece turns once over all he says about it
+var pace: Dictionary = {}
 
 
 func _initialize() -> void:
 	plan = JSON.parse_string(FileAccess.get_file_as_string("res://history/plan.json"))
+	pace = plan.get("pace", {})
+	open_t = float(pace.get("open", OPEN))
 	root.content_scale_size = Vector2i(1080, 1920)
 	Engine.max_fps = 0
 	board = TiltBoard.new()
@@ -102,27 +109,31 @@ func _initialize() -> void:
 			"pitch": float(shot.get("pitch", 20.0)), "dist": float(shot.get("dist", 3.25)) * pow(float(g["tall"]) / 1.65, 0.75), "at": at,
 			"fov": TiltBoard.FOV } })
 
-	var d := FIRST if set_on else OPEN + SHRINK + 0.1
+	var d := FIRST if set_on else open_t + SHRINK + 0.1
 	cams.append({ "t": 0.0, "shot": _pushed(1.0) if set_on else groups[-1]["shot"], "secs": 0.0 })
 	if set_on:
-		cams.append({ "t": 0.0, "shot": _pushed(0.95), "secs": OPEN + 0.2 })
+		cams.append({ "t": 0.0, "shot": _pushed(0.95), "secs": open_t + 0.2 })
 	else:
 		hook = _figure(String(list[-1]["saves"][-1]["scene"]), float(list[-1]["tall"]))
 		hook["clip"] = String(list[-1]["saves"][-1].get("clip", ""))
 	var boards: Array = plan.get("boards", [])
+	var drops: Array = pace.get("drops", [])
 	if not boards.is_empty():
 		_woods(boards)
-		b0 = OPEN + 0.6
+		b0 = open_t + 0.6
 		wipes.append({ "t": b0, "was": woods.size() - 1, "now": 0, "dir": -1.0 })
 		for v in range(1, woods.size()):
-			wipes.append({ "t": b0 + REWIND + BHOLD * float(v), "was": v - 1, "now": v, "dir": 1.0 })
-			events.append({ "t": b0 + REWIND + BHOLD * float(v) + 0.12, "kind": "knock", "x": 0.0 })
+			var wt := float(pace["wipes"][v - 1]) if pace.has("wipes") else b0 + REWIND + BHOLD * float(v)
+			wipes.append({ "t": wt, "was": v - 1, "now": v, "dir": 1.0 })
+			events.append({ "t": wt + 0.12, "kind": "knock", "x": 0.0 })
 		b1 = wipes[-1]["t"] + WIPE + 0.5
+		if not drops.is_empty():
+			b1 = maxf(float(wipes[-1]["t"]) + WIPE + 0.2, float(drops[0]) - 0.4)
 		cams.append({ "t": b0, "shot": _pushed(0.8), "secs": b1 - b0 })
 		cams.append({ "t": b1 - 0.3, "shot": groups[0]["shot"], "secs": SWOOP })
 		d = b1 + 0.4
 	else:
-		cams.append({ "t": OPEN + 0.2, "shot": groups[0]["shot"], "secs": SWOOP })
+		cams.append({ "t": open_t + 0.2, "shot": groups[0]["shot"], "secs": SWOOP })
 
 	for gi in list.size():
 		var g: Dictionary = list[gi]
@@ -147,11 +158,22 @@ func _initialize() -> void:
 				board.add_child(n)
 			n.visible = false
 			var hold := TURN if final else (PLAYED if clip != "" else (NOTED if String(s.get("note", "")) != "" else FLIP))
+			var turn := TURN
+			if not drops.is_empty():
+				var k := saves.size()
+				d = float(drops[k])
+				hold = (float(drops[k + 1]) if k + 1 < drops.size() else float(pace["end"])) - d - DROP
+				turn = maxf(TURN, hold - 0.3)
 			if not saves.is_empty():
 				saves[-1]["out"] = d
 			saves.append({ "node": n, "d": d, "land": d + DROP, "out": INF, "final": final, "file": s["file"], "date": s["date"],
-				"note": s.get("note", ""), "face": float(FACE.get(L, 0.0)), "clip": clip, "ap": ap })
+				"note": s.get("note", ""), "face": float(FACE.get(L, 0.0)), "clip": clip, "ap": ap, "turn": turn })
 			events.append({ "t": d + DROP, "kind": "knock", "slow": final and gi == list.size() - 1, "x": 0.0 })
+			# a long hold (he is talking about it) pushes in, slowly, while it turns
+			if final and hold > 4.0:
+				var near: Dictionary = (groups[gi]["shot"] as Dictionary).duplicate()
+				near["dist"] = float(near["dist"]) * 0.88
+				cams.append({ "t": d + DROP + 0.15, "shot": near, "secs": hold - 0.3 })
 			d += DROP + hold
 		if L != "":
 			board._scenes.erase(L)
@@ -330,7 +352,7 @@ func _clip(ap: AnimationPlayer, clip: String, secs: float) -> void:
 func _pose_all() -> void:
 	var e1 := board.world("e1")
 	if not hook.is_empty():
-		var gone := _ramp(OPEN, OPEN + SHRINK)
+		var gone := _ramp(open_t, open_t + SHRINK)
 		var hn: Node3D = hook["node"]
 		hn.visible = gone < 1.0
 		hn.position = e1
@@ -342,16 +364,17 @@ func _pose_all() -> void:
 		var land := float(s["land"])
 		var k := _ramp(d, land)
 		var go := _ramp(out, out + GONE) if out < INF else 0.0
-		var spin := 360.0 * _ease(_ramp(land, land + TURN)) if bool(s["final"]) or String(s["clip"]) != "" else 90.0 * _ease(_ramp(d, out))
+		var turn := float(s["turn"])
+		var spin := 360.0 * _ease(_ramp(land, land + turn)) if bool(s["final"]) or String(s["clip"]) != "" else 90.0 * _ease(_ramp(d, out))
 		var on := t >= d and t < out + GONE
 		_show(s["node"], on, e1 + Vector3(0.0, FALL * (1.0 - k * k) + 0.25 * go, 0.0), float(s["face"]) + spin, go)
-		var from := land + TURN if bool(s["final"]) else land
+		var from := land + turn if bool(s["final"]) else land
 		if on and String(s["clip"]) != "" and t >= from:
 			# the newest turns at rest, then plays its clip through the outro
 			_clip(s["ap"], String(s["clip"]), t - from)
 	for m in men:
 		var r := int(m["rank"])
-		var u := OPEN + float(3 - r) * UNBUILD
+		var u := open_t + float(3 - r) * UNBUILD
 		var g := s0 + 0.25 + float(r) * WAVE
 		var sc := (1.0 - _ease(_ramp(u, u + SHRINK))) if t < s0 else (_ease(_ramp(g, g + GROW)) if bool(m["back"]) else 0.0)
 		var n: Node3D = m["node"]
@@ -394,7 +417,7 @@ func _paint() -> void:
 	var bold := TiltPaint.face("bold")
 	var face := TiltPaint.face("face")
 	var hook_lines: Array = plan["hook"]
-	var hook_a := maxf(1.0 - _ramp(OPEN + 0.5, OPEN + 0.8), _ramp(total - LOOP, total - 0.1))
+	var hook_a := maxf(1.0 - _ramp(open_t + 0.5, open_t + 0.8), _ramp(total - LOOP, total - 0.1))
 	if hook_a > 0.0:
 		var fs := TiltPaint._size(bold, String(hook_lines[1]), 130, room)
 		TiltPaint._mid(ink, bold, String(hook_lines[0]), Vector2(x, 384.0), fs, 1.0, TiltPaint._fade(words, hook_a), room)
