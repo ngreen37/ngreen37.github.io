@@ -5,8 +5,9 @@
  *               changes inside a line: the next board wipes in, the next save lands. # = a note.
  *   short.json  { "saves": [oldest first, as history.js takes them], "hook": "PIECE|EVOLUTION", "title": "…" }
  * Run: npm run voice -- <cmd> "<name>"
- *   level            10 s of the mixer: how loud he is, how quiet the room is
- *   meter            the same, live: a window he talks at until it is green
+ *   level            10 s of the mixer: how loud he is, how close, how quiet the room is
+ *   meter            the same, live: a window he talks at until it is green and says GOOD DISTANCE
+ *   check talk-N     a take already recorded, judged the same way
  *   read             his lines in a window after a 3-2-1, recorded; Esc when he is done → read-N.wav
  *   talk             no script: <name>/picture.mp4 plays once while he talks, then his voice over it (talk-N.wav)
  *   parts read-N     where each line and each | falls in the read
@@ -24,6 +25,7 @@ const DRAFTS = process.env.HISTORY_OUT || path.join(MAKING, 'Drafts');
 const DEV = 'audio=Line (USB AUDIO  CODEC)';   // ⚠ TWO spaces: his MultiMix
 const DROP = 0.34, WIPE = 0.5, REWIND = 0.6;   // history.gd's
 const PRE = 0.06, POST = 0.14;                 // kept around a line: the breath in, the tail out
+const NEAR = 12.5, ON = 16, QUIET = -30;       // bass() over NEAR = close, over ON = on the mic; a peak under QUIET = too quiet
 const WORD = { K: 'king', Q: 'queen', B: 'bishop', N: 'knight', R: 'rook', P: 'pawn' };
 
 const [cmd, name, take] = process.argv.slice(2);
@@ -47,6 +49,26 @@ function stats(f, from, to, af) {
   const sec = t.split(/Channel: \d+|Overall/);
   const num = (s, k) => { const m = new RegExp(k + ':\\s*(-?[\\d.]+|-inf)').exec(s || ''); return m ? (m[1] === '-inf' ? -Infinity : +m[1]) : NaN; };
   return { ch: sec.slice(1, -1).map((s) => ({ peak: num(s, 'Peak level dB'), rms: num(s, 'RMS level dB') })), peak: num(sec[sec.length - 1], 'Peak level dB') };
+}
+/** How close he is to the mic: his 80–250 Hz over his 800–2500 Hz in dB, over the half seconds he speaks in (NaN under 1.5 s).
+ *  A mic gains bass as he nears it: his Dec 17 takes, too close (viewers complained), read +17 to +21; Dec 18's +10 to +14. */
+const LO = 'highpass=f=80,highpass=f=80,lowpass=f=250,lowpass=f=250', MID = 'highpass=f=800,highpass=f=800,lowpass=f=2500,lowpass=f=2500';
+function bass(f, from, to) {
+  const win = (band) => [...text('ffmpeg', ['-hide_banner', '-nostats', '-i', f, '-af', `atrim=start=${from}${to ? ':end=' + to : ''},` +
+    `pan=mono|c0=0.5*c0+0.5*c1,${band},asetnsamples=n=22050,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level`,
+  '-f', 'null', '-']).matchAll(/RMS_level=(-?[\d.]+|-inf)/g)].map((m) => (m[1] === '-inf' ? -120 : +m[1]));
+  return nearness(win(LO), win(MID));
+}
+/** bass() of half-second RMS levels, from window `from` on. ⚠ -65 dB floor: before he speaks, the loudest of the room passed
+ *  "20 under the loudest" and read as voice. */
+function nearness(lo, mid, from = 0) {
+  const n = Math.min(lo.length, mid.length);
+  const top = [...mid.slice(0, n)].sort((a, b) => a - b)[Math.floor(n * 0.9)];
+  const on = [];
+  for (let i = Math.max(0, from); i < n; i++) if (mid[i] > Math.max(-65, top - 20)) on.push(i);
+  if (on.length < 3) return NaN;
+  const pw = (a) => 10 * Math.log10(on.reduce((s, i) => s + 10 ** (a[i] / 10), 0) / on.length);
+  return pw(lo) - pw(mid);
 }
 /** The room: the quietest half second, RMS. */
 function room(f) {
@@ -80,30 +102,56 @@ function voiced(f, from, quiet) {
   return all.filter((s, i) => !(s[1] - s[0] < 0.3 && (i === 0 || s[0] - all[i - 1][1] >= 0.4) && (i === all.length - 1 || all[i + 1][0] - s[1] >= 0.4)));
 }
 
-/** A LIVE METER (his 12-17: everything up and his voice still at -35 dB, two blind 10 s checks): orange too quiet, green good,
- *  red too loud, a tick at each edge (-14 and -1 dB; ⚠ ffmpeg's sine plays at -18 dB: test it with aevalsrc). It records while
+/** A LIVE METER (his 12-17: everything up and his voice still at -35 dB, two blind 10 s checks). The bar is how loud: orange
+ *  too quiet, green good, red near clipping, a tick at each edge (QUIET and -3 dB; the bar runs -48 to 0 dB; ⚠ ffmpeg's sine
+ *  plays at -18 dB: test it with aevalsrc). The words under it are how close, live: bass() over his last 6 s. It records while
  *  it is open, and closing it judges his last 8 seconds. */
 async function meter() {
   const wav = path.join(os.tmpdir(), 'chesswild-meter.wav');
-  const graph = '[0:a]asplit=2[rec][m0];[m0]highpass=f=80,showvolume=r=30:w=1000:h=70:b=4:f=0.85:dm=2:dmc=white:ds=lin:m=p:t=0:v=0:' +
-    "c='if(gte(PEAK,0.89),0xff3333ff,if(gte(PEAK,0.2),0xff33cc33,0xff00a5ff))'[m];color=c=0x14121b:s=1040x200:r=30[bg];" +
-    '[bg][m]overlay=20:30:shortest=1,drawbox=x=220:y=22:w=3:h=164:color=white@0.9:t=fill,drawbox=x=910:y=22:w=3:h=164:color=white@0.9:t=fill[v]';
+  const band = (k) => path.join(os.tmpdir(), `chesswild-meter-${k}.txt`);
+  const esc = (p) => p.replace(/\\/g, '/').replace(/:/g, '\\:');
+  const measure = (k, af) => `[${k}]pan=mono|c0=0.5*c0+0.5*c1,${af},asetnsamples=n=22050,astats=metadata=1:reset=1,` +
+    `ametadata=print:key=lavfi.astats.Overall.RMS_level:file='${esc(band(k))}':direct=1,anullsink;`;
+  const bar = (db) => 1 + 0.0105 * db;   // where a level falls on showvolume's log bar (0.21*log10(amplitude)+1)
+  const x = (db) => 16 + Math.round(2000 * bar(db)) - 992;
+  ['lo', 'mid'].forEach((k) => fs.rmSync(band(k), { force: true }));
+  const graph = '[0:a]asplit=4[rec][m0][lo][mid];[m0]highpass=f=80,showvolume=r=30:w=2000:h=70:b=4:f=0.85:dm=2:dmc=white:ds=log:m=p:t=0:v=0:' +
+    // ⚠ c colors each pixel by its place along the bar, as PEAK = place over width, also on the log bar: red lay at -9 dB
+    `c='if(gte(PEAK,${bar(-3)}),0xff3333ff,if(gte(PEAK,${bar(QUIET)}),0xff33cc33,0xff00a5ff))',crop=1008:ih:992:0[m];` +
+    measure('lo', LO) + measure('mid', MID) +
+    'color=c=0x14121b:s=1040x260:r=30[bg];[bg][m]overlay=16:30:shortest=1,' +
+    [QUIET, -3].map((db) => `drawbox=x=${x(db) - 1}:y=22:w=3:h=164:color=white@0.9:t=fill`).join(',') +
+    ",drawtext=fontfile='C\\:/Windows/Fonts/arialbd.ttf':text='talk the way you will on the video':fontsize=40:fontcolor=white:x=(w-tw)/2:y=200[v]";
   // ⚠ -t on EACH output: on the first alone, the meter's video ran on
   const ff = spawn('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-f', 'dshow', '-audio_buffer_size', '50', '-i', DEV,
     '-filter_complex', graph, '-map', '[rec]', '-t', '540', wav, '-map', '[v]', '-t', '540', '-f', 'nut', '-c:v', 'rawvideo', '-pix_fmt', 'yuv420p', '-']);
   const fp = spawn('ffplay', ['-hide_banner', '-loglevel', 'error', '-fflags', 'nobuffer', '-flags', 'low_delay', '-framedrop', '-alwaysontop',
-    '-window_title', 'Your mic: talk until it is green, then Esc', '-']);
+    '-window_title', "Your mic: a hand's width back, talk until it is green and says GOOD, then Esc", '-']);
   fp.stdin.on('error', () => {});
   ff.stdout.pipe(fp.stdin);
-  ff.stderr.on('data', (c) => { if (!/Broken pipe|Error writing|muxing/i.test(String(c))) process.stderr.write(c); });
+  ff.stderr.on('data', (c) => { if (!/Broken pipe|Error writing|muxing|Enter command|Command reply|ret:-?\d+ res|^\s*:?\s*$/i.test(String(c))) process.stderr.write(c); });
+  // the words: a "c" line on ffmpeg's stdin re-sets its drawtext (⚠ no space after the c: ffmpeg read the command as empty)
+  let said = '';
+  const live = setInterval(() => {
+    const read = (k) => { try { return [...fs.readFileSync(band(k), 'utf8').split('\n').slice(0, -1).join('\n').matchAll(/RMS_level=(-?[\d.]+|-inf|nan)/g)].map((m) => +m[1] || -120); } catch (e) { return []; } };
+    const lo = read('lo'), mid = read('mid');
+    const b = nearness(lo, mid, Math.min(lo.length, mid.length) - 12);
+    const [words, color] = isNaN(b) ? ['talk the way you will on the video', 'white'] : b >= ON ? ['TOO CLOSE \u2014 SIT BACK', '0xff3333']
+      : b >= NEAR ? ['A LITTLE CLOSE \u2014 BACK OFF AN INCH', '0xffa500'] : ['GOOD DISTANCE', '0x33cc33'];
+    if (words === said) return;
+    said = words;
+    try { ff.stdin.write(`cdrawtext -1 reinit text=${words}:fontcolor=${color}\n`); } catch (e) { /* closing */ }
+  }, 500);
   // ⛑ when the window closes, keep draining ffmpeg's video: a full pipe blocks it mid-write, it never reads the q, and it hung
   // (12-17, its WAV cut at 34 s, unfinalized)
   fp.on('exit', () => {
+    clearInterval(live);
     ff.stdout.unpipe();
     ff.stdout.resume();
     try { ff.stdin.write('q'); } catch (e) { /* already gone */ }
   });
   await new Promise((ok) => ff.on('exit', ok));
+  clearInterval(live);
   const dur = secsOf(wav);
   console.log(`meter open ${dur.toFixed(0)} s; his last 8 s:`);
   verdict(wav, Math.max(dur - 8, 0.3));
@@ -114,13 +162,19 @@ function level(secs) {
   execFileSync('ffmpeg', ['-hide_banner', '-v', 'error', '-y', '-f', 'dshow', '-audio_buffer_size', '50', '-i', DEV, '-t', String(secs), f]);
   verdict(f);
 }
+/** ⚠ HIS 12-21: "I was too close to the mic previously ... people were complaining". Peaks wanted -14 to -4 then, which his mic
+ *  reaches only from an inch away: now the bass judges how close he is, and the peak only how loud. */
 function verdict(f, from) {
   const s = stats(f, from || 0.3, null, 'highpass=f=60');
   const q = room(f);
-  const v = s.peak >= -1 ? 'TOO HOT: GAIN down a quarter turn' : s.peak < -24 ? 'TOO QUIET: GAIN up a quarter turn, or closer to the mic'
-    : s.peak < -14 ? 'a little quiet: GAIN up a little' : 'GOOD';
+  const b = bass(f, from || 0.3);
+  const v = s.peak >= -1 ? 'TOO HOT: sit back, or GAIN down a quarter turn'
+    : b >= ON ? "TOO CLOSE: sit back a hand's width and talk past the mic, not into it"
+      : b >= NEAR ? 'a little close: back off an inch'
+        : s.peak < QUIET ? "TOO QUIET: GAIN and MAIN up (a hand's width back is close enough)" : 'GOOD';
   console.log(`peak ${s.peak.toFixed(1)} dBFS (L ${s.ch[0] && s.ch[0].peak.toFixed(1)} / R ${s.ch[1] && s.ch[1].peak.toFixed(1)}) · room ${q.toFixed(1)} dBFS, ` +
-    `${(s.peak - q).toFixed(0)} dB under him · ${v} (peaks want -14 to -4)`);
+    `${(s.peak - q).toFixed(0)} dB under him · bass ${isNaN(b) ? '? (talk longer)' : '+' + b.toFixed(1) + ' dB'} · ${v} ` +
+    `(peaks want ${QUIET} to -1, bass under +${NEAR})`);
 }
 
 /** His script, a page a state: "Starting in 3/2/1", then ● REC. */
@@ -423,7 +477,11 @@ function mix(r) {
   const [l, rr] = s.ch.map((c) => c.rms);
   const mono = !(rr > -200) || Math.abs(l - rr) < 3 ? 'pan=mono|c0=0.5*c0+0.5*c1' : `pan=mono|c0=c${l > rr ? 0 : 1}`;
   const rate = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=sample_rate', '-of', 'csv=p=0', wav], { encoding: 'utf8' }).trim();
-  let g = `[0:a]${mono},highpass=f=80,asplit=${place.length}${place.map((_, i) => `[f${i}]`).join('')};`;
+  // a take too close keeps its words: the bass it gained comes off (a 9 dB shelf at 250 Hz took 6 dB off bass(), 12-21)
+  const boom = bass(wav, 0.3), cut = boom > NEAR ? Math.min((boom - NEAR) / 0.67, 12) : 0;
+  console.log(`bass +${boom.toFixed(1)} dB: ${cut ? `${cut.toFixed(1)} dB taken off under 250 Hz` : 'left as he sounds'}`);
+  let g = `[0:a]${mono},highpass=f=80,highpass=f=80${cut ? `,lowshelf=f=250:g=${(-cut).toFixed(1)}` : ''},` +
+    `asplit=${place.length}${place.map((_, i) => `[f${i}]`).join('')};`;
   place.forEach((p, i) => {
     const a = Math.max(p.s - Math.min(PRE, p.to), 0), b = p.e + POST;   // ⚠ a breath before the picture's 0 = a negative adelay
     g += `[f${i}]atrim=start=${a.toFixed(3)}:end=${b.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.04,afade=t=out:st=${(b - a - 0.08).toFixed(3)}:d=0.08,` +
@@ -490,6 +548,7 @@ function srt(place, P) {
   return cues.map((c, i) => `${i + 1}\r\n${ts(c[0])} --> ${ts(c[1])}\r\n${c[2]}\r\n`).join('\r\n');
 }
 
-const go = { level: () => level(+(name || 10)), meter, read, talk, parts: () => parts(take), pace: () => plan(take), render: () => render(take), mix: () => mix(take) }[cmd];
-if (!go) console.log('npm run voice -- level | meter | read|talk "<name>" | parts|pace|render|mix "<name>" read-N');
+const go = { level: () => level(+(name || 10)), meter, read, talk, check: () => verdict(path.join(EP, take + '.wav')), parts: () => parts(take),
+  pace: () => plan(take), render: () => render(take), mix: () => mix(take) }[cmd];
+if (!go) console.log('npm run voice -- level | meter | read|talk "<name>" | check|parts|pace|render|mix "<name>" read-N');
 else Promise.resolve(go()).catch((e) => { console.error(e.message || e); process.exit(1); });
