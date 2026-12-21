@@ -6,6 +6,8 @@
  *       npm run history -- character_0.1 character_0.2 character_0.3 enemy_0.4 Nate_0.5 Nate_0.7 Nate_0.8 Nate_0.9 Nate_1.3:walk2 Nate_1.5:Wave_1 --name "Player X"
  *       … --stills 1,6,13 (frames only)   --name "…"   --hook "I MODELED|ALL OF THIS"   --sub "…"   --title "…"
  *       … --pace pace.json: his voice times it (tests/voice.js)
+ *       … --intro after --face 180: the end of a time-lapse (tests/timelapse.js): no hook figure, the hook's words hold while
+ *         the save falls and turns; --face turns a figure whose front is not Blender's front
  * ⭐ --name ON A CHARACTER IS WHAT HE IS CALLED (his 12-15: "Rename Nate to Player X and re-do the evolution video"): the hook,
  *   the big word and every save's label say it with the save's number ("Player X 0.5"), never his file's name.
  * ⛑ HIS RULE (12-07): "have any python scripted pieces stay out that were done by AI": a save carrying a script, or named for one,
@@ -237,13 +239,15 @@ const silent = path.join(dir, 'silent.mp4');
 const thumb = path.join(dir, 'thumb.png');
 const times = saves.map((s) => s.when);
 const fmt = (d) => MONTHS[d.getMonth()] + ' ' + d.getDate();
-const span = fmt(new Date(Math.min(...times))) + ' – ' + fmt(new Date(Math.max(...times)));
+const span = [...new Set([Math.min(...times), Math.max(...times)].map((t) => fmt(new Date(t))))].join(' – ');
 const figure = parts.every((p) => p.letter === '');
+const intro = opt.intro || (figure ? 'last' : 'set');
+if (!['set', 'last', 'after'].includes(intro) || (intro !== 'set') !== figure) throw new Error(`--intro ${intro}: set for pieces, last or after for a character`);
 const name = opt.name || (figure ? parts[0].word[0] + parts[0].word.slice(1).toLowerCase() : 'Every Piece');
 const hook = opt.hook || (figure ? 'MEET|' + parts[0].word : boards.length ? 'I MODELED|ALL OF THIS' : 'I MODELED|EVERY PIECE');
 fs.writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({ dir: dir.replace(/\\/g, '/'), out: silent.replace(/\\/g, '/'), thumb: thumb.replace(/\\/g, '/'),
   fps: 30, stills, shot: { pitch: +(opt.pitch || 20), dist: +(opt.dist || 3.25), at_y: +(opt.at || 1090) },
-  intro: figure ? 'last' : 'set', hook: hook.split('|'), sub: opt.sub || 'in Blender, ' + span,
+  intro, face: +(opt.face || 0), hook: hook.split('|'), sub: opt.sub || 'in Blender, ' + span,
   outro: { url: 'chesswild.com', line: 'Free chess for everyone', plate: 'mcpuppystudios.com' }, boards, groups: parts, pace }));
 fs.copyFileSync(path.join(__dirname, 'history.gd'), path.join(dir, 'history.gd'));
 

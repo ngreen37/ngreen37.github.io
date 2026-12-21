@@ -25,6 +25,7 @@ const GROW := 0.34
 const SETTLE := 2.0        ## the camera back to the recaps' view
 const OUTRO := 3.2
 const LOOP := 0.45         ## the hook comes back over the picture frame 0 has
+const AFTER := 0.35        ## intro "after" (a time-lapse cuts to the board): the empty board this long, then the save falls
 const LABEL_Y := 370.0
 const DATE_Y := 494.0
 const PLATE_Y := 516.0
@@ -50,6 +51,17 @@ void fragment() {
 	EMISSION = vec3(1.0, 0.8, 0.42) * 0.3 * (1.0 - abs(shown * 2.0 - 1.0));
 }"
 
+const METAL := 2          ## render layer of a metal figure: the only thing its probe lights
+const DOME := 1 << 19     ## render layer of the probe's sky: no camera draws it
+const DOME_SHADER := "shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+void fragment() {
+	float y = 1.0 - UV.y * 2.0;
+	vec3 sky = mix(vec3(0.205, 0.231, 0.296), vec3(0.624, 0.672, 0.823), smoothstep(0.0, 0.8, y));
+	vec3 ground = mix(vec3(0.147, 0.068, 0.027), vec3(0.027, 0.012, 0.006), smoothstep(0.0, -0.6, y));
+	ALBEDO = y >= 0.0 ? sky : ground;
+}"
+
 var plan: Dictionary
 var board: TiltBoard
 var ink: Control
@@ -64,6 +76,7 @@ var cams: Array = []       ## [{ t, shot, secs }]
 var hook: Dictionary = {}  ## the finished character under the hook, when there is no set
 var events: Array = []
 var set_on := false
+var after := false         ## the hook's words hold from frame 0 until the save has turned: no hook figure, word or label
 var b0 := INF              ## the boards' part: from…
 var b1 := INF              ## …to
 var s0 := 0.0              ## the end: the set grows back, or the last save plays on
@@ -96,6 +109,7 @@ func _initialize() -> void:
 	layer.add_child(ink)
 	ink.draw.connect(_paint)
 	set_on = String(plan.get("intro", "set")) == "set"
+	after = String(plan.get("intro", "set")) == "after"
 	if set_on:
 		home = String(HOME.get(String((plan["groups"] as Array)[-1].get("letter", "")), "e1"))
 		for r in RANKS.size():
@@ -115,11 +129,11 @@ func _initialize() -> void:
 			"pitch": float(shot.get("pitch", 20.0)), "dist": float(shot.get("dist", 3.25)) * pow(float(g["tall"]) / 1.65, 0.75), "at": at,
 			"fov": TiltBoard.FOV } })
 
-	var d := FIRST if set_on else open_t + SHRINK + 0.1
+	var d := FIRST if set_on else (AFTER if after else open_t + SHRINK + 0.1)
 	cams.append({ "t": 0.0, "shot": _pushed(1.0) if set_on else groups[-1]["shot"], "secs": 0.0 })
 	if set_on:
 		cams.append({ "t": 0.0, "shot": _pushed(0.95), "secs": open_t + 0.2 })
-	else:
+	elif not after:
 		hook = _figure(String(list[-1]["saves"][-1]["scene"]), float(list[-1]["tall"]))
 		hook["clip"] = String(list[-1]["saves"][-1].get("clip", ""))
 	var boards: Array = plan.get("boards", [])
@@ -173,7 +187,7 @@ func _initialize() -> void:
 			if not saves.is_empty():
 				saves[-1]["out"] = d
 			saves.append({ "node": n, "d": d, "land": d + DROP, "out": INF, "final": final, "file": s["file"], "date": s["date"],
-				"note": s.get("note", ""), "face": float(FACE.get(L, 0.0)), "clip": clip, "ap": ap, "turn": turn })
+				"note": s.get("note", ""), "face": float(FACE.get(L, 0.0)) if L != "" else float(plan.get("face", 0.0)), "clip": clip, "ap": ap, "turn": turn })
 			events.append({ "t": d + DROP, "kind": "knock", "slow": final and gi == list.size() - 1, "x": 0.0 })
 			# a long hold (he is talking about it) pushes in, slowly, while it turns
 			if final and hold > 4.0:
@@ -184,6 +198,7 @@ func _initialize() -> void:
 		if L != "":
 			board._scenes.erase(L)
 		groups[gi]["to"] = d
+	_metal_probe()
 	s0 = d
 	if set_on:
 		o0 = s0 + 1.4
@@ -302,6 +317,48 @@ func _drawn(inner: Node3D) -> AABB:
 				box = AABB(p, Vector3.ZERO) if first else box.expand(p)
 				first = false
 	return box
+
+
+## ⚠ HIS METAL RENDERED BLACK (the Fridge, 12-21): a metal shows only what it reflects, and the board's background is near
+## black. A figure carrying metal reads a probe of its own, over a dome only that probe sees. ⚠ Not the environment's sky:
+## the board's wood reflects that too and went pale (mean 19.7 of 255 on the empty board).
+func _metal_probe() -> void:
+	var metal: Array = []
+	for s in saves + ([] if hook.is_empty() else [hook]):
+		var all: Array = (s["node"] as Node3D).find_children("", "MeshInstance3D", true, false)
+		for mi in all:
+			var mesh: Mesh = (mi as MeshInstance3D).mesh
+			for k in mesh.get_surface_count():
+				var m := mesh.surface_get_material(k) as BaseMaterial3D
+				if m != null and m.metallic > 0.5 and not metal.has(all[0]):
+					metal.append_array(all)
+	if metal.is_empty():
+		return
+	for mi in metal:
+		(mi as MeshInstance3D).layers = METAL
+	var dome := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 40.0
+	ball.height = 80.0
+	ball.flip_faces = true
+	dome.mesh = ball
+	var paint := ShaderMaterial.new()
+	paint.shader = Shader.new()
+	paint.shader.code = DOME_SHADER
+	dome.material_override = paint
+	dome.layers = DOME
+	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	board.add_child(dome)
+	dome.position = board.world("e1")
+	board.cam.cull_mask &= ~DOME
+	var probe := ReflectionProbe.new()
+	probe.size = Vector3.ONE * 4.0
+	probe.max_distance = ball.radius * 2.0     # ⚠ 0 = the probe's own size: the dome went uncaptured and the metal stayed black
+	probe.cull_mask = DOME
+	probe.reflection_mask = METAL
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	board.add_child(probe)
+	probe.position = board.world("e1") + Vector3(0.0, 0.7, 0.0)
 
 
 ## His boards' wood, each save baked (blender-board.py), worn by the one board in turn through a wipe.
@@ -427,7 +484,8 @@ func _paint() -> void:
 	var bold := TiltPaint.face("bold")
 	var face := TiltPaint.face("face")
 	var hook_lines: Array = plan["hook"]
-	var hook_a := maxf(1.0 - _ramp(open_t + 0.5, open_t + 0.8), _ramp(total - LOOP, total - 0.1))
+	var gone := s0 if after else open_t + 0.5
+	var hook_a := maxf(1.0 - _ramp(gone, gone + 0.3), _ramp(total - LOOP, total - 0.1))
 	if hook_a > 0.0:
 		var fs := TiltPaint._size(bold, String(hook_lines[1]), 130, room)
 		TiltPaint._mid(ink, bold, String(hook_lines[0]), Vector2(x, 384.0), fs, 1.0, TiltPaint._fade(words, hook_a), room)
@@ -445,9 +503,9 @@ func _paint() -> void:
 				TiltPaint._mid(ink, face, "%s  ·  %s" % [woods[v]["file"], woods[v]["date"]], Vector2(x, DATE_Y), 46, 1.0, TiltPaint._fade(words, va), room)
 	for g in groups:
 		var a := _ramp(float(g["from"]) + 0.1, float(g["from"]) + 0.3) * (1.0 - _ramp(float(g["to"]), float(g["to"]) + 0.2))
-		if a > 0.0:
+		if a > 0.0 and not after:
 			TiltPaint._big(ink, String(g["word"]), Vector2(x, LABEL_Y), 150, 1.0, TiltPaint._fade(gold, a), 1, 1.0)
-	for s in saves:
+	for s in ([] if after else saves):
 		var d := float(s["d"])
 		var out := float(s["out"]) if float(s["out"]) < INF else s0
 		var a := _ramp(d + 0.08, d + 0.25) * (1.0 - _ramp(out, out + 0.15))
