@@ -46,6 +46,24 @@ for _ob in bpy.data.objects:
 if dropped:
     print("DROPPED-STRIPS", ", ".join(dropped))
 
+# ⚠ AN ARMATURE MODIFIER THAT WEIGHTS NOTHING (Princess, Apr 23 – May 24: her body's automatic weights never took) moves nothing
+# in Blender, but the exporter writes that mesh unskinned at its armature's scale TWICE: princess1–4 (armature at 0.171) came
+# out with a body a sixth of her size. Dropped in the copy -b opens, like the strips above.
+unweighted = []
+for _ob in bpy.context.scene.objects:
+    if _ob.type != 'MESH':
+        continue
+    for _md in list(_ob.modifiers):
+        if _md.type != 'ARMATURE' or _md.object is None or _md.object.type != 'ARMATURE':
+            continue
+        _bones = {b.name for b in _md.object.data.bones}
+        _ids = {g.index for g in _ob.vertex_groups if g.name in _bones}
+        if not any(g.group in _ids and g.weight > 0 for v in _ob.data.vertices for g in v.groups):
+            _ob.modifiers.remove(_md)
+            unweighted.append(_ob.name)
+if unweighted:
+    print("UNWEIGHTED", ", ".join(unweighted))
+
 if SMOOTH:
     _meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH' and not o.hide_render]
 

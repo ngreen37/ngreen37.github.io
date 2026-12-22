@@ -4,6 +4,8 @@
  * may name a clip he animated to play: Nate_1.3:walk2. Ships nothing: it renders in a copy of the board.
  * Run:  npm run history -- Chessboard1 Chessboard2 Chessboard3 Chessboard4 Chessboard5 wp_0.1 pawn4 knight3 wb_01 bishop2 Chess_Rook1 rook1 Queen1 Queen2 Queen3 Queen4 King1 King6 King7
  *       npm run history -- character_0.1 character_0.2 character_0.3 enemy_0.4 Nate_0.5 Nate_0.7 Nate_0.8 Nate_0.9 Nate_1.3:walk2 Nate_1.5:Wave_1 --name "Player X"
+ *       npm run history -- Princess_Head01 … princess8 + dog1 --tall 0.66 --dist 6.5: a + starts the next character; a dog is long,
+ *         so it stands lower than a king's 1.65 squares, the camera at a king's distance (her snout and tail in frame side-on)
  *       … --stills 1,6,13 (frames only)   --name "…"   --hook "I MODELED|ALL OF THIS"   --sub "…"   --title "…"
  *       … --pace pace.json: his voice times it (tests/voice.js)
  *       … --intro after --face 180: the end of a time-lapse (tests/timelapse.js): no hook figure, the hook's words hold while
@@ -25,7 +27,9 @@ const { execFileSync } = require('child_process');
 const BOARD = process.env.BOARD_PROJECT || path.join(os.homedir(), 'Documents', 'chesswild-board');
 const GAME = process.env.CHECKERTOWN_PROJECT || path.join(os.homedir(), 'Documents', 'checker-town');
 const HOME = path.join(os.homedir(), 'Desktop');
-const FOLDERS = [process.env.LAPTOP_DIR || path.join(HOME, 'Blender_Laptop'), path.join(HOME, 'Personal', 'Blender', 'Pieces'), path.join(HOME, 'Personal', 'Blender', 'Characters')];
+// ⚠ Princess (Apr–May) is in neither of his laptop's folders: Princess_* at Personal/Blender's top, princess1–8 in the site's assets/characters
+const FOLDERS = [process.env.LAPTOP_DIR || path.join(HOME, 'Blender_Laptop'), path.join(HOME, 'Personal', 'Blender', 'Pieces'), path.join(HOME, 'Personal', 'Blender', 'Characters'),
+  path.join(HOME, 'Personal', 'Blender'), path.join(__dirname, '..', 'assets', 'characters')];
 const GODOT = process.env.GODOT || path.join(HOME, 'Godot', 'Godot_v4.7-stable_win64_console.exe');
 const OUT = process.env.HISTORY_OUT || path.join(os.homedir(), 'Videos', 'ChessWild', 'Making-of', 'Drafts');
 const COPY = path.join(os.tmpdir(), 'chesswild-history');
@@ -126,7 +130,12 @@ const shownAs = (s) => {
   const v = /(\d+(?:\.\d+)*)$/.exec(s.base);
   return opt.name + (v ? ' ' + v[1] : '');
 };
-const saves = names.map((n) => {
+// ⭐ A + between saves starts the next character: the hook names the FIRST and shows its newest (his 12-22 "Find all my dogs, focusing on
+// the one I made months ago": Princess, then + dog1)
+const cuts = new Set();
+names.forEach((n, i) => { if (n === '+') cuts.add(i - cuts.size); });
+if (cuts.size && opt.name) throw new Error('--name names one character: leave it off with a +');
+const saves = names.filter((n) => n !== '+').map((n) => {
   const [name, clip] = n.split(':');
   const want = name.replace(/\.blend$/i, '').toLowerCase();
   if (/claude|script/i.test(want)) throw new Error(`${name}: named for a script — scripted pieces stay out (his rule, 12-07)`);
@@ -162,8 +171,8 @@ for (const s of saves) {
   seen[s.sig] = seen[s.sig] || s;
 }
 const groups = [];
-for (const s of saves) {
-  if (!groups.length || groups[groups.length - 1].L !== s.L) groups.push({ L: s.L, saves: [] });
+for (const [i, s] of saves.entries()) {
+  if (!groups.length || groups[groups.length - 1].L !== s.L || cuts.has(i)) groups.push({ L: s.L, saves: [] });
   groups[groups.length - 1].saves.push(s);
 }
 const boards = [];
@@ -219,7 +228,7 @@ for (const g of groups) {
       date: s.date, note: s.note, clip: s.clip });
   });
   const word = g.L === 'figure' ? (opt.name || last.base.replace(/[_ ]?\d+(\.\d+)*$/, '')).toUpperCase() : WORD[g.L].toUpperCase();
-  parts.push({ letter: g.L === 'figure' ? '' : g.L, word, tall: g.L === 'figure' ? HEIGHT.K : HEIGHT[g.L], saves: out });
+  parts.push({ letter: g.L === 'figure' ? '' : g.L, word, tall: g.L === 'figure' ? +(opt.tall || HEIGHT.K) : HEIGHT[g.L], saves: out });
 }
 if (!parts.length) throw new Error('name a piece or a character to stand on the board');
 
@@ -237,10 +246,10 @@ if (opt.pace) {
 const stills = opt.stills ? opt.stills.split(',').map(Number) : [];
 const silent = path.join(dir, 'silent.mp4');
 const thumb = path.join(dir, 'thumb.png');
-const times = saves.map((s) => s.when);
+const figure = parts.every((p) => p.letter === '');
+const times = (figure ? groups[0].saves : saves).map((s) => s.when);
 const fmt = (d) => MONTHS[d.getMonth()] + ' ' + d.getDate();
 const span = [...new Set([Math.min(...times), Math.max(...times)].map((t) => fmt(new Date(t))))].join(' – ');
-const figure = parts.every((p) => p.letter === '');
 const intro = opt.intro || (figure ? 'last' : 'set');
 if (!['set', 'last', 'after'].includes(intro) || (intro !== 'set') !== figure) throw new Error(`--intro ${intro}: set for pieces, last or after for a character`);
 const name = opt.name || (figure ? parts[0].word[0] + parts[0].word.slice(1).toLowerCase() : 'Every Piece');

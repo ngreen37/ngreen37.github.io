@@ -26,8 +26,9 @@ const SETTLE := 2.0        ## the camera back to the recaps' view
 const OUTRO := 3.2
 const LOOP := 0.45         ## the hook comes back over the picture frame 0 has
 const AFTER := 0.35        ## intro "after" (a time-lapse cuts to the board): the empty board this long, then the save falls
-const TAIL := 1.2          ## …and it ends on four of his knocks, WAVE apart, the first this long before the end (his 12-21: "The
-                           ## important thing is the triple knock at the tail end", then on a sample: "go with four knocks")
+const TAIL := 1.2          ## a Short with no set to grow back (a time-lapse, a character) ends on four of his knocks, WAVE apart, the
+                           ## first this long before the end (his 12-21: "The important thing is the triple knock at the tail end",
+                           ## then on a sample: "go with four knocks"; 12-22 on his dogs: "end it on the same note as the others")
 const LABEL_Y := 370.0
 const DATE_Y := 494.0
 const PLATE_Y := 516.0
@@ -76,6 +77,8 @@ var wipes: Array = []      ## [{ t, was, now, dir }]
 var wood_mats: Array = []  ## the board's two wipe materials, top and edge
 var cams: Array = []       ## [{ t, shot, secs }]
 var hook: Dictionary = {}  ## the finished character under the hook, when there is no set
+var back := INF            ## with a second character after the first, the hook figure grows back here: the outro is over the
+                           ## one the hook names, and the last frame is the first again
 var events: Array = []
 var set_on := false
 var after := false         ## the hook's words hold from frame 0 until the save has turned: no hook figure, word or label
@@ -132,12 +135,13 @@ func _initialize() -> void:
 			"fov": TiltBoard.FOV } })
 
 	var d := FIRST if set_on else (AFTER if after else open_t + SHRINK + 0.1)
-	cams.append({ "t": 0.0, "shot": _pushed(1.0) if set_on else groups[-1]["shot"], "secs": 0.0 })
+	cams.append({ "t": 0.0, "shot": _pushed(1.0) if set_on else groups[0]["shot"], "secs": 0.0 })
 	if set_on:
 		cams.append({ "t": 0.0, "shot": _pushed(0.95), "secs": open_t + 0.2 })
 	elif not after:
-		hook = _figure(String(list[-1]["saves"][-1]["scene"]), float(list[-1]["tall"]))
-		hook["clip"] = String(list[-1]["saves"][-1].get("clip", ""))
+		# the hook names the first character (history.js: a + starts the next), so it shows the first's newest
+		hook = _figure(String(list[0]["saves"][-1]["scene"]), float(list[0]["tall"]))
+		hook["clip"] = String(list[0]["saves"][-1].get("clip", ""))
 	var boards: Array = plan.get("boards", [])
 	var drops: Array = pace.get("drops", [])
 	if not boards.is_empty():
@@ -202,6 +206,9 @@ func _initialize() -> void:
 		groups[gi]["to"] = d
 	_metal_probe()
 	s0 = d
+	if not hook.is_empty() and list.size() > 1:
+		back = s0
+		saves[-1]["out"] = s0
 	if set_on:
 		o0 = s0 + 1.4
 		cams.append({ "t": s0, "shot": board.rest(), "secs": SETTLE })
@@ -210,7 +217,7 @@ func _initialize() -> void:
 	else:
 		o0 = s0 + 0.3
 	total = o0 + OUTRO
-	if after:
+	if not set_on:
 		for r in 4:
 			events.append({ "t": total - TAIL + float(r) * WAVE, "kind": "knock", "x": 0.0 })
 
@@ -420,11 +427,11 @@ func _clip(ap: AnimationPlayer, clip: String, secs: float) -> void:
 func _pose_all() -> void:
 	var e1 := board.world("e1")
 	if not hook.is_empty():
-		var gone := _ramp(open_t, open_t + SHRINK)
+		var k := maxf(1.0 - _ease(_ramp(open_t, open_t + SHRINK)), _ease(_ramp(back, back + SHRINK)) if back < INF else 0.0)
 		var hn: Node3D = hook["node"]
-		hn.visible = gone < 1.0
+		hn.visible = k > 0.0
 		hn.position = e1
-		hn.scale = Vector3.ONE * maxf(1.0 - _ease(gone), 0.001)
+		hn.scale = Vector3.ONE * maxf(k, 0.001)
 		_clip(hook["ap"], String(hook["clip"]), t)
 	var hop := _ramp(s0, s0 + HOP) if home != "e1" else 0.0
 	for s in saves:
