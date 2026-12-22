@@ -4,8 +4,9 @@
  * may name a clip he animated to play: Nate_1.3:walk2. Ships nothing: it renders in a copy of the board.
  * Run:  npm run history -- Chessboard1 Chessboard2 Chessboard3 Chessboard4 Chessboard5 wp_0.1 pawn4 knight3 wb_01 bishop2 Chess_Rook1 rook1 Queen1 Queen2 Queen3 Queen4 King1 King6 King7
  *       npm run history -- character_0.1 character_0.2 character_0.3 enemy_0.4 Nate_0.5 Nate_0.7 Nate_0.8 Nate_0.9 Nate_1.3:walk2 Nate_1.5:Wave_1 --name "Player X"
- *       npm run history -- Princess_Head01 … princess8 + dog1 --tall 0.66 --dist 6.5: a + starts the next character; a dog is long,
- *         so it stands lower than a king's 1.65 squares, the camera at a king's distance (her snout and tail in frame side-on)
+ *       npm run history -- Princess_Head01 Princess_Base07 Princess_Base08 Princess_v05 princess1 princess7 princess8 --tall 0.75 --dist 6.5 --at 1300 --hook "MEET|THE DOG"
+ *         a dog is long: she stands lower than a king's 1.65 squares, the camera at a king's distance (her snout and tail in
+ *         frame side-on), --at 1300 keeps the rim's chesswild.com lettering out. A + starts the next character (… princess8 + dog1)
  *       … --stills 1,6,13 (frames only)   --name "…"   --hook "I MODELED|ALL OF THIS"   --sub "…"   --title "…"
  *       … --pace pace.json: his voice times it (tests/voice.js)
  *       … --intro after --face 180: the end of a time-lapse (tests/timelapse.js): no hook figure, the hook's words hold while
