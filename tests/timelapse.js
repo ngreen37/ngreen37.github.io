@@ -2,7 +2,7 @@
 /* timelapse.js — HIS SCREEN RECORDINGS AS A SHORT (his 12-21: "Can you time-lapse them? ... At the end put the fridge on the
  * chessboard like you did with the Meet Player X video, for continuity, and do the knocking chess piece sound that ends most
  * videos"). The build sped up, one stretch at real speed to end it, then his save falls onto e1 on his knock (history.js
- * --intro after), and it ends on his triple knock. The band over the build is the board's own frame 0, so the cut keeps it.
+ * --intro after), and it ends on four of his knocks. The band over the build is the board's own frame 0, so the cut keeps it.
  * ⭐ HIS NOTES ON THE FIRST CUT (12-21): "The zoom-ins are way too intense and should be mostly cut out, then used sparingly and
  * not as dramatic" · "cut out some of the more repetitive movements". Only what the CROP shows is measured: a stretch where he
  * moves the view is cut, every close-up but the SPARES he worked longest in is cut, and a jump in the picture dissolves.
