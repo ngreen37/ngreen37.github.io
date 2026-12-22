@@ -26,8 +26,8 @@ const SETTLE := 2.0        ## the camera back to the recaps' view
 const OUTRO := 3.2
 const LOOP := 0.45         ## the hook comes back over the picture frame 0 has
 const AFTER := 0.35        ## intro "after" (a time-lapse cuts to the board): the empty board this long, then the save falls
-const TAIL := 1.2          ## …and it ends on his triple knock, WAVE apart, the first this long before the end (his 12-21: "The
-                           ## important thing is the triple knock at the tail end")
+const TAIL := 1.2          ## …and it ends on four of his knocks, WAVE apart, the first this long before the end (his 12-21: "The
+                           ## important thing is the triple knock at the tail end", then on a sample: "go with four knocks")
 const LABEL_Y := 370.0
 const DATE_Y := 494.0
 const PLATE_Y := 516.0
@@ -211,7 +211,7 @@ func _initialize() -> void:
 		o0 = s0 + 0.3
 	total = o0 + OUTRO
 	if after:
-		for r in 3:
+		for r in 4:
 			events.append({ "t": total - TAIL + float(r) * WAVE, "kind": "knock", "x": 0.0 })
 
 	var fps := int(plan.get("fps", 30))
