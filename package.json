@@ -97,7 +97,8 @@
     "history": "node tests/history.js",
     "voice": "node tests/voice.js",
     "timelapse": "node tests/timelapse.js",
-    "videos": "node tests/videos.js",
+    "trailer:site": "node tests/site-trailer.js",
+    "videos":"node tests/videos.js",
     "views": "node tests/views.js"
   },
   "repository": {
