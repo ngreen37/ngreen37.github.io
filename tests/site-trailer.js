@@ -5,6 +5,7 @@
  * Each page as a phone shows it (432x768 CSS at 2.5 = 1080x1920), played live on chesswild.com and recorded off Chrome's screen.
  * Run:  npm run trailer:site                        → Videos/ChessWild/Trailers/site-trailer-<day>.mp4, and a contact sheet to check
  *       npm run trailer:site -- --keep             the last takes again, cut only
+ *       npm run trailer:site -- --take meditate    that take recorded again, the rest kept
  *       npm run trailer:site -- --into Princess --at 269   …and spliced into that Short at its frame 269 (before princess8 drops)
  *         → Drafts/Princess.mp4 + Episode Files/Princess/picture.mp4 for his voice-over; the board-only render kept as board.mp4
  * ⚠ --force-device-scale-factor: without it the screencast sends CSS pixels (432x768), whatever ratio the page emulates.
@@ -23,16 +24,27 @@ const OUT = path.join(os.homedir(), 'Videos', 'ChessWild', 'Trailers');
 const WORK = path.join(os.tmpdir(), 'chesswild-site-trailer');
 const TAKES = path.join(WORK, 'takes');
 const FPS = 30;
-// [take, first frame or [a scene change, frames after it], frames]: 300 frames = 10 s
+// [take, first frame or [a mark, frames after it], frames]: 300 frames = 10 s
 const CUT = [['home', 6, 33], ['altar', 6, 33], ['mcpuppy', 6, 33], ['notation', 100, 42],
-  ['campaign', ['muster', -19], 57],   // the sand table, then the dice
+  ['campaign', ['muster', -19], 19],   // the sand table, up to the march: its dice are cut (his 12-22)
+  ['meditate', ['black', -21], 18],    // Player X on the cushion, the beam (his 12-22: "Replace it with the meditation scene")
+  ['meditate', ['space', 2], 20],      // space: the fade's black between the two is cut
   ['checker', ['house', 0], 48],       // "Princess's bed is empty. Milo and Argus are by the door." to the door
   ['checker', ['town', 0], 54]];       // the half second the town takes to load is cut
-// a scene change = ffmpeg's scene score over 0.2, found in the take's own picture
-const SCENE = {
-  muster: ['campaign', (c) => c.reduce((a, b) => (b.score > a.score ? b : a))],   // the march opening: the take's biggest change
-  house: ['checker', (c) => c[0]],
-  town: ['checker', (c) => c.find((x) => x.t > c[0].t + 1.2)],
+// Each mark's frame, found in its take's own picture: a scene change (ffmpeg's score over 0.2) or the middle of the
+// game's brightness (YAVG). ⚠ A FADE TO BLACK SCORES NO SCENE CHANGE: the cushion's into space never passed 0.08.
+const MARK = {
+  muster: ['campaign', 'scene', (s) => s.reduce((a, b) => (b.score > a.score ? b : a)).f],   // the march opening: the take's biggest change
+  house: ['checker', 'scene', (s) => s[0].f],
+  town: ['checker', 'scene', (s) => s.find((x) => x.f > s[0].f + 36).f],
+  black: ['meditate', 'luma', (y) => y.findIndex((v) => v < 1)],
+  space: ['meditate', 'luma', (y) => { const b = y.findIndex((v) => v < 1); return b < 0 ? -1 : y.findIndex((v, i) => i > b && v > 1); }],
+};
+const ff = (file, vf) => spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-vf', vf, '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }).stderr || '';
+const MEASURE = {
+  scene: (file) => [...ff(file, "select='gt(scene,0.2)',metadata=print:key=lavfi.scene_score").matchAll(/pts_time:([\d.]+)[\s\S]*?scene_score=([\d.]+)/g)]
+    .map((m) => ({ f: Math.round(+m[1] * FPS), score: +m[2] })),
+  luma: (file) => [...ff(file, 'crop=800:1000:140:500,signalstats,metadata=print:key=lavfi.signalstats.YAVG').matchAll(/YAVG=([\d.]+)/g)].map((m) => +m[1]),
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const opt = {};
@@ -84,10 +96,20 @@ const press = (frame, text) => frame.evaluate((t) => {
   if (b) b.click();
   return !!b;
 }, text);
+const hold = async (page, key, ms) => { await page.keyboard.down(key); await sleep(ms); await page.keyboard.up(key); };
 const scrolled = (name, url, px, secs, settle) => async (page) => {
   await page.goto(SITE + url, { waitUntil: 'networkidle2', timeout: 60000 });
   await sleep(settle);
   await record(page, 2.5, name, async () => { await sleep(200); await glide(page, px, secs); });
+};
+/** the Checker Town trial loaded → a tap on Player X's card */
+const trial = async (page) => {
+  await page.goto(SITE + '/games/checker-house/', { waitUntil: 'networkidle2', timeout: 60000 });
+  await sleep(800);
+  await page.click('#ct-load');
+  await sleep(15000);
+  const r = await page.evaluate(() => { const b = document.querySelector('iframe').getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; });
+  return () => page.touchscreen.tap(r.x + r.w * 0.27, r.y + r.h * 0.42);
 };
 
 const TAKE = {
@@ -131,27 +153,37 @@ const TAKE = {
       await page.browserContext().close();
     }
   },
+  async meditate(page) {
+    const pickX = await trial(page);
+    await pickX();
+    await sleep(9000);   // the opening line ("Princess's bed is empty…") gone: its box covers the floor
+    await record(page, 6, 'meditate', async () => {
+      await sleep(200);
+      // he starts at (0, 120) and walks 525 a second; the cushion is at (262, 4) (checker-town rooms/home.gd, core/tuning.tres)
+      await hold(page, 'ArrowUp', 221);
+      await hold(page, 'ArrowRight', 499);
+      await sleep(150);
+      await page.keyboard.press('Enter');   // Meditate
+    });
+  },
   async checker(page) {
-    await page.goto(SITE + '/games/checker-house/', { waitUntil: 'networkidle2', timeout: 60000 });
-    await sleep(800);
-    await page.click('#ct-load');
-    await sleep(15000);
-    const r = await page.evaluate(() => { const b = document.querySelector('iframe').getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; });
-    const walk = async (key, ms) => { await page.keyboard.down(key); await sleep(ms); await page.keyboard.up(key); };
+    const pickX = await trial(page);
     await record(page, 8, 'checker', async () => {
       await sleep(300);
-      await page.touchscreen.tap(r.x + r.w * 0.27, r.y + r.h * 0.42);   // Player X's card
+      await pickX();
       await sleep(2600);
-      await walk('ArrowDown', 900);   // out the door
+      await hold(page, 'ArrowDown', 900);   // out the door
       await sleep(500);
-      await walk('ArrowLeft', 1800);
+      await hold(page, 'ArrowLeft', 1800);
     });
   },
 };
 
 (async () => {
   fs.mkdirSync(TAKES, { recursive: true });
-  if (!opt.keep) {
+  const want = opt.take ? String(opt.take).split(',') : opt.keep ? [] : Object.keys(TAKE);
+  for (const t of want) if (!TAKE[t]) throw new Error(`no take "${t}": ${Object.keys(TAKE).join(', ')}`);
+  if (want.length) {
     const exe = findChrome();
     if (!exe) throw new Error('No Chrome found: set CHROME_PATH');
     const browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--hide-scrollbars',
@@ -164,7 +196,7 @@ const TAKE = {
       await page.setViewport({ width: 432, height: 768, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true });
       return page;
     };
-    for (const name of Object.keys(TAKE)) {
+    for (const name of want) {
       const page = await fresh();
       await TAKE[name](page, fresh);
       try { await page.browserContext().close(); } catch (e) {}
@@ -172,25 +204,24 @@ const TAKE = {
     await browser.close();
   }
 
-  const scenes = {};
-  const at = {};
-  for (const [name, [take, pick]] of Object.entries(SCENE)) {
-    if (!scenes[take]) {
-      const log = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', path.join(TAKES, take + '.mp4'), '-vf',
-        "select='gt(scene,0.2)',metadata=print:key=lavfi.scene_score", '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
-      scenes[take] = [...log.matchAll(/pts_time:([\d.]+)[\s\S]*?scene_score=([\d.]+)/g)].map((m) => ({ t: +m[1], score: +m[2] }));
-    }
-    const s = scenes[take].length ? pick(scenes[take]) : null;
-    if (!s) throw new Error(`${take}: no ${name} among its scene changes (${scenes[take].map((x) => x.t).join(', ') || 'none'})`);
-    at[name] = Math.round(s.t * FPS);
+  const measured = {}, at = {};
+  for (const [name, [take, how, pick]] of Object.entries(MARK)) {
+    const file = path.join(TAKES, take + '.mp4');
+    if (!fs.existsSync(file)) throw new Error(`no ${file}: npm run trailer:site -- --take ${take}`);
+    if (!measured[take + how]) measured[take + how] = MEASURE[how](file);
+    let f = -1;
+    try { f = pick(measured[take + how]); } catch (e) {}
+    if (!(f >= 0)) throw new Error(`${take}: no ${name} in its picture`);
+    at[name] = f;
   }
+  console.log('  marks: ' + Object.entries(at).map(([k, f]) => `${k} ${f}`).join(' · '));
   const takes = [...new Set(CUT.map((c) => c[0]))];
   const uses = (t) => CUT.filter((c) => c[0] === t).length;
   let g = '';
   takes.forEach((t, i) => { if (uses(t) > 1) g += `[${i}:v]split=${uses(t)}${CUT.filter((c) => c[0] === t).map((_, k) => `[${t}${k}]`).join('')};`; });
-  const seen = {};
+  const nth = {};
   CUT.forEach(([t, from, n], j) => {
-    const a = typeof from === 'number' ? from : at[from[0]] + from[1], k = (seen[t] = (seen[t] ?? -1) + 1);
+    const a = typeof from === 'number' ? from : at[from[0]] + from[1], k = (nth[t] = (nth[t] ?? -1) + 1);
     if (a < 0) throw new Error(`${t}: its cut starts before the take`);
     g += `${uses(t) > 1 ? `[${t}${k}]` : `[${takes.indexOf(t)}:v]`}trim=start_frame=${a}:end_frame=${a + n},setpts=PTS-STARTPTS[s${j}];`;
   });
@@ -223,9 +254,9 @@ const TAKE = {
     `[1:v]setpts=PTS-STARTPTS,setsar=1[v1];[1:a]aformat=sample_rates=48000:channel_layouts=stereo,asetpts=PTS-STARTPTS[a1];` +
     '[v0][a0][v1][a1][v2][a2]concat=n=3:v=1:a=1[v][o]', '-map', '[v]', '-map', '[o]', '-metadata', `comment=site-trailer ${path.basename(trailer)} at ${cut}`,
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-r', String(FPS), '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]);
-  const want = frames(board) + total;
-  if (frames(tmp) !== want) throw new Error(`the splice is ${frames(tmp)} frames, ${want} planned`);
+  const planned = frames(board) + total;
+  if (frames(tmp) !== planned) throw new Error(`the splice is ${frames(tmp)} frames, ${planned} planned`);
   fs.copyFileSync(tmp, draft);
   fs.copyFileSync(tmp, path.join(ep, 'picture.mp4'));
-  console.log(`${draft}  ${(want / FPS).toFixed(1)} s, the trailer at ${(cut / FPS).toFixed(2)} s · picture.mp4 for his voice-over`);
+  console.log(`${draft}  ${(planned / FPS).toFixed(1)} s, the trailer at ${(cut / FPS).toFixed(2)} s · picture.mp4 for his voice-over`);
 })().catch((e) => { console.error(e.message || e); process.exit(1); });
