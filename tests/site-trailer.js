@@ -25,16 +25,15 @@ const WORK = path.join(os.tmpdir(), 'chesswild-site-trailer');
 const TAKES = path.join(WORK, 'takes');
 const FPS = 30;
 // [take, first frame or [a mark, frames after it], frames]: 300 frames = 10 s
+// ⛑ NO CAMPAIGN (his 12-22: "remove campaign completely from the trailer"): its time went to the meditation
 const CUT = [['home', 6, 33], ['altar', 6, 33], ['mcpuppy', 6, 33], ['notation', 100, 42],
-  ['campaign', ['muster', -19], 19],   // the sand table, up to the march: its dice are cut (his 12-22)
-  ['meditate', ['black', -21], 18],    // Player X on the cushion, the beam (his 12-22: "Replace it with the meditation scene")
-  ['meditate', ['space', 2], 20],      // space: the fade's black between the two is cut
+  ['meditate', ['black', -29], 26],    // Player X on the cushion, the beam (his 12-22: "the meditation scene")
+  ['meditate', ['space', 2], 31],      // space: the fade's black between the two is cut
   ['checker', ['house', 0], 48],       // "Princess's bed is empty. Milo and Argus are by the door." to the door
   ['checker', ['town', 0], 54]];       // the half second the town takes to load is cut
 // Each mark's frame, found in its take's own picture: a scene change (ffmpeg's score over 0.2) or the middle of the
 // game's brightness (YAVG). ⚠ A FADE TO BLACK SCORES NO SCENE CHANGE: the cushion's into space never passed 0.08.
 const MARK = {
-  muster: ['campaign', 'scene', (s) => s.reduce((a, b) => (b.score > a.score ? b : a)).f],   // the march opening: the take's biggest change
   house: ['checker', 'scene', (s) => s[0].f],
   town: ['checker', 'scene', (s) => s.find((x) => x.f > s[0].f + 36).f],
   black: ['meditate', 'luma', (y) => y.findIndex((v) => v < 1)],
@@ -91,11 +90,6 @@ const glide = (page, px, secs) => page.evaluate((px, secs) => new Promise((done)
   const step = (now) => { const t = Math.min((now - t0) / (secs * 1000), 1); scrollTo(0, y0 + px * ease(t)); if (t < 1) requestAnimationFrame(step); else done(); };
   requestAnimationFrame(step);
 }), px, secs);
-const press = (frame, text) => frame.evaluate((t) => {
-  const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent.replace(/\s+/g, ' ').trim().includes(t));
-  if (b) b.click();
-  return !!b;
-}, text);
 const hold = async (page, key, ms) => { await page.keyboard.down(key); await sleep(ms); await page.keyboard.up(key); };
 const scrolled = (name, url, px, secs, settle) => async (page) => {
   await page.goto(SITE + url, { waitUntil: 'networkidle2', timeout: 60000 });
@@ -130,28 +124,6 @@ const TAKE = {
     }, 4));
     await sleep(4500);
     await record(page, 5, 'notation');
-  },
-  async campaign(page, fresh) {
-    for (let go = 1; ; go++) {
-      if (go > 1) page = await fresh();   // ⚠ the site keeps a campaign in localStorage: Play in the same context opens the last one
-      await page.goto(SITE + '/games/campaign/?key=chesswild', { waitUntil: 'networkidle2', timeout: 60000 });
-      await sleep(1200);
-      const cf = page.frames().find((f) => f.url().includes('marchland'));
-      await press(cf, 'Play');
-      await sleep(1500);
-      await record(page, 5, 'campaign', async () => {
-        const say = () => cf.evaluate(() => (document.getElementById('map-say') || {}).textContent || '');
-        // ⚠ THE ROUND CARD SETS THE TROOPS: a tap past the last one picks Gauntlet Keep to attack from, the next drops it
-        for (let k = 0; k < 9 && !/attacks? available|attack from/i.test(await say()); k++) { await sleep(260); await press(cf, 'Gauntlet Keep'); }
-        await sleep(450); await press(cf, 'Gauntlet Keep');
-        await sleep(450); await press(cf, 'Sand Mines');
-      });
-      // again only when the march never opened: how the dice fall is the game's
-      if (/YOU MARCH ON/i.test(await cf.evaluate(() => document.body.innerText))) return;
-      if (go === 8) throw new Error('Campaign: eight tries, no march on Sand Mines');
-      console.log(`  campaign: try ${go}, no march`);
-      await page.browserContext().close();
-    }
   },
   async meditate(page) {
     const pickX = await trial(page);
@@ -188,7 +160,7 @@ const TAKE = {
     if (!exe) throw new Error('No Chrome found: set CHROME_PATH');
     const browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--hide-scrollbars',
       '--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--force-device-scale-factor=2.5'] });
-    // a first visit each time: nothing one take saves (a campaign, a run) reaches the next
+    // a first visit each time: nothing one take saves (a Notation Blitz run) reaches the next
     const fresh = async () => {
       const page = await (await browser.createBrowserContext()).newPage();
       // the first-1,000 bar stays down
@@ -198,7 +170,7 @@ const TAKE = {
     };
     for (const name of want) {
       const page = await fresh();
-      await TAKE[name](page, fresh);
+      await TAKE[name](page);
       try { await page.browserContext().close(); } catch (e) {}
     }
     await browser.close();
