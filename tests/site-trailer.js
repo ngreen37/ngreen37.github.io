@@ -305,7 +305,7 @@ function full(g, ins, enc, B, site) {
   fs.copyFileSync(path.join(WORK, 'board', 'board.png'), path.join(drafts, NAME + '.png'));   // its frame 0: the hook over his set
   fs.writeFileSync(path.join(drafts, NAME + '.txt'), ['⚠ DRAFT: the title and description are yours to write.', '', 'TITLE',
     'Meet ChessWild: free chess for everyone #shorts', '', 'DESCRIPTION',
-    'Play the regulars at the Park Tables, solve puzzles, watch every video. Free, no account needed.',
+    'Play the regulars at the Park Tables, solve puzzles, watch every video.',
     'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett']), 'Made by McPuppy Studios · mcpuppystudios.com', ''].join('\r\n'));
   const sheet = path.join(WORK, 'full-sheet.png');
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', mp4, '-vf', "select='not(mod(n,15))',scale=180:320,tile=15x4", '-fps_mode', 'vfr', '-frames:v', '1', sheet]);
