@@ -7818,11 +7818,13 @@ const server = http.createServer((req, res) => {
                && /left\[turn\] = maxf\(0\.0, float\(left\[turn\]\) - dt \* 1000\.0\)/.test(fnGd(ctT, '_process')),
               '⚠ …and the freeze never stops a clock: the mine holds the hop and the pieces\' answer through it, never the floor\'s clock; Notation Blitz\'s beat and the chess clock run on');
             /* ⭐ A CAPTURE RATTLES ONLY THE PIECE THAT TOOK (his 12-17: "the capture-a-piece shake is still way too much and
-               causes choppiness on the site trial. Let's cut it down further, and only a partial part of the screen shakes") */
+               causes choppiness on the site trial. Let's cut it down further, and only a partial part of the screen shakes"),
+               halved (his 12-22: "the park tables and related games, they still should shake 50% less than currently, when
+               taking a piece. It should be quite subtle") */
             const joltK = (n) => +((new RegExp('\\nconst ' + n + ' := ([\\d.]+)').exec(fxT) || [])[1]);
             const capOf = (t, from, to) => { const f = fnGd(t, '_landed'), a = f.indexOf(from); return a < 0 ? '' : f.slice(a, f.indexOf(to, a)); };
             const caps = [capOf(ctT, 'if taken != "":', 'var cut :='), capOf(dtT, 'if str(s["cap"]) != "":', 'if bool(s["promo"]):')];
-            ok(joltK('JOLT') === 2.5 && joltK('JOLT_SECS') === 0.3 && joltK('JOLT_HZ') === 6
+            ok(joltK('JOLT') === 1.25 && joltK('JOLT_SECS') === 0.3 && joltK('JOLT_HZ') === 6
                && /func jolt\(who: String, px := JOLT\) -> void:\s*\n\tif not calm\(\):\s*\n\t\tjolts\[who\] = \[0\.0, px\]/.test(fxT)
                && /if not jolts\.has\(who\) or calm\(\):\s*\n\t\treturn Vector2\.ZERO/.test(fnGd(fxT, 'jolted'))
                && /return Vector2\(sin\(float\(j\[0\]\) \* TAU \* JOLT_HZ\) \* e \* e \* float\(j\[1\]\) \* unit, 0\.0\)/.test(fnGd(fxT, 'jolted'))
@@ -7831,7 +7833,7 @@ const server = http.createServer((req, res) => {
                && /_fx\.jolted\("sq:%d" % i\)/.test(dtT) && /n\.position = world\(v\) \+ Vector3\(nudge\.x, 0\.0, nudge\.y\) \* SQ/.test(fnGd(rd('board3d.gd'), 'shape'))
                && (bcCase('tablejolt').match(/tablemove:e4d5;capjolt:d5;/g) || []).length === 2 && /key:v;/.test(bcCase('tablejolt'))
                && new RegExp('^[^#\\n]*\\btablejolt\\b', 'm').test(suiteT),
-              '⭐⭐ A CAPTURE RATTLES ONLY THE PIECE THAT TOOK  (his 12-17: "only a partial part of the screen shakes"): 2.5 side to side at 6 a second, eased out over 0.3 s, at the town\'s chess table and Auston\'s Bootcamp, flat and 3D; no shake of the whole board and no freeze for a capture, and the probe holds the board, the view and the clock still in both views',
+              '⭐⭐ A CAPTURE RATTLES ONLY THE PIECE THAT TOOK  (his 12-17: "only a partial part of the screen shakes"; his 12-22: "It should be quite subtle"): 1.25 side to side at 6 a second, eased out over 0.3 s, at the town\'s chess table and Auston\'s Bootcamp, flat and 3D; no shake of the whole board and no freeze for a capture, and the probe holds the board, the view and the clock still in both views',
               caps.map((c) => c.replace(/\s+/g, ' ').slice(0, 90)).join(' | '));
             /* ⭐ WHAT EACH SIDE TOOK, AND WHO IS UP (his 12-17: "it should be noted how much material someone is up, and what
                pieces are captured"): the Park Tables' row, lifted and run on the probe's own four positions (tallyunit) */
