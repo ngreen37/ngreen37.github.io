@@ -7,6 +7,8 @@
  *       npm run history -- Princess_Head01 Princess_Base07 Princess_Base08 Princess_v05 princess1 princess7 princess8 --tall 0.75 --dist 6.5 --at 1300 --hook "MEET|THE DOG"
  *         a dog is long: she stands lower than a king's 1.65 squares, the camera at a king's distance (her snout and tail in
  *         frame side-on), --at 1300 keeps the rim's chesswild.com lettering out. A + starts the next character (… princess8 + dog1)
+ *       npm run history -- Checker_0 Checker_2 --wide 0.8 …   a flat one is sized ACROSS, every save as wide: by height,
+ *         Checker_1 (Checker_0's width, half as thick) stood twice as wide
  *       … --stills 1,6,13 (frames only)   --name "…"   --hook "I MODELED|ALL OF THIS"   --sub "…"   --title "…"
  *       … --pace pace.json: his voice times it (tests/voice.js)
  *       … --intro after --face 180: the end of a time-lapse (tests/timelapse.js): no hook figure, the hook's words hold while
@@ -51,16 +53,18 @@ if ob and ob.mode != 'OBJECT':
 pal = bpy.data.collections.get("Palette")
 skip = set(pal.objects) if pal else set()
 ms = [o for o in bpy.context.scene.objects if o.type == 'MESH' and not o.hide_render and o not in skip]
-lo, hi, pts = 1e9, -1e9, []
+lo, hi, pts, box = 1e9, -1e9, [], []
 for o in ms:
     for c in o.bound_box:
-        z = (o.matrix_world @ Vector(c)).z
-        lo, hi = min(lo, z), max(hi, z)
+        w = o.matrix_world @ Vector(c)
+        lo, hi = min(lo, w.z), max(hi, w.z)
+        box.append(w)
     pts += [o.matrix_world @ v.co for v in o.data.vertices]
 # the SHAPE, wherever it stands: King1 is Queen2 moved
 mn = [min(p[i] for p in pts) for i in range(3)] if pts else [0, 0, 0]
 faces = [p for o in ms for p in o.data.polygons]
 print("RAW %.5f" % (hi - lo))
+print("WIDE %.5f" % max(max(p[i] for p in box) - min(p[i] for p in box) for i in (0, 1)))
 print("TEXTS %d" % len(bpy.data.texts))
 print("SIG " + hashlib.md5(str(sorted(tuple(round(p[i] - mn[i], 4) for i in range(3)) for p in pts)).encode()).hexdigest())
 smooth = any(md.type == 'NODES' and 'smooth' in md.name.lower() for o in ms for md in o.modifiers)
@@ -165,7 +169,7 @@ for (const s of saves) {
   const said = blend(blender, s.file, ['--python-expr', MEASURE]);
   const num = (k) => +(new RegExp(k + ' ([\\d.]+)').exec(said) || [0, NaN])[1];
   if (num('TEXTS') !== 0) throw new Error(`${s.base}: carries a Python script — built by code, so it stays out (his rule, 12-07)`);
-  Object.assign(s, { raw: num('RAW'), smooth: num('SMOOTH') === 1, mats: num('MATS'), arm: num('ARM') > 0, sig: (/SIG (\w+)/.exec(said) || [])[1] });
+  Object.assign(s, { raw: num('RAW'), wide: num('WIDE'), smooth: num('SMOOTH') === 1, mats: num('MATS'), arm: num('ARM') > 0, sig: (/SIG (\w+)/.exec(said) || [])[1] });
   if (!(s.raw > 0)) throw new Error(s.base + ': no height measured');
   s.note = '';
   if (WORD[s.L] && seen[s.sig] && seen[s.sig].L !== s.L) s.note = 'SAME AS ' + called(seen[s.sig].base, seen[s.sig].L);
@@ -229,7 +233,9 @@ for (const g of groups) {
       date: s.date, note: s.note, clip: s.clip });
   });
   const word = g.L === 'figure' ? (opt.name || last.base.replace(/[_ ]?\d+(\.\d+)*$/, '')).toUpperCase() : WORD[g.L].toUpperCase();
-  parts.push({ letter: g.L === 'figure' ? '' : g.L, word, tall: g.L === 'figure' ? +(opt.tall || HEIGHT.K) : HEIGHT[g.L], saves: out });
+  const wide = g.L === 'figure' && opt.wide ? +opt.wide : 0;
+  parts.push({ letter: g.L === 'figure' ? '' : g.L, word, wide, saves: out,
+    tall: g.L === 'figure' ? (wide ? wide * last.raw / last.wide : +(opt.tall || HEIGHT.K)) : HEIGHT[g.L] });
 }
 if (!parts.length) throw new Error('name a piece or a character to stand on the board');
 

@@ -140,7 +140,7 @@ func _initialize() -> void:
 		cams.append({ "t": 0.0, "shot": _pushed(0.95), "secs": open_t + 0.2 })
 	elif not after:
 		# the hook names the first character (history.js: a + starts the next), so it shows the first's newest
-		hook = _figure(String(list[0]["saves"][-1]["scene"]), float(list[0]["tall"]))
+		hook = _figure(String(list[0]["saves"][-1]["scene"]), float(list[0]["tall"]), float(list[0].get("wide", 0.0)))
 		hook["clip"] = String(list[0]["saves"][-1].get("clip", ""))
 	var boards: Array = plan.get("boards", [])
 	var drops: Array = pace.get("drops", [])
@@ -175,7 +175,7 @@ func _initialize() -> void:
 			var n: Node3D
 			var ap: AnimationPlayer = null
 			if L == "":
-				var f := _figure(String(s["scene"]), float(g["tall"]))
+				var f := _figure(String(s["scene"]), float(g["tall"]), float(g.get("wide", 0.0)))
 				n = f["node"]
 				ap = f["ap"]
 			else:
@@ -282,13 +282,15 @@ func _pushed(k: float) -> Dictionary:
 
 
 ## ⭐ A CHARACTER KEEPS HIS OWN PAINT (no skin), stood on e1 at the piece's height whatever his file's scale and place.
-func _figure(scene: String, tall: float) -> Dictionary:
+## A flat one (wide > 0, his checker) is as wide as that instead, whatever its height.
+func _figure(scene: String, tall: float, wide: float) -> Dictionary:
 	var inner := (load(scene) as PackedScene).instantiate() as Node3D
 	var holder := Node3D.new()
 	board.add_child(holder)
 	holder.add_child(inner)
 	var box := _drawn(inner)
-	var k := tall * TiltBoard.SIZE / maxf(box.size.y, 0.001)
+	var k := wide * TiltBoard.SIZE / maxf(maxf(box.size.x, box.size.z), 0.001) if wide > 0.0 \
+		else tall * TiltBoard.SIZE / maxf(box.size.y, 0.001)
 	inner.scale = Vector3.ONE * k
 	inner.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * k
 	var ap: AnimationPlayer = null

@@ -10,9 +10,15 @@
  *         → Drafts/Princess.mp4 + Episode Files/Princess/picture.mp4 for his voice-over; the board-only render kept as board.mp4
  * ⭐ --full (his 12-23: "let's make a full 30 second trailer.  Using some of the shorter trailer scenes, and add in some others (not
  *   campaign though).  Open it with an intro and close it with an outro - it's okay if it doesn't hit thirty seconds"): his board
- *   opens it (BOARD's hook over his set) and closes it (the set grows back on his four knocks, the outro), tests/history.js's render
+ *   opens it (its board's hook over his set) and closes it (the set grows back on his four knocks, the outro), tests/history.js's render
  *   → Drafts/ChessWild Trailer.mp4 + .png + .txt, Episode Files/ChessWild Trailer/picture.mp4 (npm run voice -- talk "ChessWild Trailer")
  *       npm run trailer:site -- --full             every take and his board again   (--keep: cut again · --take tables: one again)
+ * ⭐ --checker (his 12-24: "Let's use the checker pieces to make another video - it can be short: less than 30 seconds.  Try to include
+ *   edit mode of blender if possible (I re-saved the final version in edit mode as 1.5 - let's ignore today's date on that one, though),
+ *   and we'll point out where the checker landed (the town-view of checker town. Then give me the home page preview and a couple other
+ *   quick shots before dispaying the final product and four knocks as usual"): Checker_0 under the hook, his 1.5 in Edit Mode, the town
+ *   with an arrow on his house, the front door, the altar, McPuppy, then Checker_2 falls and the knocks → Drafts/The Checker.mp4 …
+ *   ⚠ Checker_1.5 is filmed, never put on the board: its date is the day he re-saved it
  * ⚠ --force-device-scale-factor: without it the screencast sends CSS pixels (432x768), whatever ratio the page emulates.
  * ⛑ No sound of its own: his pen click is 0 (wc-sound.js, his 12-02). */
 'use strict';
@@ -42,10 +48,25 @@ const FULL = [['home', 6, 45], ['tables', ['take', -75], 120], ['puzzles', ['go'
   ['notation', 88, 60], ['altar', 6, 48], ['mcpuppy', 6, 45],
   ['meditate', ['black', -29], 26], ['meditate', ['space', 2], 40],
   ['checker', ['house', 0], 48], ['checker', ['town', 0], 66]];
-// ⚠ the pace pins history.gd's clock: the hook holds `open` s, then the set unbuilds (cut there); King7 falls and turns (cut); the set
-// grows back from `end` s, its KING and file labels gone 0.25 s after (the outro is kept from there)
-const BOARD = { save: 'King7', hook: 'MEET|CHESSWILD', sub: 'Free chess for everyone', pace: { open: 1.8, drops: [2.6], end: 5.6 } };
-const NAME = 'ChessWild Trailer';
+const CHECKER = [['editmode', 0, 120], ['town', 0, 105], ['home', 6, 45], ['altar', 6, 39], ['mcpuppy', 6, 39]];
+// Each Short's board (tests/history.js) and where its picture is cut [up to a, from b], in seconds of the pace that pins history.gd's clock.
+// ⚠ full: the hook holds `open` s, then the set unbuilds (cut there); King7 falls and turns (cut); the set grows back from `end` s,
+// its KING and file labels gone 0.25 s after (the outro is kept from there). checker: Checker_0 stays until Checker_2 falls at drops[1]
+const SHORTS = {
+  full: { name: 'ChessWild Trailer', list: FULL, board: 'board', saves: ['King7'],
+    args: ['--name', 'board', '--hook', 'MEET|CHESSWILD', '--sub', 'Free chess for everyone'],
+    pace: { open: 1.8, drops: [2.6], end: 5.6 }, cut: (p) => [p.open, p.end + 0.25],
+    title: 'Meet ChessWild: free chess for everyone #shorts', lines: () => ['Play the regulars at the Park Tables, solve puzzles, watch every video.',
+      'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett'])] },
+  checker: { name: 'The Checker', list: CHECKER, board: 'checker-board', saves: ['Checker_0', 'Checker_2'],
+    args: ['--wide', '0.8', '--pitch', '40', '--dist', '14', '--hook', 'MEET|THE CHECKER'],
+    pace: { open: 1.8, drops: [2.6, 4.6], end: 7.54 }, cut: (p) => [p.drops[1], p.drops[1]],
+    title: 'I modeled a checker in Blender, and it became a house #shorts', lines: () => ['From its first save to its last, and in Edit Mode. Modeled by hand in Blender.',
+      'Play chess free: https://chesswild.com'] },
+};
+const GAME = process.env.CHECKERTOWN_PROJECT || path.join(os.homedir(), 'Documents', 'checker-town');
+const GODOT = process.env.GODOT || path.join(os.homedir(), 'Desktop', 'Godot', 'Godot_v4.7-stable_win64_console.exe');
+const LAPTOP = process.env.LAPTOP_DIR || path.join(os.homedir(), 'Desktop', 'Blender_Laptop');
 // Each mark's frame, found in its take's own picture: a scene change (ffmpeg's score over 0.2) or the middle of the
 // game's brightness (YAVG). ⚠ A FADE TO BLACK SCORES NO SCENE CHANGE: the cushion's into space never passed 0.08.
 // 'log': what the take marked as it played (record's mark()), in its frames
@@ -273,48 +294,116 @@ const TAKE = {
       await hold(page, 'ArrowLeft', 1800);
     });
   },
+  /** his 1.5 in Blender's Edit Mode, turned 40° in a Blender window (tests/blender-editmode.py) on a copy, padded to the phone's
+   *  frame in Blender's own bar color. ⚠ The window clamps to 640x1001 */
+  async editmode() {
+    const dir = path.join(TAKES, 'editmode'), copy = path.join(WORK, 'Checker_1.5.blend');
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(path.join(LAPTOP, 'Checker_Pieces', 'Checker_1.5.blend'), copy);
+    const r = spawnSync(blender(), ['--factory-startup', '--window-geometry', '-1880', '0', '600', '1080', copy, '--python',
+      path.join(__dirname, 'blender-editmode.py'), '--', dir, '120', '40', '35', '1.75'], { encoding: 'utf8', timeout: 240000 });
+    const said = ((r.stdout || '') + (r.stderr || '')).split('\n').filter((l) => /EDITMODE|Error/.test(l));
+    if (!said.some((l) => l.startsWith('EDITMODE_OK'))) throw new Error('editmode: ' + (said.join(' | ') || r.error || 'Blender said nothing'));
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', path.join(dir, '%05d.png'), '-vf',
+      'scale=1080:-2:flags=lanczos,pad=1080:1920:0:(oh-ih)/2:color=0x181818,setsar=1,format=yuv420p', '-c:v', 'libx264', '-crf', '16', dir + '.mp4']);
+    console.log('  editmode: ' + said.join(' | '));
+  },
+  /** Checker Town itself out of a probe copy (the site's trial ends seconds after the door): Player X walks home, one shot a frame at
+   *  30 fps (⚠ --write-movie ignores the portrait window), the arrow on the red checker house once the camera stops.
+   *  ⛑ his save is checked before and after: the probe's rename is all that keeps it off it */
+  async town(page) {
+    const dir = path.join(TAKES, 'town'), probe = path.join(GAME, 'tests', 'probes', 'town'), arrow = path.join(WORK, 'arrow.png');
+    const ud = (n) => path.join(process.env.APPDATA, 'Godot', 'app_userdata', n), real = path.join(ud('CheckerTown'), 'town.json');
+    const mtime = () => (fs.existsSync(real) ? fs.statSync(real).mtimeMs : 0), was = mtime();
+    execFileSync('py', [path.join(GAME, 'tests', 'mkprobe.py')], { cwd: GAME, stdio: 'inherit', timeout: 600000 });
+    if (!/config\/name="CheckerTownProbe"/.test(fs.readFileSync(path.join(probe, 'project.godot'), 'utf8'))) throw new Error(`${probe} is not renamed: it would write his save`);
+    if (fs.existsSync(ud('CheckerTownProbe'))) for (const f of fs.readdirSync(ud('CheckerTownProbe'))) if (/^(town.*|saves)\.json$/.test(f)) fs.rmSync(path.join(ud('CheckerTownProbe'), f));
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    // he walks 525 a second: 14 frames from x 150 reach his door (-91, 440)
+    const shots = Array.from({ length: 140 }, (_, i) => (i === 14 ? 'release:ui_left;' : '') + 'shot:t' + String(i).padStart(3, '0'));
+    const r = spawnSync(GODOT, ['--path', probe, '--resolution', '594x1056', '--position', '40,0', '--fixed-fps', String(FPS)], { encoding: 'utf8', timeout: 300000,
+      env: Object.assign({}, process.env, { FB_SCRIPT: 'told;min:600;day:100;town:square;wait:30;at:150,440;hold:ui_left;' + shots.join(';'), FB_OUT: dir.replace(/\\/g, '/') }) });
+    if (mtime() !== was) throw new Error(`⛑ ${real} CHANGED during the probe`);
+    const out = (r.stdout || '') + (r.stderr || ''), got = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).length;
+    if (/SCRIPT ERROR|Parse Error/.test(out) || got !== shots.length) throw new Error(`town: ${got} of ${shots.length} shots\n` + out.split('\n').filter((l) => /ERROR|Error/.test(l)).slice(0, 8).join('\n'));
+    const at = (i) => houseIn(path.join(dir, 't' + String(i).padStart(3, '0') + '.png'));
+    const last = at(shots.length - 1);
+    let still = shots.length - 1;
+    while (still > 0 && Math.abs(at(still - 1).x - last.x) <= 1) still--;
+    await page.setContent('<body style="margin:0;background:transparent"><svg width="64" height="80" viewBox="0 0 64 80" style="filter:drop-shadow(0 0 5px rgba(245,197,24,.85))">' +
+      '<path d="M24 8H40V38H54L32 66L10 38H24Z" fill="#f5c518" stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round"/></svg></body>');
+    await (await page.$('svg')).screenshot({ path: arrow, omitBackground: true });
+    // the 594x1056 frames are 1080x1920 at 1080/594; the png is 2.5x its 64x80, the tip 165 px down; 20 px above his rim
+    const k = 1080 / 594, x = Math.round(last.x * k - 80), y = Math.round(last.top * k - 20 - 165), t0 = (still / FPS).toFixed(3);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', path.join(dir, 't%03d.png'), '-loop', '1', '-framerate', String(FPS), '-i', arrow,
+      '-filter_complex', `[0:v]scale=1080:1920:flags=lanczos[t];[1:v]format=rgba,fade=in:st=${t0}:d=0.25:alpha=1[a];` +
+      `[t][a]overlay=x=${x}:y='${y}+12*sin(2*PI*1.4*(t-${t0}))':shortest=1,format=yuv420p`, '-c:v', 'libx264', '-crf', '16', dir + '.mp4']);
+    console.log(`  town: his house at ${last.x.toFixed(1)},${last.top} of 594x1056, still from frame ${still}: the arrow from ${t0} s`);
+  },
 };
-
-/** his board under the hook and behind the outro: tests/history.js, its clock pinned by BOARD.pace → WORK/board/board.mp4 + .png */
-function boardRender() {
-  const dir = path.join(WORK, 'board'), pace = path.join(dir, 'pace.json');
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(pace, JSON.stringify(BOARD.pace));
-  execFileSync(process.execPath, [path.join(__dirname, 'history.js'), BOARD.save, '--name', 'board', '--hook', BOARD.hook, '--sub', BOARD.sub,
-    '--pace', pace], { stdio: 'inherit', env: Object.assign({}, process.env, { HISTORY_OUT: dir }) });
+function blender() {
+  if (process.env.BLENDER) return process.env.BLENDER;
+  const base = 'C:/Program Files/Blender Foundation';
+  const v = fs.readdirSync(base).filter((d) => /^Blender \d/.test(d)).sort((a, b) => parseFloat(b.slice(8)) - parseFloat(a.slice(8)))[0];
+  return path.join(base, v, 'blender.exe');
+}
+/** his red checker house in a town frame: the columns and rows with 20 of its red (103,35,42) or more, a tree's baubles fewer */
+function houseIn(png) {
+  const px = execFileSync('ffmpeg', ['-v', 'error', '-i', png, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 64 << 20 });
+  const W = 594, H = px.length / 3 / W, col = new Array(W).fill(0), row = new Array(H).fill(0);
+  for (let i = 0; i < W * H; i++) {
+    const r = px[3 * i], g = px[3 * i + 1], b = px[3 * i + 2];
+    if (r > 80 && r - g > 45 && r - b > 40 && g < 70) { col[i % W]++; row[Math.floor(i / W)]++; }
+  }
+  const x0 = col.findIndex((n) => n >= 20), x1 = W - 1 - [...col].reverse().findIndex((n) => n >= 20), top = row.findIndex((n) => n >= 20);
+  if (x0 < 0 || top < 0) throw new Error(`${png}: no red checker house in it`);
+  return { x: (x0 + x1) / 2, top };
 }
 
-/** --full: the board's hook, the site (g ends in [site], its takes inputs 0…B-1), the board's outro → Drafts/<NAME>.mp4 + .png + .txt
- *  and Episode Files/<NAME>/picture.mp4 */
-function full(g, ins, enc, B, site) {
-  const board = path.join(WORK, 'board', 'board.mp4');
-  const open = Math.round(BOARD.pace.open * FPS), back = Math.round((BOARD.pace.end + 0.25) * FPS), bn = frames(board), s = (f) => (f / FPS).toFixed(6);
+/** a Short's board, its .mp4 + .png (history.js names them) alone in WORK/<S.board>: none before it renders */
+const boardOf = (S) => { const dir = path.join(WORK, S.board), f = fs.existsSync(dir) && fs.readdirSync(dir).find((x) => x.endsWith('.mp4')); return f ? path.join(dir, f) : null; };
+/** his board under the hook and behind the outro: tests/history.js, its clock pinned by S.pace */
+function boardRender(S) {
+  const dir = path.join(WORK, S.board), pace = path.join(dir, 'pace.json');
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(pace, JSON.stringify(S.pace));
+  execFileSync(process.execPath, [path.join(__dirname, 'history.js'), ...S.saves, ...S.args, '--pace', pace],
+    { stdio: 'inherit', env: Object.assign({}, process.env, { HISTORY_OUT: dir }) });
+}
+
+/** --full, --checker: the board up to S.cut's a, the site (g ends in [site], its takes inputs 0…B-1), the board from its b → Drafts/<name>.mp4
+ *  + .png + .txt and Episode Files/<name>/picture.mp4 */
+function short(S, g, ins, enc, B, site) {
+  const board = boardOf(S), NAME = S.name;
+  const [open, back] = S.cut(S.pace).map((x) => Math.round(x * FPS)), bn = frames(board), s = (f) => (f / FPS).toFixed(6);
   g += `;[${B}:v]split[b0][b1];[b0]trim=end_frame=${open},setpts=PTS-STARTPTS,format=yuv420p,setsar=1[in];` +
     `[b1]trim=start_frame=${back},setpts=PTS-STARTPTS,format=yuv420p,setsar=1[out];` +
     `[${B}:a]aformat=sample_rates=48000:channel_layouts=stereo,asplit[x][y];[x]atrim=end=${s(open)},asetpts=PTS-STARTPTS[ai];` +
     `[y]atrim=start=${s(back)},asetpts=PTS-STARTPTS[ao];[${B + 1}:a]atrim=end=${s(site)},asetpts=PTS-STARTPTS[as];` +
     '[in][ai][site][as][out][ao]concat=n=3:v=1:a=1[v][a]';
-  const tmp = path.join(WORK, 'full.mp4'), planned = open + site + bn - back;
+  const mode = opt.full ? 'full' : 'checker', tmp = path.join(WORK, mode + '.mp4'), planned = open + site + bn - back;
   execFileSync('ffmpeg', ['-v', 'error', '-y', ...ins, '-i', board, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-filter_complex', g,
-    '-map', '[v]', '-map', '[a]', ...enc, '-metadata', 'comment=site-trailer --full', tmp]);
+    '-map', '[v]', '-map', '[a]', ...enc, '-metadata', 'comment=site-trailer --' + mode, tmp]);
   if (frames(tmp) !== planned) throw new Error(`${tmp}: ${frames(tmp)} frames, ${planned} planned`);
   const drafts = path.join(MAKING, 'Drafts'), ep = path.join(MAKING, 'Episode Files', NAME), mp4 = path.join(drafts, NAME + '.mp4');
-  fs.mkdirSync(ep, { recursive: true });
+  for (const d of [drafts, ep]) fs.mkdirSync(d, { recursive: true });
   fs.copyFileSync(tmp, mp4);
   fs.copyFileSync(tmp, path.join(ep, 'picture.mp4'));
-  fs.copyFileSync(path.join(WORK, 'board', 'board.png'), path.join(drafts, NAME + '.png'));   // its frame 0: the hook over his set
-  fs.writeFileSync(path.join(drafts, NAME + '.txt'), ['⚠ DRAFT: the title and description are yours to write.', '', 'TITLE',
-    'Meet ChessWild: free chess for everyone #shorts', '', 'DESCRIPTION',
-    'Play the regulars at the Park Tables, solve puzzles, watch every video.',
-    'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett']), 'Made by McPuppy Studios · mcpuppystudios.com', ''].join('\r\n'));
-  const sheet = path.join(WORK, 'full-sheet.png');
+  fs.copyFileSync(board.replace(/\.mp4$/, '.png'), path.join(drafts, NAME + '.png'));   // its frame 0: the hook over his set
+  fs.writeFileSync(path.join(drafts, NAME + '.txt'), ['⚠ DRAFT: the title and description are yours to write.', '', 'TITLE', S.title, '', 'DESCRIPTION',
+    ...S.lines(), 'Made by McPuppy Studios · mcpuppystudios.com', ''].join('\r\n'));
+  const sheet = path.join(WORK, mode + '-sheet.png');
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', mp4, '-vf', "select='not(mod(n,15))',scale=180:320,tile=15x4", '-fps_mode', 'vfr', '-frames:v', '1', sheet]);
   console.log(`${mp4}  ${(planned / FPS).toFixed(1)} s: his board ${s(open)} s, the site ${s(site)} s, the outro ${s(bn - back)} s · ` +
     `picture.mp4 for his voice · every 15th frame: ${sheet}`);
 }
 
 (async () => {
-  const list = opt.full ? FULL : CUT;
+  const S = opt.full ? SHORTS.full : opt.checker ? SHORTS.checker : null;
+  const list = S ? S.list : CUT;
   const takes = [...new Set(list.map((c) => c[0]))];
   fs.mkdirSync(TAKES, { recursive: true });
   const want = opt.take ? String(opt.take).split(',') : opt.keep ? [] : takes;
@@ -340,7 +429,7 @@ function full(g, ins, enc, B, site) {
     await browser.close();
   }
 
-  if (opt.full && !(fs.existsSync(path.join(WORK, 'board', 'board.mp4')) && (opt.keep || opt.take))) boardRender();
+  if (S && !(boardOf(S) && (opt.keep || opt.take))) boardRender(S);
 
   const measured = {}, at = {};
   for (const name of new Set(list.flatMap((c) => [c[1], c[2]]).filter((x) => typeof x !== 'number').map((x) => x[0]))) {
@@ -362,13 +451,13 @@ function full(g, ins, enc, B, site) {
   list.forEach((c, j) => {
     const t = c[0], [a, n] = span(c), k = (nth[t] = (nth[t] ?? -1) + 1);
     if (a < 0) throw new Error(`${t}: its cut starts before the take`);
-    g += `${uses(t) > 1 ? `[${t}${k}]` : `[${takes.indexOf(t)}:v]`}trim=start_frame=${a}:end_frame=${a + n},setpts=PTS-STARTPTS[s${j}];`;
+    g += `${uses(t) > 1 ? `[${t}${k}]` : `[${takes.indexOf(t)}:v]`}trim=start_frame=${a}:end_frame=${a + n},setpts=PTS-STARTPTS,setsar=1[s${j}];`;
   });
   const total = list.reduce((x, c) => x + span(c)[1], 0);
-  g += list.map((_, j) => `[s${j}]`).join('') + `concat=n=${list.length}:v=1:a=0,fps=${FPS},format=yuv420p,setsar=1[${opt.full ? 'site' : 'v'}]`;
+  g += list.map((_, j) => `[s${j}]`).join('') + `concat=n=${list.length}:v=1:a=0,fps=${FPS},format=yuv420p,setsar=1[${S ? 'site' : 'v'}]`;
   const ins = takes.flatMap((t) => ['-i', path.join(TAKES, t + '.mp4')]);
   const enc = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart'];
-  if (opt.full) return full(g, ins, enc, takes.length, total);
+  if (S) return short(S, g, ins, enc, takes.length, total);
   const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   fs.mkdirSync(OUT, { recursive: true });
   const trailer = path.join(OUT, `site-trailer-${day}.mp4`);
