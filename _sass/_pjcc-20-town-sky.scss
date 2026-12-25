@@ -1484,9 +1484,11 @@ body:not(.studio-body):not(.full-sky) .ts-clouds { display: none; }
    parks both banks. If the wet-day cost ever shows up in `npm run motion`, the cheap
    half is to keep the deck and drop the two SHAPE clouds here — those are a bonus on a
    bonus. */
-html.town-rain body:not(.studio-body):not(.full-sky) .ts-clouds,
-html.town-snow body:not(.studio-body):not(.full-sky) .ts-clouds,
-html.town-mist body:not(.studio-body):not(.full-sky) .ts-clouds { display: block; }
+/* ⚠ Not the black-and-white pages: at (0,4,2) this beat their hidden `.ts-clouds` and put the town's clouds over
+   the studio's flat sky on every wet day. */
+html.town-rain body:not(.studio-body):not(.full-sky):not(.theme-bw):not(.theme-studio) .ts-clouds,
+html.town-snow body:not(.studio-body):not(.full-sky):not(.theme-bw):not(.theme-studio) .ts-clouds,
+html.town-mist body:not(.studio-body):not(.full-sky):not(.theme-bw):not(.theme-studio) .ts-clouds { display: block; }
 /* Cloud is lit by whatever's in the sky: white by day, ember at dawn/dusk, and a cold
    slate at night (a white cloud on a night sky reads as fog, not cloud). One filter —
    on the CLOUD layer itself, which has no animating children of its own; the banks
@@ -2014,6 +2016,12 @@ body.theme-bw .town-weather-glass,
 body.theme-studio .town-weather-overlay,
 body.theme-studio .town-weather-fall,
 body.theme-studio .town-weather-glass { display: none; }
+/* ❄ December's snow falls here too (his 12-25, "all pages except the home page"); pjcc-weather.js builds it only then.
+   ⚠ The overlay stays hidden: it is the colored wash. */
+html.christmas body.theme-bw .town-weather-fall,
+html.christmas body.theme-bw .town-weather-glass,
+html.christmas body.theme-studio .town-weather-fall,
+html.christmas body.theme-studio .town-weather-glass { display: block; }
 /* …and the HORIZON GLOW with it. Caught in the screenshot repro for the change above:
    with the weather layer gone, a black-and-white page STILL had a coral band across its
    lower third, because .ts-horizon washes the ground warm at dawn (255,150,90) and dusk

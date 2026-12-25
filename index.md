@@ -25,6 +25,8 @@ description: Free chess for everyone — play a real game, solve a puzzle, or wa
 <li><a class="ts-go" href="{{ '/watch/' | relative_url }}" data-video-door="*"><i class="cm" data-pc="Q" aria-hidden="true">Q</i><b>Watch</b><span class="ts-k" data-video-door-line>All videos</span></a></li>
 </ul>
 
+<div class="ts-flurry" aria-hidden="true"><b style="--x:9%;--s:5px;--a:.7;--t:17s;--d:-3s;--w:5.3s"></b><b style="--x:13.5%;--s:3px;--a:.55;--t:21s;--d:-12s;--w:6.1s"></b><b style="--x:21%;--s:14px;--t:14s;--d:-8s;--w:4.6s"></b><b style="--x:25%;--s:3px;--a:.6;--t:19s;--d:-16s;--w:5.8s"></b><b style="--x:32%;--s:5px;--a:.75;--t:15s;--d:-1s;--w:4.9s"></b><b style="--x:35.5%;--s:8px;--a:.9;--t:13s;--d:-10s;--w:6.6s"></b><b style="--x:41%;--s:3px;--a:.55;--t:22s;--d:-6s;--w:5.2s"></b><b style="--x:48%;--s:5px;--a:.75;--t:16s;--d:-14s;--w:4.4s"></b><b style="--x:51.5%;--s:12px;--t:14s;--d:-4s;--w:6.3s"></b><b style="--x:58%;--s:3px;--a:.6;--t:20s;--d:-18s;--w:5.6s"></b><b style="--x:61%;--s:5px;--a:.75;--t:17s;--d:-9s;--w:4.7s"></b><b style="--x:68%;--s:8px;--a:.9;--t:12s;--d:-2s;--w:6.9s"></b><b style="--x:71.5%;--s:3px;--a:.55;--t:21s;--d:-13s;--w:5.1s"></b><b style="--x:77%;--s:5px;--a:.75;--t:15s;--d:-7s;--w:4.3s"></b><b style="--x:83%;--s:15px;--t:18s;--d:-15s;--w:6.2s"></b><b style="--x:86%;--s:3px;--a:.6;--t:19s;--d:-5s;--w:5.5s"></b><b style="--x:93%;--s:5px;--a:.7;--t:16s;--d:-11s;--w:4.8s"></b><b style="--x:44%;--s:3px;--a:.5;--t:23s;--d:-20s;--w:6.4s"></b></div>
+
 <style>
 /* ── THE TITLE SCREEN — the charcoal is theme-hall's (the drawer's), so the front door and the rooms are one family.
    Its three doors are `.ts-menu` in _pjcc-25-front-door.scss: the 404 has the same three. ── */
@@ -34,7 +36,7 @@ body.title-screen main.page-content > .wrapper { position: relative; isolation: 
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
   background: #101216; text-align: center; }
 body.title-screen main.page-content > .wrapper::before,
-body.title-screen main.page-content > .wrapper::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+body.title-screen main.page-content > .wrapper::after { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none; }
 body.title-screen main.page-content > .wrapper::before { background: url(/assets/images/board/board-3d-1080.webp) 50% 64% / cover no-repeat; opacity: 0.55; }
 body.title-screen main.page-content > .wrapper::after { background: radial-gradient(ellipse 58% 72% at 50% 44%,
   rgba(16, 18, 22, 0.25) 0%, rgba(16, 18, 22, 0.84) 64%, #101216 100%); }
@@ -53,6 +55,22 @@ body.title-screen .page-note-out { margin: 4px 0 0; color: #e3e6ec; font-size: 1
    that falls over the page keeps the old front door's half strength */
 body.title-screen .ts-sky-door-wrap, body.title-screen .ts-eclipse-wrap { display: none; }
 body.title-screen .town-weather-glass, body.title-screen .town-weather-overlay { opacity: 0.5; }
+
+/* ❄ DECEMBER (his 12-25: "for the home page, maybe just a subtle nod"): a few flakes over his board, above the vignette
+   (z -1 over the art and vignette's -2), under the doors. Compositor-only: on a December flurry the front door runs no
+   snow engine (pjcc-weather.js). Every 6th flake is a crystal. ⚠ Gated on `town-snow` as well: a rare night (eclipse,
+   meteors) or a ?wx= preview is clear, and the door snows only when the site does. */
+.ts-flurry { display: none; }
+html.christmas.town-snow body.title-screen .ts-flurry { display: block; position: absolute; inset: 0; z-index: -1; overflow: hidden;
+  pointer-events: none; }
+.ts-flurry b { position: absolute; top: -16px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+  background: rgba(255, 255, 255, var(--a)); opacity: 0;
+  animation: ts-flurry-fall var(--t) linear var(--d) infinite, ts-flurry-sway var(--w) ease-in-out var(--d) infinite alternate; }
+.ts-flurry b:nth-child(6n+3) { border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20' fill='none' stroke='%23fff' stroke-opacity='.85' stroke-width='1.4' stroke-linecap='round'%3E%3Cg id='a'%3E%3Cpath d='M0-9V9M-2.6-6.8 0-4.6 2.6-6.8M-2.6 6.8 0 4.6 2.6 6.8'/%3E%3C/g%3E%3Cuse href='%23a' transform='rotate(60)'/%3E%3Cuse href='%23a' transform='rotate(120)'/%3E%3C/svg%3E") center / contain no-repeat; }
+@keyframes ts-flurry-fall { 0% { translate: 0 0; opacity: 0; } 8%, 86% { opacity: 1; } 100% { translate: 0 calc(100svh + 20px); opacity: 0; } }
+@keyframes ts-flurry-sway { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
+html.christmas.town-snow.reduce-flourish body.title-screen .ts-flurry { display: none; }
+@media (prefers-reduced-motion: reduce) { html.christmas.town-snow body.title-screen .ts-flurry { display: none; } }
 
 /* the screen ends at the fold: the header is 59px, 55 from 901 to 1200 (its badge ladder), 62 on a phone (measured 12-14) */
 @media (min-width: 901px) and (max-width: 1200px) {

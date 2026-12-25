@@ -226,6 +226,67 @@ function loadClock(dateStr) {
   ok('   and all three levels actually occur', seen.size === 3, [...seen].sort());
 }
 
+/* ❄ DECEMBER SNOWS (his 12-25: "The christmas background isn't there anymore? Can we bring that back for all pages
+   except the home page? And for the home page, maybe just a subtle nod."). ⚠ clockAt keeps `new Date(x)`'s argument:
+   loadClock's stub drops it, and under that stub eclipseDay() never finds the Dec 3 eclipse. */
+const clockAt = (iso) => {
+  const RealDate = Date, t = new RealDate(iso).getTime();
+  class D extends RealDate { constructor(...a) { if (a.length) super(...a); else super(t); } static now() { return t; } }
+  return new Function('window', 'Date', 'Intl', 'Math', CLOCK_SRC + '\nreturn window.PJCC_TIME;')({}, D, Intl, Math);
+};
+{
+  console.log('\n  December snows:');
+  const WXJS = fs.readFileSync(path.join(REPO, 'assets/js/pjcc-weather.js'), 'utf8');
+  const INDEX = fs.readFileSync(path.join(REPO, 'index.md'), 'utf8');
+  const day = (ds) => {
+    const T = clockAt(ds + 'T17:00:00Z'), w = T.weather();
+    return { ds, kind: w.kind, flurry: !!w.flurry, level: T.level(), cover: T.clouds(), raw: (T.daySeed() >>> 3) % 3,
+             rare: !!(T.eclipseDay() || T.showerDay() || T.auroraDay() || T.milestoneDay()), xmas: T.christmas() };
+  };
+  const month = (y, m) => Array.from({ length: new Date(Date.UTC(y, m, 0)).getUTCDate() },
+    (_, i) => day(y + '-' + String(m).padStart(2, '0') + '-' + String(i + 1).padStart(2, '0')));
+  const dec = [...month(2026, 12), ...month(2027, 12)];
+  const brief = (a) => a.slice(0, 6).map((d) => d.ds + ' ' + d.kind + ' L' + d.level + ' c' + d.cover);
+
+  const dry = dec.filter((d) => !d.rare && d.kind !== 'snow');
+  ok('every December day snows (2026 and 2027 walked)', !dry.length, brief(dry));
+  const rare = dec.filter((d) => d.rare);
+  ok('   except a rare night, which stays clear', rare.length > 0 && rare.every((d) => d.kind === 'clear'), brief(rare));
+
+  const flurries = dec.filter((d) => d.flurry);
+  ok('a December flurry is light or medium under broken cloud, never the overcast heavy',
+     flurries.length > 0 && flurries.every((d) => d.level <= 1 && d.cover === 2), brief(flurries.filter((d) => d.level > 1 || d.cover !== 2)));
+  const capped = flurries.filter((d) => d.raw === 2);
+  ok('   and one that rolled heavy is held to medium', capped.length > 0 && capped.every((d) => d.level === 1), brief(capped));
+  const rolled = dec.filter((d) => d.kind === 'snow' && !d.flurry);
+  ok('a December day that ROLLED snow keeps its own intensity', rolled.length > 0 && rolled.every((d) => d.level === d.raw), brief(rolled));
+  const rolledHeavy = rolled.filter((d) => d.raw === 2);
+  ok('   heavy included, overcast like any heavy snow', rolledHeavy.length > 0 && rolledHeavy.every((d) => d.level === 2 && d.cover === 3),
+     brief(rolledHeavy));
+
+  const edges = [...month(2026, 11), ...month(2027, 1)];
+  ok('November and January are untouched: no flurry, not christmas', edges.every((d) => !d.flurry && !d.xmas),
+     brief(edges.filter((d) => d.flurry || d.xmas)));
+
+  ok('the head stamps html.christmas before first paint', /if\(T\.christmas&&T\.christmas\(\)\)R\.classList\.add\('christmas'\);/.test(HEAD_JS));
+  ok('the driver holds a flurry\'s wander to light-medium', /idx = Math\.max\(0, Math\.min\(flurry \? 1 : 2, i\)\);/.test(WXJS));
+  ok('   while a ?wx= preview is a rolled day', /kind = bits\[0\];\s*\n\s*flurry = false;/.test(WXJS));
+  ok('the black-and-white pages snow in December, only when it snows',
+     /if \(mono && !\(kind === 'snow' && T\.christmas && T\.christmas\(\)\)\) return;/.test(WXJS));
+  const unhide = ['theme-bw', 'theme-studio'].every((t) => ['fall', 'glass'].every((l) =>
+    new RegExp('html\\.christmas body\\.' + t + ' \\.town-weather-' + l + '[,\\s]').test(SKY_SCSS)));
+  ok('   their stylesheet shows the fall and the glass then', unhide);
+  ok('   but never the colored wash', !/html\.christmas body\.theme-(bw|studio) \.town-weather-overlay/.test(SKY_SCSS));
+  ok('   and the wet-day deck stays off them', ['rain', 'snow', 'mist'].every((k) =>
+    SKY_SCSS.includes('html.town-' + k + ' body:not(.studio-body):not(.full-sky):not(.theme-bw):not(.theme-studio) .ts-clouds')));
+  ok('the front door runs no engine for a flurry', /if \(flurry && body && body\.classList\.contains\('title-screen'\)\) return;/.test(WXJS));
+  ok('   its nod is CSS flakes, shown only while the site snows in December',
+     /^\.ts-flurry \{ display: none; \}$/m.test(INDEX) && /^html\.christmas\.town-snow body\.title-screen \.ts-flurry \{ display: block;/m.test(INDEX));
+  ok('   and none under reduced motion, by either switch',
+     /^html\.christmas\.town-snow\.reduce-flourish body\.title-screen \.ts-flurry \{ display: none; \}$/m.test(INDEX)
+     && /@media \(prefers-reduced-motion: reduce\) \{ html\.christmas\.town-snow body\.title-screen \.ts-flurry \{ display: none; \} \}/.test(INDEX));
+}
+
 {
   /* his 12-10: "take out the buildings in the background of the website and work on those in
      blender as well". The town sky and the /pjcc/ hero draw no building until his come back. */
@@ -384,12 +445,14 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
   const skyLocal = (() => {
     let m = fs.readFileSync(path.join(REPO, '_includes/town-sky.html'), 'utf8');
     m = m.replace(/{%-?\s*comment\s*-?%}[\s\S]*?{%-?\s*endcomment\s*-?%}/g, '');
+    m = m.replace(/{%-?\s*if page\.body_class contains 'studio-home'\s*-?%}[\s\S]*?{%-?\s*endif\s*-?%}/g, '');  // /projects/ only
     const a = m.indexOf('<div class="town-sky"');
     const e = m.lastIndexOf('<div class="ts-eclipse"></div>');
     return (a > -1 && e > a) ? m.slice(a, m.indexOf('</div>', e + 30) + 6) : null;
   })();
-  const rebuild = () => {
-    let h = rawHtml
+  const rebuild = () => rebuildFrom(rawHtml);
+  const rebuildFrom = (raw) => {
+    let h = raw
       .replace(/<script>\/\* =+\r?\n \* PJCC town clock[\s\S]*?<\/script>/, '<script>' + CLOCK_SRC + '</script>')
       .replace(/<script>try\{var T=window\.PJCC_TIME;[\s\S]*?<\/script>/, HEAD_JS)
       .replace('</head>', '<style>' + CSS_OUT + '</style></head>');
@@ -651,6 +714,72 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
     ok('the overlay loads the town clock', /assets\/js\/pjcc-time\.js/.test(OV));
     ok('   and has somewhere to print the sky', /id="sky"/.test(OV));
     ok('   and asks the beat table', /skyBeat\('overlay'\)/.test(OV));
+  }
+
+  /* ❄ DECEMBER, RENDERED. The B&W pages went wrong twice in the cascade (a hidden fall; a (0,4,2) wet-day deck rule),
+     and a source read sees neither. ⚠ The live style.css is swapped for the local build too: an old rule left in it
+     outranks the fix. */
+  console.log('\n  December, rendered:');
+  {
+    const BLOG = 'https://chesswild.com/blog/';
+    const blog = rebuildFrom(await (await fetch(BLOG)).text());
+    const body = fs.readFileSync(path.join(REPO, 'index.md'), 'utf8').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '')
+      .replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '')
+      .replace(/\{\{\s*'([^']+)'\s*\|\s*relative_url\s*\}\}/g, '$1').trim();
+    const front = (() => {      // the deployed doors and facts line, swapped for the local index.md
+      const h = rebuild(), a = h.indexOf('<ul class="ts-menu">'), e = h.indexOf('<script src="/assets/js/pjcc-video.js"');
+      const end = e > -1 ? h.indexOf('</script>', e) + 9 : -1;
+      return (a > -1 && end > a) ? h.slice(0, a) + body + h.slice(end) : null;
+    })();
+    async function at(url, html, iso) {
+      const c = await b.createBrowserContext();
+      const pg = await c.newPage();
+      await pg.setViewport({ width: 1280, height: 860 });
+      await pg.evaluateOnNewDocument((t0) => {
+        const R = Date, start = R.now();
+        function F(...a) { if (!(this instanceof F)) return new R(t0 + (R.now() - start)).toString(); return a.length ? new R(...a) : new R(t0 + (R.now() - start)); }
+        F.prototype = R.prototype; F.now = () => t0 + (R.now() - start); F.UTC = R.UTC; F.parse = R.parse;
+        window.Date = F;
+      }, new Date(iso).getTime());
+      await pg.setRequestInterception(true);
+      pg.on('request', (r) => {
+        const u = r.url().split('?')[0];
+        if (r.resourceType() === 'document' && u === url) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
+        if (u.endsWith('/assets/css/style.css')) return r.respond({ status: 200, contentType: 'text/css; charset=utf-8', body: CSS_OUT });
+        const hit = Object.keys(LOCAL).find((k) => u.endsWith('/' + k));
+        return hit ? r.respond({ status: 200, contentType: 'application/javascript', body: LOCAL[hit] }) : r.continue();
+      });
+      await pg.goto(url, { waitUntil: 'networkidle2', timeout: 60000 });
+      await new Promise((r) => setTimeout(r, 2500));
+      const m = await pg.evaluate(() => {
+        const R = document.documentElement;
+        const d = (s) => { const e = document.querySelector(s); return e ? getComputedStyle(e).display : 'absent'; };
+        return { xmas: R.classList.contains('christmas'), snow: R.classList.contains('town-snow'),
+                 engine: !!(window.PJCCTownWeather && PJCCTownWeather.running()),
+                 fall: d('.town-weather-fall'), glass: d('.town-weather-glass'), wash: d('.town-weather-overlay'),
+                 deck: d('.ts-clouds'), flakes: d('.ts-flurry') };
+      });
+      await c.close();
+      return m;
+    }
+    let m = await at(BLOG, blog, '2026-12-25T17:30:00Z');
+    ok('Christmas Day on the black-and-white blog: it snows', m.xmas && m.snow && m.engine, m);
+    ok('   the fall and the glass are drawn', m.fall === 'block' && m.glass === 'block', m);
+    ok('   with no colored wash', m.wash === 'none' || m.wash === 'absent', m.wash);
+    ok('   and no town clouds over its flat sky', m.deck === 'none', m.deck);
+    m = await at(BLOG, blog, '2027-01-05T17:30:00Z');
+    ok('a January snow day leaves it dry (his 07-21: no weather on the McPuppy pages)', m.snow && !m.engine && m.fall === 'absent', m);
+
+    ok('the front door rebuilds from the local index.md', !!front);
+    if (front) {
+      m = await at(FRONT, front, '2026-12-25T17:30:00Z');
+      ok('Christmas Day on the front door: the flakes fall', m.xmas && m.snow && m.flakes === 'block', m);
+      ok('   and no snow engine runs under his art', !m.engine && m.fall === 'absent', m);
+      m = await at(FRONT, front, '2026-12-25T03:30:00Z');
+      ok('Christmas Eve\'s meteor shower: a clear sky, and the door does not snow either', m.xmas && !m.snow && m.flakes === 'none', m);
+      m = await at(FRONT, front, '2027-01-05T17:30:00Z');
+      ok('a January snow day: the engine as before, no December flakes', m.snow && !m.xmas && m.engine && m.flakes === 'none', m);
+    }
   }
 
   console.log(`\nRESULT: ${fail ? 'FAIL' : 'PASS'} — ${pass} passed, ${fail} failed`);

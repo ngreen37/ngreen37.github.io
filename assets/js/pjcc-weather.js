@@ -26,6 +26,7 @@
 
   var w = T.weather();
   var kind = (w && w.kind) || 'clear';     // 'rain' | 'snow' | 'mist' | 'clear'
+  var flurry = !!(w && w.flurry);          // December's snow, not rolled (pjcc-time.js weather())
   var root = document.documentElement;
 
   /* ── ?wx= — SEE ANY WEATHER, ON ANY DAY (2026-07-28) ────────────────────────
@@ -70,6 +71,7 @@
       if (/^(rain|snow|mist|clear)$/.test(bits[0])) {
         root.classList.remove('town-rain', 'town-snow', 'town-mist');
         kind = bits[0];
+        flurry = false;                    // a preview is a rolled day: ?wx=snow,heavy stays heavy
       }
       var lv = ['light', 'med', 'heavy'].indexOf(bits[1]);
       if (lv !== -1) forceLevel = lv;
@@ -87,7 +89,10 @@
   // of this script runs. body exists here — this script is deferred, so it runs after the
   // document is parsed.
   var body = document.body;
-  if (body && (body.classList.contains('theme-bw') || body.classList.contains('theme-studio'))) return;
+  /* ❄ …except December's snow (his 12-25, "all pages except the home page"): white is the one weather that is black
+     and white. Only the fall and the glass show (the CSS in _pjcc-20-town-sky.scss); the colored wash stays hidden. */
+  var mono = body && (body.classList.contains('theme-bw') || body.classList.contains('theme-studio'));
+  if (mono && !(kind === 'snow' && T.christmas && T.christmas())) return;
 
   // sky-<phase> + town-<kind> are already on <html> (set before paint by the head
   // include); re-assert defensively in case this ran standalone — but never over the top of
@@ -212,6 +217,8 @@
   function startFalling() {
     if (kind === 'clear') return;          // nothing falling — just the phase tint
     if (reduced()) return;                 // wash + tint only — no moving parts
+    // ❄ the front door covers the canvas; its December nod is CSS flakes (index.md), so it runs no engine for a flurry
+    if (flurry && body && body.classList.contains('title-screen')) return;
     var o = overlayEl;
 
     /* ── ONE CANVAS FOR ALL OF IT (2026-07-28) ─────────────────────────────────
@@ -301,7 +308,7 @@
        clamp below quietly turned every one of those days into LIGHT. See PJCC_TIME.level(). */
     var idx = (forceLevel !== null) ? forceLevel : T.level();
     function setLevel(i) {
-      idx = Math.max(0, Math.min(2, i));
+      idx = Math.max(0, Math.min(flurry ? 1 : 2, i));   // the December flurry wanders light ↔ medium, never heavy
       root.classList.remove('town-rain-light', 'town-rain-med', 'town-rain-heavy');
       root.classList.add('town-rain-' + LEVELS[idx]);
       /* ⚑ AND THE CLOUD DECK THICKENS WITH IT (2026-08-20, Nate: "the heavy rain and heavy

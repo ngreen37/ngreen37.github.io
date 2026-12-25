@@ -12,8 +12,9 @@
  *   PJCC_TIME.dateStr() -> 'YYYY-MM-DD'
  *   PJCC_TIME.phase()   -> 'dawn' | 'day' | 'dusk' | 'night'
  *   PJCC_TIME.daySeed() -> uint32 seeded by the Eastern date (one town, one day)
- *   PJCC_TIME.weather() -> { kind: 'rain'|'mist'|'clear', roll, phase }
+ *   PJCC_TIME.weather() -> { kind: 'rain'|'snow'|'mist'|'clear', roll, phase, flurry? } — flurry: December's, not rolled
  *   PJCC_TIME.level()   -> 0 (light) | 1 (medium) | 2 (heavy) — the day's opening intensity
+ *   PJCC_TIME.christmas([ds]) -> true all December (the site snows; Checker Town's tree is up)
  *   PJCC_TIME.skyKind() -> 'eclipse' | 'meteor' | 'aurora' | null — the rare sky today
  *   PJCC_TIME.skyBeat(name) -> does THIS rare-sky beat fire tonight (see SKY_BEATS)
  *   PJCC_TIME.clouds([kind],[level]) -> 0 (clear) | 1 (a few) | 2 (broken) | 3 (overcast)
@@ -104,8 +105,13 @@
     var r80 = daySeed() % 80;
     var kind = r80 <= 8 ? 'rain' : (r80 <= 16 ? 'mist' : 'clear');
     if (kind === 'rain' && season() === 'winter') kind = 'snow';
+    /* ❄ DECEMBER SNOWS (his 12-25: "The christmas background isn't there anymore? Can we bring that back for all pages
+       except the home page?"), the month Checker Town's tree is up (TownSeason.december()). ⚠ Below the rare-sky returns:
+       those nights stay clear. `flurry` = not rolled, so level() holds it under heavy. */
+    if (kind !== 'snow' && christmas()) return { kind: 'snow', roll: (r80 / 8) | 0, phase: phase(), flurry: true };
     return { kind: kind, roll: (r80 / 8) | 0, phase: phase() };
   }
+  function christmas(ds) { return (ds || parts().ds).slice(5, 7) === '12'; }
   /* HOW HARD IT IS COMING DOWN, as one number the whole town agrees on: 0 light,
      1 medium, 2 heavy. It seeds the intensity the storm OPENS on and it decides how
      thick the cloud deck starts (see clouds()), so it has to have exactly one
@@ -118,7 +124,10 @@
      `Math.max(0, …)` then clamped to 0. Half the days in the calendar opened on LIGHT
      no matter what they rolled. Nothing ever threw and the storm still wandered, so it
      read as "the rain seems tame lately" and nothing more. */
-  function level() { return (daySeed() >>> 3) % 3; }
+  function level() {
+    var lv = (daySeed() >>> 3) % 3;
+    return (lv === 2 && weather().flurry) ? 1 : lv;      // a December flurry is light or medium, never the overcast heavy
+  }
   /* Cloud cover — its own roll, so "clear" days still get weather in the sky and a
      starry night isn't always a bare one (Nate: "sometimes it's cloudy, sometimes it's
      both"). Shifted well clear of the rain roll's low bits so the two don't move
@@ -575,7 +584,7 @@
 
 
   window.PJCC_TIME = { parts: parts, hour: hour, dateStr: dateStr, phase: phase,
-                       daySeed: daySeed, weather: weather, clouds: clouds, level: level, orb: orb, season: season,
+                       daySeed: daySeed, weather: weather, clouds: clouds, level: level, orb: orb, season: season, christmas: christmas,
                        moon: moon, moonPath: moonPath, eclipse: eclipse, eclipseDay: eclipseDay,
                        showerDay: showerDay, auroraDay: auroraDay, moonVeil: moonVeil,
                        milestone: milestone, milestoneDay: milestoneDay,
