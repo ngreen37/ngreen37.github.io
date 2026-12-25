@@ -10,7 +10,7 @@
  *       npm run history -- Checker_0 Checker_2 --wide 0.8 …   a flat one is sized ACROSS, every save as wide: by height,
  *         Checker_1 (Checker_0's width, half as thick) stood twice as wide
  *       … --stills 1,6,13 (frames only)   --name "…"   --hook "I MODELED|ALL OF THIS"   --sub "…"   --title "…"
- *       … --pace pace.json: his voice times it (tests/voice.js)
+ *       … --pace pace.json: his voice times it (tests/voice.js)   --tree on: a small tree with a star over the hook (his 12-25)
  *       … --intro after --face 180: the end of a time-lapse (tests/timelapse.js): no hook figure, the hook's words hold while
  *         the save falls and turns; --face turns a figure whose front is not Blender's front
  * ⭐ --name ON A CHARACTER IS WHAT HE IS CALLED (his 12-15: "Rename Nate to Player X and re-do the evolution video"): the hook,
@@ -263,7 +263,7 @@ const name = opt.name || (figure ? parts[0].word[0] + parts[0].word.slice(1).toL
 const hook = opt.hook || (figure ? 'MEET|' + parts[0].word : boards.length ? 'I MODELED|ALL OF THIS' : 'I MODELED|EVERY PIECE');
 fs.writeFileSync(path.join(dir, 'plan.json'), JSON.stringify({ dir: dir.replace(/\\/g, '/'), out: silent.replace(/\\/g, '/'), thumb: thumb.replace(/\\/g, '/'),
   fps: 30, stills, shot: { pitch: +(opt.pitch || 20), dist: +(opt.dist || 3.25), at_y: +(opt.at || 1090) },
-  intro, face: +(opt.face || 0), hook: hook.split('|'), sub: opt.sub || 'in Blender, ' + span,
+  intro, face: +(opt.face || 0), hook: hook.split('|'), sub: opt.sub || 'in Blender, ' + span, tree: opt.tree === 'on',
   outro: { url: 'chesswild.com', line: 'Free chess for everyone', plate: 'mcpuppystudios.com' }, boards, groups: parts, pace }));
 fs.copyFileSync(path.join(__dirname, 'history.gd'), path.join(dir, 'history.gd'));
 

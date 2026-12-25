@@ -29,6 +29,10 @@ const AFTER := 0.35        ## intro "after" (a time-lapse cuts to the board): th
 const TAIL := 1.2          ## a Short with no set to grow back (a time-lapse, a character) ends on four of his knocks, WAVE apart, the
                            ## first this long before the end (his 12-21: "The important thing is the triple knock at the tail end",
                            ## then on a sample: "go with four knocks"; 12-22 on his dogs: "end it on the same note as the others")
+## --tree on (his 12-25: "a small christmas tree with a star on it ... keep it super simple"): its right half from the tip down,
+## mirrored into ONE outline, so its tiers never double up in a fade; above the hook's first line
+const TREE := [Vector2(0, 0), Vector2(39, 55), Vector2(26, 55), Vector2(55, 88), Vector2(36, 88), Vector2(70, 124)]
+const TREE_TIP := 150.0
 const LABEL_Y := 370.0
 const DATE_Y := 494.0
 const PLATE_Y := 516.0
@@ -505,6 +509,8 @@ func _paint() -> void:
 		TiltPaint._mid(ink, bold, String(hook_lines[0]), Vector2(x, 384.0), fs, 1.0, TiltPaint._fade(words, hook_a), room)
 		TiltPaint._mid(ink, bold, String(hook_lines[1]), Vector2(x, 384.0 + float(fs) * 1.05), fs, 1.0, TiltPaint._fade(gold, hook_a), room)
 		TiltPaint._mid(ink, face, String(plan["sub"]), Vector2(x, 384.0 + float(fs) * 1.05 + 86.0), 48, 1.0, TiltPaint._fade(words, hook_a))
+		if bool(plan.get("tree", false)):
+			_tree(Vector2(x, TREE_TIP), hook_a)
 	if not woods.is_empty():
 		var a := _ramp(b0 + 0.1, b0 + 0.3) * (1.0 - _ramp(b1 - 0.2, b1))
 		if a > 0.0:
@@ -535,6 +541,25 @@ func _paint() -> void:
 		TiltPaint._mid(ink, bold, String(outro["url"]), Vector2(x, 410.0), TiltPaint._size(bold, String(outro["url"]), 124, room), 1.0, TiltPaint._fade(gold, oa), room)
 		TiltPaint._mid(ink, face, String(outro["line"]), Vector2(x, 484.0), 50, 1.0, TiltPaint._fade(words, oa), room)
 		_plate(String(outro["plate"]), words, Broadcast.STYLE["dim"], oa)
+
+
+## the tree (TREE) on its trunk, the star on its tip; each edge drawn again antialiased: a polygon's own edge is jagged
+func _tree(tip: Vector2, a: float) -> void:
+	var green := TiltPaint._fade(Color("2e9b55"), a)
+	var pts := PackedVector2Array()
+	for p in TREE:
+		pts.append(tip + p)
+	for i in range(TREE.size() - 1, 0, -1):
+		pts.append(tip + Vector2(-TREE[i].x, TREE[i].y))
+	ink.draw_rect(Rect2(tip + Vector2(-10, 122), Vector2(20, 18)), TiltPaint._fade(Color("8a5a35"), a))
+	ink.draw_colored_polygon(pts, green)
+	ink.draw_polyline(pts + PackedVector2Array([pts[0]]), green, 1.5, true)
+	var star := PackedVector2Array()
+	for i in 10:
+		star.append(tip + Vector2.from_angle(-PI / 2.0 + PI * float(i) / 5.0) * (24.0 if i % 2 == 0 else 10.0))
+	var gold := TiltPaint._fade(Broadcast.STYLE["gold"], a)
+	ink.draw_colored_polygon(star, gold)
+	ink.draw_polyline(star + PackedVector2Array([star[0]]), gold, 1.5, true)
 
 
 func _plate(s: String, words: Color, edge: Color, a: float) -> void:

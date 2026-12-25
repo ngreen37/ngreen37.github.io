@@ -20,8 +20,10 @@
  *   with an arrow on his house, the front door, the altar, McPuppy, then Checker_2 falls and the knocks → Drafts/The Checker.mp4 …
  *   ⚠ Checker_1.5 is filmed, never put on the board: its date is the day he re-saved it
  * ⭐ --christmas (his 12-25: "do a short Merry Christmas from Chesswild Youtube short for me to put out, showing the background of the
- *   website"): MERRY CHRISTMAS|FROM CHESSWILD over his set, the front door's flakes on a phone, then the arcade, McPuppy, the altar and
- *   Watch WIDE (on a phone the card covers the sky), the set grows back on the knocks → Drafts/Merry Christmas from ChessWild …
+ *   website"): MERRY CHRISTMAS|FROM CHESSWILD and a tree over his set, the front door's flakes, then the arcade, McPuppy, the altar
+ *   and Watch held still, the set grows back on the knocks → Drafts/Merry Christmas from ChessWild …
+ *   ⚠ every page as a phone shows it: filmed as a desktop, the card filled a third of the frame (his 12-25: "not have all that empty
+ *   space at the bottom of each page. People can see the snow in the background")
  *   npm run trailer:site -- --christmas      ⚠ December only: a take on a page that is not snowing throws
  * ⚠ --force-device-scale-factor: without it the screencast sends CSS pixels (432x768), whatever ratio the page emulates.
  * ⛑ No sound of its own: his pen click is 0 (wc-sound.js, his 12-02). */
@@ -54,7 +56,7 @@ const FULL = [['home', 6, 45], ['tables', ['take', -75], 120], ['puzzles', ['go'
   ['checker', ['house', 0], 48], ['checker', ['town', 0], 66]];
 const CHECKER = [['editmode', 0, 120], ['town', 0, 105], ['home', 6, 45], ['altar', 6, 39], ['mcpuppy', 6, 39]];
 // ⚠ home ends with its glide: past it Chrome sends the front door's CSS flakes at ~4 frames a second (a 250 ms hold at 1.67 s)
-const XMAS = [['home', 6, 44], ['sky-arcade', 6, 66], ['sky-mcpuppy', 6, 66], ['sky-altar', 6, 60], ['sky-watch', 6, 66]];
+const XMAS = [['home', 6, 44], ['snow-arcade', 6, 66], ['snow-mcpuppy', 6, 66], ['snow-altar', 6, 60], ['snow-watch', 6, 66]];
 // Each Short's board (tests/history.js) and where its picture is cut [up to a, from b], in seconds of the pace that pins history.gd's clock.
 // ⚠ full: the hook holds `open` s, then the set unbuilds (cut there); King7 falls and turns (cut); the set grows back from `end` s,
 // its KING and file labels gone 0.25 s after (the outro is kept from there). checker: Checker_0 stays until Checker_2 falls at drops[1]
@@ -70,7 +72,7 @@ const SHORTS = {
     title: 'I modeled a checker in Blender, and it became a house #shorts', lines: () => ['From its first save to its last, and in Edit Mode. Modeled by hand in Blender.',
       'Play chess free: https://chesswild.com'] },
   christmas: { name: 'Merry Christmas from ChessWild', list: XMAS, board: 'xmas-board', saves: ['King7'],
-    args: ['--name', 'board', '--hook', 'MERRY CHRISTMAS|FROM CHESSWILD', '--sub', 'Free chess for everyone'],
+    args: ['--name', 'board', '--hook', 'MERRY CHRISTMAS|FROM CHESSWILD', '--sub', 'Free chess for everyone', '--tree', 'on'],
     pace: { open: 1.8, drops: [2.6], end: 5.6 }, cut: (p) => [p.open, p.end + 0.25],
     title: 'Merry Christmas from ChessWild #shorts', lines: () => ['It snows on chesswild.com all December.',
       'Play chess free: https://chesswild.com'] },
@@ -164,10 +166,7 @@ const scrolled = (name, url, px, secs, settle) => async (page) => {
   await snowing(page, name);
   await record(page, 2.5, name, async () => { await sleep(200); await glide(page, px, secs); });
 };
-// A take is filmed as a phone shows the page, or a sky- take WIDE: the desktop layout in the same 1080x1920, its sky around the card
-const FRAMES = { phone: { width: 432, height: 768, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true },
-  wide: { width: 1440, height: 2560, deviceScaleFactor: 0.75 } };
-/** a sky- take: the page held still, the snow and the clouds what moves */
+/** a snow- take: the page held still, the snow and the clouds what moves */
 const held = (name, url) => async (page) => {
   await page.goto(SITE + url, { waitUntil: 'networkidle2', timeout: 60000 });
   await sleep(3000);
@@ -216,10 +215,10 @@ const TAKE = {
   home: scrolled('home', '/', 60, 1.5, 3000),
   altar: scrolled('altar', '/the-gambit/', 160, 2.0, 2500),
   mcpuppy: scrolled('mcpuppy', '/projects/', 70, 1.5, 2500),
-  'sky-arcade': held('sky-arcade', '/games/'),
-  'sky-mcpuppy': held('sky-mcpuppy', '/projects/'),
-  'sky-altar': held('sky-altar', '/the-gambit/'),
-  'sky-watch': held('sky-watch', '/watch/'),
+  'snow-arcade': held('snow-arcade', '/games/'),
+  'snow-mcpuppy': held('snow-mcpuppy', '/projects/'),
+  'snow-altar': held('snow-altar', '/the-gambit/'),
+  'snow-watch': held('snow-watch', '/watch/'),
   /** Watch: his shelves, down until the last (More Videos: his newest Shorts) is whole. ⚠ A poster loads as it nears the screen:
    *  one trip down and back first, or they pop in mid-glide */
   async watch(page) {
@@ -443,24 +442,22 @@ function short(S, g, ins, enc, B, site) {
   if (want.length) {
     const exe = findChrome();
     if (!exe) throw new Error('No Chrome found: set CHROME_PATH');
-    // one browser a frame: its --force-device-scale-factor has to be the page's ratio (see the header)
-    const browsers = {};
-    const launch = (f) => browsers[f] || (browsers[f] = puppeteer.launch({ executablePath: exe, headless: true, args: ['--autoplay-policy=no-user-gesture-required',
-      '--hide-scrollbars', '--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--force-device-scale-factor=' + FRAMES[f].deviceScaleFactor] }));
+    const browser = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--hide-scrollbars',
+      '--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--force-device-scale-factor=2.5'] });
     // a first visit each time: nothing one take saves (a Notation Blitz run) reaches the next
-    const fresh = async (f) => {
-      const page = await (await (await launch(f)).createBrowserContext()).newPage();
+    const fresh = async () => {
+      const page = await (await browser.createBrowserContext()).newPage();
       // the first-1,000 bar stays down
       await page.evaluateOnNewDocument(() => { try { localStorage.setItem('pjcc.first100k.dismissed.v1', '1'); } catch (e) {} });
-      await page.setViewport(FRAMES[f]);
+      await page.setViewport({ width: 432, height: 768, deviceScaleFactor: 2.5, isMobile: true, hasTouch: true });
       return page;
     };
     for (const name of want) {
-      const page = await fresh(name.startsWith('sky-') ? 'wide' : 'phone');
+      const page = await fresh();
       await TAKE[name](page);
       try { await page.browserContext().close(); } catch (e) {}
     }
-    for (const b of Object.values(browsers)) await (await b).close();
+    await browser.close();
   }
 
   if (S && !(boardOf(S) && (opt.keep || opt.take))) boardRender(S);
