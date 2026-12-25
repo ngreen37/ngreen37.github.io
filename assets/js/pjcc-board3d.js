@@ -154,11 +154,11 @@
     return turn === side ? m + g : m - g;
   }
   // your move, as whoever sits across sees it: "frown" it won you something, "smile" it gave something away or lets
-  // them mate. ⚠ The lens knows the squares and the turn: castling rights and en passant are not the room's to read here.
-  function verdict(before, after, turn, side) {
+  // them mate. ⚠ The lens knows the squares, the turn and the last move: castling rights are not the room's to read here.
+  function verdict(before, after, turn, side, last) {
     var C = window.PJCCChess;
     if (!C) return '';
-    var S = { b: after, turn: turn, cast: { K: false, Q: false, k: false, q: false }, ep: -1, half: 0, full: 1 };
+    var S = { b: after, turn: turn, cast: { K: false, Q: false, k: false, q: false }, ep: epOf(after, last), half: 0, full: 1 };
     var theirs = C.legalMoves(S);
     if (!theirs.length) return '';
     for (var i = 0; i < theirs.length; i++) {
@@ -613,7 +613,7 @@
       this.moodTo = moodOf(settled(b, turn, side));
       this.leanTo = this.seatWho && turn !== side && !st.mate ? 1 : 0;
       if (calm()) this.lean = this.leanTo;
-      if (mv && sideOf(b[mv.to]) === side && !st.quiet) this.face = verdict(prev, b, turn, side);
+      if (mv && sideOf(b[mv.to]) === side && !st.quiet) this.face = verdict(prev, b, turn, side, [mv.from, mv.to]);
     }
     if (mv && !st.quiet) {
       var kind = st.mate ? 'mate' : (st.check >= 0 ? 'check' : (mv.taken ? 'capture' : ''));
@@ -652,11 +652,18 @@
     var C = window.PJCCChess, out = { check: -1, mate: false }, turn = st.turn;
     if (!turn && st.last && st.b[st.last[1]]) turn = st.b[st.last[1]] === st.b[st.last[1]].toUpperCase() ? 'b' : 'w';
     if (!C || !turn) return out;
-    var S = { b: st.b, turn: turn, cast: { K: false, Q: false, k: false, q: false }, ep: -1, half: 0, full: 1 };
+    var S = { b: st.b, turn: turn, cast: { K: false, Q: false, k: false, q: false }, ep: epOf(st.b, st.last), half: 0, full: 1 };
     try {
       if (C.inCheck(S, turn)) { out.check = C.kingSq(st.b, turn); out.mate = C.legalMoves(S).length === 0; }
     } catch (e) { out.check = -1; }
     return out;
+  }
+
+  // ⚠ The square a pawn's two-step crossed (12-24): without it, a check only en passant answers was a mate, and the pawns bowed.
+  function epOf(b, last) {
+    if (!last || last.length !== 2) return -1;
+    var f = last[0], t = last[1], p = b[t];
+    return p && p.toUpperCase() === 'P' && Math.abs(f - t) === 16 && !b[f] ? (f + t) / 2 : -1;
   }
 
   // What moved, from the last position to this one: the room's last move when it says, or the one piece that went.

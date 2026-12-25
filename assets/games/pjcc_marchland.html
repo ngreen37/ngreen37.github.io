@@ -1234,14 +1234,26 @@ var B3 = window.PJCCBoard3D ? PJCCBoard3D.mount({
   board: function () { return B && $('screen-battle').classList.contains('on') ? $('board') : null; },
   read: function () {
     if (!B) return null;
+    var jd = b3Judge(B.S);
     return { b: B.S.b, flip: false, last: B.last ? [B.last.drop ? B.last.to : B.last.from, B.last.to] : null, sel: B.sel,
-      dots: B.moves.map(function (m) { return m.to; }), turn: B.S.turn, hint: B.mate ? B.mate.sealed : [],
-      lost: B.over ? B.lost || '' : '' };
+      dots: B.moves.map(function (m) { return m.to; }), turn: B.S.turn, check: jd.check, mate: jd.mate,
+      hint: B.mate ? B.mate.sealed : [], lost: B.over ? B.lost || '' : '' };
   },
   /* ⭐ MAXWELL SITS ACROSS (his 11-10): every battle against Red; two players face each other, nobody between */
   seat: function () { var g = B && !B.two ? generalOf(B.foeSide) : null; return g ? { who: g.who, key: g.key } : null; },
 }) : null;
 if (B3) $('mc-view-row').appendChild(B3.button('mc-view'));
+/* ⚠ CHECK AND MATE BY THE BATTLE'S OWN RULES (12-24): the lens's judge knows no drops, called a check a drop blocks
+   mate, and bowed the pawns mid-battle. Kept by position: the lens reads every frame. */
+var b3Key = '', b3Jd = null;
+function b3Judge(S) {
+  var k = S.b.join(',') + S.turn + JSON.stringify(S.hand || 0);
+  if (k !== b3Key) {
+    var chk = C.inCheck(S, S.turn);
+    b3Key = k; b3Jd = { check: chk ? C.kingSq(S.b, S.turn) : -1, mate: chk && !bLegal(S).length };
+  }
+  return b3Jd;
+}
 /* ⭐ THE SAND TABLE (his #6, 11-10): the map drawn on sand in 3D, his pawns standing as troops, and the dice thrown on it
    (assets/js/pjcc-sandtable.js). A lens: drawMap hands it what it drew, and a press on a holding is tapLand's. */
 var SAND = window.PJCCSand ? PJCCSand.mount({ host: $('mapbox'), press: function (id) { tapLand(id); } }) : null;

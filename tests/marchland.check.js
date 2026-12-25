@@ -1255,6 +1255,10 @@ check('the delay is a BRONSTEIN credit, capped at what the clock read when the m
   const blocks = camp.dropsOf(S, true).map((m) => m.to);
   check('⭐⭐ a check a drop can block is not mate (the referee alone calls it one), and only a block may be dropped',
         C.gameResult(S) === 'checkmate' && camp.bResult(S) === null && blocks.join() === '1,2,3,4,5,6', blocks.join());
+  check('…and the 3D board is told check, not mate, so no pawn bows mid-battle (12-24)',
+        JSON.stringify(camp.b3Judge(S)) === JSON.stringify({ check: at('h8'), mate: false }) &&
+        /var jd = b3Judge\(B\.S\);[\s\S]{0,300}check: jd\.check, mate: jd\.mate/.test(slice('var B3 = window.PJCCBoard3D', 'var SAND = ')),
+        JSON.stringify(camp.b3Judge(S)));
   b = empty(); b[at('h8')] = 'k'; b[at('g7')] = 'p'; b[at('h7')] = 'p'; b[at('e1')] = 'K';
   S = camp.battleState({ board: b, attWhite: true, rule: 'drops' });
   S.hand.w.r = 1;
@@ -1262,6 +1266,8 @@ check('the delay is a BRONSTEIN credit, capped at what the clock read when the m
   const pick = camp.bestMove(S, 1e9, 2, 0, 0);
   check('…a drop that mates is mate, and the machine finds it', camp.bResult(mate) === 'checkmate' && pick && pick.mv.drop === 'r' && pick.mv.to <= 5,
         JSON.stringify(pick && pick.mv));
+  check('…and the 3D board is told that one is mate', JSON.stringify(camp.b3Judge(mate)) === JSON.stringify({ check: at('h8'), mate: true }),
+        JSON.stringify(camp.b3Judge(mate)));
 
   /* the Flats' race */
   b = empty(); b[at('e1')] = 'K'; b[at('a7')] = 'P'; b[at('h5')] = 'k';

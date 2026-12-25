@@ -271,6 +271,23 @@ ok(used.length >= 10 && missing.length === 0, 'every three.js class it uses is i
     }
     ok(epAt && epAt[0] === -0.5 && epAt[1] === -0.5, 'en passant\'s pawn is knocked over on d5, where it stood, not on d6  [' + JSON.stringify(epAt) + ']');
     await sleep(800);
+    /* ── 4b. c7-c5+ that only d5xc6 e.p. answers (12-24): the lens judged it with no en passant square, called it mate,
+       and bowed White's pawns while the room said "Your move" ── */
+    await page.evaluate(() => T3.setFen('4r2k/2p5/bp6/3P4/3K4/7r/8/8 b - - 0 1'));
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));   // the capture's rule
+    await sleep(100);
+    await page.evaluate(() => T3.moveUci('c7c5'));
+    const epChk = await cutOf(page, 'check');
+    const epJudged = await page.evaluate(() => ({ mate: T3.b3.b.jv.mate, bowed: T3.b3.b.bowed }));
+    await page.evaluate(() => T3.b3.endCut());
+    await sleep(300);
+    const epOut = await page.evaluate(() => T3.moveUci('d5c6'));
+    await sleep(900);
+    const epLeft = await page.evaluate(() => ({ room: T3.S().b[26], lens: (T3.b3.b.pieces[26] || {}).code || '' }));
+    ok(epChk === 'check' && epJudged.mate === false && epJudged.bowed === '' && epOut && !epLeft.room && !epLeft.lens,
+      'a check only en passant answers is a check, not a mate: no pawn bows, and d5xc6 takes the pawn off c5  [' +
+      epChk + ' ' + JSON.stringify(epJudged) + ' ' + JSON.stringify(epLeft) + ']');
+    await sleep(500);
     /* ── 5. a check: the push in on the king, the clock standing still, every square pressed where drawn ── */
     await page.evaluate(() => T3.setFen('4k3/8/8/8/8/8/8/R3K3 w - - 0 1'));
     /* ⚠ THE CAPTURE'S RULE, MISSING HERE UNTIL 11-25: twice on a loaded machine the lens had not drawn the new position when

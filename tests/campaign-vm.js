@@ -30,7 +30,7 @@ const EXPOSE = ['LEVELS', 'START_OWN', 'START_RANKS', 'START_WALLS', 'ATTACK_CAP
   'warBegin', 'warNote', 'warTurn', 'warEnd', 'betterWar', 'keepBest', 'loadBest', 'warFrames', 'BEST_KEY',
   /* places that fight their own chess (11-11) */
   'RULES', 'RULE_SAY', 'ruleAt', 'EG_CAPS', 'egBudget', 'CLASHES', 'DROP_ORDER', 'battleState', 'dropsOf', 'bLegal',
-  'bMake', 'bResult', 'handValue', 'evalPos', 'ordered', 'queened', 'EG_PUSH', 'capsOn',
+  'bMake', 'bResult', 'handValue', 'evalPos', 'ordered', 'queened', 'EG_PUSH', 'capsOn', 'b3Judge',
   /* the sea lane (11-16, his #7) */
   'lanesOf', 'lane', 'fronts', 'strikeOf', 'laneCurve', 'srcScore',
   /* the generals' own ways (11-16, his #5) */
