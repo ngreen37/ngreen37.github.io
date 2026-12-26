@@ -1,8 +1,10 @@
-# Run by tests/gen-models.js inside headless Blender:  blender -b X.blend --python this -- out.glb [SMOOTH_ANGLE]
+# Run by tests/gen-models.js inside headless Blender:  blender -b X.blend --python this -- out.glb [SMOOTH_ANGLE] [still]
 import bpy, sys, math
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 out = argv[0]
+STILL = "still" in argv[1:]
+argv = [a for a in argv if a != "still"]
 # ⭐ HIS 11-24 (the size review): a row with `smooth: <degrees>` ships as the chess pieces do — shaded smooth, every edge
 # sharper than that angle kept crisp, without texture coordinates, at most BUDGET triangles and never cut below half
 # (BUDGET and FLOOR are the pieces' own; test:board3d holds them equal). ⚠ The angle is per model: at the pieces' 30
@@ -64,6 +66,33 @@ for _ob in bpy.context.scene.objects:
 if unweighted:
     print("UNWEIGHTED", ", ".join(unweighted))
 
+# ⭐ A STILL MODEL (a row's `still`: his dog, drawn once into a picture for a stray) IS THE POSE HE LEAVES IT IN.
+# ⚠⚠ A RIG EXPORTS ITS REST POSE and a picture plays no clip, so a dog rigged and posed to sit would bake standing:
+# each mesh an armature moves is frozen as the file shows it, what hangs off a bone keeps its place, and the rig goes.
+froze = []
+if STILL:
+    _dg = bpy.context.evaluated_depsgraph_get()
+    _posed = {}
+    for _ob in bpy.context.scene.objects:
+        if _ob.type == 'MESH' and any(md.type == 'ARMATURE' for md in _ob.modifiers):
+            _posed[_ob.name] = bpy.data.meshes.new_from_object(_ob.evaluated_get(_dg), preserve_all_data_layers=True,
+                                                                depsgraph=_dg)
+    for _ob in bpy.context.scene.objects:
+        if _ob.parent is not None and _ob.parent.type == 'ARMATURE':
+            _mw = _ob.matrix_world.copy()
+            _ob.parent = None
+            _ob.matrix_world = _mw
+    for _name, _me in _posed.items():
+        _ob = bpy.data.objects[_name]
+        _ob.modifiers.clear()
+        _ob.data = _me
+        froze.append(_name)
+    for _ob in [o for o in bpy.context.scene.objects if o.type == 'ARMATURE']:
+        bpy.data.objects.remove(_ob, do_unlink=True)
+    bpy.context.view_layer.update()
+    if froze:
+        print("FROZE", ", ".join(froze))
+
 if SMOOTH:
     _meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH' and not o.hide_render]
 
@@ -97,7 +126,7 @@ bpy.ops.export_scene.gltf(
     export_apply=True,          # bake modifiers (bevel, array...) into the mesh
     export_cameras=False,
     export_lights=False,        # the page lights the scene; Blender watts don't translate
-    export_animations=True,
+    export_animations=not STILL,
     export_texcoords=not SMOOTH,
 )
 meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH' and not o.hide_render]

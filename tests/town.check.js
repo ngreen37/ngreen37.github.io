@@ -663,13 +663,15 @@ const server = http.createServer((req, res) => {
       }
       ok(GD_DUPS.length === 0, 'every file in the game has a name of its own, so a check can find it by name',
         GD_DUPS.join(' '));
-      /* ⚠ A DOOR TO A MOVED SCENE SILENTLY DOES NOTHING, so every typed path must name a file that is there. */
+      /* ⚠ A DOOR TO A MOVED SCENE SILENTLY DOES NOTHING, so every typed path must name a file that is there,
+         or one a gen:models row writes there (its `godot`): his dog is named before his first export (12-26). */
       {
+        const exported = [...fs.readFileSync(path.join(ROOT, 'tests/gen-models.js'), 'utf8').matchAll(/\bgodot: '([^']+)'/g)].map((m) => m[1]);
         const dead = [];
         for (const f of GD_ALL.filter((n) => /\.(gd|tscn|godot)$/.test(n))) {
           for (const m of readRaw.call(fs, GDF(f), 'utf8')
             .matchAll(/res:\/\/([A-Za-z0-9_\/.\-]+\.(?:gd|tscn|tres|glb|png|ttf|ogg|svg|gdshader))/g)) {
-            if (!fs.existsSync(path.join(GD, m[1]))) dead.push(f + ' -> res://' + m[1]);
+            if (!fs.existsSync(path.join(GD, m[1])) && !exported.includes(m[1])) dead.push(f + ' -> res://' + m[1]);
           }
         }
         ok(dead.length === 0, 'every res:// path in the game names a file that is there',
@@ -8488,6 +8490,40 @@ const server = http.createServer((req, res) => {
             ok(kennelOff.length === 0,
               '⭐⭐ THE KENNEL IN THE SQUARE  (his 11-10: "Have come-home dogs stay in or around the kennel"): once a stray has come home a doghouse stands for it east of his checker, with its collar over the door; they line up in the order they came and none ever moves; by day each sits in its doorway, at night it is in (the house dogs\' hours, each its own minutes, never the house\'s wait for Princess); walk up and the Journal opens on its Kennel page (probed: two home, out by day, in at night, the page)',
               kennelOff.length ? 'off: ' + kennelOff.join(' · ') : 'the row, the hours, the page');
+            /* ⭐ HIS BLENDER DOG IN A STRAY'S PLACE (his 12-26: "yes build the game slot please") */
+            {
+              const dbM = rd('dog_book.gd'), sdM = rd('stray_dog.gd'), dgM = rd('dog.gd');
+              const gmM = fs.readFileSync(path.join(ROOT, 'tests/gen-models.js'), 'utf8').replace(/\r\n/g, '\n');
+              const pyM = fs.readFileSync(path.join(ROOT, 'tests/blender-export.py'), 'utf8').replace(/\r\n/g, '\n');
+              const mRows = [...((/const MODEL := \{([^}]*)\}/.exec(dbM) || [])[1] || '').matchAll(/"(stray_[a-z]+)": "res:\/\/(art\/[a-z0-9_]+\.glb)"/g)];
+              const mStrays = ((/const STRAYS := \[([^\]]*)\]/.exec(dbM) || [])[1] || '').match(/stray_[a-z]+/g) || [];
+              const mImp = (f) => (fs.existsSync(path.join(GD, f + '.import')) ? fs.readFileSync(path.join(GD, f + '.import'), 'utf8') : '');
+              const modelOff = offOf({
+                'his to move, by stray': mRows.length >= 1 && mRows.every((m) => mStrays.includes(m[1])),
+                'his export writes the file it looks for, posed as saved': mRows.every((m) =>
+                  new RegExp("\\{ name: '\\w+', godot: '" + m[2].replace(/[./]/g, '\\$&') + "', still: true \\}").test(gmM)),
+                'still freezes the pose and drops the rig': /\.\.\.\(m\.still \? \['still'\] : \[\]\)/.test(gmM) && /\nif STILL:\n/.test(pyM)
+                  && /new_from_object\(_ob\.evaluated_get\(_dg\)/.test(pyM) && /if o\.type == 'ARMATURE'\]:\n\s+bpy\.data\.objects\.remove/.test(pyM)
+                  && /export_animations=not STILL,/.test(pyM),
+                'his saves in subfolders': /if \(d\.isDirectory\(\)\) out\.push\(\.\.\.blends\(path\.join\(dir, d\.name\)\)\)/.test(gmM) && /const hits = blends\(BLEND_DIR\)/.test(gmM),
+                'baked once, nothing without its file': /if path == "" or not ResourceLoader\.exists\(path\):\s*\n\t\treturn null\n\treturn TownProp\.make\(path, TownPlayerModel\.TILT, MODEL_PX, Color\.TRANSPARENT, MODEL_YAW\)/.test(fnGd(dgM, 'baked')),
+                'on the coat\'s paws, as tall as the coat': /prop\.draw_on\(ci, prop\.stand_rect\(at \+ Vector2\(0\.0, MODEL_PAWS\) \* s, MODEL_TALL \* s \/ maxf\(prop\.aspect, 0\.01\)\)\)/.test(fnGd(dgM, 'paint_baked')),
+                'in its window, the coat until then': /_model = TownDog\.baked\(id\)\s*\n\tif _model != null:\s*\n\t\tadd_child\(_model\)/.test(fnGd(sdM, '_ready_extra'))
+                  && /if _model != null:\s*\n\t\tTownDog\.paint_baked\(self, _model, Vector2\.ZERO, 1\.0\)\s*\n\t\treturn\n\tTownDog\.paint_sitting\(self, "", Vector2\.ZERO, 1\.0, false, 0\.0, coat\)/.test(fnGd(sdM, '_draw')),
+                'at the kennel, the coat until then': /_models\[id\] = TownDog\.baked\(id\)/.test(fnGd(skT, '_dress')) && /\n\t_dress\(\)\n/.test(fnGd(skT, '_ready_extra')) && /\n\t_dress\(\)\n/.test(fnGd(skT, '_look'))
+                  && /if m != null:\s*\n\t\t\tTownDog\.paint_baked\(self, m, Vector2\(x, 8\.0\), 1\.0\)\s*\n\t\t\tcontinue\n\t\tTownDog\.paint_sitting\(self, "", Vector2\(x, 8\.0\), 1\.0, false, 0\.0, coat\)/.test(fnGd(skT, '_draw')),
+                'a picture, never a live rig': !/TownPlayerModel\.make\(/.test(dgM + sdM + skT),
+                'its file, once in the game, imported as a picture': mRows.every((m) => !fs.existsSync(path.join(GD, m[2]))
+                  || (/^meshes\/generate_lods=false$/m.test(mImp(m[2])) && /^meshes\/create_shadow_meshes=false$/m.test(mImp(m[2])))),
+                'case': /town:east;wait:40;straymodel:stray_east;/.test(bcCase('straymodel')) && /town:west;wait:40;straymodel:stray_west;/.test(bcCase('straymodel'))
+                  && /kennelis:stray_east,stray_square;straymodel:stray_east;straymodel:stray_square;/.test(bcCase('straymodel')),
+                'suite': /^[^#\n]*\bstraymodel\b/m.test(suiteT),
+              });
+              ok(modelOff.length === 0,
+                '⭐ HIS BLENDER DOG IN A STRAY\'S PLACE  (his 12-26: "yes build the game slot please"): the stray DogBook.MODEL names is his dog, baked once into a picture on its coat\'s paws and as tall, in its window and at the kennel; until gen:models has put its file in the game, and for every other stray, the coat. His saves are found in their subfolders, and `still` exports the pose he leaves it in (probed: with a stand-in and without; the pixels change when the model is taken away)',
+                modelOff.length ? 'off: ' + modelOff.join(' · ')
+                  : mRows.map((m) => m[1] + ' = ' + m[2] + (fs.existsSync(path.join(GD, m[2])) ? '' : ' (not exported yet: its coat)')).join(' · '));
+            }
             /* ⭐ WHOEVER SITS ACROSS, THE ROOM'S LIGHT AND THEIR ANSWER, ON THE SITE TOO (his 11-10: "yes on the website port") */
             const b3J = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-board3d.js'), 'utf8');
             const jsN = (n) => +((new RegExp('var [^;]*\\b' + n + ' = ([\\d.]+)').exec(b3J) || [])[1]);
