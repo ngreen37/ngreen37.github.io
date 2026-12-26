@@ -145,6 +145,16 @@
        page it was found on is worse than one that stays quiet. */
     celebrate: function (id, line) {
       try { return showFound(id, line); } catch (e) { return false; }
+    },
+
+    /* ⭐ his 12-26 ("In the event the achievement has already been claimed, the door should still function somehow"):
+       the same card, saying it is already yours and what you did for it. ⚠ Only for a HELD slot (an unfound one is never
+       named), and it never writes. */
+    again: function (id) {
+      try {
+        for (var i = 0; i < SLOTS.length; i++) if (SLOTS[i].id === id) return get(SLOTS[i].flag) && showFound(id, null, true);
+      } catch (e) {}
+      return false;
     }
   };
 
@@ -202,7 +212,7 @@
   /* ⚠ EVERY STRING THAT REACHES THE DOM GOES IN AS textContent, NEVER innerHTML. `line` is
      passed in by a caller and the slot names are literals in this file, but the rule is the
      rule — a celebration is not a place to start trusting input. */
-  function showFound(id, line) {
+  function showFound(id, line, again) {
     if (typeof document === 'undefined' || !document.body) return false;
     if (document.querySelector('.pjfx')) return false;      // one at a time
     var s = null, i;
@@ -229,9 +239,9 @@
       return e;
     }
     add('div', 'pjfx-glyph', '✦').setAttribute('aria-hidden', 'true');
-    add('p', 'pjfx-kicker', 'A fragment is yours');
+    add('p', 'pjfx-kicker', again ? 'Already yours' : 'A fragment is yours');
     add('h2', 'pjfx-name', s.nm, 'pjfx-name');
-    if (line) add('p', 'pjfx-line', line);
+    if (again ? s.how : line) add('p', 'pjfx-line', again ? s.how : line);
 
     /* ⚠ THE COUNT NAMES THE JOURNEY, NOT THE SHORTFALL. "3 of 6" is a true, quiet fact;
        "3 more to go" would be a to-do list, and the ledger deliberately never names a

@@ -51,10 +51,21 @@ body.title-screen .page-body { line-height: 1.3; }
 body.title-screen .page-note-out { margin: 4px 0 0; color: #e3e6ec; font-size: 14px; font-weight: 600;
   letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
 
-/* no open sky on a title screen, so no sky doors over it ("a sky door only over open sky", his 11-27); the weather
-   that falls over the page keeps the old front door's half strength */
-body.title-screen .ts-sky-door-wrap, body.title-screen .ts-eclipse-wrap { display: none; }
+/* the weather that falls over the page keeps the old front door's half strength */
 body.title-screen .town-weather-glass, body.title-screen .town-weather-overlay { opacity: 0.5; }
+/* ⭐ his 12-26 ("…still show up on all pages"): on a meteor or aurora night, and through an eclipse, the top of the screen
+   opens onto the sky over his board, and the doors stand where every page has them. ⚠ A rule here that covers the sky or
+   hides a door on those nights takes the rare sky off the front door. */
+html.sky-night.meteor-night body.title-screen main.page-content > .wrapper,
+html.sky-night.aurora-night body.title-screen main.page-content > .wrapper,
+html.eclipse.sky-day body.title-screen main.page-content > .wrapper { background: linear-gradient(180deg, transparent 8%, #101216 60%); }
+html.sky-night.meteor-night body.title-screen main.page-content > .wrapper::before,
+html.sky-night.meteor-night body.title-screen main.page-content > .wrapper::after,
+html.sky-night.aurora-night body.title-screen main.page-content > .wrapper::before,
+html.sky-night.aurora-night body.title-screen main.page-content > .wrapper::after,
+html.eclipse.sky-day body.title-screen main.page-content > .wrapper::before,
+html.eclipse.sky-day body.title-screen main.page-content > .wrapper::after {
+  -webkit-mask-image: linear-gradient(180deg, transparent 8%, #000 60%); mask-image: linear-gradient(180deg, transparent 8%, #000 60%); }
 
 /* ❄ DECEMBER (his 12-25: "for the home page, maybe just a subtle nod"): a few flakes over his board, above the vignette
    (z -1 over the art and vignette's -2), under the doors. Compositor-only: on a December flurry the front door runs no

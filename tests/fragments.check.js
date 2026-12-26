@@ -339,11 +339,12 @@ const doorsDone = (async () => {
   const html = (q) => '<!doctype html><html class="' + q.html + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     + '<link rel="stylesheet" href="/__site.css"></head><body class="' + q.body + '">' + WRAPS
     + '<main class="page-content"><div class="wrapper"><div class="page-card"><p>The page.</p></div></div></main>'
-    + (q.js === '0' ? '' : '<script src="/assets/js/pjcc-eggs.js" defer></script>') + '</body></html>';
+    + '<footer class="site-footer"><p>The footer.</p></footer>'
+    + (q.js === '0' ? '' : '<script src="/assets/js/pjcc-fragments.js" defer></script><script src="/assets/js/pjcc-eggs.js" defer></script>') + '</body></html>';
   const srv = http.createServer((req, rsp) => {
     const u = new URL(req.url, 'http://x');
     if (u.pathname === '/__site.css') { rsp.writeHead(200, { 'Content-Type': 'text/css' }); rsp.end(css); return; }
-    if (u.pathname === '/assets/js/pjcc-eggs.js') { rsp.writeHead(200, { 'Content-Type': 'text/javascript' }); rsp.end(fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-eggs.js'))); return; }
+    if (/^\/assets\/js\/pjcc-(eggs|fragments)\.js$/.test(u.pathname)) { rsp.writeHead(200, { 'Content-Type': 'text/javascript' }); rsp.end(fs.readFileSync(path.join(ROOT, u.pathname.slice(1)))); return; }
     if (u.pathname === '/t') { rsp.writeHead(200, { 'Content-Type': 'text/html' }); rsp.end(html(Object.fromEntries(u.searchParams))); return; }
     rsp.writeHead(404); rsp.end();
   });
@@ -357,12 +358,38 @@ const doorsDone = (async () => {
     await p.goto('http://127.0.0.1:' + srv.address().port + '/t?' + new URLSearchParams(q), { waitUntil: 'load' });
     await new Promise((r) => setTimeout(r, 150));
     if (then) await then(p);
+    /* ⚠ A fixed door over the column is over the page at SOME scroll, so up there `over` is the column alone. On the
+       ground it is the card's box. ⚠ The page scrolls smoothly: an `instant` scroll, or the tap is read mid-glide. */
     const m = await p.evaluate(() => {
-      const d = document.getElementById('ts-sky-door'), r = d.getBoundingClientRect(), cs = getComputedStyle(d);
+      const d = document.getElementById('ts-sky-door'), g = d.closest('.ts-ground'), foot = document.querySelector('.site-footer');
+      if (g) d.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = d.getBoundingClientRect(), cs = getComputedStyle(d);
       const c = document.querySelector('.page-card').getBoundingClientRect(), s = d.parentNode.getBoundingClientRect();
-      return { shown: cs.visibility === 'visible' && cs.pointerEvents === 'auto', left: Math.round(r.left - s.left), right: Math.round(c.left - r.right),
-        over: r.right > c.left && r.left < c.right, ecl: getComputedStyle(document.getElementById('ts-eclipse-door')).pointerEvents };
+      const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+      const across = r.right > c.left && r.left < c.right;
+      return { vis: cs.visibility, shown: cs.visibility === 'visible' && cs.pointerEvents === 'auto' && r.width > 0, taps: !!hit && d.contains(hit),
+        ground: !!g, onFoot: !!g && g.nextElementSibling === foot && Math.abs(r.bottom - foot.getBoundingClientRect().top) <= 1,
+        groundShown: !!document.querySelector('.ts-ground') && getComputedStyle(document.querySelector('.ts-ground')).display !== 'none',
+        left: Math.round(r.left - s.left), right: Math.round(c.left - r.right),
+        over: g ? across && r.bottom > c.top && r.top < c.bottom : across, ecl: getComputedStyle(document.getElementById('ts-eclipse-door')).pointerEvents };
     });
+    await p.close();
+    return m;
+  };
+  /* a click on the door, and what it left behind: the card's words and every key it wrote */
+  const knock = async (held) => {
+    const p = await browser.newPage();
+    p.on('pageerror', (e) => errs.push(e.message));
+    await p.setViewport({ width: 1920, height: 900 });
+    const url = 'http://127.0.0.1:' + srv.address().port + '/t?';
+    await p.goto(url + new URLSearchParams({ html: 'x' }), { waitUntil: 'load' });
+    await p.evaluate((h) => { localStorage.clear(); if (h) localStorage.setItem('frag_sky', '1'); }, held);
+    await p.goto(url + new URLSearchParams({ html: 'sky-night aurora-night', body: 'theme-chess nav-collapsed' }), { waitUntil: 'load' });
+    await new Promise((r) => setTimeout(r, 150));
+    const before = await p.evaluate(() => JSON.stringify(Object.assign({}, localStorage)));
+    await p.click('#ts-sky-door');
+    const m = await p.evaluate((b) => ({ card: [...document.querySelectorAll('.pjfx-card > *')].map((e) => e.textContent).filter(Boolean),
+      wrote: JSON.stringify(Object.assign({}, localStorage)) !== b, sky: localStorage.getItem('frag_sky') }), before);
     await p.close();
     return m;
   };
@@ -373,13 +400,26 @@ const doorsDone = (async () => {
       await p.evaluate(() => document.body.classList.remove('nav-collapsed'));
       await new Promise((r) => setTimeout(r, 500));
     });
-    ok(wide.shown && !wide.over && wide.left >= 8 && wide.right >= 8 && Math.abs(wide.left - wide.right) <= 1
+    ok(wide.shown && wide.taps && !wide.ground && !wide.over && wide.left >= 8 && wide.right >= 8 && Math.abs(wide.left - wide.right) <= 1
        && rail.shown && !rail.over && Math.abs(rail.left - rail.right) <= 1,
        '⭐ an aurora night stands the horizon door centered in the strip of sky left of the page column, and it follows the rail open',
        JSON.stringify({ wide, rail }));
-    ok(!phone.shown && (!mid.shown || !mid.over),
-       '…and where that strip is too narrow (a phone) there is no door: never drawn over the page, never taking a tap meant for Play Now',
+    ok(phone.shown && phone.taps && phone.ground && phone.onFoot && !phone.over && mid.shown && mid.taps && !mid.over,
+       '⭐ his 12-26: where that strip is too narrow (a phone) the door stands on the ground, sill on the footer, clear of the page, and takes its own tap',
        JSON.stringify({ phone, mid }));
+    const dawn = await look(390, AUR, async (p) => {
+      await p.evaluate(() => document.documentElement.classList.remove('aurora-night'));
+      await new Promise((r) => setTimeout(r, 450));
+    });
+    ok(dawn.vis === 'hidden' && !dawn.ground && !dawn.groundShown && !dawn.taps,
+       '…and when the sky ends with the page open, the door leaves the ground and is hidden again, out of the tab order', JSON.stringify(dawn));
+    const fresh = await knock(false), held = await knock(true);
+    ok(fresh.sky === '1' && fresh.card[1] === 'A fragment is yours' && fresh.card[2] === 'A Rare Sky',
+       'a first knock mints the rare-sky fragment and announces it', JSON.stringify(fresh));
+    ok(!held.wrote && held.card[1] === 'Already yours' && held.card[2] === 'A Rare Sky'
+       && held.card[3] === 'Looked up on a night the sky was doing something rare.',
+       '⭐ his 12-26 ("the door should still function"): a knock once it is held opens the card as already yours, with the deed, and writes nothing',
+       JSON.stringify(held));
     const plain = await look(1920, { html: 'sky-night', body: 'theme-chess nav-collapsed' }), bare = await look(1920, Object.assign({ js: '0' }, AUR));
     ok(!plain.shown && !bare.shown, '…an ordinary night shows none, and an aurora night shows none until the script has placed it',
        JSON.stringify({ plain, bare }));

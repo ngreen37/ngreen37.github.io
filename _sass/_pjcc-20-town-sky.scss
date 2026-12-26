@@ -670,8 +670,8 @@ html.eclipse-total.sky-day .ts-eclipse-door { pointer-events: auto; }
    rules below are the only things that arm it. Invert either and a fragment meant to be rare
    becomes free on every page load, forever, for everyone.
    ⚠ THE ECLIPSE DOOR ON THE SUN IS UNTOUCHED and both still mint the same `sky` slot — during
-   totality there are two ways in, and the second one does nothing because `mint()` returns
-   false once the slot is held.
+   totality there are two ways in, and once the slot is held either one shows it as already
+   yours (his 12-26).
    ⚠ 56x84 CLEARS THE 44px FINGER MINIMUM on its own ([[tap-targets-and-audit-numbers]]).
    ⚠ NO `filter` ANYWHERE IN HERE — a filter re-rasters its whole subtree, and this sits over
    the sky ([[ambient-layer-cost]]). The glow is box-shadow and a gradient, which composite. */
@@ -695,7 +695,7 @@ html.eclipse-total.sky-day .ts-eclipse-door { pointer-events: auto; }
   pointer-events: none;                 /* ← the safety. Three rules below lift it. */
   opacity: 0;                           /* ← the other half of it. */
   /* ⭐ his 11-27: until pjcc-eggs.js stands it in open sky beside the page column (`left` is
-     rewritten there). No strip of sky wide enough, it stays hidden: never drawn over the page. */
+     rewritten there), or on the ground (.ts-ground) where no strip of sky is wide enough. */
   visibility: hidden;
   -webkit-tap-highlight-color: transparent;
   /* the doorway: an arch, dark at the foot and lit at the head, standing in its own frame */
@@ -734,6 +734,11 @@ html.eclipse-total.sky-day  .ts-sky-door { pointer-events: auto; opacity: 1; }
 /* a focus ring so a keyboard can find it once it is armed — and only then */
 .ts-sky-door:focus-visible { outline: 2px solid rgba(255,255,255,.55); outline-offset: 3px; }
 html.reduce-flourish .ts-sky-door { animation: none !important; }
+/* ⭐ his 12-26 ("…the door works to unlock the achievement"): where no strip of sky beside the page fits the door (a
+   phone), pjcc-eggs.js stands it here, in the page's flow just above the footer, its sill on the ground's edge. */
+.ts-ground { display: none; }
+.ts-ground.has-door { display: flex; justify-content: center; align-items: flex-end; height: 140px; }
+.ts-ground .ts-sky-door { position: relative; left: auto; bottom: auto; flex: none; }
 html.sky-night .ts-horizon {
   background: linear-gradient(180deg, transparent, rgba(120, 100, 220, 0.10));
 }
@@ -2053,6 +2058,9 @@ body.theme-studio .ts-stars { display: block; opacity: 0.18; }
 body:not(.studio-body):not(.full-sky) .ts-stars,
 body:not(.studio-body):not(.full-sky) .ts-constellations,
 body:not(.studio-body):not(.full-sky) .ts-shoots { display: none; }
+/* ⭐ his 12-26 ("…still show up on all pages"): on its night the shower flies on every page with a sky. ⚠ Without this the
+   cull above hides it everywhere but /pjcc/. Reduced motion still grounds each streak (.ts-shoot, !important). */
+html.sky-night.meteor-night body .ts-shoots { display: block; }
 body.theme-bw .page-title,
 body.theme-studio .page-title {
   background: linear-gradient(180deg, #17161c 0%, #101015 100%);

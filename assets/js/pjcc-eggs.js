@@ -210,10 +210,9 @@ function showTxToast(msg, duration) {
 
    ⭐ SO THE ECLIPSE DOOR STOPPED BEING ITS OWN EGG. It used to write `frag_eclipse`, which
    nothing counted; it now mints the `sky` SLOT through the ledger, exactly like the new
-   rare-sky door does. One fragment, three weathers, two buttons — and the second click of the
-   pair does nothing, because `mint()` returns false once the slot is held.
-   ⚠ THE TOAST IS SAID ONLY ON THE TRANSITION. Re-announcing a fragment somebody already has,
-   every time they tap a pretty sky, turns a discovery into a nag.
+   rare-sky door does. One fragment, three weathers, two buttons.
+   ⚠ THE CELEBRATION IS ONLY ON THE TRANSITION. Re-announcing a fragment somebody already has
+   turns a discovery into a nag; a door they open again shows it as already theirs (his 12-26).
    ⚠ `frag_eclipse` IS NOT READ ANY MORE and is not migrated. Nobody has one — there are no
    users yet, which is the same reason the Campaign URL took no redirect stub. */
 (function () {
@@ -226,9 +225,12 @@ function showTxToast(msg, duration) {
          is a once-a-month event at best; a 4.5-second corner toast was the same acknowledgement
          a copied link gets. The flavor line is unchanged and now sits INSIDE the celebration
          instead of scrolling past in the corner.
-         ⚠ STILL ONLY ON THE TRANSITION, and still for the same reason — `mint()` answers that
-         question, so the second tap of a pretty sky says nothing rather than nagging. */
-      if (window.PJCCFrag && PJCCFrag.mint('sky')) PJCCFrag.celebrate('sky', line);
+         ⚠ STILL ONLY ON THE TRANSITION — `mint()` answers that question.
+         ⭐ his 12-26 ("…the door should still function somehow"): after it, the door opens the card as already yours.
+         ⚠ `again` is checked: a cached ledger from before 12-26 has none. */
+      if (!window.PJCCFrag) return;
+      if (PJCCFrag.mint('sky')) PJCCFrag.celebrate('sky', line);
+      else if (PJCCFrag.again) PJCCFrag.again('sky');
     });
   }
   wire('ts-eclipse-door', 'TOTALITY — the whole town stopped to look up. A fragment is yours.');
@@ -237,13 +239,29 @@ function showTxToast(msg, duration) {
 
 /* ⭐ HIS 11-27 ("it's also slightly off"): A SKY DOOR WORKS ONLY OVER OPEN SKY. Both doors are fixed buttons drawn ABOVE
    the page, and the horizon door's `left: 11%` stood ON the page card at most widths, and on a phone over Play Now,
-   taking its taps. So the horizon door stands centered in the strip of sky left of the page column, and where that
-   strip is too narrow there is no door; the eclipse door takes no tap while the sun is over the column. The CSS keeps
-   the horizon door `visibility: hidden` until this has placed it. Layout is read only while a door is armed. */
+   taking its taps. So the horizon door stands centered in the strip of sky left of the page column; the eclipse door
+   takes no tap while the sun is over the column. The CSS keeps the horizon door `visibility: hidden` until this has
+   placed it. Layout is read only while a door is armed.
+   ⭐ his 12-26 ("…the door works to unlock the achievement"): where that strip is too narrow (a phone), the door stands
+   on the ground instead: `.ts-ground`, made here, in the page's flow just above the footer. ⚠ Never over the page. */
 (function () {
   var sky = document.getElementById('ts-sky-door'), ecl = document.getElementById('ts-eclipse-door');
   if (!sky && !ecl) return;
-  var root = document.documentElement, MARGIN = 8, timer = 0;
+  var root = document.documentElement, MARGIN = 8, timer = 0, wrap = sky && sky.parentNode, ground = null;
+  function onGround(on) {
+    if (on && !ground) {
+      var foot = document.querySelector('.site-footer');
+      if (!foot) return false;
+      ground = document.createElement('div');
+      ground.className = 'ts-ground';
+      foot.parentNode.insertBefore(ground, foot);
+    }
+    if (!ground) return false;
+    var home = on ? ground : wrap;
+    if (sky.parentNode !== home) home.appendChild(sky);
+    ground.classList.toggle('has-door', on);
+    return on;
+  }
   function is(c) { return root.classList.contains(c); }
   function column() {
     var card = document.querySelector('.page-card'), w = card || document.querySelector('.page-content > .wrapper');
@@ -256,10 +274,16 @@ function showTxToast(msg, duration) {
     var lit = total || (is('sky-night') && (is('meteor-night') || is('aurora-night')));
     var col = lit ? column() : null;
     if (sky && lit) {
-      var room = col ? col.left - sky.parentNode.getBoundingClientRect().left : Infinity, w = sky.offsetWidth || 56;
-      if (isFinite(room)) sky.style.left = Math.round((room - w) / 2) + 'px';
-      sky.style.visibility = room >= w + 2 * MARGIN ? 'visible' : 'hidden';
-    }
+      var room = col ? col.left - wrap.getBoundingClientRect().left : Infinity, w = sky.offsetWidth || 56;
+      var fits = room >= w + 2 * MARGIN;
+      if (onGround(!fits)) {
+        sky.style.left = '';
+        sky.style.visibility = 'visible';
+      } else {
+        if (isFinite(room)) sky.style.left = Math.round((room - w) / 2) + 'px';
+        sky.style.visibility = fits ? 'visible' : 'hidden';
+      }
+    } else if (sky) { onGround(false); sky.style.visibility = ''; }   // ⚠ else the unlit door stays in the tab order
     if (ecl) {
       var r = total && col ? ecl.getBoundingClientRect() : null, x = r ? (r.left + r.right) / 2 : 0;
       ecl.style.pointerEvents = r && x > col.left && x < col.right ? 'none' : '';

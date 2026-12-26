@@ -12,7 +12,8 @@ const REPO = path.join(__dirname, '..');
 const LOCAL = {
   'pjcc-weather-canvas.js': fs.readFileSync(path.join(REPO, 'assets/js/pjcc-weather-canvas.js'), 'utf8'),
   'pjcc-weather.js': fs.readFileSync(path.join(REPO, 'assets/js/pjcc-weather.js'), 'utf8'),
-  'pjcc-eggs.js': fs.readFileSync(path.join(REPO, 'assets/js/pjcc-eggs.js'), 'utf8')
+  'pjcc-eggs.js': fs.readFileSync(path.join(REPO, 'assets/js/pjcc-eggs.js'), 'utf8'),
+  'pjcc-fragments.js': fs.readFileSync(path.join(REPO, 'assets/js/pjcc-fragments.js'), 'utf8')
 };
 const URL = 'https://chesswild.com/pjcc/?wx=rain';
 
@@ -463,6 +464,17 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
     }
     return h;
   };
+  /* ⚠ The front door's own <style> block decides what a rare sky shows there: the deployed one hid both doors. So its
+     doors and facts line are swapped for the LOCAL index.md too. */
+  const FRONT_BODY = fs.readFileSync(path.join(REPO, 'index.md'), 'utf8').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '')
+    .replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '')
+    .replace(/\{\{\s*'([^']+)'\s*\|\s*relative_url\s*\}\}/g, '$1').trim();
+  const frontLocal = (() => {
+    const h = rebuild(), a = h.indexOf('<ul class="ts-menu">'), e = h.indexOf('<script src="/assets/js/pjcc-video.js"');
+    const end = e > -1 ? h.indexOf('</script>', e) + 9 : -1;
+    return (a > -1 && end > a) ? h.slice(0, a) + FRONT_BODY + h.slice(end) : null;
+  })();
+  ok('the front door rebuilds from the local index.md', !!frontLocal);
 
   async function sky(wx, vp) {
     const c = await b.createBrowserContext();
@@ -515,20 +527,21 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
      them, and each of these was a real failure during the build, not a hypothetical. */
   console.log('\n  the rare sky:');
 
-  /* ⚠ openSky: the title screen hides both sky doors (index.md: no open sky behind his art), so a door is measured with
-     that class off; measured on the front door as served, the eclipse door is display:none and its center reads 0 */
-  async function skyPage(query, openSky) {
+  /* the front door as the local build serves it, unless `page` names another; the site's own scripts are the local ones */
+  async function skyPage(query, page, vp) {
+    page = page || { url: FRONT, html: frontLocal || rebuild() };
     const c = await b.createBrowserContext();
     const pg = await c.newPage();
-    await pg.setViewport({ width: 1280, height: 860 });
+    await pg.setViewport(vp || { width: 1280, height: 860 });
     await pg.setRequestInterception(true);
-    const html = openSky ? rebuild().replace(/(<body class="[^"]*?)\s*\btitle-screen\b/, '$1') : rebuild();
-    pg.on('request', (r) => (r.resourceType() === 'document' && r.url().split('?')[0] === FRONT)
-      ? r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: html })
-      : r.url().includes('/assets/css/style.css')
-        ? r.respond({ status: 200, contentType: 'text/css; charset=utf-8', body: CSS_OUT })
-        : r.continue());
-    await pg.goto(FRONT + query, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    pg.on('request', (r) => {
+      const u = r.url().split('?')[0];
+      if (r.resourceType() === 'document' && u === page.url) return r.respond({ status: 200, contentType: 'text/html; charset=utf-8', body: page.html });
+      if (u.endsWith('/assets/css/style.css')) return r.respond({ status: 200, contentType: 'text/css; charset=utf-8', body: CSS_OUT });
+      const hit = Object.keys(LOCAL).find((k) => u.endsWith('/' + k));
+      return hit ? r.respond({ status: 200, contentType: 'application/javascript', body: LOCAL[hit] }) : r.continue();
+    });
+    await pg.goto(page.url + query, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await new Promise((r) => setTimeout(r, 1200));
     return { c, pg };
   }
@@ -539,7 +552,7 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
      rarest thing this sky does was staged for a year. `--ecl-y` drops it 20%; if that
      variable is ever dropped or renamed the layout silently reverts and nothing throws. */
   {
-    const { c, pg } = await skyPage('?eclipse=1', true);
+    const { c, pg } = await skyPage('?eclipse=1');
     const m = await pg.evaluate(() => {
       const q = (s) => document.querySelector(s);
       const r = (s) => { const e = q(s); return e ? e.getBoundingClientRect() : null; };
@@ -616,6 +629,70 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
     });
     await c.close();
     ok('   and the streaks actually use more than one of them', used.length >= 3, used);
+  }
+
+  /* ④ ⭐ his 12-26 ("…still show up on all pages"): A RARE SKY IS DRAWN WHERE YOU ARE. From the day it shipped (08-13)
+     the shower flew only on /pjcc/, culled with the floaters, while ③ stayed green: an animation name is not a streak on
+     screen. So count the streaks every box up to <html> displays, on the front door and on a black-and-white page. */
+  {
+    const BLOG = 'https://chesswild.com/blog/';
+    const blog = { url: BLOG, html: rebuildFrom(await (await fetch(BLOG)).text()) };
+    const flying = (pg) => pg.evaluate(() => [...document.querySelectorAll('.ts-shoot')].filter((el) => {
+      for (let e = el; e; e = e.parentElement) if (getComputedStyle(e).display === 'none') return false;
+      return getComputedStyle(el).animationName !== 'none';
+    }).length);
+    let { c, pg } = await skyPage('?meteors=1');
+    const front = await flying(pg);
+    await c.close();
+    ({ c, pg } = await skyPage('?meteors=1', blog));
+    const bw = await flying(pg);
+    await pg.evaluate(() => document.documentElement.classList.add('reduce-flourish'));
+    const still = await flying(pg);
+    await c.close();
+    ok('④ a meteor night: the shower flies on the front door', front >= 3, front + ' streaks');
+    ok('   and on a black-and-white page', bw >= 3, bw + ' streaks');
+    ok('   and reduce-flourish grounds every streak', still === 0, still + ' streaks');
+  }
+
+  /* ⑤ ⭐ his 12-26: THE FRONT DOOR OPENS ONTO IT. His board covers the whole screen, so on a rare night the top of it
+     gives way to the sky, and the horizon door stands where every page has it: beside the column, or on the ground
+     above the footer on a phone. Read off the pixels: a computed style cannot see the aurora through the board. */
+  {
+    const green = async (pg) => {
+      const vw = await pg.evaluate(() => innerWidth), vh = await pg.evaluate(() => Math.round(innerHeight * 0.3));
+      const png = await pg.screenshot({ encoding: 'base64', clip: { x: 0, y: 0, width: vw, height: vh } });
+      return pg.evaluate(async (b64, w, h) => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const x = cv.getContext('2d'); x.drawImage(img, 0, 0);
+        const d = x.getImageData(0, 0, w, h).data; let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 1] > d[i] + 25 && d[i + 1] > d[i + 2] + 10) n++;
+        return +(100 * n / (w * h)).toFixed(2);
+      }, png, vw, vh);
+    };
+    const door = (pg) => pg.evaluate(() => {
+      const d = document.getElementById('ts-sky-door');
+      if (!d) return { absent: true };
+      const g = d.closest('.ts-ground');
+      if (g) d.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = d.getBoundingClientRect(), cs = getComputedStyle(d);
+      const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+      return { shown: cs.visibility === 'visible' && cs.pointerEvents === 'auto' && r.width > 0, taps: !!hit && d.contains(hit), ground: !!g };
+    });
+    const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true };
+    let { c, pg } = await skyPage('?wx=clear');
+    const plain = await green(pg);
+    await c.close();
+    ({ c, pg } = await skyPage('?aurora=1'));
+    const aur = await green(pg), wide = await door(pg);
+    await c.close();
+    ({ c, pg } = await skyPage('?aurora=1', null, PHONE));
+    const aurPhone = await green(pg), phone = await door(pg);
+    await c.close();
+    ok('⑤ an aurora night: the front door opens its top onto the sky', aur >= 0.5 && plain < 0.1, { aurora: aur + '%', ordinary: plain + '%' });
+    ok('   on a phone as well', aurPhone >= 0.5, aurPhone + '%');
+    ok('   and the horizon door stands there and takes its own tap', wide.shown && wide.taps, wide);
+    ok('   on a phone, on the ground', phone.shown && phone.taps && phone.ground, phone);
   }
 
   /* ══ THE RARE-SKY EVENTS, WAVE 1 — 2026-08-20 ══════════════════════════════
@@ -723,14 +800,7 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
   {
     const BLOG = 'https://chesswild.com/blog/';
     const blog = rebuildFrom(await (await fetch(BLOG)).text());
-    const body = fs.readFileSync(path.join(REPO, 'index.md'), 'utf8').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '')
-      .replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '')
-      .replace(/\{\{\s*'([^']+)'\s*\|\s*relative_url\s*\}\}/g, '$1').trim();
-    const front = (() => {      // the deployed doors and facts line, swapped for the local index.md
-      const h = rebuild(), a = h.indexOf('<ul class="ts-menu">'), e = h.indexOf('<script src="/assets/js/pjcc-video.js"');
-      const end = e > -1 ? h.indexOf('</script>', e) + 9 : -1;
-      return (a > -1 && end > a) ? h.slice(0, a) + body + h.slice(end) : null;
-    })();
+    const front = frontLocal;
     async function at(url, html, iso) {
       const c = await b.createBrowserContext();
       const pg = await c.newPage();
@@ -770,7 +840,6 @@ const click = async p => { await p.evaluate(() => document.getElementById('flour
     m = await at(BLOG, blog, '2027-01-05T17:30:00Z');
     ok('a January snow day leaves it dry (his 07-21: no weather on the McPuppy pages)', m.snow && !m.engine && m.fall === 'absent', m);
 
-    ok('the front door rebuilds from the local index.md', !!front);
     if (front) {
       m = await at(FRONT, front, '2026-12-25T17:30:00Z');
       ok('Christmas Day on the front door: the flakes fall', m.xmas && m.snow && m.flakes === 'block', m);
