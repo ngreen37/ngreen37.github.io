@@ -25,6 +25,10 @@
  *   ⚠ every page as a phone shows it: filmed as a desktop, the card filled a third of the frame (his 12-25: "not have all that empty
  *   space at the bottom of each page. People can see the snow in the background")
  *   npm run trailer:site -- --christmas      ⚠ December only: a take on a page that is not snowing throws
+ * ⭐ --sandmine (his 12-26: "a quick youtube short for today.  Can we do one on the Sand mine depths?  And then do quick shots similar
+ *   to prior videos of the other pages (Main page, park tables mid-game, McPuppy Home Site) so I can voice over them - keep it under
+ *   thirty seconds"): SAND MINE|DEPTHS over his set, its title screen, DESCEND, Princess down three floors, the front door, Garrett's
+ *   table in its middlegame, McPuppy, the set grows back on the knocks → Drafts/Sand Mine Depths … (npm run voice -- talk "Sand Mine Depths")
  * ⚠ --force-device-scale-factor: without it the screencast sends CSS pixels (432x768), whatever ratio the page emulates.
  * ⛑ No sound of its own: his pen click is 0 (wc-sound.js, his 12-02). */
 'use strict';
@@ -57,6 +61,8 @@ const FULL = [['home', 6, 45], ['tables', ['take', -75], 120], ['puzzles', ['go'
 const CHECKER = [['editmode', 0, 120], ['town', 0, 105], ['home', 6, 45], ['altar', 6, 39], ['mcpuppy', 6, 39]];
 // ⚠ home ends with its glide: past it Chrome sends the front door's CSS flakes at ~4 frames a second (a 250 ms hold at 1.67 s)
 const XMAS = [['home', 6, 44], ['snow-arcade', 6, 66], ['snow-mcpuppy', 6, 66], ['snow-altar', 6, 60], ['snow-watch', 6, 66]];
+// half a second of the title screen before DESCEND, to the third drop landed (the tap on the exit + her hop, 0.2 s, + the drop, 0.65 s)
+const SANDMINE = [['sandmine', ['descend', -15], ['exit3', 36]], ['home', 6, 45], ['tables-mid', ['midtake', -45], 105], ['mcpuppy', 6, 45]];
 // Each Short's board (tests/history.js) and where its picture is cut [up to a, from b], in seconds of the pace that pins history.gd's clock.
 // ⚠ full: the hook holds `open` s, then the set unbuilds (cut there); King7 falls and turns (cut); the set grows back from `end` s,
 // its KING and file labels gone 0.25 s after (the outro is kept from there). checker: Checker_0 stays until Checker_2 falls at drops[1]
@@ -76,6 +82,11 @@ const SHORTS = {
     pace: { open: 1.8, drops: [2.6], end: 5.6 }, cut: (p) => [p.open, p.end + 0.25],
     title: 'Merry Christmas from ChessWild #shorts', lines: () => ['It snows on chesswild.com all December.',
       'Play chess free: https://chesswild.com'] },
+  sandmine: { name: 'Sand Mine Depths', list: SANDMINE, board: 'sandmine-board', saves: ['King7'],
+    args: ['--name', 'board', '--hook', 'SAND MINE|DEPTHS', '--sub', 'Free chess for everyone'],
+    pace: { open: 1.8, drops: [2.6], end: 5.6 }, cut: (p) => [p.open, p.end + 0.25],
+    title: 'Sand Mine Depths: move like a knight, dig deep #shorts', lines: () => ['Princess is a knight: she only moves in L-shapes, and the sand caves in behind every hop.',
+      'Play Sand Mine Depths: https://chesswild.com/games/sand-mine-depths/', 'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett'])] },
 };
 const GAME = process.env.CHECKERTOWN_PROJECT || path.join(os.homedir(), 'Documents', 'checker-town');
 const GODOT = process.env.GODOT || path.join(os.homedir(), 'Desktop', 'Godot', 'Godot_v4.7-stable_win64_console.exe');
@@ -91,6 +102,9 @@ const MARK = {
   take: ['tables', 'log', (m) => (m.take || []).find((f) => f >= 75 && f <= 360) ?? 90],   // the first capture with room either side
   go: ['puzzles', 'log', (m) => m.go[0]],      // Continue the Journey, tapped
   solved: ['puzzles', 'log', (m) => m.solved[0]],
+  descend: ['sandmine', 'log', (m) => m.descend[0]],
+  exit3: ['sandmine', 'log', (m) => m.exit[2]],
+  midtake: ['tables-mid', 'log', (m) => (m.take || []).find((f) => f >= 45 && f <= 150) ?? 45],   // 1.5 s before it, 2 s after
 };
 const ff = (file, vf) => spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-vf', vf, '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }).stderr || '';
 const MEASURE = {
@@ -182,10 +196,42 @@ const trial = async (page) => {
   const r = await page.evaluate(() => { const b = document.querySelector('iframe').getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; });
   return () => page.touchscreen.tap(r.x + r.w * 0.27, r.y + r.h * 0.42);
 };
+/** Garrett's table (seat maxwell), White, Bullet 1+0: he shows the half second a person would think (pjcc-think-time.js) */
+const sitDown = async (page) => {
+  await page.goto(SITE + '/games/park-tables/', { waitUntil: 'networkidle2', timeout: 60000 });
+  await sleep(2500);
+  for (const s of ['[data-side="w"]', '[data-tc="b1"]', '[data-bot="maxwell"]']) { await page.click(s); await sleep(300); }
+  await sleep(2500);
+};
+/** window.__took: when the board lost a man, either side's, in the page's seconds */
+const watchTakes = (page) => page.evaluate(() => {
+  const men = () => document.querySelectorAll('[data-bsq] canvas[data-p]').length;
+  let was = men();
+  window.__took = [];
+  setInterval(() => { const n = men(); if (n && n < was) window.__took.push(Date.now() / 1000); if (n) was = n; }, 20);
+});
+/** my moves at his table until done(moves made), or until 8 s pass with none for me (the game is over): how many */
+const play = async (page, done, mark) => {
+  let n = 0, last = Date.now();
+  while (!done(n) && Date.now() - last < 8000) {
+    const m = await page.evaluate(myMove);
+    if (!m) { await sleep(50); continue; }
+    await sleep(250);
+    await page.evaluate((i) => document.querySelector(`[data-bsq="${i}"]`).click(), m.from);
+    await sleep(380);
+    await page.evaluate((i) => document.querySelector(`[data-bsq="${i}"]`).click(), m.to);
+    if (mark) mark('ply');
+    n++;
+    await sleep(400);
+    last = Date.now();
+  }
+  return n;
+};
 
 /** Facing Garrett (seat maxwell), my move: the mate, else the capture that wins most (an even trade too: a capture is the shot), else
- *  the next of the Scotch (its d4 trades at once), else any move that hangs nothing. null while it is his.
- *  ⚠ [data-bsq] is the engine's index, a8 = 0. A man is lost to his cheapest attacker, or to any when none of mine guards it. */
+ *  the next of the Scotch (its d4 trades at once), else any move that hangs nothing, else the one that hangs least. null while it is his.
+ *  ⚠ [data-bsq] is the engine's index, a8 = 0. A man is lost to his cheapest attacker, or to any when none of mine guards it.
+ *  ⚠ Every man of mine is priced, not only the one moved: by move 12 his knight had raided to h1 for a rook (12-26) */
 const myMove = () => {
   const sq = [...document.querySelectorAll('[data-bsq]')];
   if (sq.length !== 64 || sq[0].hasAttribute('tabindex')) return null;
@@ -193,15 +239,86 @@ const myMove = () => {
   for (const el of sq) { const c = el.querySelector('canvas[data-p]'); if (c) b[+el.dataset.bsq] = c.dataset.p; }
   const S = { b, turn: 'w', cast: { K: false, Q: false, k: false, q: false }, ep: -1, half: 0, full: 1 };
   const V = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 99 }, v = (p) => V[p.toLowerCase()];
+  const hangs = (s) => s.b.reduce((w, p, i) => {
+    if (!p || p !== p.toUpperCase() || p === 'K') return w;
+    const by = C.attackersOf(s.b, i, 'b').map((j) => v(s.b[j]));
+    return !by.length ? w : Math.max(w, C.isAttacked(s.b, i, 'w') ? Math.max(0, v(p) - Math.min(...by)) : v(p));
+  }, 0);
   const all = C.legalMoves(S).filter((m) => !m.promo).map((m) => {
-    const s = C.makeMove(S, m), by = C.attackersOf(s.b, m.to, 'b').map((i) => v(s.b[i]));
-    const lost = !by.length ? 0 : C.isAttacked(s.b, m.to, 'w') ? Math.max(0, v(b[m.from]) - Math.min(...by)) : v(b[m.from]);
-    return { from: m.from, to: m.to, mate: C.isCheckmate(s), gain: (b[m.to] ? v(b[m.to]) : 0) - lost };
+    const s = C.makeMove(S, m);
+    return { from: m.from, to: m.to, mate: C.isCheckmate(s), gain: (b[m.to] ? v(b[m.to]) : 0) - hangs(s) };
   });
   const won = all.filter((m) => b[m.to] && m.gain >= 0).sort((x, y) => y.gain - x.gain || v(b[y.to]) - v(b[x.to]))[0];
   const book = ['e2e4', 'g1f3', 'd2d4', 'f1c4', 'b1c3', 'c1e3', 'd1d2', 'h2h3', 'a2a3']
     .map((u) => all.find((m) => m.from === C.sqFromName(u.slice(0, 2)) && m.to === C.sqFromName(u.slice(2)) && m.gain >= 0)).find(Boolean);
-  return all.find((m) => m.mate) || won || book || all.find((m) => m.gain >= 0) || all[0] || null;
+  return all.find((m) => m.mate) || won || book || all.find((m) => m.gain >= 0) || all.sort((x, y) => y.gain - x.gain)[0] || null;
+};
+/** Princess's next hop in Sand Mine Depths, null while the board moves: four hops looked ahead on copies of S, the mine answering
+ *  each by its own enemyChoose(); a hit −100, a capture 20 + its gold, the exit sooner the better, walled off from it −60.
+ *  ⚠ S, fall, anim, enemyAnims, hold, knightMoves, enemyChoose, CAP_GOLD, ROWS, canvas, center, W, H are pjcc_sandmine.html's own:
+ *  renamed there, this breaks. S is swapped for a copy only inside one call, so no frame ever draws it */
+const minerMove = () => {
+  if (!S || S.dead || S.phase !== 'await' || fall || anim || enemyAnims || hold > 0) return null;
+  const real = S, K = (x, y) => x + ',' + y;
+  const copy = (s) => ({ princess: { x: s.princess.x, y: s.princess.y }, holes: new Set(s.holes), shaft: s.shaft, reachFloors: s.reachFloors,
+    enemies: s.enemies.map((e) => ({ t: e.t, x: e.x, y: e.y })), gold: s.gold.map((g) => ({ x: g.x, y: g.y })) });
+  const hops = (s) => { S = s; try { return knightMoves(s.princess.x, s.princess.y); } finally { S = real; } };
+  // resolveHop, enemyTurn and finishEnemyTurn, played on a copy
+  const step = (s, m) => {
+    const o = { hit: 0, took: 0, gold: 0, exit: false };
+    s.holes.add(K(s.princess.x, s.princess.y));
+    s.princess = { x: m.x, y: m.y };
+    const foe = s.enemies.find((e) => e.x === m.x && e.y === m.y);
+    if (foe) { s.enemies = s.enemies.filter((e) => e !== foe); o.took = CAP_GOLD[foe.t] || 5; }
+    const gi = s.gold.findIndex((g) => g.x === m.x && g.y === m.y);
+    if (gi >= 0) { s.gold.splice(gi, 1); o.gold = 3; }
+    if (m.x === s.shaft.x && m.y === s.shaft.y) { o.exit = true; return o; }
+    S = s;
+    try {
+      const reserved = new Set(), moves = [];
+      s.enemies.forEach((e) => {
+        if (e.t === 'P' && e.y + 1 >= ROWS) { e.dead = true; return; }
+        const c = enemyChoose(e, reserved), attack = !!(c && c.x === s.princess.x && c.y === s.princess.y), to = c || { x: e.x, y: e.y };
+        if (!attack) reserved.add(K(to.x, to.y));
+        moves.push({ e, to, attack });
+      });
+      moves.forEach((mv) => { if (mv.e.dead) return; if (mv.attack) { o.hit++; mv.e.dead = true; } else { mv.e.x = mv.to.x; mv.e.y = mv.to.y; } });
+      s.enemies = s.enemies.filter((e) => !e.dead);
+      if (!knightMoves(s.princess.x, s.princess.y).length) { o.hit++; s.holes = new Set(); }   // the cave-in
+    } finally { S = real; }
+    return o;
+  };
+  // her hops to the exit over the sand, the pieces left out; Infinity = walled off
+  const far = (s) => {
+    const goal = K(s.shaft.x, s.shaft.y), seen = new Set([K(s.princess.x, s.princess.y)]);
+    for (let ring = [s.princess], n = 1; ring.length && n <= 12; n++) {
+      const next = [];
+      for (const p of ring) for (const q of hops({ ...s, princess: p })) {
+        const k = K(q.x, q.y);
+        if (k === goal) return n;
+        if (!seen.has(k)) { seen.add(k); next.push(q); }
+      }
+      ring = next;
+    }
+    return Infinity;
+  };
+  // the best hop from s, d hops looked ahead: { v, m, o }; no hop at all = { v: -150 }
+  const best = (s, d) => {
+    let top = { v: -150 };
+    for (const m of hops(s)) {
+      const t = copy(s), o = step(t, m);
+      let v = -100 * o.hit + (o.took ? 20 + o.took : 0) + o.gold;
+      if (o.exit) v += 60 + 8 * d;
+      else if (d > 1) v += 0.9 * best(t, d - 1).v;
+      else { const n = far(t); v += n === Infinity ? -60 : -4 * n; }
+      if (!top.m || v > top.v) top = { v, m, o };
+    }
+    return top;
+  };
+  const { m, o } = best(real, 4);
+  if (!m) return null;
+  const r = canvas.getBoundingClientRect(), c = center(m.x, m.y);
+  return { at: { x: r.left + c.x * (r.width / W), y: r.top + c.y * (r.height / H) }, exit: o.exit, took: o.took > 0 };
 };
 /** the room's answer to its puzzle, each end a point on its canvas (cellFromXY backwards). ⚠ G, uci, canvas, BX, BY, TILE, W, H are
  *  pjcc_fork.html's own: renamed there, this breaks */
@@ -231,33 +348,58 @@ const TAKE = {
     await sleep(1200);
     await record(page, 3, 'watch', async () => { await sleep(200); await glide(page, by, 1.6); });
   },
-  /** Play Chess: Garrett's table, White, Bullet 1+0: he shows the half second a person would think (pjcc-think-time.js) */
+  /** Play Chess: Garrett's table, White, Bullet 1+0 */
   async tables(page) {
-    await page.goto(SITE + '/games/park-tables/', { waitUntil: 'networkidle2', timeout: 60000 });
-    await sleep(2500);
-    for (const s of ['[data-side="w"]', '[data-tc="b1"]', '[data-bot="maxwell"]']) { await page.click(s); await sleep(300); }
-    await sleep(2500);
+    await sitDown(page);
     await record(page, 14, 'tables', async (mark) => {
-      await page.evaluate(() => {
-        const men = () => document.querySelectorAll('[data-bsq] canvas[data-p]').length;
-        let was = men();
-        window.__took = [];
-        setInterval(() => { const n = men(); if (n && n < was) window.__took.push(Date.now() / 1000); if (n) was = n; }, 20);
-      });
+      await watchTakes(page);
       const end = Date.now() + 12000;
       await sleep(500);
-      while (Date.now() < end) {
-        const m = await page.evaluate(myMove);
-        if (!m) { await sleep(50); continue; }
-        await sleep(250);
-        await page.evaluate((i) => document.querySelector(`[data-bsq="${i}"]`).click(), m.from);
-        await sleep(380);
-        await page.evaluate((i) => document.querySelector(`[data-bsq="${i}"]`).click(), m.to);
-        mark('ply');
-        await sleep(400);
-      }
+      await play(page, () => Date.now() >= end, mark);
       for (const t of await page.evaluate(() => window.__took)) mark('take', t);
     });
+  },
+  /** the same table in its middlegame (his 12-26: "park tables mid-game"): ten of my moves off camera, the next filmed */
+  async 'tables-mid'(page) {
+    await sitDown(page);
+    if ((await play(page, (n) => n >= 10)) < 10) throw new Error('tables-mid: the game was over before its middlegame');
+    await record(page, 7, 'tables-mid', async (mark) => {
+      await watchTakes(page);
+      const end = Date.now() + 6500;
+      await play(page, () => Date.now() >= end, mark);
+      for (const t of await page.evaluate(() => window.__took)) mark('take', t);
+    });
+  },
+  /** Sand Mine Depths (his 12-26): its title screen, DESCEND, then Princess played by minerMove(). ⚠ The cut needs her third
+   *  exit, and two captures before it or the points never show (one take cleared three floors in 9 s taking almost nothing): a take
+   *  short of either is recorded again, the site's memory of the run cleared first (its title screen shows a best) */
+  async sandmine(page) {
+    for (let n = 1; ; n++) {
+      await page.goto(SITE + '/games/sand-mine-depths/', { waitUntil: 'networkidle2', timeout: 60000 });
+      await sleep(2500);
+      const fr = page.frames().find((f) => f.url().includes('pjcc_sandmine'));
+      const box = await page.evaluate(() => { const r = document.querySelector('iframe').getBoundingClientRect(); return { x: r.x, y: r.y }; });
+      const tap = (p) => page.touchscreen.tap(box.x + p.x, box.y + p.y);
+      let exits = 0, took = 0;
+      await record(page, 15, 'sandmine', async (mark) => {
+        const end = Date.now() + 13200;   // her last tap by 13.5 s: the third exit + 36 frames inside the 15 s
+        await sleep(700);
+        await tap(await fr.evaluate(() => { const r = document.getElementById('start-btn').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
+        mark('descend');
+        while (Date.now() < end) {
+          const m = await fr.evaluate(minerMove);
+          if (!m) { await sleep(30); continue; }
+          await sleep(200);
+          await tap(m.at);
+          if (m.took) { mark('take'); if (exits < 3) took++; }
+          if (m.exit) { exits++; mark('exit'); }
+        }
+      });
+      if (exits >= 3 && took >= 2) return;
+      if (n === 3) throw new Error(`sandmine: three takes, the last ${exits} floors and ${took} captures: the cut needs three and two`);
+      console.log(`  sandmine: ${exits} floors, ${took} captures before the third: recorded again`);
+      await page.evaluate(() => localStorage.clear());
+    }
   },
   /** Solve: the room on its map, Continue, its puzzle played to the end */
   async puzzles(page) {
@@ -405,7 +547,7 @@ function boardRender(S) {
     { stdio: 'inherit', env: Object.assign({}, process.env, { HISTORY_OUT: dir }) });
 }
 
-/** --full, --checker, --christmas: the board up to S.cut's a, the site (g ends in [site], its takes inputs 0…B-1), the board from its b → Drafts/<name>.mp4
+/** --full, --checker, --christmas, --sandmine: the board up to S.cut's a, the site (g ends in [site], its takes inputs 0…B-1), the board from its b → Drafts/<name>.mp4
  *  + .png + .txt and Episode Files/<name>/picture.mp4 */
 function short(S, g, ins, enc, B, site) {
   const board = boardOf(S), NAME = S.name;
@@ -433,7 +575,7 @@ function short(S, g, ins, enc, B, site) {
 }
 
 (async () => {
-  const S = opt.full ? SHORTS.full : opt.checker ? SHORTS.checker : opt.christmas ? SHORTS.christmas : null;
+  const S = SHORTS[Object.keys(SHORTS).find((k) => opt[k])] || null;
   const list = S ? S.list : CUT;
   const takes = [...new Set(list.map((c) => c[0]))];
   fs.mkdirSync(TAKES, { recursive: true });
