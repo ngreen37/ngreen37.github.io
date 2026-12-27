@@ -61,8 +61,9 @@ const FULL = [['home', 6, 45], ['tables', ['take', -75], 120], ['puzzles', ['go'
 const CHECKER = [['editmode', 0, 120], ['town', 0, 105], ['home', 6, 45], ['altar', 6, 39], ['mcpuppy', 6, 39]];
 // ⚠ home ends with its glide: past it Chrome sends the front door's CSS flakes at ~4 frames a second (a 250 ms hold at 1.67 s)
 const XMAS = [['home', 6, 44], ['snow-arcade', 6, 66], ['snow-mcpuppy', 6, 66], ['snow-altar', 6, 60], ['snow-watch', 6, 66]];
-// half a second of the title screen before DESCEND, to the third drop landed (the tap on the exit + her hop, 0.2 s, + the drop, 0.65 s)
-const SANDMINE = [['sandmine', ['descend', -15], ['exit3', 36]], ['home', 6, 45], ['tables-mid', ['midtake', -45], 105], ['mcpuppy', 6, 45]];
+// half a second of the title screen before DESCEND, to the third drop landed (the tap on the exit + her hop, 0.2 s, + the drop, 0.65 s).
+// McPuppy holds 2.1 s: his voice ran to 21.1 s and the knocks duck under him for 300 ms after (voice.js mix), knock 2 13 dB down
+const SANDMINE = [['sandmine', ['descend', -15], ['exit3', 36]], ['home', 6, 45], ['tables-mid', ['midtake', -45], 105], ['mcpuppy', 6, 63]];
 // Each Short's board (tests/history.js) and where its picture is cut [up to a, from b], in seconds of the pace that pins history.gd's clock.
 // ⚠ full: the hook holds `open` s, then the set unbuilds (cut there); King7 falls and turns (cut); the set grows back from `end` s,
 // its KING and file labels gone 0.25 s after (the outro is kept from there). checker: Checker_0 stays until Checker_2 falls at drops[1]
