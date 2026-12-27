@@ -22,8 +22,10 @@
     -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   }
   body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-  /* Maximize the playfield on desktop; still scales down for mobile. */
-  #stage { position: relative; width: 100%; max-width: 560px; }
+  /* Maximize the playfield on desktop; still scales down for mobile.
+     ⚠ As wide as the frame's HEIGHT allows too, the tool row counted, or a 528×536 frame clips the board top and bottom
+     (66 = the row's 52 + the canvas's 6 of border + 8 of air; 480/500 is the canvas). */
+  #stage { position: relative; width: min(100%, 560px, calc((100vh - 66px) * 480 / 500 + 6px)); width: min(100%, 560px, calc((100svh - 66px) * 480 / 500 + 6px)); }
   #canvas { display: block; width: 100%; border: 3px solid #e0b25a; border-radius: 12px;
     background: #2a1a0c; box-shadow: 0 0 40px rgba(224,178,90,0.28); }
   .float-btn { position: absolute; z-index: 6; font-family: 'Trebuchet MS', sans-serif; font-weight: bold;
@@ -48,9 +50,18 @@
   .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .foot { margin-top: 16px; font-size: 10.5px; color: #b08f5e; line-height: 1.8; }
   .foot b { color: #e9d6b8; } .tap { cursor: pointer; text-decoration: underline; }
-  #shovel-btn { bottom: 14px; left: 14px; background: #2D1B69; color: #c9a7ff; padding: 8px 14px; font-size: 14px; border: 1px solid #6a4fb0; }
+  /* ⚠ THE TOOLS ARE OFF THE CANVAS: sized in CSS px over a canvas that shrinks, the 🪏 covered the trap ribbon and three of the
+     bottom row's squares on a phone. The row keeps its 52 px with neither shown, or the board jumps under a finger when one comes.
+     ⚠ Inside #stage, so the screens over it cover the row too: a phone's title is taller than the board, and centered on the board
+     alone it lost its first line off the frame's top. */
+  #tools { display: flex; align-items: flex-end; height: 52px; }
+  .tool-btn { font-family: 'Trebuchet MS', sans-serif; font-weight: bold; font-size: 14px; min-height: 44px; padding: 0 16px;
+    background: #2D1B69; border: 1px solid #6a4fb0; border-radius: 999px; cursor: pointer; transition: transform 0.08s; box-shadow: 0 3px 0 rgba(0,0,0,0.4); }
+  .tool-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+  .tool-btn.hidden { display: none; }
+  #shovel-btn { color: #c9a7ff; margin-right: auto; }
   #shovel-btn.armed { background: #5be0c0; color: #0e2422; border-color: #5be0c0; box-shadow: 0 0 14px rgba(91,224,192,0.7); }
-  #undo-btn { bottom: 14px; right: 40px; background: #2D1B69; color: #e3b6ff; padding: 8px 14px; font-size: 14px; border: 1px solid #6a4fb0; }
+  #undo-btn { color: #e3b6ff; margin-left: auto; }
   #undo-btn:disabled { opacity: 0.45; cursor: default; }
   /* When Princess is boxed in (no hop reaches the exit) the shovel is the way out — make it beg to be pressed. */
   #shovel-btn.needshovel { animation: shovelPulse 0.8s ease-in-out infinite; }
@@ -72,8 +83,10 @@
 <div id="stage">
   <canvas id="canvas" width="480" height="500"></canvas>
   <button class="float-btn hidden" id="menu-btn">☰ Menu</button>
-  <button class="float-btn hidden" id="shovel-btn">🪏</button>
-  <button class="float-btn hidden" id="undo-btn">⏳</button>
+  <div id="tools">
+    <button class="tool-btn hidden" id="shovel-btn">🪏</button>
+    <button class="tool-btn hidden" id="undo-btn">⏳</button>
+  </div>
 
   <div class="overlay" id="menu-screen">
     <div class="eyebrow">Beneath Checker Town</div>

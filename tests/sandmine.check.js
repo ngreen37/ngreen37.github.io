@@ -11,6 +11,7 @@
 //     no shovel) pays +25 on top. The Weekly Race is gone.
 //   run:  npm run test:sandmine
 const path = require('path');
+const fs = require('fs');
 const { withGame, report } = require('./harness');
 
 const GAME = path.join(__dirname, '..', 'assets', 'games', 'pjcc_sandmine.html');
@@ -485,6 +486,49 @@ window.__t = {
     await put({ p: [1, 0], sh: [7, 7], en: [['R', 2, 7]], hp: 1 });
     await hopTo(2, 2);
     ok(await page.evaluate(() => S.dead), '…and with none, the same hop ends the run');
+
+    // ⚠ THE TOOLS ARE OFF THE BOARD (his 12-27: "move the shovel button"): in every frame the wrapper gives the page, 🪏 and ⏳ stand
+    // under the canvas at 44 px, the canvas and its row inside the frame, and a tool coming moves nothing. The heights are the
+    // wrapper's own; a frame's width is the cabinet's (the page's 28 a side, the bezel's 14, the border's 2: measured live).
+    const wrap = fs.readFileSync(path.join(__dirname, '..', 'games', 'sand-mine-depths', 'index.html'), 'utf8');
+    const frameH = { desk: +(/^\.sand-frame iframe \{ height: (\d+)px; \}/m.exec(wrap) || [])[1],
+      phone: +(/max-width: 640px\) \{ \.sand-frame iframe \{ height: (\d+)px; \}/.exec(wrap) || [])[1] };
+    const frames = [320, 390, 430, 620, 1280].map((vw) => ({ vw, w: Math.min(560, vw - 56) - 32, h: (vw <= 640 ? frameH.phone : frameH.desk) - 4 }));
+    await page.evaluate(() => begin());
+    await sleep(300);
+    const offBad = [], offSeen = [];
+    for (const f of frames) {
+      await page.setViewport({ width: f.w, height: f.h });
+      await sleep(80);
+      const m = await page.evaluate(() => {
+        const box = (el) => { const b = el.getBoundingClientRect(); return getComputedStyle(el).display === 'none' ? null : { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+        const lay = (sh, hg) => {
+          S.princess = { x: 0, y: 0 }; S.shaft = { x: 7, y: 7 }; S.enemies = []; S.gold = []; S.relics = []; S.tour = null; S.side = null; S.sealed = false;
+          S.holes = new Set(sh ? ['1,2', '2,1'] : []); S.shovels = sh; S.hourglasses = hg; S.undo = hg ? {} : null; S.trapped = false; S.phase = 'await';
+          computeThreats(); updateTrapped(); updateShovelBtn();
+        };
+        lay(0, 0); const bare = box(canvas);
+        lay(2, 1);
+        return { bare, c: box(canvas), tools: [box(document.getElementById('shovel-btn')), box(document.getElementById('undo-btn'))], trapped: S.trapped, vh: innerHeight };
+      });
+      const at = f.w + '×' + f.h, c = m.c;
+      if (!m.trapped) offBad.push(at + ' not walled off');
+      if (c.t < -0.5 || c.b > m.vh + 0.5) offBad.push(at + ' board ' + Math.round(c.t) + '–' + Math.round(c.b) + ' outside the frame');
+      if (Math.abs(m.bare.t - c.t) > 0.5) offBad.push(at + ' the board moved ' + Math.round(c.t - m.bare.t) + ' px when the tools came');
+      if (f.vw > 640 && c.r - c.l < f.w - 0.5) offBad.push(at + ' the desktop board shrank to ' + Math.round(c.r - c.l));
+      m.tools.forEach((b, i) => {
+        const n = i ? '⏳' : '🪏';
+        if (!b) return offBad.push(at + ' ' + n + ' hidden');
+        if (b.t < c.b - 0.5) offBad.push(at + ' ' + n + ' on the board (' + Math.round(b.t) + ' < ' + Math.round(c.b) + ')');
+        if (b.b - b.t < 43.5) offBad.push(at + ' ' + n + ' ' + Math.round(b.b - b.t) + ' px tall');
+        if (b.b > m.vh + 0.5) offBad.push(at + ' ' + n + ' below the frame');
+      });
+      offSeen.push(at + ' board ' + Math.round(c.t) + '–' + Math.round(c.b) + ' tools ' + Math.round(m.tools[0] ? m.tools[0].t : -1) + '–' + Math.round(m.tools[0] ? m.tools[0].b : -1));
+    }
+    await page.setViewport({ width: 480, height: 820 });
+    ok(frameH.desk > 0 && frameH.phone > 0 && offBad.length === 0,
+       'the 🪏 and ⏳ stand under the board in every frame the wrapper gives it, 44 px tall, the board where it was without them  [' +
+       (offBad.length ? offBad.join(' · ') : offSeen.join(' · ')) + ']');
   });
 
   process.exit(report('Sand Mine Depths v3.0', results, errors) ? 0 : 1);
