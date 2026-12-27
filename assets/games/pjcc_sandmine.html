@@ -50,6 +50,8 @@
   .foot b { color: #e9d6b8; } .tap { cursor: pointer; text-decoration: underline; }
   #shovel-btn { bottom: 14px; left: 14px; background: #2D1B69; color: #c9a7ff; padding: 8px 14px; font-size: 14px; border: 1px solid #6a4fb0; }
   #shovel-btn.armed { background: #5be0c0; color: #0e2422; border-color: #5be0c0; box-shadow: 0 0 14px rgba(91,224,192,0.7); }
+  #undo-btn { bottom: 14px; right: 40px; background: #2D1B69; color: #e3b6ff; padding: 8px 14px; font-size: 14px; border: 1px solid #6a4fb0; }
+  #undo-btn:disabled { opacity: 0.45; cursor: default; }
   /* When Princess is boxed in (no hop reaches the exit) the shovel is the way out — make it beg to be pressed. */
   #shovel-btn.needshovel { animation: shovelPulse 0.8s ease-in-out infinite; }
   @keyframes shovelPulse {
@@ -71,6 +73,7 @@
   <canvas id="canvas" width="480" height="500"></canvas>
   <button class="float-btn hidden" id="menu-btn">☰ Menu</button>
   <button class="float-btn hidden" id="shovel-btn">🪏</button>
+  <button class="float-btn hidden" id="undo-btn">⏳</button>
 
   <div class="overlay" id="menu-screen">
     <div class="eyebrow">Beneath Checker Town</div>
@@ -80,7 +83,7 @@
       Hop down through the depths of the mine, and learn of the mysteries below.
       The sand <b>caves in</b> behind every hop — and the pieces below <b>answer the moment you land</b>.
       Land on a piece to <b>capture</b> it for points; chain captures without a scratch for a <b style="color:#5be0c0">streak bonus</b>.
-      Boxed in? A <b style="color:#5be0c0">🪏 shovel</b> fills a caved-in pit back in — reopening a path to the exit ▼.
+      Boxed in? A <b style="color:#5be0c0">🪏 shovel</b> fills a caved-in pit back in — reopening a path to the exit ▲.
       <b style="color:#F5C518">Fast floors pay extra</b> — and so does <b style="color:#F5C518">THE HARD WAY</b>: 8+ hops to the exit, no shovel.
     </div>
     <div class="row">
@@ -136,6 +139,12 @@ const LORE = [
   { d: 140, t: '“SUBJECT ZERO,” the rock reads. Then: the vessel. The crash.' },
   { d: 160, t: 'Princess stops cold. She knows this place.' },
 ];
+// ⭐ WORDS IN THE ROCK (his 12-27 #5, his lines): carved in the rock the drop into that depth rises through, and it lingers there
+const CARVED = [
+  { d: 40, t: 'X was here' },
+  { d: 90, t: 'Beware!' },
+  { d: 120, t: "The enemy's gate is down" },
+];
 
 let S = null; // state
 let anim = null, enemyAnims = null, wind = [], dust = [], floaters = [], shake = 0, vignette = 0;
@@ -149,7 +158,8 @@ let toast = { text: '', t: -1, col: C.gold };
 // Motion has no drop, shake, freeze or squash.
 const CALM_MQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 function calm(){ return !!(CALM_MQ && CALM_MQ.matches); }
-const FALL_SECS = 0.65, STRATA = 170, SHAFT_H = ROWS*TILE + 12, WALL_R = BX + COLS*TILE + 6;
+const FALL_SECS = 0.65, CARVE_SECS = 1.6, STRATA = 170, SHAFT_H = ROWS*TILE + 12, WALL_R = BX + COLS*TILE + 6;
+const CARVE_CAM = SHAFT_H / 2 + STRATA * 1.5 / 4;   // the camera that holds the second band of rock mid-shaft, the words just above her
 // the rock at each depth: sand near the top, then clay, stone, slate and the deep's violet
 const ROCK = [[0, '#e3b65f'], [40, '#c28b3c'], [80, '#8a5a2b'], [130, '#5d4a3a'], [190, '#3a3440'], [260, '#241a33']];
 let fall = null, hold = 0, lands = {}, rings = [], rocks = [];
@@ -199,6 +209,9 @@ function saveBestScore(v){ try { localStorage.setItem(BESTS_KEY, String(v)); } c
 // touching the shovel that floor — pays a flat bonus on top. Captures pay their
 // piece value in points too (and the same amount in camp gold).
 const PTS_DESCEND = 10, SPEED_WINDOW = 20, HARDWAY_HOPS = 8, PTS_HARDWAY = 25;
+// his 12-27 ideas: a fork pays per piece past the first, the King's first check and its mate pay, a tour room is five squares,
+// the side room waits on the 80m floor
+const PTS_FORK = 5, PTS_CHECK = 5, PTS_MATE = 25, KING_FLOOR = 12, TOUR_FLOOR = 3, TOUR_SQUARES = 5, SIDE_DEPTH = 80, SIDE_GOLD = 15;
 
 // Surface Camp — gold banked across runs buys lasting gear.
 const CAMP_KEY = 'pjcc.sandmine.camp.v1';
@@ -220,6 +233,7 @@ function sfx(k){ if(!actx) return; const t=actx.currentTime;
   else if(k==='capture'){[440,620].forEach((f,i)=>tone(f,t+i*0.05,0.14,'square',0.24));}
   else if(k==='gold'){tone(880,t,0.1,'triangle',0.22);tone(1180,t+0.06,0.12,'triangle',0.2);}
   else if(k==='descend'){[392,523,659,784].forEach((f,i)=>tone(f,t+i*0.07,0.2,'triangle',0.26));}
+  else if(k==='rewind'){[784,659,523,392].forEach((f,i)=>tone(f,t+i*0.06,0.18,'sine',0.24));}
   else if(k==='hurt'){tone(180,t,0.2,'sawtooth',0.28);tone(90,t+0.05,0.24,'sawtooth',0.22);}
   else if(k==='dead'){[330,247,196,131].forEach((f,i)=>tone(f,t+i*0.13,0.3,'sawtooth',0.26));} }
 
@@ -234,17 +248,21 @@ function pawnBlocked(e){ return e.t === 'P' && !!S && S.princess.x === e.x && S.
 const KN = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
 // "Long Reach" relic adds camel leaps (3,1)/(1,3) — a bigger L while the relic lasts.
 const KN_LONG = [[-3,-1],[-3,1],[-1,-3],[-1,3],[1,-3],[1,3],[3,-1],[3,1]];
-function knightMoves(x, y){
+// ⭐ THE KING HOLDS THE EXIT (his 12-27 #3): sealed while a King stands and has not been checked; `anyExit` asks as if open
+function sealed(){ return !!(S && S.sealed && S.enemies.some(e => e.t === 'K')); }
+function knightMoves(x, y, anyExit){
   const out = [];
   const set = (S && S.reachFloors > 0) ? KN.concat(KN_LONG) : KN;
-  set.forEach(([dx, dy]) => { const a = x+dx, b = y+dy; if (inb(a,b) && !S.holes.has(key(a,b))) out.push({ x: a, y: b }); });
+  const shut = !anyExit && sealed();
+  set.forEach(([dx, dy]) => { const a = x+dx, b = y+dy; if (inb(a,b) && !S.holes.has(key(a,b)) && !(shut && a === S.shaft.x && b === S.shaft.y)) out.push({ x: a, y: b }); });
   return out;
 }
+function kingChecked(k){ return knightMoves(S.princess.x, S.princess.y).some(m => m.x === k.x && m.y === k.y); }
 
 // ---- Floor generation ----
 function pickRelic(f, rnd){
   // weighted: shovels & lanterns common, reach rarer, the odd ration
-  const bag = ['shovel','shovel','lantern','lantern','reach','heart'];
+  const bag = ['shovel','shovel','lantern','lantern','reach','heart','hourglass'];
   if (f >= 5) bag.push('reach');
   return bag[(rnd()*bag.length)|0];
 }
@@ -268,6 +286,51 @@ function newFloor(){
   const count = Math.min(3 + Math.floor(f / 2), 8);
   S.enemies = [];
   const taken = new Set([key(S.princess.x, S.princess.y), key(sx, sy)]);
+  // the King: from floor 12, sure on 12 itself, then on half the floors, beside the exit
+  S.sealed = false;
+  if (f >= KING_FLOOR && (f === KING_FLOOR || rnd() < 0.5)){
+    const by = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if ((dx || dy) && inb(sx + dx, sy + dy) && !taken.has(key(sx + dx, sy + dy))) by.push({ x: sx + dx, y: sy + dy });
+    if (by.length){ const k = by[(rnd()*by.length)|0]; taken.add(key(k.x, k.y)); S.enemies.push({ t: 'K', x: k.x, y: k.y }); S.sealed = true; }
+  }
+  // ⭐ PAWNS PROMOTE (his 12-27 #1): a pawn that marched off the last floor waits here as a queen, by the exit, in its file or the nearest free
+  S.promote.forEach(px => {
+    let at = null;
+    for (let d = 0; d < COLS && !at; d++) for (const y of [ROWS - 1, ROWS - 2]) for (const x of [px - d, px + d])
+      if (!at && inb(x, y) && !taken.has(key(x, y))) at = { x, y };
+    if (at){ taken.add(key(at.x, at.y)); S.enemies.push({ t: 'Q', x: at.x, y: at.y }); }
+  });
+  S.promote = [];
+  // ⭐ A TOUR ROOM (his 12-27 #4): from floor 3, one floor in seven or so, five squares a knight's path apart; land on every one for a relic
+  S.tour = null;
+  if (f >= TOUR_FLOOR && rnd() < 0.15){
+    for (let t = 0; t < 12 && !S.tour; t++){
+      const path = [{ x: (rnd()*COLS)|0, y: 1 + ((rnd()*(ROWS-1))|0) }];
+      if (taken.has(key(path[0].x, path[0].y))) continue;
+      while (path.length < TOUR_SQUARES){
+        const at = path[path.length - 1];
+        const next = KN.map(([dx, dy]) => ({ x: at.x + dx, y: at.y + dy }))
+          .filter(q => inb(q.x, q.y) && q.y > 0 && !taken.has(key(q.x, q.y)) && !path.some(p => p.x === q.x && p.y === q.y));
+        if (!next.length) break;
+        path.push(next[(rnd()*next.length)|0]);
+      }
+      if (path.length === TOUR_SQUARES){ path.forEach(p => taken.add(key(p.x, p.y))); S.tour = { sq: path, lit: [] }; }
+    }
+  }
+  // ⭐ THE SIDE ROOM (his 12-27 #9): on the 80m floor, where the boot prints are told of, they walk from her to a door in a wall.
+  // ⚠ The WEST wall: the depth gauge runs down the east one.
+  S.side = null;
+  if (S.depth === SIDE_DEPTH){
+    const doors = [];
+    for (let wy = 2; wy <= ROWS - 3; wy++) if (!taken.has(key(0, wy))) doors.push({ x: 0, y: wy });
+    const d = doors[(rnd()*doors.length)|0], prints = [];
+    if (d){
+      taken.add(key(d.x, d.y));
+      let x = S.princess.x, y = 1;
+      while (x !== d.x || y !== d.y){ prints.push({ x, y }); x += Math.sign(d.x - x); y += Math.sign(d.y - y); }
+      S.side = { x: d.x, y: d.y, open: false, prints };
+    }
+  }
   // Early floors gather the pieces just ahead of Princess (rows 1–2) so the pawn
   // threat reads immediately as she starts her descent; deeper floors let them
   // spawn through the whole shaft.
@@ -302,7 +365,7 @@ function newFloor(){
     if (t4 < 30){ taken.add(key(x,y)); S.relics.push({ x, y, type: pickRelic(f, rnd) }); }
   }
   // fresh floor — reset the per-floor scoring trackers (hops, shovel use, clock)
-  S.floorHops = 0; S.floorShovel = false; S.floorStart = Date.now();
+  S.floorHops = 0; S.floorShovel = false; S.floorStart = Date.now(); S.undo = null;
   // ⭐ A DIGGER AT HER SIDE: a shovel every floor
   if (S.partnerPerk === 'shovel') S.shovels++;
   rocks = rocksFor(S.floor, S.depth);
@@ -321,7 +384,8 @@ function newGame(){
         shownLore: new Set(), enemies: [], gold: [], relics: [], holes: new Set(), threats: new Set(),
         shovels: (perks.shovel || 0), shovelArmed: false, reachFloors: 0, lanternFloors: 0,
         perks, metZero: false, combo: 0, trapped: false,
-        floorHops: 0, floorShovel: false, floorStart: Date.now() };
+        floorHops: 0, floorShovel: false, floorStart: Date.now(),
+        promote: [], sealed: false, tour: null, side: null, hourglasses: 0, undo: null };
   newFloor();
   initWind();
   toast.t = -1;
@@ -351,6 +415,14 @@ function enemyCandidates(e){
     KN.forEach(([dx, dy]) => { const a = e.x+dx, b = e.y+dy; if (inb(a,b) && !enemyAt(a,b)) out.push({ x:a, y:b }); });
     return out;
   }
+  if (e.t === 'K'){
+    // the King: the squares around it, never the exit
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++){
+      const a = e.x + dx, b = e.y + dy;
+      if ((dx || dy) && inb(a, b) && !S.holes.has(key(a, b)) && !enemyAt(a, b) && !(a === S.shaft.x && b === S.shaft.y)) out.push({ x: a, y: b });
+    }
+    return out;
+  }
   const dirs = e.t === 'R' ? [[-1,0],[1,0],[0,-1],[0,1]]
              : e.t === 'B' ? [[-1,-1],[-1,1],[1,-1],[1,1]]
              : [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
@@ -375,6 +447,18 @@ function enemyChoose(e, reserved){
   // attack Princess if possible
   const atk = cands.find(c => c.x === px && c.y === py);
   if (atk) return atk;
+  // the King holds the exit; in check it steps to the free square she does not attack nearest the exit, or none (mate)
+  if (e.t === 'K'){
+    if (!kingChecked(e)) return null;
+    const hot = new Set(knightMoves(px, py).map(m => key(m.x, m.y)));
+    let step = null, sd = 1e9;
+    cands.forEach(c => {
+      if (hot.has(key(c.x, c.y)) || (reserved && reserved.has(key(c.x, c.y)))) return;
+      const d = Math.max(Math.abs(c.x - S.shaft.x), Math.abs(c.y - S.shaft.y));
+      if (d < sd){ sd = d; step = c; }
+    });
+    return step;
+  }
   let best = null, bd = 1e9;
   cands.forEach(c => {
     if (reserved && reserved.has(key(c.x, c.y))) return;   // taken by another mover
@@ -399,7 +483,7 @@ function threatSource(x, y){
   }
   return null;
 }
-// Can Princess still knight-hop her way to the exit ▼ from where she stands? Floods
+// Can Princess still knight-hop her way to the exit ▲ from where she stands (a sealed one as if open)? Floods
 // the sand (non-caved squares) along knight moves from her tile; true if it reaches
 // the shaft. Caved-in pits block landings, so a bad string of hops can wall her off
 // from the exit even while she still has moves — that's when the shovel earns its keep.
@@ -411,7 +495,7 @@ function shaftReachable(){
   const stack = [{ x: S.princess.x, y: S.princess.y }];
   while (stack.length){
     const cur = stack.pop();
-    for (const m of knightMoves(cur.x, cur.y)){
+    for (const m of knightMoves(cur.x, cur.y, true)){
       const k = key(m.x, m.y);
       if (k === goal) return true;
       if (!seen.has(k)){ seen.add(k); stack.push(m); }
@@ -426,8 +510,8 @@ function updateTrapped(){
   const was = S.trapped;
   S.trapped = !shaftReachable();
   if (S.trapped && !was){
-    if (S.shovels > 0) doToast('⚠ No hop reaches the exit ▼ — arm 🪏 and fill a pit to reopen a path', C.bad);
-    else doToast('⚠ No hop reaches the exit ▼ — with no shovel, the sand must cave in (costs ♥)', C.bad);
+    if (S.shovels > 0) doToast('⚠ No hop reaches the exit ▲ — arm 🪏 and fill a pit to reopen a path', C.bad);
+    else doToast('⚠ No hop reaches the exit ▲ — with no shovel, the sand must cave in (costs ♥)', C.bad);
     shake = Math.max(shake, 6);
   }
 }
@@ -438,6 +522,7 @@ function tryHop(cell){
   if (fall) fall = null;     // asked for in the drop, never by a press (which ends it): the drawing is cut short
   const legal = knightMoves(S.princess.x, S.princess.y).some(m => m.x === cell.x && m.y === cell.y);
   if (!legal) { shake = 5; return; }
+  S.undo = snapshot();
   S.phase = 'anim';
   const from = { x: S.princess.x, y: S.princess.y };
   const fc = center(from.x, from.y), tc = center(cell.x, cell.y);
@@ -488,14 +573,41 @@ function resolveHop(from, cell){
   }
   const ri = S.relics.findIndex(r => r.x === cell.x && r.y === cell.y);
   if (ri >= 0){ const r = S.relics.splice(ri, 1)[0]; applyRelic(r.type); }
+  const ti = S.tour ? S.tour.sq.findIndex(p => p.x === cell.x && p.y === cell.y) : -1;
+  if (ti >= 0 && !S.tour.lit.includes(ti)){
+    S.tour.lit.push(ti); sfx('gold'); ring(center(cell.x, cell.y), C.gold, 30);
+    if (S.tour.lit.length < TOUR_SQUARES) floater('TOUR ' + S.tour.lit.length + '/' + TOUR_SQUARES, center(cell.x, cell.y), C.gold);
+    else { floater("KNIGHT'S TOUR", center(cell.x, cell.y), C.gold); applyRelic(pickRelic(S.floor, S.rng)); }
+  }
+  if (S.side && !S.side.open && cell.x === S.side.x && cell.y === S.side.y){
+    S.side.open = true; S.score += SIDE_GOLD; S.goldRun += SIDE_GOLD;
+    const dc = center(cell.x, cell.y);
+    floater('SIDE ROOM', dc, C.gold); floater('⛏ +' + SIDE_GOLD, { x: dc.x, y: dc.y - 18 }, C.gold); burst(dc, C.gold);
+    applyRelic(pickRelic(S.floor, S.rng));
+  }
 
   updateShovelBtn();
   if (cell.x === S.shaft.x && cell.y === S.shaft.y){ descend(); return; }
+  forkAndCheck(cell);
   enemyTurn();
+}
+// ⭐ A FORK (his 12-27 #2): she lands attacking two pieces or more. ⭐ CHECK (#3): she lands attacking the King; the first breaks the seal
+function forkAndCheck(cell){
+  const hit = knightMoves(cell.x, cell.y).map(m => enemyAt(m.x, m.y)).filter(Boolean), c = center(cell.x, cell.y);
+  if (hit.length >= 2){
+    const pts = PTS_FORK * (hit.length - 1);
+    S.score += pts; floater('FORK +' + pts, { x: c.x, y: c.y - 18 }, C.gold); sfx('gold');
+    hit.forEach(e => ring(center(e.x, e.y), C.gold, 26, 22, 2));
+  }
+  const king = hit.find(e => e.t === 'K');
+  if (!king) return;
+  const kc = center(king.x, king.y);
+  if (S.sealed){ S.sealed = false; S.score += PTS_CHECK; floater('CHECK +' + PTS_CHECK, kc, C.gold); doToast('CHECK! The exit opens', C.gold); burst(center(S.shaft.x, S.shaft.y), C.teal); }
+  else floater('CHECK', kc, C.gold);
 }
 function descend(){
   const old = { holes: new Set(S.holes), enemies: S.enemies.map(e => Object.assign({}, e)), gold: S.gold.slice(), relics: S.relics.slice(),
-    shaft: { x: S.shaft.x, y: S.shaft.y }, rocks };
+    shaft: { x: S.shaft.x, y: S.shaft.y }, rocks, tour: S.tour, side: S.side };
   sfx('descend'); burst(center(S.shaft.x, S.shaft.y), C.teal);
   // ---- floor cleared: pay the points out ----
   // +10 for the descent, +1 per full second left inside the speed window, and
@@ -505,7 +617,7 @@ function descend(){
   const speed = Math.max(0, SPEED_WINDOW - Math.ceil(secs));
   const hardway = (S.floorHops >= HARDWAY_HOPS && !S.floorShovel);
   S.score += PTS_DESCEND + speed + (hardway ? PTS_HARDWAY : 0);
-  floater('▼ +' + (PTS_DESCEND + speed), sc, C.teal);
+  floater('▲ +' + (PTS_DESCEND + speed), sc, C.teal);
   if (hardway) floater('THE HARD WAY +' + PTS_HARDWAY, { x: sc.x, y: sc.y - 18 }, C.gold);
   S.floor++; S.depth += 10;
   if (S.reachFloors > 0) S.reachFloors--;
@@ -536,15 +648,23 @@ function enemyTurn(){
   // The mine reacts: every enemy decides, then they MOVE (right after the player).
   const moves = [];
   const reserved = new Set();   // destinations claimed this turn — no two pieces share one
+  let mated = null;
   S.enemies.forEach(e => {
-    if (e.t === 'P' && e.y + 1 >= ROWS){ e.dead = true; return; }   // marched off into the dark
+    if (e.t === 'P' && e.y + 1 >= ROWS){ e.dead = true; promote(e); return; }   // marched off into the dark, to wait as a queen
     const c = enemyChoose(e, reserved);
+    if (e.t === 'K' && !c && kingChecked(e)){ e.dead = true; mated = e; return; }
     const attack = !!(c && c.x === S.princess.x && c.y === S.princess.y);
     const to = c || { x: e.x, y: e.y };   // nowhere free to slide → hold this square
     if (!attack) reserved.add(key(to.x, to.y));
     moves.push({ e, to, attack });
   });
   S.enemies = S.enemies.filter(e => !e.dead);
+  if (mated){
+    const kc = center(mated.x, mated.y);
+    S.score += PTS_MATE; floater('CHECKMATE +' + PTS_MATE, { x: kc.x, y: kc.y + 20 }, C.gold); doToast('CHECKMATE — the King falls', C.gold);   // under its check's
+
+    burst(kc, C.gold); ring(kc, C.gold, 40); sfx('capture'); shake = Math.max(shake, 8);
+  }
   const live = moves.filter(m => !m.e.dead);
   if (!live.length){ finishEnemyTurn(); return; }
   S.phase = 'enemyAnim';
@@ -553,7 +673,7 @@ function enemyTurn(){
 function finishEnemyTurn(){
   let hurt = false;
   if (enemyAnims) enemyAnims.moves.forEach(m => {
-    if (m.attack){ hurt = true; m.e.dead = true; }
+    if (m.attack){ hurt = true; if (m.e.t !== 'K') m.e.dead = true; }   // the King strikes and holds its ground
     else { if ((m.e.x !== m.to.x || m.e.y !== m.to.y) && !calm()) lands['foe:' + m.to.x + ',' + m.to.y] = 0; m.e.x = m.to.x; m.e.y = m.to.y; }
   });
   enemyAnims = null;
@@ -561,13 +681,13 @@ function finishEnemyTurn(){
   if (hurt){ S.hp--; S.combo = 0; shake = 14; vignette = 18; sfx('hurt'); floater('-♥', center(S.princess.x, S.princess.y), C.bad);
     if (!calm()) hold = 0.07; burst(center(S.princess.x, S.princess.y), C.bad); }
   computeThreats();
-  if (S.hp <= 0){ gameOver(); return; }
+  if (S.hp <= 0){ if (!useHourglass(true)) gameOver(); return; }
   // stuck safety: no legal hops -> the sand shifts
   if (knightMoves(S.princess.x, S.princess.y).length === 0){
     const pits = [...S.holes];
     S.holes = new Set(); S.hp = Math.max(0, S.hp - 1); S.combo = 0; shake = 16; sfx('hurt'); caveIn(pits);
     doToast('The sand caves in!', C.bad);
-    if (S.hp <= 0){ gameOver(); return; }
+    if (S.hp <= 0){ if (!useHourglass(true)) gameOver(); return; }
     computeThreats();
   }
   S.phase = 'await';
@@ -588,6 +708,7 @@ function gameOver(){
   sfx('dead');
   document.getElementById('menu-btn').classList.add('hidden');
   const shb = document.getElementById('shovel-btn'); if (shb) shb.classList.add('hidden');
+  updateUndoBtn();
   document.getElementById('over-msg').innerHTML =
     'Princess scored <b style="color:#F5C518">★ ' + S.score + '</b> points, ' + S.depth + 'm down.' +
     (newBest ? '<br><span style="color:#5be0c0">A new best score!</span>' : '<br>Best: ★ ' + prevBestScore) +
@@ -603,6 +724,7 @@ function applyRelic(type){
   if (type === 'reach'){ S.reachFloors = Math.max(S.reachFloors, 3); floater('✦ Long Reach', c, '#c96bff'); doToast('RELIC · Long Reach — bigger L-leaps for 3 floors', '#c96bff'); }
   else if (type === 'shovel'){ S.shovels++; floater('✦ Shovel', c, C.teal); doToast('RELIC · Shovel — press SPACE (or tap 🪏) then a pit to fill it', C.teal); }
   else if (type === 'lantern'){ S.lanternFloors = Math.max(S.lanternFloors, 4); floater('✦ Lantern Oil', c, C.gold); doToast('RELIC · Lantern Oil — the dark pulls back for 4 floors', C.gold); }
+  else if (type === 'hourglass'){ S.hourglasses++; S.undo = null; floater('✦ Hourglass', c, '#c96bff'); doToast('RELIC · Hourglass — press U (or tap ⏳) to undo a hop', '#c96bff'); }
   else { if (S.hp < S.maxhp) S.hp++; else { S.score += 5; S.goldRun += 5; } floater('✦ +♥', c, C.bad); doToast('RELIC · Ration — patched up', C.bad); }
   updateShovelBtn();
 }
@@ -617,6 +739,40 @@ function updateShovelBtn(){
                   : needit         ? '🪏 ' + S.shovels + ' · fill a pit!'
                   :                  '🪏 ' + S.shovels + ' · fill pit';
   } else { b.classList.add('hidden'); b.classList.remove('needshovel'); }
+  updateUndoBtn();
+}
+function updateUndoBtn(){
+  const b = document.getElementById('undo-btn'); if (!b) return;
+  if (S && !S.dead && S.hourglasses > 0){
+    b.classList.remove('hidden'); b.disabled = !S.undo; b.textContent = '⏳ ' + S.hourglasses;
+    b.title = 'Hourglass — undo your last hop (U)';
+  } else b.classList.add('hidden');
+}
+// ⭐ PAWNS PROMOTE (his 12-27 #1): two a floor at most
+function promote(e){
+  if (S.promote.length >= 2) return;
+  S.promote.push(e.x); floater('QUEEN ▲', center(e.x, e.y), C.bad); doToast('A pawn got through — a queen waits on the next floor', C.bad);
+}
+// ⭐ THE HOURGLASS (his 12-27 #7): her last hop on this floor undone, and the answer to it; it turns by itself when a hop would end
+// her. ⚠ Never the hop that found it (applyRelic clears S.undo), or the relic would lie on the sand again.
+const UNDO_KEYS = ['score', 'goldRun', 'combo', 'hp', 'floorHops', 'floorShovel', 'shovels', 'reachFloors', 'lanternFloors', 'sealed', 'trapped'];
+function snapshot(){
+  const u = { princess: { x: S.princess.x, y: S.princess.y }, holes: new Set(S.holes), enemies: S.enemies.map(e => Object.assign({}, e)),
+    gold: S.gold.map(g => Object.assign({}, g)), relics: S.relics.map(r => Object.assign({}, r)), promote: S.promote.slice(),
+    tour: S.tour && { sq: S.tour.sq, lit: S.tour.lit.slice() }, side: S.side && Object.assign({}, S.side) };
+  UNDO_KEYS.forEach(k => { u[k] = S[k]; });
+  return u;
+}
+function useHourglass(auto){
+  if (!S || S.dead || !S.undo || S.hourglasses <= 0) return false;
+  if (!auto && (S.phase !== 'await' || fall)) return false;
+  const n = S.hourglasses - 1;
+  Object.assign(S, S.undo);
+  S.hourglasses = n; S.undo = null; S.shovelArmed = false; S.phase = 'await'; anim = null; enemyAnims = null;
+  computeThreats(); updateTrapped(); updateShovelBtn();
+  const c = center(S.princess.x, S.princess.y);
+  doToast('The hourglass turns — that hop never happened', '#c96bff'); burst(c, '#c96bff'); ring(c, '#c96bff', 40); sfx('rewind');
+  return true;
 }
 
 // ---- Input ----
@@ -633,7 +789,7 @@ canvas.addEventListener('pointerdown', e => {
   const c = cellFromXY(e.clientX, e.clientY); if (!c) return; e.preventDefault();
   if (S.shovelArmed){           // shovel mode: tap a caved-in pit to fill it back in
     if (S.holes.has(key(c.x, c.y))){ S.holes.delete(key(c.x, c.y)); S.shovels--; S.floorShovel = true; puff(center(c.x,c.y), '#c9a36a'); sfx('gold'); computeThreats();
-      if (S.trapped && shaftReachable()) doToast('Path reopened — the exit ▼ is reachable again', C.teal); }
+      if (S.trapped && shaftReachable()) doToast('Path reopened — the exit ▲ is reachable again', C.teal); }
     S.shovelArmed = false; updateTrapped(); updateShovelBtn(); return;
   }
   tryHop(c);
@@ -645,7 +801,12 @@ canvas.addEventListener('pointerdown', e => {
 function center(x, y){ return { x: BX + x*TILE + TILE/2, y: BY + (ROWS - 1 - y)*TILE + TILE/2 }; }
 function puff(p, col){ for (let i=0;i<8;i++){ const a=Math.random()*Math.PI*2, s=0.5+Math.random()*2; dust.push({ x:p.x, y:p.y, vx:Math.cos(a)*s, vy:Math.sin(a)*s-0.5, col, sz:2+Math.random()*3, life:24+Math.random()*10, max:34 }); } }
 function burst(p, col){ for (let i=0;i<14;i++){ const a=Math.random()*Math.PI*2, s=1.5+Math.random()*3.5; dust.push({ x:p.x, y:p.y, vx:Math.cos(a)*s, vy:Math.sin(a)*s-1.5, col:(typeof col==='string'?col:'#F5C518'), sz:2+Math.random()*3, life:30+Math.random()*16, max:48 }); } }
-function floater(txt, p, col){ floaters.push({ txt, x: p.x, y: p.y - 10, col, life: 52, max: 52, drift: (Math.random() - 0.5) * 12 }); }
+// ⚠ Born on one square in one tick, they stack 18 px up: a tour's or a side room's name and its relic's start on the same spot.
+function floater(txt, p, col){
+  let y = p.y - 10;
+  while (floaters.some(f => f.life === f.max && Math.abs(f.x - p.x) < TILE / 2 && Math.abs(f.y - y) < 16)) y -= 18;
+  floaters.push({ txt, x: p.x, y, col, life: 52, max: 52, drift: (Math.random() - 0.5) * 12 });
+}
 // Sand or dust falling from a line, a into b.
 function pour(a, b, col, n){ for (let i = 0; i < (calm() ? n / 2 : n); i++){ const f = Math.random(); dust.push({ x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, vx: (Math.random() - 0.5) * 0.6, vy: 1 + Math.random() * 2, col, sz: 1.5 + Math.random() * 2.5, life: 24 + Math.random() * 18, max: 42 }); } }
 // The cave-in: sand pours back into every pit and off the shaft's lip, and the whole mine shudders.
@@ -675,6 +836,7 @@ function render(){
   ctx.restore();
   drawWind();
   if (S) drawTorch(L);
+  drawCarving();
   drawDust(); drawRings(); drawFloaters();
   if (S) drawHUD();
   drawToast();
@@ -717,6 +879,7 @@ function drawBoard(){
       ctx.stroke();
     }
   }
+  drawRoom(S);
   // legal-move dots — calm teal where it's safe, a live attack telegraph where it isn't
   if (S.phase === 'await'){
     const pulse = 0.5 + 0.5 * Math.sin(Date.now()/250);
@@ -753,10 +916,43 @@ function drawBoard(){
     });
   }
   // shaft
-  drawShaft();
+  drawShaft(S.shaft, sealed());
   // gold nuggets, and the relics glinting (drawn as the game draws them)
   S.gold.forEach(g => drawNugget(center(g.x, g.y)));
   S.relics.forEach(r => drawRelic(center(r.x, r.y)));
+}
+// A tour's squares, lit gold once she has landed on one. `glow`: their outlines alone, over the torch's dark (drawTorch).
+function drawTour(t, holes, glow){
+  t.sq.forEach((p, i) => {
+    const c = center(p.x, p.y), lit = t.lit.includes(i), hole = holes.has(key(p.x, p.y));
+    ctx.save();
+    if (lit){ ctx.strokeStyle = C.gold; ctx.lineWidth = 2.5; ctx.globalAlpha = hole ? 0.6 : 1; ctx.beginPath(); ctx.arc(c.x, c.y, TILE * 0.34, 0, Math.PI * 2); ctx.stroke(); }
+    else if (!hole){
+      if (!glow){ ctx.fillStyle = 'rgba(255,205,110,0.28)'; ctx.fillRect(c.x - TILE / 2 + 3, c.y - TILE / 2 + 3, TILE - 6, TILE - 6); }
+      ctx.strokeStyle = 'rgba(255,190,90,0.85)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.strokeRect(c.x - TILE / 2 + 4.5, c.y - TILE / 2 + 4.5, TILE - 9, TILE - 9);
+    }
+    ctx.restore();
+  });
+}
+// A floor's tour, the side room's boot prints and its door in the wall.
+function drawRoom(f){
+  if (f.tour) drawTour(f.tour, f.holes);
+  if (!f.side) return;
+  const sd = f.side;
+  sd.prints.forEach((p, i) => {
+    if (f.holes.has(key(p.x, p.y))) return;
+    const c = center(p.x, p.y), n = sd.prints[i + 1] || sd, a = Math.atan2(center(n.x, n.y).y - c.y, center(n.x, n.y).x - c.x);
+    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(a + Math.PI / 2); ctx.fillStyle = 'rgba(70,44,16,0.5)';
+    [[-5, 6], [5, -6]].forEach(([fx, fy]) => { ctx.beginPath(); ctx.ellipse(fx, fy, 3.2, 6, 0, 0, Math.PI * 2); ctx.fill(); });
+    ctx.restore();
+  });
+  const dc = center(sd.x, sd.y), wx = (BX - 6) / 2;
+  ctx.save();
+  ctx.fillStyle = sd.open ? '#0a0604' : '#6b5a44'; ctx.strokeStyle = sd.open ? C.gold : '#2e2418'; ctx.lineWidth = 2;
+  roundRect(wx - 11, dc.y - 17, 22, 34, 8); ctx.fill(); ctx.stroke();
+  if (sd.open){ ctx.fillStyle = 'rgba(245,197,24,0.5)'; ctx.beginPath(); ctx.arc(wx, dc.y + 6, 4, 0, Math.PI * 2); ctx.fill(); }
+  else { ctx.strokeStyle = 'rgba(30,22,14,0.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(wx - 11, dc.y - 2); ctx.lineTo(wx + 11, dc.y - 2); ctx.moveTo(wx, dc.y - 17); ctx.lineTo(wx, dc.y + 17); ctx.stroke(); }
+  ctx.restore();
 }
 function drawRelic(c){
   const p = 0.5 + 0.5 * Math.sin(Date.now()/300);
@@ -807,12 +1003,17 @@ function drawShadow(L, at, ro, reach, clip){
   ctx.lineTo(L.x + u2[0]*far, L.y + u2[1]*far); ctx.lineTo(L.x + u2[0]*tl, L.y + u2[1]*tl); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
+// Where a piece answering her is drawn, `e` of the way; the King lunges halfway and back, holding its square.
+function movedAt(m, e){
+  const k = m.attack && m.e.t === 'K' ? 0.5 * Math.sin(enemyAnims.t * Math.PI) : e;
+  return { x: m.fc.x + (m.tc.x - m.fc.x) * k, y: m.fc.y + (m.tc.y - m.fc.y) * k };
+}
 // Every piece, nugget and relic on the sand throws one from her torch, the pieces answering her caught mid-move.
 function drawShadows(L){
   const reach = torchRadius() * TILE, board = [BX, BY, COLS*TILE, ROWS*TILE];
   if (enemyAnims){
     const e = 1 - Math.pow(1 - enemyAnims.t, 2), moving = new Set(enemyAnims.moves.map(m => m.e));
-    enemyAnims.moves.forEach(m => drawShadow(L, { x: m.fc.x + (m.tc.x - m.fc.x)*e, y: m.fc.y + (m.tc.y - m.fc.y)*e }, TILE*0.26, reach, board));
+    enemyAnims.moves.forEach(m => drawShadow(L, movedAt(m, e), TILE*0.26, reach, board));
     S.enemies.forEach(en => { if (!moving.has(en)) drawShadow(L, center(en.x, en.y), TILE*0.26, reach, board); });
   } else S.enemies.forEach(en => drawShadow(L, center(en.x, en.y), TILE*0.26, reach, board));
   S.gold.forEach(g => drawShadow(L, center(g.x, g.y), TILE*0.15, reach, board));
@@ -826,7 +1027,8 @@ function drawFloor(f, dy){
     const y = ROWS - 1 - r, px = BX + x*TILE, py = BY + r*TILE;
     if (f.holes.has(key(x, y))) drawHole(px, py, x, r); else drawSand(px, py, x, r);
   }
-  drawShaft(f.shaft);
+  drawRoom(f);
+  drawShaft(f.shaft, !!f.sealed);
   f.gold.forEach(g => drawNugget(center(g.x, g.y)));
   f.relics.forEach(r => drawRelic(center(r.x, r.y)));
   f.enemies.forEach(en => drawToken(center(en.x, en.y), en.t, false, 1, false, false));
@@ -835,9 +1037,20 @@ function drawFloor(f, dy){
 // ⭐ THE DROP PANS UP (his 12-27: "have sand mines pan the opposite direction when moving to next level"): she goes out
 // the exit at the top, the floor she leaves sinks away, the rock goes by layer on layer, older and darker, and the next
 // floor comes down to meet her. Returns where she is, for her torch.
+function carvedAt(d){ const c = CARVED.find(w => w.d === d); return c ? c.t : null; }
+function fallSecs(){ return fall && carvedAt(fall.depth) ? CARVE_SECS : FALL_SECS; }
+// The camera's share of the way, hers, and her speed for the stretch. Through carved words it holds them beside her a while.
+function fallPath(f, carved){
+  if (!carved){ const g = Math.max(0, Math.min(1, (f - 0.08) / 0.84)); return { cam: smooth(g), her: smooth(f), sp: 4 * g * (1 - g) }; }
+  const p = CARVE_CAM / (SHAFT_H + STRATA);
+  if (f < 0.3){ const u = f / 0.3; return { cam: p * smooth(u), her: p * smooth(u), sp: 4 * u * (1 - u) }; }
+  if (f < 0.7) return { cam: p, her: p, sp: 0 };
+  const u = (f - 0.7) / 0.3, q = p + (1 - p) * smooth(u);
+  return { cam: q, her: q, sp: 4 * u * (1 - u) };
+}
 function drawFall(){
-  const f = Math.max(0, Math.min(1, fall.t)), total = SHAFT_H + STRATA;
-  const g = Math.max(0, Math.min(1, (f - 0.08) / 0.84)), cam = total * smooth(g), top = BY - 6, d0 = fall.depth - 10;
+  const f = Math.max(0, Math.min(1, fall.t)), total = SHAFT_H + STRATA, cv = carvedAt(fall.depth), path = fallPath(f, !!cv);
+  const cam = total * path.cam, top = BY - 6, d0 = fall.depth - 10;
   ctx.save();
   ctx.beginPath(); ctx.rect(0, top, W, SHAFT_H); ctx.clip();
   drawWalls(cam, d0, fall.old.rocks, null);
@@ -855,14 +1068,26 @@ function drawFall(){
     }
   }
   drawWalls(cam - total, S.depth, rocks, null);
-  drawFloor({ holes: S.holes, enemies: S.enemies, gold: S.gold, relics: S.relics, shaft: S.shaft }, cam - total);
+  drawFloor({ holes: S.holes, enemies: S.enemies, gold: S.gold, relics: S.relics, tour: S.tour, side: S.side, sealed: sealed(), shaft: S.shaft }, cam - total);
   // her, up from the exit she left through the rock to the square she lands on, long with the speed of the drop
-  const a = center(fall.old.shaft.x, fall.old.shaft.y), b = center(S.princess.x, S.princess.y), e = smooth(f);
+  const a = center(fall.old.shaft.x, fall.old.shaft.y), b = center(S.princess.x, S.princess.y), e = path.her;
   const at = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - total - a.y) * e + cam };
-  drawToken(at, 'PR', true, 1, false, false, stretch(6 * g * (1 - g) / 1.5));
+  drawToken(at, 'PR', true, 1, false, false, stretch(path.sp));
   ctx.restore();
   ctx.strokeStyle = C.gold; ctx.lineWidth = 3; roundRect(BX-6, BY-6, COLS*TILE+12, ROWS*TILE+12, 9); ctx.stroke();
+  fall.carve = cv ? { t: cv, x: at.x, y: top - STRATA * 2.5 / 4 + cam } : null;
   return at;
+}
+// ⭐ The words in the rock, over her torch's dark: the band above hers as the drop holds, only while it is in the shaft.
+function drawCarving(){
+  if (!fall || !fall.carve) return;
+  const cv = fall.carve, top = BY - 6;
+  if (cv.y < top + 14 || cv.y > top + SHAFT_H - 14) return;
+  ctx.save(); ctx.font = 'bold 17px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(cv.t).width, x = Math.max(tw / 2 + 10, Math.min(W - tw / 2 - 10, cv.x));
+  ctx.fillStyle = 'rgba(20,12,4,0.9)'; ctx.fillText(cv.t, x - 1, cv.y - 1);
+  ctx.fillStyle = 'rgba(255,226,160,0.92)'; ctx.fillText(cv.t, x, cv.y);
+  ctx.restore();
 }
 function drawRings(){
   rings.forEach(r => {
@@ -872,20 +1097,27 @@ function drawRings(){
   });
   ctx.globalAlpha = 1;
 }
-function drawShaft(sh){
+// The exit: its swirl and ▲, or sealed, the swirl red and a padlock on it.
+function drawShaft(sh, shut){
   sh = sh || S.shaft;
-  const c = center(sh.x, sh.y), t = Date.now()/300;
+  const c = center(sh.x, sh.y), t = Date.now()/300, rgbs = shut ? '255,91,91' : '91,224,192';
   ctx.save(); ctx.translate(c.x, c.y);
   const rg = ctx.createRadialGradient(0, 0, 3, 0, 0, TILE*0.5);
-  rg.addColorStop(0, '#0a0a0a'); rg.addColorStop(0.6, '#06201c'); rg.addColorStop(1, 'rgba(91,224,192,0.12)');
+  rg.addColorStop(0, '#0a0a0a'); rg.addColorStop(0.6, shut ? '#200606' : '#06201c'); rg.addColorStop(1, 'rgba(' + rgbs + ',0.12)');
   ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, TILE*0.46, 0, Math.PI*2); ctx.fill();
   for (let i = 0; i < 3; i++){
     const rr = TILE*0.18 + i*7 + (Math.sin(t + i) * 2);
-    ctx.strokeStyle = 'rgba(91,224,192,' + (0.5 - i*0.12) + ')'; ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(' + rgbs + ',' + (0.5 - i*0.12) + ')'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(0, 0, rr, t*1.5 + i, t*1.5 + i + Math.PI*1.4); ctx.stroke();
   }
-  ctx.fillStyle = C.teal; ctx.font = 'bold 11px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.globalAlpha = 0.5 + 0.5*Math.sin(t*2); ctx.fillText('▼', 0, 0); ctx.globalAlpha = 1;
+  if (shut){
+    ctx.strokeStyle = C.gold; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, -2, 4.5, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = C.gold; ctx.fillRect(-6.5, -2, 13, 10);
+    ctx.fillStyle = '#200606'; ctx.fillRect(-1, 1, 2, 4);
+  } else {
+    ctx.fillStyle = C.teal; ctx.font = 'bold 11px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 0.5 + 0.5*Math.sin(t*2); ctx.fillText('▲', 0, 0); ctx.globalAlpha = 1;
+  }
   ctx.restore();
 }
 function drawNugget(c){
@@ -973,7 +1205,7 @@ function drawEntities(){
     const e = 1 - Math.pow(1 - enemyAnims.t, 2);
     const moving = new Set(enemyAnims.moves.map(m => m.e));
     enemyAnims.moves.forEach(m => {
-      const x = m.fc.x + (m.tc.x - m.fc.x) * e, y = m.fc.y + (m.tc.y - m.fc.y) * e;
+      const { x, y } = movedAt(m, e);
       drawToken({ x, y }, m.e.t, false, 1 + (m.attack ? 0.14 * Math.sin(enemyAnims.t * Math.PI) : 0), m.attack, false, stretch(1 - enemyAnims.t));
     });
     S.enemies.forEach(en => { if (!moving.has(en)) drawToken(center(en.x, en.y), en.t, false, 1, false, pawnBlocked(en), squash('foe:' + en.x + ',' + en.y)); });
@@ -1023,6 +1255,9 @@ function drawToken0(c, type, isPrincess, scaleIn, attacking, blocked){
     ctx.fillText('0', cx + TILE*0.30, cy - TILE*0.30); ctx.restore();
   } else if (type === 'P'){
     drawPawnHeading(cx, cy, !!attacking, blocked);
+  } else if (type === 'K'){
+    ctx.save(); ctx.strokeStyle = 'rgba(245,197,24,0.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, TILE*0.40, 0, Math.PI*2); ctx.stroke(); ctx.restore();
   }
 }
 // Pawns only ever march UP the screen and bite the two squares diagonally ahead — they
@@ -1084,6 +1319,8 @@ function drawTorch(L){
     ctx.strokeStyle = 'rgba(91,224,192,0.9)'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(sc.x, sc.y, TILE * 0.55, 0, Math.PI * 2); ctx.stroke();
   }
+  // ⭐ A TOUR'S SQUARES ARE LIT: they show through the dark
+  if (S.tour && !fall) drawTour(S.tour, S.holes, true);
   ctx.restore();
 }
 function drawHUD(){
@@ -1129,16 +1366,17 @@ function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w
 // A persistent ribbon along the bottom while Princess is walled off from the exit —
 // stays put after the toast fades, so the "you're boxed in" state is never missed.
 function drawTrapWarn(){
-  if (!S || S.dead || !S.trapped) return;
-  const msg = S.shovels > 0 ? '⚠ No hop reaches ▼  ·  arm 🪏 & fill a pit'
-                            : '⚠ No hop reaches ▼  ·  a cave-in is coming (−♥)';
+  if (!S || S.dead || (!S.trapped && !sealed())) return;
+  const msg = !S.trapped ? 'The exit is sealed — give the King check'
+            : S.shovels > 0 ? '⚠ No hop reaches ▲  ·  arm 🪏 & fill a pit'
+            : '⚠ No hop reaches ▲  ·  a cave-in is coming (−♥)';
   ctx.save();
   ctx.font = 'bold 12px Trebuchet MS';
   const tw = ctx.measureText(msg).width + 26, x = W/2 - tw/2, y = H - 26;
   const pulse = 0.5 + 0.5*Math.sin(Date.now()/220);
-  ctx.fillStyle = 'rgba(30,6,6,0.9)'; roundRect(x, y, tw, 22, 11); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,91,91,' + (0.55 + 0.4*pulse) + ')'; ctx.lineWidth = 2; roundRect(x, y, tw, 22, 11); ctx.stroke();
-  ctx.fillStyle = '#ff9a9a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = S.trapped ? 'rgba(30,6,6,0.9)' : 'rgba(30,22,6,0.9)'; roundRect(x, y, tw, 22, 11); ctx.fill();
+  ctx.strokeStyle = (S.trapped ? 'rgba(255,91,91,' : 'rgba(245,197,24,') + (0.55 + 0.4*pulse) + ')'; ctx.lineWidth = 2; roundRect(x, y, tw, 22, 11); ctx.stroke();
+  ctx.fillStyle = S.trapped ? '#ff9a9a' : '#ffe08a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(msg, W/2, y + 11);
   ctx.restore();
 }
@@ -1155,7 +1393,7 @@ function loop(now){
     dust = dust.filter(p => { p.x+=p.vx; p.y+=p.vy; p.vy+=0.15; p.life--; return p.life>0; });
     floaters = floaters.filter(f => { f.life--; return f.life>0; });
   }
-  if (fall){ if (!S) fall = null; else { fall.t += dt / FALL_SECS; if (fall.t >= 1) landFall(); } }
+  if (fall){ if (!S) fall = null; else { fall.t += dt / fallSecs(); if (fall.t >= 1) landFall(); } }
   for (const k in lands){ lands[k] += dt; if (lands[k] > 0.16) delete lands[k]; }
   rings = rings.filter(r => (r.life -= dt * 60) > 0);
   render(); requestAnimationFrame(loop);
@@ -1164,12 +1402,13 @@ function loop(now){
 // ---- Screens ----
 function bestLine(){ const s = loadBestScore(), d = loadBest(); return s || d ? 'best: ★ ' + s + ' · deepest: ' + d + 'm' : 'best: —'; }
 function hideScreens(){ ['menu-screen','over-screen','camp-screen'].forEach(id => document.getElementById(id).classList.add('hidden')); }
-function showMenu(){ S = null; document.getElementById('menu-btn').classList.add('hidden'); const sh = document.getElementById('shovel-btn'); if (sh) sh.classList.add('hidden'); hideScreens(); document.getElementById('best-line').textContent = bestLine(); document.getElementById('menu-screen').classList.remove('hidden'); }
+function showMenu(){ S = null; document.getElementById('menu-btn').classList.add('hidden'); const sh = document.getElementById('shovel-btn'); if (sh) sh.classList.add('hidden'); updateUndoBtn(); hideScreens(); document.getElementById('best-line').textContent = bestLine(); document.getElementById('menu-screen').classList.remove('hidden'); }
 function begin(){ initAudio(); if (actx.state==='suspended') actx.resume(); hideScreens(); document.getElementById('menu-btn').classList.remove('hidden'); newGame(); }
 
 function showCamp(){
   S = null; document.getElementById('menu-btn').classList.add('hidden');
   const sh = document.getElementById('shovel-btn'); if (sh) sh.classList.add('hidden');
+  updateUndoBtn();
   const camp = loadCamp();
   let html = '<div class="eyebrow">Back on the surface</div><div class="big-title" style="font-size:24px;">SURFACE CAMP</div>'
     + '<div class="blurb">Gold you carry out of the mine is banked here. Spend it on gear that lasts every run.<br>'
@@ -1255,12 +1494,13 @@ document.getElementById('over-menu').addEventListener('click', showMenu);
 document.getElementById('menu-btn').addEventListener('click', showMenu);
 function toggleShovel(){ if (S && !S.dead && S.shovels > 0){ S.shovelArmed = !S.shovelArmed; updateShovelBtn(); } }
 document.getElementById('shovel-btn').addEventListener('click', toggleShovel);
-// SPACE arms/disarms the shovel (then tap a caved-in pit to fill it back in).
+document.getElementById('undo-btn').addEventListener('click', () => useHourglass(false));
+// SPACE arms/disarms the shovel (then tap a caved-in pit to fill it back in); U turns the hourglass.
 window.addEventListener('keydown', e => {
   if (e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar'){
     e.preventDefault();
     toggleShovel();
-  }
+  } else if (e.code === 'KeyU') useHourglass(false);
 });
 document.getElementById('snd-toggle').addEventListener('click', () => { sndOn = !sndOn; if (master) master.gain.value = sndOn?0.8:0; document.getElementById('snd-toggle').textContent = sndOn?'🔊 Sound: On':'🔇 Sound: Off'; });
 

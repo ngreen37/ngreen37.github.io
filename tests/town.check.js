@@ -7759,16 +7759,20 @@ const server = http.createServer((req, res) => {
              && mnF('_descend').includes('score += B.PTS_DESCEND + speed + (B.PTS_HARDWAY if hardway else 0)') && smPage.includes('S.score += PTS_DESCEND + speed + (hardway ? PTS_HARDWAY : 0);')
              && mnF('_descend').includes('var hardway := floor_hops >= B.HARDWAY_HOPS and not floor_shovel') && smPage.includes('const hardway = (S.floorHops >= HARDWAY_HOPS && !S.floorShovel);')
              && mnF('torch_radius').includes('var base := 3.5 - float(depth) / 110.0') && smPage.includes('let base = 3.5 - S.depth / 110;')
-             && mnF('_foes_turn').includes('if str(e["t"]) == "P" and int(e["y"]) + 1 >= B.ROWS:') && smPage.includes("if (e.t === 'P' && e.y + 1 >= ROWS){ e.dead = true; return; }")
+             && /if str\(e\["t"\]\) == "P" and int\(e\["y"\]\) \+ 1 >= B\.ROWS:\s*\n\t+e\["dead"\] = true[^\n]*\n\t+_promote\(e\)/.test(mnF('_foes_turn'))
+             && smPage.includes("if (e.t === 'P' && e.y + 1 >= ROWS){ e.dead = true; promote(e); return; }")
              && /if knight_moves\(princess\.x, princess\.y\)\.is_empty\(\):\s*\n\t\tholes = \{\}\s*\n\t\thp = maxi\(0, hp - 1\)/.test(mnF('_finish_foes')),
-            '⭐ …and the Sand Mine\'s rules are the room\'s: a pawn bites only diagonally down and is pinned by her standing in its way, every piece goes for her or the free square nearest her, a floor\'s count and Subject Zero\'s odds, a relic\'s odds, the streak\'s bonus, the shaft\'s pay and THE HARD WAY, the torch closing with depth, the pawns that march off the bottom, and the sand that caves in when she has no hop left');
+            '⭐ …and the Sand Mine\'s rules are the room\'s: a pawn bites only diagonally down and is pinned by her standing in its way, every piece goes for her or the free square nearest her, a floor\'s count and Subject Zero\'s odds, a relic\'s odds, the streak\'s bonus, the shaft\'s pay and THE HARD WAY, the torch closing with depth, the pawns that march off the top to wait on the next floor as queens, and the sand that caves in when she has no hop left');
           /* ⚠ ONLY THE PAGE'S MARKUP: a bare <[^>]+> eats the code's "S.hp < S.maxhp" up to the next > (three words lost). */
           const smText = smPage.replace(/<\/?(?:b|i|em|strong|span|small|br)\b[^>]*>/g, '');
           const smWords = ['SAND MINE DEPTHS', 'DESCEND', 'SURFACE CAMP', 'DOWN IN THE DARK', 'DESCEND AGAIN', 'The mine keeps what it takes.', 'A new best score!',
             'saved at camp.', 'Gold you carry out of the mine is banked here. Spend it on gear that lasts every run.', 'Something else is down here. It moves like you.',
             'CAPTURE STREAK ×', 'Streak bonus — patched up! +♥', 'SUBJECT ZERO captured — it drops something.', 'RELIC · Long Reach — bigger L-leaps for 3 floors',
-            'RELIC · Lantern Oil — the dark pulls back for 4 floors', 'RELIC · Ration — patched up', 'The sand caves in!', 'Path reopened — the exit ▼ is reachable again',
-            'HIDDEN CHAMBER — fragment recovered: SUBJECT ZERO', 'THE HARD WAY +', 'No hop reaches the exit ▼', 'with no shovel, the sand must cave in (costs ♥)',
+            'RELIC · Lantern Oil — the dark pulls back for 4 floors', 'RELIC · Ration — patched up', 'The sand caves in!', 'Path reopened — the exit ▲ is reachable again',
+            'HIDDEN CHAMBER — fragment recovered: SUBJECT ZERO', 'THE HARD WAY +', 'No hop reaches the exit ▲', 'with no shovel, the sand must cave in (costs ♥)',
+            'FORK +', 'CHECK +', 'CHECK! The exit opens', 'CHECKMATE +', 'CHECKMATE — the King falls', 'The exit is sealed — give the King check',
+            'QUEEN ▲', 'A pawn got through — a queen waits on the next floor', "KNIGHT'S TOUR", 'SIDE ROOM', 'RELIC · Hourglass — press U (or tap ',
+            ') to undo a hop', 'The hourglass turns — that hop never happened', 'reopening a path to the exit ▲.',
             'a cave-in is coming (−♥)', 'STREAK ×', ' · deepest: ', 'The sand caves in behind every hop — and the pieces below answer the moment you land.',
             'Land on a piece to capture it for points; chain captures without a scratch for a streak bonus.',
             'Fast floors pay extra — and so does THE HARD WAY: 8+ hops to the exit, no shovel.'];
@@ -7902,9 +7906,51 @@ const server = http.createServer((req, res) => {
                && /_outside\(get_viewport\(\)\.get_visible_rect\(\), rim\)/.test(mnF2('_paint_fall')),
               '⭐⭐ THE SAND MINE AS A REAL DESCENT  (his 11-03, the third): the exit takes her up through the rock to the next floor, and the drop is only drawn: that floor is in play the moment she lands in the exit, a press ends the drop, its clock starts when she is down (probed: under 0.4 s run, not the drop\'s 0.65), no drop with Motion: Reduced, and nothing it moves is drawn past the shaft');
             ok(/_paint_board\(old, cam, false\)/.test(mnF2('_paint_fall')) && /_paint_board\(_floor_live\(\), cam - total, false\)/.test(mnF2('_paint_fall'))
-               && /lerp\(_center\(princess\) - Vector2\(0\.0, total\), _smooth\(f\)\) \+ Vector2\(0\.0, cam\)/.test(mnF2('_paint_fall'))
+               && /lerp\(_center\(princess\) - Vector2\(0\.0, total\), path\.y\) \+ Vector2\(0\.0, cam\)/.test(mnF2('_paint_fall'))
                && smPage.includes('drawFloor(fall.old, cam);') && smPage.includes('shaft: S.shaft }, cam - total);'),
               '⭐ …and the drop PANS UP, the page and the game alike  (his 12-27: "have sand mines pan the opposite direction when moving to next level"): the floor she leaves sinks away, the next comes down to meet her, and she rises out of the exit into it');
+            /* ⭐ HIS 12-27 LIST (his: "yes change the exit to ▲ on both.  Then do number 1, 2, 3, 4, and 5 …  Also do number 7 and 9") */
+            const smChk = fs.readFileSync(path.join(ROOT, 'tests/sandmine.check.js'), 'utf8');
+            const ukPage = (((/\nconst UNDO_KEYS = \[([^\]]*)\];/.exec(smPage) || [])[1] || '').match(/'[^']*'/g) || []).map((k) => k.slice(1, -1).replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()));
+            const ukGame = (((/\nconst UNDO_KEYS := \[([^\]]*)\]/.exec(mnT) || [])[1] || '').match(/"[^"]*"/g) || []).map((k) => k.slice(1, -1));
+            const ukSame = ukPage.length > 8 && ukPage.join() === ukGame.join();
+            ok(ukSame
+               && smPage.includes('if (f >= KING_FLOOR && (f === KING_FLOOR || rnd() < 0.5)){') && mnF2('new_floor').includes('if f >= B.KING_FLOOR and (f == B.KING_FLOOR or rng.randf() < 0.5):')
+               && smPage.includes('!(shut && a === S.shaft.x && b === S.shaft.y)') && mnF2('knight_moves').includes('not (shut and a == shaft)')
+               && smPage.includes('const d = Math.max(Math.abs(c.x - S.shaft.x), Math.abs(c.y - S.shaft.y));\n      if (d < sd){ sd = d; step = c; }')
+               && /var dk := maxi\(absi\(w\.x - shaft\.x\), absi\(w\.y - shaft\.y\)\)\s*\n\t+if dk < sd:/.test(mnF2('_choose'))
+               && smPage.includes("if (e.t === 'K' && !c && kingChecked(e)){ e.dead = true; mated = e; return; }") && mnF2('_foes_turn').includes('if str(e["t"]) == "K" and c == null and _king_checked(e):')
+               && smPage.includes('if (S.sealed){ S.sealed = false; S.score += PTS_CHECK;') && /if sealed:\s*\n\t+sealed = false\s*\n\t+score \+= B\.PTS_CHECK/.test(mnF2('_fork_and_check'))
+               && smPage.includes('S.score += PTS_MATE;') && mnF2('_foes_turn').includes('score += B.PTS_MATE')
+               && smPage.includes('const pts = PTS_FORK * (hit.length - 1);') && mnF2('_fork_and_check').includes('var pts := B.PTS_FORK * (hit.size() - 1)')
+               && smPage.includes('if (S.promote.length >= 2) return;') && /if promote\.size\(\) >= 2:\s*\n\t\treturn/.test(mnF2('_promote'))
+               && smPage.includes('if (f >= TOUR_FLOOR && rnd() < 0.15){') && mnF2('new_floor').includes('if f >= B.TOUR_FLOOR and rng.randf() < 0.15:')
+               && smPage.includes('if (S.depth === SIDE_DEPTH){') && smPage.includes('if (!taken.has(key(0, wy))) doors.push({ x: 0, y: wy });')
+               && mnF2('new_floor').includes('if depth == B.SIDE_DEPTH:') && mnF2('new_floor').includes('if not taken.has(Vector2i(0, wy)):')
+               && (smPage.match(/if \(S\.hp <= 0\)\{ if \(!useHourglass\(true\)\) gameOver\(\); return; \}/g) || []).length === 2
+               && (mnF2('_finish_foes').match(/if not use_hourglass\(true\):\s*\n\t+_game_over\(\)/g) || []).length === 2
+               && smPage.includes("} else if (e.code === 'KeyU') useHourglass(false);") && mnF2('_take').includes('if once and ((k != null and k.keycode == KEY_U) or Pad.hit(event, Pad.LEFT)):')
+               && smPage.includes('function fallSecs(){ return fall && carvedAt(fall.depth) ? CARVE_SECS : FALL_SECS; }')
+               && mnF2('_fall_secs').includes('return CARVE_SECS if not _fall.is_empty() and _carved_at(int(_fall["depth"])) != "" else FALL_SECS')
+               && smPage.includes('const CARVE_CAM = SHAFT_H / 2 + STRATA * 1.5 / 4;') && mnT.includes('const CARVE_CAM := SHAFT_H / 2.0 + STRATA * 1.5 / 4.0')
+               && smPage.includes('if (f < 0.7) return { cam: p, her: p, sp: 0 };') && /if f < 0\.7:\s*\n\t\treturn Vector3\(p, p, 0\.0\)/.test(mnF2('_fall_path'))
+               && /for c in B\.CARVED:/.test(mnF2('_carved_at'))
+               && smPage.includes('while (floaters.some(f => f.life === f.max && Math.abs(f.x - p.x) < TILE / 2 && Math.abs(f.y - y) < 16)) y -= 18;')
+               && /absf\(q\.x - p\.x\) < B\.TILE \/ 2\.0 and absf\(q\.y - p\.y\) < 16\.0\):\s*\n\t\tp\.y -= 18\.0/.test(mnF2('_floater'))
+               && ['mineking', 'minefork', 'minetour', 'minehourglass', 'minecarve'].every((c) => new RegExp('^[^#\\n]*\\b' + c + '\\b', 'm').test(suiteT))
+               && /minefloor:11;mineis:sealed:false;mineis:king:0;minefloor:12;mineis:sealed:true;mineis:king:1;/.test(bcCase('mineking'))
+               && /minehop:5,4;mineis:sealed:false;mineis:score:5;mineis:enemy:3,6:K;/.test(bcCase('mineking')) && /minehop:5,5;mineis:score:30;mineis:enemies:0;/.test(bcCase('mineking'))
+               && /minehop:2,2;mineis:hp:2;mineis:enemy:3,2:K/.test(bcCase('mineking'))
+               && /minehop:5,4;mineis:score:5;mineis:gold_run:0;[^"]*minehop:5,4;mineis:score:10;[^"]*minehop:5,4;mineis:score:0;/.test(bcCase('minefork'))
+               && /mineis:promote:\[1, 6\];[^"]*mineis:floor_n:2;mineis:queens:1,6;/.test(bcCase('minefork'))
+               && /mineis:lit:5;mineis:toast:RELIC;mineis:stack:2\/2;minefloor:7;mineis:side:none;minefloor:8;mineis:side:shut;/.test(bcCase('minetour'))
+               && /minehop:0,2;mineis:side:open;mineis:score:15;mineis:gold_run:15;mineis:toast:RELIC;mineis:stack:3\/3/.test(bcCase('minetour'))
+               && /minebtn:hourglass;mineis:princess:2,2;mineis:hourglasses:1;minehop:4,3;[^"]*key:u;mineis:princess:2,2;mineis:hourglasses:0;/.test(bcCase('minehourglass'))
+               && /minehop:2,2;mineis:dead:false;mineis:hp:1;mineis:princess:1,0;[^"]*joy:x;mineis:princess:1,0;[^"]*minehop:2,2;mineis:dead:true/.test(bcCase('minehourglass'))
+               && /mineis:depth:40;mineis:carve:X was here;[^"]*num:MineTable:_fall:>0;wait:60;num:MineTable:_fall:=0;[^"]*mineis:depth:50;mineis:carve:-;wait:30;num:MineTable:_fall:=0/.test(bcCase('minecarve'))
+               && /the King strikes her beside it, and holds its square/.test(smChk) && /floaters born on one square in one tick stack/.test(smChk),
+              '⭐⭐ HIS 12-27 LIST, THE PAGE AND THE GAME ALIKE  (his 12-27: "yes change the exit to ▲ on both.  Then do number 1, 2, 3, 4, and 5 …  Also do number 7 and 9"): from floor 12 a King beside the exit seals it, the first check opens it (+5) and the King steps to the free square nearest the exit she does not attack, or is mated (+25); a fork pays 5 a piece past the first; a pawn off the top waits on the next floor as a queen, two at most; a tour from floor 3; at 80m boot prints to a door in the west wall; the hourglass undoes a hop by U or the pad\'s X, and turns by itself on a hop that would end her; the drop into his words holds by them; floaters born on one square at once stack; and the suite plays each',
+              ukSame ? 'the same undo keys, both sides' : 'the undo keys differ: ' + ukPage.join() + ' | ' + ukGame.join());
             ok(/_paint_board\(_floor_live\(\), 0\.0, true\)\s*\n\t\t\t_paint_shadows\(light\)\s*\n\t\t\t_paint_pieces\(\)/.test(mnF2('_paint'))
                && mnT.includes('_radial([0.0, 0.32, ' + stopAt + ', 1.0]')
                && /var dark := Color\(0\.016, 0\.012, 0\.004, minf\(0\.93, 0\.30 \+ float\(depth\) \/ 240\.0\)\)/.test(mnF2('_paint_light'))
@@ -7949,7 +7995,7 @@ const server = http.createServer((req, res) => {
             const pageN = (src, name) => +((new RegExp('\\b' + name + ' = ([\\d.]+)[,;]').exec(src) || [])[1]);
             const gameN = (src, name) => +((new RegExp('const ' + name + ' := ([\\d.]+)').exec(src) || [])[1]);
             const viewOff = ['PULSE', 'LEAN_MIN', 'LEAN_SPAN', 'LEAN_FEVER', 'FOCAL'].filter((n) => !(pageN(nrPage, n) > 0 && pageN(nrPage, n) === gameN(nrT, n)))
-              .concat(['FALL_SECS', 'STRATA'].filter((n) => !(pageN(smPage, n) > 0 && pageN(smPage, n) === gameN(mnT, n))));
+              .concat(['FALL_SECS', 'CARVE_SECS', 'STRATA'].filter((n) => !(pageN(smPage, n) > 0 && pageN(smPage, n) === gameN(mnT, n))));
             const pkgT = fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8');
             const gamesRun = ((/"test:games": "([^"]*)"/.exec(pkgT) || [])[1] || '');
             ok(viewOff.length === 0

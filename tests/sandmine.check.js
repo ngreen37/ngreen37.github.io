@@ -145,7 +145,7 @@ window.__t = {
     await page.evaluate(c => window.__t.hop(c.x, c.y), d1);
     await sleep(500);
     const b1 = await G();
-    ok(b1.floor === d1.floor + 1, 'hopping onto the exit ▼ descends a floor  [' + d1.floor + '->' + b1.floor + ']');
+    ok(b1.floor === d1.floor + 1, 'hopping onto the exit ▲ takes her to the next floor  [' + d1.floor + '->' + b1.floor + ']');
     ok(b1.score === d1.score + 35,
        'THE HARD WAY: 8 hops + no shovel pays +10 descent +25 bonus  [' + d1.score + '->' + b1.score + ']');
 
@@ -309,6 +309,182 @@ window.__t = {
       return arcs.some((a) => Math.abs(a[0] - sc.x) < 0.5 && Math.abs(a[1] - sc.y) < 0.5 && Math.abs(a[2] - TILE * 0.55) < 0.01);
     });
     ok(ring, 'with Argus at her side, the way down is ringed through the dark');
+
+    /* ⭐ HIS 12-27 LIST: the exit ▲, the King who holds it, a fork, a pawn's queen, a tour, the side room, the hourglass, his words */
+    await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+    await page.evaluate(() => { partner = ''; newGame(); });
+    const put = (o) => page.evaluate((o) => {
+      S.princess = { x: o.p[0], y: o.p[1] }; S.shaft = { x: o.sh[0], y: o.sh[1] };
+      S.enemies = (o.en || []).map((e) => ({ t: e[0], x: e[1], y: e[2] })); S.holes = new Set((o.holes || []).map((h) => h[0] + ',' + h[1]));
+      S.gold = []; S.relics = o.relics || []; S.tour = o.tour || null; S.side = o.side || null; S.sealed = !!o.sealed; S.promote = [];
+      S.hp = o.hp || 3; S.hourglasses = o.hg || 0; S.undo = null; S.reachFloors = 0; S.phase = 'await'; fall = null;
+      S.floorStart = Date.now(); computeThreats(); S.trapped = false; updateTrapped(); updateShovelBtn();
+      return { score: S.score, gold: S.goldRun };
+    }, o);
+    const hopTo = async (x, y) => {
+      await page.evaluate((x, y) => tryHop({ x, y }), x, y);
+      await page.waitForFunction(() => S.dead || (S.phase === 'await' && !anim && !enemyAnims), { timeout: 4000 });
+    };
+    const spoken = (fn) => page.evaluate((src) => {
+      const said = [], was = ctx.fillText;
+      ctx.fillText = function (t) { said.push(String(t)); return was.apply(this, arguments); };
+      try { (0, eval)(src)(); } finally { ctx.fillText = was; }
+      return said;
+    }, '(' + fn + ')');
+    const mark = [await spoken(() => drawShaft({ x: 3, y: 7 }, false)), await spoken(() => drawShaft({ x: 3, y: 7 }, true))];
+    ok(mark[0].includes('▲') && !mark[1].includes('▲'), 'the exit is marked ▲, the way she goes, and a sealed one is locked instead  [' + JSON.stringify(mark) + ']');
+
+    const kings = await page.evaluate(() => {
+      const o = { before: 0, on12: 0, beside: 0, sealed: 0, runs: 40 };
+      for (let i = 0; i < o.runs; i++){ S.floor = 11; newFloor(); if (S.enemies.some((e) => e.t === 'K') || sealed()) o.before++; }
+      for (let i = 0; i < o.runs; i++){
+        S.floor = 12; newFloor();
+        const k = S.enemies.filter((e) => e.t === 'K');
+        if (k.length === 1) o.on12++;
+        if (k.length === 1 && Math.max(Math.abs(k[0].x - S.shaft.x), Math.abs(k[0].y - S.shaft.y)) === 1) o.beside++;
+        if (sealed()) o.sealed++;
+      }
+      S.floor = 1; newFloor();
+      return o;
+    });
+    ok(kings.before === 0 && kings.on12 === kings.runs && kings.beside === kings.runs && kings.sealed === kings.runs,
+       'from floor 12 a King stands beside the exit and seals it, and on no floor before  [' + JSON.stringify(kings) + ']');
+    await put({ p: [3, 5], sh: [4, 7], en: [['K', 5, 7]], sealed: true });
+    const shut = await page.evaluate(() => ({ legal: knightMoves(3, 5).some((m) => m.x === 4 && m.y === 7), floor: S.floor }));
+    const ribbon = await spoken(() => drawTrapWarn());
+    await hopTo(4, 7);
+    const shut2 = await page.evaluate(() => ({ floor: S.floor, at: S.princess }));
+    ok(!shut.legal && shut2.floor === shut.floor && shut2.at.x === 3 && shut2.at.y === 5 && ribbon.includes('The exit is sealed — give the King check'),
+       'while the King holds it, the exit is no landing, and the ribbon says what opens it  [' + JSON.stringify([shut, shut2, ribbon]) + ']');
+    const c0 = await put({ p: [3, 3], sh: [4, 7], en: [['K', 4, 6]], sealed: true });
+    await hopTo(5, 4);
+    const chk = await page.evaluate(() => ({ sealed: sealed(), king: S.enemies.find((e) => e.t === 'K'), score: S.score, toast: toast.text,
+      open: knightMoves(3, 5).some((m) => m.x === 4 && m.y === 7) }));
+    ok(chk.score === c0.score + 5 && !chk.sealed && chk.open && chk.toast === 'CHECK! The exit opens' && chk.king && chk.king.x === 3 && chk.king.y === 6,
+       'a hop that gives the King check opens the exit (+5), and the King steps off to the free square nearest it she does not attack  [' + JSON.stringify(chk) + ']');
+    const m0 = await put({ p: [3, 4], sh: [7, 7], en: [['K', 6, 7]], holes: [[5, 7], [5, 6], [6, 6]], sealed: true });
+    await hopTo(5, 5);
+    const mate = await page.evaluate(() => ({ score: S.score, kings: S.enemies.filter((e) => e.t === 'K').length, sealed: sealed(), toast: toast.text }));
+    ok(mate.score === m0.score + 30 && mate.kings === 0 && !mate.sealed && mate.toast === 'CHECKMATE — the King falls',
+       'checkmate: in check with nowhere to step she does not attack, the King falls (+25, on the check\'s +5)  [' + JSON.stringify(mate) + ']');
+    await put({ p: [1, 0], sh: [4, 7], en: [['K', 3, 2]], sealed: true });
+    await hopTo(2, 2);
+    const strike = await page.evaluate(() => ({ hp: S.hp, king: S.enemies.find((e) => e.t === 'K') }));
+    ok(strike.hp === 2 && strike.king && strike.king.x === 3 && strike.king.y === 2, 'the King strikes her beside it, and holds its square  [' + JSON.stringify(strike) + ']');
+
+    const fk = [];
+    for (const en of [[['R', 7, 5], ['B', 6, 2]], [['R', 7, 5], ['B', 6, 2], ['P', 3, 5]], [['R', 7, 5]]]) {
+      const b0 = await put({ p: [3, 3], sh: [0, 7], en });
+      await hopTo(5, 4);
+      fk.push(await page.evaluate((b0) => (S.score - b0.score) + '/' + (S.goldRun - b0.gold), b0));
+    }
+    ok(fk.join(' ') === '5/0 10/0 0/0', 'a fork: a landing that attacks two pieces pays +5, three +10, one nothing, in points and not gold  [' + fk.join(' ') + ']');
+
+    await put({ p: [0, 0], sh: [6, 6], en: [['P', 2, 7], ['P', 5, 7], ['P', 7, 7]] });
+    await hopTo(1, 2);
+    const queens = await page.evaluate(() => {
+      const was = S.promote.join(), left = S.enemies.length;
+      S.floor = 2; newFloor();
+      const q = S.enemies.filter((e) => e.t === 'Q').map((e) => [e.x, e.y]);
+      S.floor = 1; newFloor();
+      return { was, left, q };
+    });
+    ok(queens.left === 0 && queens.was === '2,5' && queens.q.length === 2 && queens.q[0][0] === 2 && queens.q[1][0] === 5 && queens.q.every((q) => q[1] >= 6),
+       'pawns that march off the top wait on the next floor as queens, in their files by the exit, two a floor at most  [' + JSON.stringify(queens) + ']');
+
+    const tours = await page.evaluate(() => {
+      const o = { early: 0, tours: 0, bad: 0 }, kn = (a, b) => Math.abs(a.x - b.x) * Math.abs(a.y - b.y) === 2;
+      for (let i = 0; i < 200; i++){ S.floor = 2; newFloor(); if (S.tour) o.early++; }
+      for (let i = 0; i < 300; i++){
+        S.floor = 3 + (i % 6); newFloor();
+        if (!S.tour) continue;
+        o.tours++;
+        const q = S.tour.sq, on = (p, r) => p.x === r.x && p.y === r.y;
+        if (q.length !== 5 || q.some((p, j) => p.y < 1 || (j && !kn(q[j - 1], p)) || on(p, S.shaft) || on(p, S.princess) || q.findIndex((r) => on(p, r)) !== j
+            || S.enemies.some((e) => on(p, e)) || S.gold.some((g) => on(p, g)) || S.relics.some((r) => on(p, r)))) o.bad++;
+      }
+      S.floor = 1; newFloor();
+      return o;
+    });
+    ok(tours.early === 0 && tours.tours > 10 && tours.bad === 0,
+       'a tour room comes from floor 3 on: five squares a knight\'s path apart, clear of the exit, her, every piece and the gold  [' + JSON.stringify(tours) + ']');
+    await page.evaluate(() => { window.__relics = []; window.__applyRelic = window.applyRelic; window.applyRelic = (t) => window.__relics.push(t); });
+    await put({ p: [1, 0], sh: [7, 7], tour: { sq: [{ x: 2, y: 2 }, { x: 4, y: 3 }, { x: 3, y: 5 }, { x: 5, y: 6 }, { x: 7, y: 5 }], lit: [] } });
+    const lit = [];
+    for (const [x, y] of [[2, 2], [4, 3], [3, 5], [5, 6], [7, 5]]) { await hopTo(x, y); lit.push(await page.evaluate(() => S.tour.lit.length + ':' + window.__relics.length)); }
+    ok(lit.join(' ') === '1:0 2:0 3:0 4:0 5:1', 'a tour: each square lights as she lands on it, and the fifth gives a relic  [' + lit.join(' ') + ']');
+
+    const sides = await page.evaluate(() => {
+      const o = { other: 0, at80: 0, good: 0 };
+      for (let i = 0; i < 40; i++){ S.depth = 70 + 20 * (i % 2); S.floor = S.depth / 10; newFloor(); if (S.side) o.other++; }
+      for (let i = 0; i < 60; i++){
+        S.depth = 80; S.floor = 8; newFloor();
+        if (!S.side) continue;
+        o.at80++;
+        const s = S.side, last = s.prints[s.prints.length - 1];
+        if (s.x === 0 && s.y >= 2 && s.y <= 5 && !s.open && s.prints[0].x === S.princess.x && s.prints[0].y === 1
+            && Math.max(Math.abs(last.x - s.x), Math.abs(last.y - s.y)) === 1 && !S.enemies.some((e) => e.x === s.x && e.y === s.y)
+            && !(S.tour && S.tour.sq.some((p) => p.x === s.x && p.y === s.y))) o.good++;
+      }
+      S.depth = 10; S.floor = 1; newFloor();
+      return o;
+    });
+    ok(sides.other === 0 && sides.at80 === 60 && sides.good === 60, 'the 80m floor, and no other, has boot prints from her to a shut door in the west wall (the gauge is down the east)  [' + JSON.stringify(sides) + ']');
+    const d0 = await put({ p: [2, 1], sh: [7, 7], side: { x: 0, y: 2, open: false, prints: [{ x: 1, y: 1 }] } });
+    await page.evaluate(() => { window.__relics = []; });
+    await hopTo(0, 2);
+    const door = await page.evaluate((d0) => ({ open: S.side.open, relics: window.__relics.length, score: S.score - d0.score, gold: S.goldRun - d0.gold }), d0);
+    await page.evaluate(() => { window.applyRelic = window.__applyRelic; });
+    ok(door.open && door.relics === 1 && door.score === 15 && door.gold === 15, 'she lands on its door: the side room opens, with +15 gold and a relic  [' + JSON.stringify(door) + ']');
+    await put({ p: [2, 1], sh: [7, 7], side: { x: 0, y: 2, open: false, prints: [{ x: 1, y: 1 }] } });
+    await page.evaluate(() => { floaters = []; });
+    await hopTo(0, 2);
+    const stack = await page.evaluate(() => {
+      const ys = floaters.filter((f) => f.txt === 'SIDE ROOM' || f.txt === '⛏ +15' || f.txt.startsWith('✦')).map((f) => f.y).sort((a, b) => a - b);
+      const two = []; floaters = []; floater('A', { x: 100, y: 200 }); floater('B', { x: 100, y: 200 }); floater('C', { x: 150, y: 200 });
+      floaters.forEach((f) => two.push(f.y)); floaters = [];
+      return { ys, two };
+    });
+    ok(stack.ys.length === 3 && stack.ys[1] - stack.ys[0] >= 16 && stack.ys[2] - stack.ys[1] >= 16 && stack.two.join() === '190,172,190',
+       'floaters born on one square in one tick stack, the next square\'s not: the side room\'s name, its +15 and its relic apart  [' + JSON.stringify(stack) + ']');
+
+    const words = await page.evaluate(() => {
+      const out = [], was = ctx.fillText, keep = fall;
+      const said = [];
+      ctx.fillText = function (t) { said.push(String(t)); return was.apply(this, arguments); };
+      try {
+        for (const d of [40, 50, 90, 120]){
+          said.length = 0;
+          fall = { t: 0.5, old: { holes: new Set(), enemies: [], gold: [], relics: [], shaft: { x: 3, y: 7 }, rocks }, depth: d };
+          render();
+          out.push(d + ':' + (CARVED.find((c) => said.includes(c.t)) || { t: '-' }).t + ':' + fallSecs());
+        }
+      } finally { ctx.fillText = was; fall = keep; }
+      const a = fallPath(0.35, true), b = fallPath(0.65, true);
+      return { out, held: a.cam === b.cam && a.her === b.her };
+    });
+    ok(words.out.join(' | ') === "40:X was here:1.6 | 50:-:0.65 | 90:Beware!:1.6 | 120:The enemy's gate is down:1.6" && words.held,
+       'his words in the rock: the drop into 40m, 90m and 120m holds beside them, and no other  [' + words.out.join(' | ') + ']');
+
+    await put({ p: [1, 0], sh: [7, 7], relics: [{ x: 2, y: 2, type: 'hourglass' }] });
+    await hopTo(2, 2);
+    const found = await page.evaluate(() => { const b = document.getElementById('undo-btn'); return { n: S.hourglasses, used: useHourglass(false), shown: !b.classList.contains('hidden'), off: b.disabled }; });
+    ok(found.n === 1 && !found.used && found.shown && found.off, 'the hourglass: found, it cannot undo the hop that found it  [' + JSON.stringify(found) + ']');
+    const pre = await page.evaluate(() => ({ p: S.princess.x + ',' + S.princess.y, holes: [...S.holes].sort().join(' '), score: S.score }));
+    await hopTo(4, 3);
+    await page.focus('#canvas'); await page.keyboard.press('KeyU'); await sleep(80);
+    const back = await page.evaluate(() => ({ p: S.princess.x + ',' + S.princess.y, holes: [...S.holes].sort().join(' '), score: S.score, n: S.hourglasses,
+      shown: !document.getElementById('undo-btn').classList.contains('hidden') }));
+    ok(back.p === pre.p && back.holes === pre.holes && back.score === pre.score && back.n === 0 && !back.shown,
+       '…and U undoes her next hop, the pit she left filled in again, and it is spent  [' + JSON.stringify([pre, back]) + ']');
+    await put({ p: [1, 0], sh: [7, 7], en: [['R', 2, 7]], hp: 1, hg: 1 });
+    await hopTo(2, 2);
+    const saved = await page.evaluate(() => ({ dead: S.dead, hp: S.hp, p: S.princess.x + ',' + S.princess.y, n: S.hourglasses, en: S.enemies.map((e) => e.t + e.x + e.y).join() }));
+    ok(!saved.dead && saved.hp === 1 && saved.p === '1,0' && saved.n === 0 && saved.en === 'R27',
+       'a hop that would end her turns the hourglass by itself: she is back, and so is the rook  [' + JSON.stringify(saved) + ']');
+    await put({ p: [1, 0], sh: [7, 7], en: [['R', 2, 7]], hp: 1 });
+    await hopTo(2, 2);
+    ok(await page.evaluate(() => S.dead), '…and with none, the same hop ends the run');
   });
 
   process.exit(report('Sand Mine Depths v3.0', results, errors) ? 0 : 1);
