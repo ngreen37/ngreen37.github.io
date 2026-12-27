@@ -71,8 +71,9 @@ const XMAS = [['home', 6, 44], ['snow-arcade', 6, 66], ['snow-mcpuppy', 6, 66], 
 const SANDMINE = [['sandmine', ['descend', -15], ['exit3', 36]], ['home', 6, 45], ['tables-mid', ['midtake', -45], 105], ['mcpuppy', 6, 63]];
 const BLOG = [['blog', 6, 180], ['blog-post', 6, 150], ['home', 6, 45], ['tables-mid', ['midtake', -45], 105], ['mcpuppy', 6, 63]];
 // the siege's title card, then its road from the frame it shows (the map screen between them is cut) to the second wave's banner;
-// Tabiya's library 0.4 s before its board paints; the dungeon to two seconds past its relic
-const GAMES = [['siege', 6, 18], ['siege', ['road', 0], ['wave2', 24]], ['tabiya', ['review', -12], 170], ['dungeon', ['enter', -15], ['relic', 60]]];
+// Tabiya's library 0.4 s before its board paints; the dungeon to Princess on floor 2's stairs, the frame before its relic screen
+// ⚠ held there for his voice (12-27, talk-1: his last word ends at 23.15 s): cut shorter and the first knock ducks under it
+const GAMES = [['siege', 6, 18], ['siege', ['road', 0], ['wave2', 24]], ['tabiya', ['review', -12], 170], ['dungeon', ['enter', -15], ['relic', 88]]];
 // Each Short's board (tests/history.js) and where its picture is cut [up to a, from b], in seconds of the pace that pins history.gd's clock.
 // ⚠ full: the hook holds `open` s, then the set unbuilds (cut there); King7 falls and turns (cut); the set grows back from `end` s,
 // its KING and file labels gone 0.25 s after (the outro is kept from there). checker: Checker_0 stays until Checker_2 falls at drops[1]
