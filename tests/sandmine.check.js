@@ -180,7 +180,7 @@ window.__t = {
     await page.evaluate(() => window.__t.hop(5, 7));
     await sleep(480);
     const mid = await page.evaluate(() => ({ falling: !!fall, floor: S.floor }));
-    ok(mid.falling && mid.floor === fl0 + 1, 'the exit drops her to the next floor, drawn as she falls, with that floor in play at once  [' + JSON.stringify(mid) + ']');
+    ok(mid.falling && mid.floor === fl0 + 1, 'the exit takes her up to the next floor, drawn as she goes, with that floor in play at once  [' + JSON.stringify(mid) + ']');
     await sleep(700);
     const down = await page.evaluate(() => ({ falling: !!fall, ran: (Date.now() - S.floorStart) / 1000 }));
     ok(!down.falling && down.ran < 0.75, '…and the floor\'s clock starts when she is down  [' + JSON.stringify(down) + ']');
@@ -234,6 +234,20 @@ window.__t = {
     ok(view.bad.length === 0, 'a tap on any square is read as the square drawn under it  [' + view.bad.slice(0, 4).join(' ') + ']');
     ok(view.live[0] < view.live[1] * 0.5, 'a pit on row 0 is drawn at the bottom, where center() puts it  [' + view.live.map((v) => v.toFixed(1)).join(' < ') + ']');
     ok(view.drop[0] < view.drop[1] * 0.5, '…and the same on the floors the drop draws  [' + view.drop.map((v) => v.toFixed(1)).join(' < ') + ']');
+    // ⭐ THE DROP PANS UP (his 12-27: "have sand mines pan the opposite direction when moving to next level"), caught halfway
+    const pan = await page.evaluate(() => {
+      const keep = { fall, p: S.princess }, was = window.drawFloor, dys = [], sh = { x: 5, y: ROWS - 1 };
+      window.drawFloor = function (fl, dy) { dys.push(dy); return was.apply(this, arguments); };
+      S.princess = { x: 2, y: 0 };
+      fall = { t: 0.5, old: { holes: new Set(), enemies: [], gold: [], relics: [], shaft: sh, rocks }, depth: S.depth };
+      let at = null;
+      try { at = drawFall(); } finally { window.drawFloor = was; fall = keep.fall; }
+      const ex = center(sh.x, sh.y), land = center(S.princess.x, S.princess.y);
+      S.princess = keep.p;
+      return { dys, rose: at.y - dys[0] < ex.y, under: at.y - dys[1] > land.y };
+    });
+    ok(pan.dys.length === 2 && pan.dys[0] > 0 && pan.dys[1] < 0 && pan.rose && pan.under,
+       'the drop pans up: the floor she leaves sinks away, the next comes down from above, and she rises out of the exit to meet it  [' + JSON.stringify(pan) + ']');
     const heading = await page.evaluate(() => {
       const pts = [], m = ctx.moveTo, l = ctx.lineTo;
       ctx.moveTo = function (x, y) { pts.push([x, y]); return m.apply(this, arguments); };

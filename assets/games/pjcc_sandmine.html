@@ -141,7 +141,7 @@ let S = null; // state
 let anim = null, enemyAnims = null, wind = [], dust = [], floaters = [], shake = 0, vignette = 0;
 let toast = { text: '', t: -1, col: C.gold };
 
-// ⭐ A REAL DESCENT, AS THE GAME HAS IT (2026-11-03, his "do numbers eight and nine and ten"): the exit drops her through
+// ⭐ A REAL DESCENT, AS THE GAME HAS IT (2026-11-03, his "do numbers eight and nine and ten"): the exit takes her up through
 // the rock to the next floor, her torch flickers like a flame and everything on the sand throws a shadow from it, the
 // shaft has walls of stone, a cave-in pours the sand back, a hit freezes a moment, she stretches as she leaps and
 // squashes as she lands, and numbers pop as they rise. The drop is only drawn: the next floor is in play the moment
@@ -832,20 +832,21 @@ function drawFloor(f, dy){
   f.enemies.forEach(en => drawToken(center(en.x, en.y), en.t, false, 1, false, false));
   ctx.restore();
 }
-// ⭐ THE DROP: the floor she leaves goes up and away, the rock goes by layer on layer, older and darker, and the next
-// floor comes up to meet her. Returns where she is, for her torch.
+// ⭐ THE DROP PANS UP (his 12-27: "have sand mines pan the opposite direction when moving to next level"): she goes out
+// the exit at the top, the floor she leaves sinks away, the rock goes by layer on layer, older and darker, and the next
+// floor comes down to meet her. Returns where she is, for her torch.
 function drawFall(){
   const f = Math.max(0, Math.min(1, fall.t)), total = SHAFT_H + STRATA;
   const g = Math.max(0, Math.min(1, (f - 0.08) / 0.84)), cam = total * smooth(g), top = BY - 6, d0 = fall.depth - 10;
   ctx.save();
   ctx.beginPath(); ctx.rect(0, top, W, SHAFT_H); ctx.clip();
-  drawWalls(-cam, d0, fall.old.rocks, null);
-  drawFloor(fall.old, -cam);
+  drawWalls(cam, d0, fall.old.rocks, null);
+  drawFloor(fall.old, cam);
   const bands = 4, h = STRATA / bands;
   for (let i = 0; i < bands; i++){
-    const y0 = top + SHAFT_H + h * i - cam, col = rockCol(d0 + 10 * (i + 0.5) / bands);
-    ctx.fillStyle = rgb(col, 0.2); ctx.fillRect(0, y0, W, h + 0.5);
-    ctx.strokeStyle = rgb(col, 0.55); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(W, y0 + 4); ctx.stroke();
+    const y0 = top - h * (i + 1) + cam, col = rockCol(d0 + 10 * (i + 0.5) / bands);
+    ctx.fillStyle = rgb(col, 0.2); ctx.fillRect(0, y0 - 0.5, W, h + 0.5);
+    ctx.strokeStyle = rgb(col, 0.55); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, y0 + h); ctx.lineTo(W, y0 + h - 4); ctx.stroke();
     const pr = seeded((d0 | 0) * 31 + i);
     for (let j = 0; j < 7; j++){
       const px = pr() * W, py = y0 + 6 + pr() * (h - 12), rr = 2 + pr() * 4;
@@ -853,11 +854,11 @@ function drawFall(){
       ctx.beginPath(); ctx.arc(px, py, rr, 0, Math.PI*2); ctx.fill();
     }
   }
-  drawWalls(total - cam, S.depth, rocks, null);
-  drawFloor({ holes: S.holes, enemies: S.enemies, gold: S.gold, relics: S.relics, shaft: S.shaft }, total - cam);
-  // her, from the exit she left to the square she lands on, long with the speed of the drop
+  drawWalls(cam - total, S.depth, rocks, null);
+  drawFloor({ holes: S.holes, enemies: S.enemies, gold: S.gold, relics: S.relics, shaft: S.shaft }, cam - total);
+  // her, up from the exit she left through the rock to the square she lands on, long with the speed of the drop
   const a = center(fall.old.shaft.x, fall.old.shaft.y), b = center(S.princess.x, S.princess.y), e = smooth(f);
-  const at = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e };
+  const at = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - total - a.y) * e + cam };
   drawToken(at, 'PR', true, 1, false, false, stretch(6 * g * (1 - g) / 1.5));
   ctx.restore();
   ctx.strokeStyle = C.gold; ctx.lineWidth = 3; roundRect(BX-6, BY-6, COLS*TILE+12, ROWS*TILE+12, 9); ctx.stroke();

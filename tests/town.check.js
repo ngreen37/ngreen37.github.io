@@ -7900,7 +7900,11 @@ const server = http.createServer((req, res) => {
                && /minehop:5,7;num:MineTable:_fall:>0;[^"]*wait:30;num:MineTable:_fall:=0;mineclock:0\.4;/.test(bcCase('minedrop'))
                && /minepress:0,0;num:MineTable:_fall:=0;mineis:floor_hops:0;/.test(bcCase('minedrop')) && /gs:motion_on=false;[^"]*minehop:5,7;num:MineTable:_fall:=0;/.test(bcCase('minedrop'))
                && /_outside\(get_viewport\(\)\.get_visible_rect\(\), rim\)/.test(mnF2('_paint_fall')),
-              '⭐⭐ THE SAND MINE AS A REAL DESCENT  (his 11-03, the third): the exit drops her through the rock to the next floor, and the drop is only drawn: that floor is in play the moment she lands in the exit, a press ends the drop, its clock starts when she is down (probed: under 0.4 s run, not the drop\'s 0.65), no drop with Motion: Reduced, and nothing it moves is drawn past the shaft');
+              '⭐⭐ THE SAND MINE AS A REAL DESCENT  (his 11-03, the third): the exit takes her up through the rock to the next floor, and the drop is only drawn: that floor is in play the moment she lands in the exit, a press ends the drop, its clock starts when she is down (probed: under 0.4 s run, not the drop\'s 0.65), no drop with Motion: Reduced, and nothing it moves is drawn past the shaft');
+            ok(/_paint_board\(old, cam, false\)/.test(mnF2('_paint_fall')) && /_paint_board\(_floor_live\(\), cam - total, false\)/.test(mnF2('_paint_fall'))
+               && /lerp\(_center\(princess\) - Vector2\(0\.0, total\), _smooth\(f\)\) \+ Vector2\(0\.0, cam\)/.test(mnF2('_paint_fall'))
+               && smPage.includes('drawFloor(fall.old, cam);') && smPage.includes('shaft: S.shaft }, cam - total);'),
+              '⭐ …and the drop PANS UP, the page and the game alike  (his 12-27: "have sand mines pan the opposite direction when moving to next level"): the floor she leaves sinks away, the next comes down to meet her, and she rises out of the exit into it');
             ok(/_paint_board\(_floor_live\(\), 0\.0, true\)\s*\n\t\t\t_paint_shadows\(light\)\s*\n\t\t\t_paint_pieces\(\)/.test(mnF2('_paint'))
                && mnT.includes('_radial([0.0, 0.32, ' + stopAt + ', 1.0]')
                && /var dark := Color\(0\.016, 0\.012, 0\.004, minf\(0\.93, 0\.30 \+ float\(depth\) \/ 240\.0\)\)/.test(mnF2('_paint_light'))
