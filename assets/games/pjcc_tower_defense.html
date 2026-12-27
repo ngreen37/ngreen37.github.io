@@ -278,7 +278,7 @@ var TOWERS = {
   knight: { name: 'Argus Outpost', glyph: '♘', cost: 110, range: 96, dmg: 13, rate: 1.05, splash: 46, color: '#8fe3ff', free:false, sniper:false, lore: "Argus the guard-dog's kennel — splashes the whole pack." },
   frost:  { name: 'Frost Knight', glyph: '❄', cost: 120, range: 104, dmg: 5,  rate: 0.85, splash: 44, color: '#9fe8ff', free:false, sniper:false, slows:true, lore: 'Chills the whole road — little damage, but every hit saps enemy speed. Pure tempo.' },
   louie:  { name: 'Auston the Bomber', glyph: '💣', cost: 150, range: 132, dmg: 40, rate: 2.0, splash: 70, color: '#ffd36b', free:false, sniper:false, lob:true, lore: 'Auston swears she is just a rook. She is, in fact, a bomb. Huge splash, slow fuse.' },
-  bishop: { name: 'Bishop Sniper', glyph: '♗', cost: 150, range: 250, dmg: 70, rate: 2.2, splash: 0, color: '#c79bff', free:true, sniper:true, lore: 'A diagonal sightline that never ends. Place him anywhere with a clear view — one shot, one runner.' },
+  bishop: { name: 'Bishop Sniper', glyph: '♗', cost: 150, range: 200, dmg: 70, rate: 2.2, splash: 0, color: '#c79bff', free:true, sniper:true, lore: 'A diagonal sightline that never ends. Place him anywhere with a clear view — one shot, one runner.' },
   rook:   { name: 'Rook Trebuchet', glyph: '♖', cost: 175, range: 150, dmg: 58, rate: 2.25, splash: 52, color: '#ffb066', free:false, sniper:false, lob:true, spike:true, lore: "The castle doesn't fire — it heaves. A spiked iron ball arcs over the lane and craters on impact: slow fuse, long reach, caves in a tank and the pack around it." },
   queen:  { name: "Queen's Guard", glyph: '♕', cost: 300, range: 150, dmg: 32, rate: 0.7, splash: 42, color: '#ff8fd0', free:false, sniper:false, lore: 'The royal escort: fast, far, and splashes. Premium.' }
 };
@@ -297,12 +297,12 @@ function towersUnlocked() {
 
 /* ============ enemies ============ */
 var FOES = {
-  pawn:   { glyph: '♟', hp: 32,  spd: 56, reward: 6,  color: '#b9a8e6', leak: 1 },
-  bishop: { glyph: '♝', hp: 46,  spd: 84, reward: 9,  color: '#c79bff', leak: 1 },
-  knight: { glyph: '♞', hp: 64,  spd: 100, reward: 11, color: '#8fe3ff', leak: 1 },
-  rook:   { glyph: '♜', hp: 160, spd: 46, reward: 19, color: '#ffb066', leak: 2 },
-  queen:  { glyph: '♛', hp: 340, spd: 58, reward: 42, color: '#ff8fd0', leak: 4 },
-  king:   { glyph: '♚', hp: 1800, spd: 40, reward: 320, color: '#F5C518', leak: 12, boss: true }
+  pawn:   { glyph: '♟', hp: 32,  spd: 56, reward: 4,  color: '#b9a8e6', leak: 1 },
+  bishop: { glyph: '♝', hp: 46,  spd: 84, reward: 6,  color: '#c79bff', leak: 1 },
+  knight: { glyph: '♞', hp: 64,  spd: 100, reward: 7,  color: '#8fe3ff', leak: 1 },
+  rook:   { glyph: '♜', hp: 160, spd: 46, reward: 12, color: '#ffb066', leak: 2 },
+  queen:  { glyph: '♛', hp: 340, spd: 58, reward: 27, color: '#ff8fd0', leak: 4 },
+  king:   { glyph: '♚', hp: 3000, spd: 40, reward: 210, color: '#F5C518', leak: 12, boss: true }
 };
 function W_(t, n, gap) { return { t: t, n: n, gap: gap }; }
 
@@ -402,7 +402,7 @@ function newGame(mapIdx, opts) {
   curMap = MAPS[mapIdx];
   buildMapTopology(curMap);
   var startGold = 275 + META.up.gold0 * 40;
-  var startHearts = 50 + META.up.heart0 * 10;
+  var startHearts = 20 + META.up.heart0 * 10;
   var muts = {};
   if (opts.muts) { for (var mk in opts.muts) if (opts.muts[mk]) muts[mk] = true; }
   else { for (var k in selMutators) if (selMutators[k]) muts[k] = true; }
@@ -455,10 +455,12 @@ function describeWave(idx) {
   waveDef(idx).forEach(function (g) { counts[g.t] = (counts[g.t] || 0) + g.n; });
   return Object.keys(counts).map(function (t) { return counts[t] + ' ' + t + (counts[t] > 1 ? 's' : ''); }).join(' · ');
 }
+// ⭐ HARDER (his 12-27: "For tower defense, make it harder"): hearts, growth, kill gold and the King are tuned by `npm run sim:siege`
+function foeScale() { return (1 + (curMap.id - 1) * 0.20) * (1 + G.wave * (0.14 + (curMap.id - 1) * 0.055)); }
 function spawnFoe(typeName) {
   var base = FOES[typeName];
-  var scale = 1 + G.wave * 0.12 + (curMap.id - 1) * 0.20;
-  var hp = Math.round(base.hp * (base.boss ? (1 + (curMap.id-1)*0.4) : scale));
+  var scale = foeScale();
+  var hp = Math.round(base.hp * (base.boss ? (1 + (curMap.id-1)*0.5) : scale));
   var pi = PATHS.length > 1 ? (G.spawnCount % PATHS.length) : 0;
   G.spawnCount++;
   var path = PATHS[pi];
@@ -473,8 +475,7 @@ function spawnFoe(typeName) {
 /* spawn a small add at a foe's current position (used by boss Kings) */
 function spawnAddAt(host, typeName) {
   var base = FOES[typeName];
-  var scale = 1 + G.wave * 0.12 + (curMap.id - 1) * 0.20;
-  var hp = Math.round(base.hp * scale);
+  var hp = Math.round(base.hp * foeScale());
   G.foes.push({
     type: typeName, glyph: base.glyph, color: base.color, boss: false,
     hp: hp, maxhp: hp, spd: base.spd * (G.foeSpdMult || 1), reward: Math.round(base.reward * 0.5), leak: base.leak,
@@ -685,7 +686,7 @@ function update(dt) {
     if (!G.spawnQ.length && !G.foes.length) {
       G.waveActive = false; G.wave++; G.score += 100;
       if (!G.endless && G.wave >= curMap.waves.length) return endGame(true);
-      G.gold += 40 + G.wave * 5; G.betweenT = 0;
+      G.gold += 35 + G.wave * 4; G.betweenT = 0;
     }
   } else if (!G.over) { G.betweenT += dt; if (G.betweenT >= 10) startWave(); }
 

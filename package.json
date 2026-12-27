@@ -45,6 +45,7 @@
     "sim:scen": "node tests/sim-scen.js",
     "sim:bots": "node tests/sim-bots.js",
     "sim:skyrun": "node tests/sim-skyrun.js",
+    "sim:siege": "node tests/sim-siege.js",
     "soak:puzzles": "node tests/puzzle-soak.js",
     "test:marchland": "node tests/marchland.check.js",
     "test:campaign": "node tests/campaign.check.js",
