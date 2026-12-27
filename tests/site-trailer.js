@@ -29,6 +29,11 @@
  *   to prior videos of the other pages (Main page, park tables mid-game, McPuppy Home Site) so I can voice over them - keep it under
  *   thirty seconds"): SAND MINE|DEPTHS over his set, its title screen, DESCEND, Princess down three floors, the front door, Garrett's
  *   table in its middlegame, McPuppy, the set grows back on the knocks → Drafts/Sand Mine Depths … (npm run voice -- talk "Sand Mine Depths")
+ * ⭐ --blog (his 12-26: "make a short similar to the last one, but featuring the blog"): THE|BLOG over his set, the index down all its
+ *   posts, the newest post read top to bottom, then the front door, Garrett's middlegame and McPuppy → Drafts/The Blog …
+ * ⭐ --games (his 12-26: "Then make one featuring tower defense along with tabiya and Princess Dungeon"): SIEGE ON|CHESS CITY over his
+ *   set, a siege defended and its next wave called, Kedar's Pirc played to its book, Princess down a floor and a relic taken
+ *   → Drafts/Siege on Chess City …
  * ⚠ --force-device-scale-factor: without it the screencast sends CSS pixels (432x768), whatever ratio the page emulates.
  * ⛑ No sound of its own: his pen click is 0 (wc-sound.js, his 12-02). */
 'use strict';
@@ -64,6 +69,10 @@ const XMAS = [['home', 6, 44], ['snow-arcade', 6, 66], ['snow-mcpuppy', 6, 66], 
 // half a second of the title screen before DESCEND, to the third drop landed (the tap on the exit + her hop, 0.2 s, + the drop, 0.65 s).
 // McPuppy holds 2.1 s: his voice ran to 21.1 s and the knocks duck under him for 300 ms after (voice.js mix), knock 2 13 dB down
 const SANDMINE = [['sandmine', ['descend', -15], ['exit3', 36]], ['home', 6, 45], ['tables-mid', ['midtake', -45], 105], ['mcpuppy', 6, 63]];
+const BLOG = [['blog', 6, 180], ['blog-post', 6, 150], ['home', 6, 45], ['tables-mid', ['midtake', -45], 105], ['mcpuppy', 6, 63]];
+// the siege's title card, then its road from the frame it shows (the map screen between them is cut) to the second wave's banner;
+// Tabiya's library 0.4 s before its board paints; the dungeon to two seconds past its relic
+const GAMES = [['siege', 6, 18], ['siege', ['road', 0], ['wave2', 24]], ['tabiya', ['review', -12], 170], ['dungeon', ['enter', -15], ['relic', 60]]];
 // Each Short's board (tests/history.js) and where its picture is cut [up to a, from b], in seconds of the pace that pins history.gd's clock.
 // ⚠ full: the hook holds `open` s, then the set unbuilds (cut there); King7 falls and turns (cut); the set grows back from `end` s,
 // its KING and file labels gone 0.25 s after (the outro is kept from there). checker: Checker_0 stays until Checker_2 falls at drops[1]
@@ -88,6 +97,20 @@ const SHORTS = {
     pace: { open: 1.8, drops: [2.6], end: 5.6 }, cut: (p) => [p.open, p.end + 0.25],
     title: 'Sand Mine Depths: move like a knight, dig deep #shorts', lines: () => ['Princess is a knight: she only moves in L-shapes, and the sand caves in behind every hop.',
       'Play Sand Mine Depths: https://chesswild.com/games/sand-mine-depths/', 'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett'])] },
+  blog: { name: 'The Blog', list: BLOG, board: 'blog-board', saves: ['King7'],
+    args: ['--name', 'board', '--hook', 'THE|BLOG', '--sub', 'Free chess for everyone'],
+    pace: { open: 1.8, drops: [2.6], end: 5.6 }, cut: (p) => [p.open, p.end + 0.25],
+    title: 'The Blog: thirty posts on building a free chess site #shorts', lines: () => ["Thirty posts so far: what I worked on, what's next, and what I was listening to.",
+      'Read the blog: https://chesswild.com/blog/', 'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett'])] },
+  games: { name: 'Siege on Chess City', list: GAMES, board: 'games-board', saves: ['King7'],
+    args: ['--name', 'board', '--hook', 'SIEGE ON|CHESS CITY', '--sub', 'Free chess for everyone'],
+    pace: { open: 1.8, drops: [2.6], end: 5.6 }, cut: (p) => [p.open, p.end + 0.25],
+    title: 'Siege on Chess City, Tabiya and Princess Dungeon: three free chess games #shorts', lines: () => [
+      'Siege on Chess City: a tower defense where every defender is a chess piece, and pieces side by side forge real chess bonds.',
+      'Tabiya: learn real openings by playing the book moves against Kedar.',
+      'Princess Dungeon: every enemy moves by its own chess rules. Dodge the red squares and reach the stairs.',
+      'Play Siege on Chess City: https://chesswild.com/games/tower-defense/', 'Play Tabiya: https://chesswild.com/games/pirc-protocol/',
+      'Play Princess Dungeon: https://chesswild.com/games/dungeon/', 'Play chess free: https://chesswild.com'] },
 };
 const GAME = process.env.CHECKERTOWN_PROJECT || path.join(os.homedir(), 'Documents', 'checker-town');
 const GODOT = process.env.GODOT || path.join(os.homedir(), 'Desktop', 'Godot', 'Godot_v4.7-stable_win64_console.exe');
@@ -106,11 +129,20 @@ const MARK = {
   descend: ['sandmine', 'log', (m) => m.descend[0]],
   exit3: ['sandmine', 'log', (m) => m.exit[2]],
   midtake: ['tables-mid', 'log', (m) => (m.take || []).find((f) => f >= 45 && f <= 150) ?? 45],   // 1.5 s before it, 2 s after
+  road: ['siege', 'swap', (s, m) => s.find((x) => x.f >= m.road[0]).f],
+  // the wave the take called as the first was cleared (wave 1 ran 148–170 frames at 2×); past 9 s of the road the cut ends there instead
+  wave2: ['siege', 'log', (m) => (m.wave[1] && m.wave[1] - m.road[0] <= 270 ? m.wave[1] : m.road[0] + 246)],
+  review: ['tabiya', 'swap', (s, m) => s.find((x) => x.f >= m.review[0]).f],
+  enter: ['dungeon', 'log', (m) => m.enter[0]],
+  relic: ['dungeon', 'log', (m) => m.relic[0]],
 };
 const ff = (file, vf) => spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-vf', vf, '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }).stderr || '';
+const changes = (th) => (file) => [...ff(file, `select='gt(scene,${th})',metadata=print:key=lavfi.scene_score`).matchAll(/pts_time:([\d.]+)[\s\S]*?scene_score=([\d.]+)/g)]
+  .map((m) => ({ f: Math.round(+m[1] * FPS), score: +m[2] }));
 const MEASURE = {
-  scene: (file) => [...ff(file, "select='gt(scene,0.2)',metadata=print:key=lavfi.scene_score").matchAll(/pts_time:([\d.]+)[\s\S]*?scene_score=([\d.]+)/g)]
-    .map((m) => ({ f: Math.round(+m[1] * FPS), score: +m[2] })),
+  scene: changes(0.2),
+  // a game's screen swapped inside the page's frame scores 0.09–0.18 (12-26): its frame, not its tap's (Tabiya's 3D board paints ~1 s late)
+  swap: changes(0.06),
   luma: (file) => [...ff(file, 'crop=800:1000:140:500,signalstats,metadata=print:key=lavfi.signalstats.YAVG').matchAll(/YAVG=([\d.]+)/g)].map((m) => +m[1]),
   log: (file) => { try { return JSON.parse(fs.readFileSync(file.replace(/\.mp4$/, '.marks.json'), 'utf8')); } catch (e) { return {}; } },
 };
@@ -328,6 +360,94 @@ const answer = () => {
   const at = (x, y) => ({ x: r.left + (BX + ((w ? x : 7 - x) + 0.5) * TILE) * (r.width / W), y: r.top + (BY + ((w ? y : 7 - y) + 0.5) * TILE) * (r.height / H) });
   return { a: at(u.fx, u.fy), b: at(u.tx, u.ty), step: G.step };
 };
+/** Princess's next step in Princess Dungeon, null while the room moves: three steps looked ahead, the room answering each as its
+ *  enemyTurn() does (a piece takes her if it can, else closes in); a step that ANY of the room's coin-flip ties could punish is out.
+ *  Captures +60, the stairs sooner the better. ⚠ The game is a closure: its rules are copied here, its state read off __dgTest,
+ *  and gait = her relics (diag/orth range, the knight's leap), kept by the take */
+const dungeonMove = (gait) => {
+  const st = window.__dgTest && window.__dgTest.state();
+  if (!st || st.mode !== 'play' || st.busy) return null;
+  const N = 7, on = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+  const DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]], ORTH = [[-1, 0], [1, 0], [0, -1], [0, 1]], K8 = DIAG.concat(ORTH);
+  const KN = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+  const at = (L, r, c) => L.find((e) => e.r === r && e.c === c);
+  // attacksOf: a pawn takes downward; she never blocks a ray
+  const attacks = (L, e) => {
+    const out = [];
+    if (e.t === 'P') out.push([e.r + 1, e.c - 1], [e.r + 1, e.c + 1]);
+    else if (e.t === 'N' || e.t === 'K') (e.t === 'N' ? KN : K8).forEach(([a, b]) => out.push([e.r + a, e.c + b]));
+    else (e.t === 'B' ? DIAG : e.t === 'R' ? ORTH : K8).forEach(([a, b]) => {
+      for (let r = e.r + a, c = e.c + b; on(r, c); r += a, c += b) { out.push([r, c]); if (at(L, r, c)) break; }
+    });
+    return out.filter(([r, c]) => on(r, c));
+  };
+  const reach = (L, h) => {
+    const out = [], add = (r, c) => { if (!on(r, c)) return false; out.push([r, c]); return !at(L, r, c); };
+    DIAG.forEach(([a, b]) => { for (let s = 1; s <= gait.diag; s++) if (!add(h.r + a * s, h.c + b * s)) break; });
+    ORTH.forEach(([a, b]) => { for (let s = 1; s <= gait.orth; s++) if (!add(h.r + a * s, h.c + b * s)) break; });
+    if (gait.knight) KN.forEach(([a, b]) => add(h.r + a, h.c + b));
+    return out;
+  };
+  // the room's turn with her on h: every way its ties can fall (all = true), else the first
+  const replies = (L0, h, all) => {
+    let ways = [{ L: L0.map((e) => ({ ...e })), hit: false }];
+    for (let i = 0; i < L0.length; i++) {
+      const next = [];
+      for (const w of ways) {
+        if (w.hit) { next.push(w); continue; }
+        const L = w.L, e = L[i], atk = attacks(L, e);
+        const moves = e.t === 'P'
+          ? [...(on(e.r + 1, e.c) && !at(L, e.r + 1, e.c) && !(h.r === e.r + 1 && h.c === e.c) ? [[e.r + 1, e.c]] : []), ...atk.filter(([r, c]) => r === h.r && c === h.c)]
+          : atk.filter(([r, c]) => !at(L, r, c) || (r === h.r && c === h.c));
+        if (!moves.length) { next.push(w); continue; }
+        if (moves.some(([r, c]) => r === h.r && c === h.c)) { next.push({ L, hit: true }); continue; }
+        const d = (m) => Math.max(Math.abs(m[0] - h.r), Math.abs(m[1] - h.c)), bd = Math.min(...moves.map(d));
+        for (const m of (all ? moves.filter((x) => d(x) === bd) : [moves.find((x) => d(x) === bd)])) {
+          const L2 = L.map((x) => ({ ...x }));
+          L2[i].r = m[0]; L2[i].c = m[1];
+          next.push({ L: L2, hit: false });
+        }
+      }
+      ways = next.slice(0, 200);
+    }
+    return ways;
+  };
+  const step = (s, m, all) => {
+    const h = m ? { r: m[0], c: m[1] } : s.h, v = m && at(s.L, h.r, h.c), L = v ? s.L.filter((e) => e !== v) : s.L;
+    if (h.r === s.x.r && h.c === s.x.c) return { s: { L, h, x: s.x }, took: !!v, exit: true, hit: false };
+    const w = replies(L, h, all);
+    return { s: { L: w[0].L, h, x: s.x }, took: !!v, exit: false, hit: w.some((x) => x.hit) };
+  };
+  const best = (s, d, root) => {
+    let top = null;
+    for (const m of [...reach(s.L, s.h), null]) {   // null = tap herself: wait
+      const o = step(s, m, root);
+      let v = -1000 * o.hit + 60 * o.took - (m ? 0 : 8);
+      if (o.exit) v += 500 + 20 * d;
+      else if (!o.hit) v += d > 1 ? 0.95 * best(o.s, d - 1, false).v : -12 * Math.max(Math.abs(o.s.h.r - s.x.r), Math.abs(o.s.h.c - s.x.c));
+      if (!top || v > top.v) top = { v, m, o };
+    }
+    return top;
+  };
+  const s = { L: st.enemies.map(([t, r, c]) => ({ t, r, c })), h: { r: st.hero[0], c: st.hero[1] }, x: { r: st.exit[0], c: st.exit[1] } };
+  const { m, o } = best(s, 3, true);
+  const [r, c] = m || st.hero, cv = document.getElementById('cv'), R = cv.getBoundingClientRect();
+  const tile = Math.floor(cv.width / N), bx = Math.floor((cv.width - tile * N) / 2), k = R.width / cv.width;
+  // HUD_H = 66: the board's top in the canvas
+  return { at: { x: R.left + (bx + c * tile + tile / 2) * k, y: R.top + (66 + r * tile + tile / 2) * k }, took: o.took, exit: o.exit, hit: o.hit };
+};
+/** Tabiya's next book move for the side being trained, as the two points to tap (cellCenter: the tilted 3D board's too), null on
+ *  Kedar's turn. sure = the game's own cellFromXY reads both points back as the squares. ⚠ G, anim, canvas, cellCenter, cellFromXY, W
+ *  are pjcc_pirc.html's own */
+const bookMove = () => {
+  if (!G || G.phase !== 'await' || anim) return null;
+  const p = G.line.plies[G.idx];
+  if (!p || p.color !== G.orient) return null;
+  const r = canvas.getBoundingClientRect(), k = r.width / W;
+  const pt = (q) => { const c = cellCenter(q.x, q.y); return { x: r.left + c.x * k, y: r.top + c.y * k }; };
+  const a = pt(p.from), b = pt(p.to), is = (q, sq) => { const c = cellFromXY(q.x, q.y); return !!c && c.x === sq.x && c.y === sq.y; };
+  return { a, b, idx: G.idx, san: p.san, sure: is(a, p.from) && is(b, p.to) };
+};
 
 const TAKE = {
   home: scrolled('home', '/', 60, 1.5, 3000),
@@ -400,6 +520,142 @@ const TAKE = {
       if (n === 3) throw new Error(`sandmine: three takes, the last ${exits} floors and ${took} captures: the cut needs three and two`);
       console.log(`  sandmine: ${exits} floors, ${took} captures before the third: recorded again`);
       await page.evaluate(() => localStorage.clear());
+    }
+  },
+  /** the blog's index held, then down to its last post. ⚠ A row fades in only once it is above 88% of the screen (pjcc-reveal.js's
+   *  rootMargin): the glide stops with the list's end at 85%, or Ep. 1 never shows; at 4 s a third of the screen trailed empty */
+  async blog(page) {
+    await page.goto(SITE + '/blog/', { waitUntil: 'networkidle2', timeout: 60000 });
+    await sleep(2500);
+    const by = await page.evaluate(() => Math.max(0, document.querySelector('.ep-list').getBoundingClientRect().bottom + scrollY - innerHeight * 0.85));
+    await record(page, 7, 'blog', async () => { await sleep(900); await glide(page, by, 5); });
+  },
+  /** the blog's newest post (the index's first), top to the end of its card: the site's footer under it stays out */
+  async 'blog-post'(page) {
+    await page.goto(SITE + '/blog/', { waitUntil: 'networkidle2', timeout: 60000 });
+    const post = await page.evaluate(() => document.querySelector('.ep-list a').getAttribute('href'));
+    await page.goto(SITE + post, { waitUntil: 'networkidle2', timeout: 60000 });
+    await sleep(3000);
+    const by = await page.evaluate(() => Math.max(0, document.querySelector('article.post').getBoundingClientRect().bottom + scrollY - innerHeight + 24));
+    await record(page, 6, 'blog-post', async () => { await sleep(1000); await glide(page, by, 4); });
+  },
+  /** Siege on Chess City: its title, Play, The Journey Road; an Argus Outpost with Pawn Pickets beside it (Outpost, Pawn Chain), the
+   *  wave called early at 2×, one more picket mid-wave, the next wave called as the last foe falls. ⚠ The game is a closure: every
+   *  step is a tap, and a wave's end is read off the score (+100 at once; a kill is +10) */
+  async siege(page) {
+    await page.goto(SITE + '/games/tower-defense/', { waitUntil: 'networkidle2', timeout: 60000 });
+    await sleep(2500);
+    const fr = page.frames().find((f) => f.url().includes('pjcc_tower_defense'));
+    const box = await page.evaluate(() => { const r = document.querySelector('iframe').getBoundingClientRect(); return { x: r.x, y: r.y }; });
+    const tap = (p) => page.touchscreen.tap(box.x + p.x, box.y + p.y);
+    const mid = (sel) => fr.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height, l: r.x, t: r.y }; }, sel);
+    const score = () => fr.evaluate(() => +document.getElementById('s-score').textContent || 0);
+    await record(page, 15, 'siege', async (mark) => {
+      const end = Date.now() + 14500;
+      await sleep(900);
+      await tap(await mid('#m-play'));
+      await sleep(700);
+      await tap(await mid('#map-grid .map-card'));
+      mark('road');
+      await sleep(500);
+      // a cell's middle on the 660x396 map of 44 px cells
+      const cv = await mid('#cv'), cell = (c, r) => ({ x: cv.l + (c * 44 + 22) * cv.w / 660, y: cv.t + (r * 44 + 22) * cv.h / 396 });
+      for (const [kind, c, r] of [['knight', 5, 3], ['pawn', 4, 3], [null, 4, 2]]) {
+        if (kind) { await tap(await mid(`#rack [data-kind="${kind}"]`)); await sleep(250); }
+        await tap(cell(c, r));
+        await sleep(320);
+      }
+      await tap(await mid('#send-btn'));
+      mark('wave');
+      await sleep(350);
+      await tap(await mid('#speed-btn'));
+      await sleep(900);
+      await tap(cell(6, 3));
+      for (let was = await score(); Date.now() < end; await sleep(60)) {
+        const s = await score();
+        if (s - was >= 100) { await sleep(250); await tap(await mid('#send-btn')); mark('wave'); }
+        was = s;
+      }
+    });
+  },
+  /** Tabiya: its library, START REVIEW (the Pirc, its first deck), Kedar's book played, a tap on each of Black's moves */
+  async tabiya(page) {
+    await page.goto(SITE + '/games/pirc-protocol/', { waitUntil: 'networkidle2', timeout: 60000 });
+    await sleep(2500);
+    const fr = page.frames().find((f) => f.url().includes('pjcc_pirc'));
+    const box = await page.evaluate(() => { const r = document.querySelector('iframe').getBoundingClientRect(); return { x: r.x, y: r.y }; });
+    const tap = (p) => page.touchscreen.tap(box.x + p.x, box.y + p.y);
+    let missed = 0;
+    await record(page, 9, 'tabiya', async (mark) => {
+      const end = Date.now() + 8500;
+      await sleep(700);
+      // ⚠ START REVIEW is below the fold of its own overlay
+      await fr.evaluate(() => document.getElementById('review-btn').click());
+      mark('review');
+      while (Date.now() < end) {
+        const m = await fr.evaluate(bookMove);
+        if (!m) { await sleep(30); continue; }
+        await sleep(350);
+        if (m.sure) { await tap(m.a); await sleep(330); await tap(m.b); }
+        else { missed++; await fr.evaluate(() => { G.selected = { ...G.line.plies[G.idx].from }; }); await sleep(330); await fr.evaluate(() => { G.selected = null; playerMove(G.line.plies[G.idx]); }); }
+        mark('move');
+        for (let w = 0; w < 40 && (await fr.evaluate((i) => G && G.idx === i && G.phase === 'await', m.idx)); w++) await sleep(25);
+      }
+    });
+    const bad = await fr.evaluate(() => (G ? G.mistakes : -1));
+    if (bad) throw new Error(`tabiya: ${bad} wrong moves on film`);
+    if (missed) console.log(`  tabiya: ${missed} moves played without a tap (cellFromXY read another square)`);
+  },
+  /** Princess Dungeon: its title, Enter, Princess played by dungeonMove() up the first floor, a relic taken, the second floor begun.
+   *  ⚠ A take with no capture on the floor, or a hit, is recorded again */
+  async dungeon(page) {
+    for (let n = 1; ; n++) {
+      await page.goto(SITE + '/games/dungeon/', { waitUntil: 'networkidle2', timeout: 60000 });
+      await sleep(2500);
+      const fr = page.frames().find((f) => f.url().includes('pjcc_princess_dungeon'));
+      const box = await page.evaluate(() => { const r = document.querySelector('iframe').getBoundingClientRect(); return { x: r.x, y: r.y }; });
+      const tap = (p) => page.touchscreen.tap(box.x + p.x, box.y + p.y);
+      const gait = { diag: 1, orth: 1, knight: false };
+      let floors = 0, took = 0, hp = 3;
+      await record(page, 10, 'dungeon', async (mark) => {
+        const end = Date.now() + 9500;
+        await sleep(700);
+        await tap(await fr.evaluate(() => { const r = document.getElementById('start-btn').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
+        mark('enter');
+        while (Date.now() < end) {
+          const st = await fr.evaluate(() => window.__dgTest.state());
+          if (typeof st.hp === 'number') hp = Math.min(hp, st.hp);
+          if (st.mode === 'over') break;
+          if (st.mode === 'relic') {
+            await sleep(900);
+            // a move relic first: it shows Princess becoming a hybrid piece
+            const rl = await fr.evaluate(() => {
+              const bs = [...document.querySelectorAll('#relic-list .relic')], nm = (b) => b.querySelector('.rn').textContent;
+              const b = ["Knight's Blink", 'Bishop Dash', 'Rook Rush'].map((n) => bs.find((x) => nm(x) === n)).find(Boolean) || bs[0];
+              const r = b.getBoundingClientRect();
+              return { name: nm(b), x: r.x + r.width / 2, y: r.y + r.height / 2 };
+            });
+            await tap(rl);
+            mark('relic');
+            if (rl.name === "Knight's Blink") gait.knight = true;
+            if (rl.name === 'Bishop Dash') gait.diag++;
+            if (rl.name === 'Rook Rush') gait.orth++;
+            await sleep(400);
+            continue;
+          }
+          const m = await fr.evaluate(dungeonMove, gait);
+          if (!m) { await sleep(30); continue; }
+          await sleep(260);
+          await tap(m.at);
+          if (m.took && !floors) took++;
+          if (m.took) mark('take');
+          if (m.exit) { floors++; mark('stairs'); }
+          for (let w = 0; w < 30 && !(await fr.evaluate(() => window.__dgTest.state().busy)); w++) await sleep(10);
+        }
+      });
+      if (floors >= 1 && took >= 1 && hp === 3) return;
+      if (n === 3) throw new Error(`dungeon: three takes, the last ${floors} floors, ${took} captures on the first, ${3 - hp} hits: the cut needs 1, 1 and 0`);
+      console.log(`  dungeon: ${floors} floors, ${took} captures on the first, ${3 - hp} hits: recorded again`);
     }
   },
   /** Solve: the room on its map, Continue, its puzzle played to the end */
@@ -612,7 +868,7 @@ function short(S, g, ins, enc, B, site) {
     if (!fs.existsSync(file)) throw new Error(`no ${file}: npm run trailer:site -- --take ${take}`);
     if (!measured[take + how]) measured[take + how] = MEASURE[how](file);
     let f = -1;
-    try { f = pick(measured[take + how]); } catch (e) {}
+    try { f = pick(measured[take + how], MEASURE.log(file)); } catch (e) {}
     if (!(f >= 0)) throw new Error(`${take}: no ${name} in its picture`);
     at[name] = f;
   }
