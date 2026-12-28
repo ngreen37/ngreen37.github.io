@@ -31,7 +31,8 @@ const MODELS = [
   { name: 'Rug', godot: 'art/rug.glb' },
   // ⭐ HIS DOG (12-26), drawn once into a picture for the stray DogBook.MODEL names. `still`: the pose he leaves it in is
   // the model, so a dog rigged and posed to sit is exported sitting (blender-export.py)
-  { name: 'Dachshund', godot: 'art/dachshund.glb', still: true },
+  // `also`: his file's own spelling (12-27: Dogs/Daschund_1.blend), so he never renames a save for this script
+  { name: 'Dachshund', also: ['Daschund'], godot: 'art/dachshund.glb', still: true },
 ];
 
 const CT_PROJECT = process.env.CHECKERTOWN_PROJECT || 'C:/Users/Nate/Documents/checker-town';
@@ -63,8 +64,8 @@ function blends(dir) {
 // parseFloat read that as 0.1 — so Nate_0.10.blend lost to Nate_0.9.blend and his newest save
 // silently never shipped. Compare segment by segment; mtime only breaks a true tie.
 // ⚠ THE UNDERSCORE IS OPTIONAL: his pieces are Queen3, his props Fridge_6.
-function newestSave(name) {
-  const re = new RegExp('^' + name + '(?:_?(\\d+(?:\\.\\d+)*))?\\.blend$', 'i');
+function newestSave(name, also) {
+  const re = new RegExp('^(?:' + [name].concat(also || []).join('|') + ')(?:_?(\\d+(?:\\.\\d+)*))?\\.blend$', 'i');
   const ver = (v) => (v || '0').split('.').map(Number);
   const cmp = (a, b) => {
     for (let i = 0; i < Math.max(a.length, b.length); i++) {
@@ -104,7 +105,7 @@ if (unknown.length) { console.error(`✗ no row named ${unknown.join(', ')}`); p
 if (process.argv.includes('--list')) {
   for (const m of MODELS) {
     if (only.length && !only.includes(m.name.toLowerCase())) continue;
-    const src = newestSave(m.name);
+    const src = newestSave(m.name, m.also);
     console.log(`${m.name}: ${src ? path.relative(BLEND_DIR, src) : 'no save yet'}`);
   }
   process.exit(0);
@@ -114,7 +115,7 @@ const blender = findBlender();
 let failed = 0;
 for (const m of MODELS) {
   if (only.length && !only.includes(m.name.toLowerCase())) continue;
-  const src = newestSave(m.name);
+  const src = newestSave(m.name, m.also);
   if (!src) { console.error(`✗ ${m.name}: no ${m.name}_N.blend in ${BLEND_DIR}`); failed++; continue; }
   const out = m.out ? path.join(ROOT, m.out) : path.join(os.tmpdir(), 'gen-models-' + path.basename(m.godot));
   fs.mkdirSync(path.dirname(out), { recursive: true });

@@ -201,5 +201,20 @@ no_sky: true
     if (b) out.push('With Black: ' + b + '.');
     return { name: r.name || key, facts: out };
   };
+  /* ⭐ LUFT DIGS UP A FRAGMENT (his 12-27, #6): with enough strays home his hole turns up a P&JCC fragment, minted
+     here, where the ledger is (DogHole asks: false = is it still down there, true = dig it up). The ledger loads
+     deferred, in the layout; the game asks long after that. */
+  window.TOWN_DUG = function (mint) {
+    try {
+      if (!window.PJCCFrag) return false;
+      var held = PJCCFrag.found().some(function (s) { return s.id === 'luft'; });
+      if (!mint) return !held;
+      if (PJCCFrag.mint('luft')) {
+        PJCCFrag.celebrate('luft', 'Luft dug where nobody else bothered to, and this was at the bottom.');
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  };
 })();
 </script>

@@ -727,9 +727,16 @@
                 best: (+((dt.best || {}).elo) || 0) > (+((dm.best || {}).elo) || 0) ? dt.best : (dm.best || {}),
                 ribbons: Object.keys(rib) };
     }
+    /* ⭐ HIS 12-27 LIST: the collars owned are a union and what each stray wears is the latest push's (#10); the day each
+       stray last told a fact is the later date (#2, an ISO date sorts); the CEO's Tower's floors are a max (#8). */
+    var cl = {}, sn = ld.sniffed || {}, rsn = rdg.sniffed || {}, wr = ld.wear || {}, rwr = rdg.wear || {};
+    (ld.collars || []).concat(rdg.collars || []).forEach(function (v) { cl[v] = 1; });
+    for (i in rsn) { if (rsn.hasOwnProperty(i) && String(rsn[i]) > String(sn[i] || '')) sn[i] = String(rsn[i]); }
+    for (i in rwr) { if (rwr.hasOwnProperty(i)) wr[i] = String(rwr[i]); }
     local.dogs = { bring: rdg.bring !== undefined ? rdg.bring : (ld.bring || ''),
                    partner: rdg.partner !== undefined ? rdg.partner : (ld.partner || ''),
-                   found: Object.keys(home), dogs: dd };
+                   found: Object.keys(home), dogs: dd, collars: Object.keys(cl), wear: wr, sniffed: sn,
+                   tower: Math.max(+ld.tower || 0, +rdg.tower || 0) };
     /* ⚠⚠ EVERY OTHER FIELD THE TOWN SENDS, AND THE LIST HAS TO STAY COMPLETE. This function
        writes the fields it knows and DROPS the rest, so a field added to the town's push and
        not added here is a feature that silently does not sync — which is exactly what

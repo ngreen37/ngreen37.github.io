@@ -391,7 +391,7 @@ function newGame(){
   const camp = loadCamp();
   const perks = camp.perks || {};
   const mh = 3 + (perks.maxhp || 0);
-  const pk = partner ? partnerOf(partner).perk : '';
+  const pd = partner ? partnerOf(partner) : null, pk = pd ? pd.perk : '';
   S = { rng: Math.random, partnerPerk: pk,
         floor: 1, depth: 10, hp: mh, maxhp: mh, score: 0, goldRun: 0, best: pk ? ((loadPerkBests()[pk] || {}).depth || 0) : loadBest(), phase: 'await', dead: false,
         shownLore: new Set(), enemies: [], gold: [], relics: [], holes: new Set(), threats: new Set(),
@@ -404,7 +404,7 @@ function newGame(){
   toast.t = -1;
   updateShovelBtn();
   doToast('DEPTH 10m', C.teal);
-  if (pk) doToast(partnerOf(partner).name + ' is with you: ' + PERK_SAY[pk] + '. This run keeps its own best.', C.teal);
+  if (pk) doToast(pd.name + ' is with you: ' + PERK_SAY[pk] + '. This run keeps its own best.', C.teal);
 }
 
 // ---- Enemy AI ----
@@ -1451,20 +1451,26 @@ function buyPerk(id){
 }
 
 // ⭐ A DOG AT HER SIDE (his 11-05, dog idea #6, as the game has it: DogBook.PERK_OF and PERK_SAY): Milo fetches the gold
-// beside her, Argus shows the way down in the dark; a terrier's shovel waits for a breed. Princess is the knight, so
-// never a partner. ⚠ A RUN WITH A PERK KEEPS ITS OWN BEST (pjcc.sandmine.perkbests.v1) and never sends a ranked score.
+// beside her, Argus shows the way down in the dark. Princess is the knight, so never a partner.
+// ⚠ A RUN WITH A PERK KEEPS ITS OWN BEST (pjcc.sandmine.perkbests.v1) and never sends a ranked score.
 const PARTNERS = [{ id: 'milo', name: 'Milo', perk: 'fetch' }, { id: 'argus', name: 'Argus', perk: 'sniff' }];
+// ⭐ AND LUFT (his 12-27, #4: a dachshund's shovel every floor), once the town's save has him home: his name is read
+// off his collar in the town first, so the page never says it before. ⚠ SAVE 1, as every site read of the town is.
+const STRAY_PARTNERS = [{ id: 'stray_square', name: 'Luft', perk: 'shovel' }];
 const PERK_SAY = { shovel: 'a shovel every floor', sniff: 'the way down, in the dark', fetch: 'the gold beside her' };
 const PARTNER_KEY = 'pjcc.sandmine.partner.v1', PERKBEST_KEY = 'pjcc.sandmine.perkbests.v1';
-function partnerOf(id){ return PARTNERS.find(x => x.id === id) || null; }
+function townHome(id){ try { const t = window.PJCC && PJCC.townState && PJCC.townState(); return !!(t && t.dogs && Array.isArray(t.dogs.found) && t.dogs.found.indexOf(id) >= 0); } catch(e){ return false; } }
+function partners(){ return PARTNERS.concat(STRAY_PARTNERS.filter(x => townHome(x.id))); }
+// ⚠ NULL FOR A DOG THE TOWN NO LONGER HAS HOME (a new run there): every caller falls back to Alone
+function partnerOf(id){ return partners().find(x => x.id === id) || null; }
 function loadPartner(){ try { const p = localStorage.getItem(PARTNER_KEY) || ''; return partnerOf(p) ? p : ''; } catch(e){ return ''; } }
 function savePartner(p){ try { localStorage.setItem(PARTNER_KEY, p); } catch(e){} }
 function loadPerkBests(){ try { return JSON.parse(localStorage.getItem(PERKBEST_KEY)) || {}; } catch(e){ return {}; } }
 function savePerkBests(o){ try { localStorage.setItem(PERKBEST_KEY, JSON.stringify(o)); } catch(e){} }
 let partner = loadPartner();
-function showPartner(){ document.getElementById('partner-btn').textContent = partner ? 'With ' + partnerOf(partner).name : 'Alone'; }
+function showPartner(){ const pd = partner ? partnerOf(partner) : null; document.getElementById('partner-btn').textContent = pd ? 'With ' + pd.name : 'Alone'; }
 document.getElementById('partner-btn').addEventListener('click', () => {
-  const ids = [''].concat(PARTNERS.map(x => x.id));
+  const ids = [''].concat(partners().map(x => x.id));
   partner = ids[(ids.indexOf(partner) + 1) % ids.length];
   savePartner(partner); showPartner();
 });

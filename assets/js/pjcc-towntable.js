@@ -108,7 +108,9 @@
   function think(json) {
     var q;
     try { q = JSON.parse(json); } catch (e) { return ''; }
-    var s = seat(q.key);
+    /* ⭐ NOBODY'S SEAT (his 12-27, the CEO's Tower): a floor's player is a rating the town sends, with no system and
+       the Park Tables' pace */
+    var s = seat(q.key) || (!q.key && +q.elo > 0 ? { elo: +q.elo } : null);
     if (!s || !C() || !E()) return '';
     var g = replay(q.fen0, q.moves);
     if (!g) return '';

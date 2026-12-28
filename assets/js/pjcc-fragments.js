@@ -59,7 +59,12 @@
       how: 'Looked up on a night the sky was doing something rare.' },
     { id: 'road',   flag: 'frag_road',
       nm: 'Halfway to Chess City',
-      how: 'Solved five hundred puzzles on the road. No hints.' }
+      how: 'Solved five hundred puzzles on the road. No hints.' },
+    /* ⭐ his 12-27 (#6, "Luft digs up a P&JCC fragment"): minted from Checker Town's page, when the town's hole has had
+       enough strays home to dig it (DogBook.FRAG_AT). ⚠ The name and the deed are PLACEHELD, his to change. */
+    { id: 'luft',   flag: 'frag_luft',
+      nm: 'What Luft Dug Up',
+      how: 'Brought strays home, and let a dachshund dig where nobody else bothered to.' }
     /* ⛑⛑ `road` IS THE ONLY ONE OF THE THREE YOU CAN EARN BY PLAYING WELL — 2026-08-25.
        Nate: *"Let's make another egg be successfully completing half of the puzzles on Fork
        in the Road."* Five hundred CLEAN solves on the journey; the room's own `earned` rule

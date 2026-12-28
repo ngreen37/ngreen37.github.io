@@ -1329,17 +1329,29 @@ const server = http.createServer((req, res) => {
            && /useis:640,-1470:Princess Dungeon;[^"]*useat:230,-110;wait:10;has:Set the pieces up and show her;hasnt:Step into the portal"/.test(ctCases),
           '…and PRINCESS DUNGEON\'s ring is in a board of its own by the crater where you find her, once you have  (his 11-03: "move whatever mini-game is there now elsewhere - make another board if you have to"); her board at home has no portal, up close or across the room  (probed both)');
         const sdT = rdc('stray_dog.gd');
-        const strayRows = [...tw.matchAll(/\{ "at": Vector2\((-?[\d.]+), (-?[\d.]+)\), "coat": \[[^\]]*\], "breed": "", "opening": "" \},/g)];
+        /* ⚠ A ROW IS PLACEHELD OR HIS, NEVER HALF (his 12-27 named the first, Luft): a name, a breed, an opening pair (a White
+           system, then a Black one) and his words, or none of them. Luft's spot is off his house, HOME_AT. */
+        const strayBlock = ((/\nconst STRAYS := \[\n([\s\S]*?)\n\]/.exec(tw) || [])[1]) || '';
+        const homeAt = (/const HOME_AT := Vector2\((-?[\d.]+), (-?[\d.]+)\)/.exec(tw) || [0, NaN, NaN]).slice(1).map(Number);
+        const sysT = rdc('table_systems.gd');
+        const sysSide = (k) => ((new RegExp('\\n\\t"' + k + '": \\{ "side": "([wb])"').exec(sysT)) || [])[1];
+        const strayRows = [...strayBlock.matchAll(/\{ "at": (HOME_AT \+ )?Vector2\((-?[\d.]+), (-?[\d.]+)\), "coat": \[[^\]]*\], "breed": "([^"]*)",\s*"opening": (""|\["[a-z_]+", "[a-z_]+"\])(?:, "name": "([^"]+)", "traits": "([^"]+)")? \},/g)]
+          .map((m) => {
+            const pair = m[5] === '""' ? [] : JSON.parse(m[5]);
+            return { x: +m[2] + (m[1] ? homeAt[0] : 0), y: +m[3] + (m[1] ? homeAt[1] : 0),
+              ok: (m[4] === '' && !pair.length && !m[6]) || (m[4] !== '' && !!m[6] && sysSide(pair[0]) === 'w' && sysSide(pair[1]) === 'b') };
+          });
         const dbStrays = ((/const STRAYS := \[([^\]]*)\]/.exec(rdc('dog_book.gd')) || [])[1] || '').match(/stray_[a-z]+/g) || [];
-        ok(strayRows.length === 6 && /^extends Interactable\n/.test(sdT) && !/StaticBody2D|CharacterBody2D|RigidBody2D/.test(sdT)
+        ok(strayRows.length === 6 && (strayBlock.match(/\{ "at": /g) || []).length === 6 && strayRows.every((r) => r.ok)
+           && /^extends Interactable\n/.test(sdT) && !/StaticBody2D|CharacterBody2D|RigidBody2D/.test(sdT)
            && /TownDog\.paint_sitting\(self, "", Vector2\.ZERO, 1\.0, false, 0\.0, coat\)/.test(sdT)
            && /for i in STRAYS\.size\(\):[\s\S]*?\n\t\tvar d := StrayDog\.new\(\)\s*\n\t\td\.id = DogBook\.STRAYS\[i\]\s*\n\t\td\.coat = STRAYS\[i\]\["coat"\]\s*\n\t\td\.position = STRAYS\[i\]\["at"\]/.test(fnGd(tw, '_furnish_strays'))
-           && dbStrays.length === 6 && strayRows.every((m, i) => new RegExp('town:' + (dbStrays[i] || '?').slice(6) + ';nstrays:1;at:' + Math.round(+m[1]) + ',' + Math.round(+m[2] + 70) + ';').test(ctCases))
+           && dbStrays.length === 6 && strayRows.every((r, i) => new RegExp('town:' + (dbStrays[i] || '?').slice(6) + ';nstrays:1;at:' + Math.round(r.x) + ',' + Math.round(r.y + 70) + ';').test(ctCases))
            && /var c: Array = coat if not coat\.is_empty\(\) else _coat\(who\)/.test(fnGd(rdc('dog.gd'), 'paint_sitting'))
            && ['square', 'west', 'east', 'south', 'woods', 'north'].every((r) => new RegExp('town:' + r + ';nstrays:1;').test(ctCases))
            && /town:crater;nstrays:0;/.test(ctCases)
            && /^[^#\n]*\bstrays\b/m.test(fs.existsSync(path.join(GD, 'tests/suite.sh')) ? fs.readFileSync(path.join(GD, 'tests/suite.sh'), 'utf8') : ''),
-          '⭐ …and SIX DOGS HE IS DRAWING sit placeheld, one in each outdoor window  (his 11-03: "We\'re collecting dogs … Leave dogs around as placeholders"): not the cast yet, with no name, opening or breed until he gives them, and not solid; since his 11-05 (dog idea #5) each waits for a deed and then comes home with you, and the Kennel\'s six are these six, window for window  (probed: one in each window)');
+          '⭐ …and SIX DOGS HE IS DRAWING sit placeheld, one in each outdoor window  (his 11-03: "We\'re collecting dogs … Leave dogs around as placeholders"): not the cast yet, with no name, opening or breed until he gives them (his 12-27 gave the first: Luft, a dachshund, the 150 Attack and the King\'s Indian), and not solid; since his 11-05 (dog idea #5) each waits for a deed and then comes home with you, and the Kennel\'s six are these six, window for window  (probed: one in each window)');
         ok(/url = str\(GAMES\[game\]\["url"\]\) \+ "\?town=1"/.test(fnGd(por, '_ready_extra'))
           && /if game != "":\s*\n\s*super\.interact\(you\)\s*\n\s*if return_at\.is_finite\(\):\s*\n\s*you\.global_position = return_at\s*\n\s*you\.rise\(\)/.test(fnGd(por, '_enter'))
           && fnGd(por, '_enter').indexOf('await you.swallowed') < fnGd(por, '_enter').indexOf('super.interact(you)'),
@@ -2010,14 +2022,21 @@ const server = http.createServer((req, res) => {
         '…and reads it, with the old export still the fallback',
         '⚠ an @export is read from the SCENE FILE — the caller cannot set it');
 
-      /* ══ 16 · THE GAUNTLET IS OUT OF THE TOWN, AND PARKED ══ */
+      /* ══ 16 · THE GAUNTLET LEFT THE TOWN, AND THE DOGS DUG BACK TO ITS STAIRS ══ */
       /* his: "let's make the Gauntlet in Checker Town a skyscraper in Chess City — so… eliminate it from the game for now." */
+      /* his 12-27 (#8): all six strays home "opens up the CEO's Tower" */
       ok(!/stairwell\.tscn/.test(town2) && !/url = "\/games\/the-gauntlet\/"/.test(town2)
         && !/GAUNTLET_AT/.test(town2),
-        'no door in the town opens the Gauntlet, and its lot went with it');
-      ok(fs.existsSync(GDF('stairwell.tscn')) && /PARKED, NOT DELETED/.test(stair),
-        '…and the room is PARKED, not deleted — and its own first line says so',
-        'a stairwell is the inside of a skyscraper; writing it twice is writing it twice');
+        'no door on the town\'s streets opens the Gauntlet, and its lot went with it');
+      const holeT = fs.readFileSync(GDF('dog_hole.gd'), 'utf8').replace(/\r\n/g, '\n');
+      const towerWays = GD_ALL.filter((f) => f.endsWith('.gd') && f !== 'stairwell.gd'
+        && /stairwell\.tscn/.test(fs.readFileSync(GDF(f), 'utf8')));
+      ok(fs.existsSync(GDF('stairwell.tscn')) && !/[\\/]parked[\\/]/.test(GDF('stairwell.tscn'))
+        && /^class_name Stairwell\nextends TownZone\n\n# ══ THE CEO'S TOWER /.test(stair.replace(/\r\n/g, '\n'))
+        && towerWays.join(' · ') === 'dog_hole.gd' && /const TOWER := "res:\/\/rooms\/stairwell\.tscn"/.test(holeT)
+        && /if DogBook\.tower_open\(\):\s*\n\t\tscene_path = TOWER\n[\s\S]*?\n\telse:\s*\n\t\tscene_path = ""/.test(fnGd(holeT, 'refresh')),
+        '⭐ …and its inside is THE CEO\'S TOWER, out of the parked rooms, and ONE way leads in: the dogs\' tunnel, once all six strays are home  (his 12-27, #8: "opens up the CEO\'s Tower")',
+        towerWays.join(' · ') || 'nothing opens it');
       /* ⚠⚠ AND THE MAP MUST NOT KEEP A ROAD TO IT. */
       ok(!/NORTH_Y/.test(town2) && /Rect2\(TRAIL_X - 26\.0, YARD\.end\.y/.test(town2),
         '…and the road north is ONE haul road now, ending in the yard  (no fork, no stub)');
@@ -2258,8 +2277,10 @@ const server = http.createServer((req, res) => {
       /* ⚠⚠ THE YARD IS AN AREA, NOT A ROAD. */
       ok(/{ "rect": YARD, "color": SAND }/.test(town2),
         '…and the yard is on the minimap, so the haul road does not end in grass');
-      ok([...stair.matchAll(/"\/games\/[^"]+"/g)].length === 1,
-        '…with exactly ONE door in it, because the Gauntlet is one URL');
+      ok([...stair.matchAll(/"\/games\/[^"]+"/g)].length === 0 && (stair.match(/FloorDoor\.new\(\)/g) || []).length === 1
+        && /var no := GameState\.challenge\.sit_tower\(idx, Tuning\.now\(\)\.game_cost\)/.test(stair),
+        '…with exactly ONE door in it, and a press sits you down at the town\'s table with that floor\'s player, never the site\'s page',
+        'the site\'s Gauntlet is behind his key (12-09), and off the web there is no site');
       /* ⭐⭐ THE TEN ARE THE GAUNTLET'S TEN, derived from the game itself, both ways. */
       const GAUNT = fs.readFileSync(path.join(ROOT, 'assets/games/pjcc_gauntlet.html'), 'utf8');
       const realFloors = [...GAUNT.matchAll(/\{ name:'([^']+)',[^\n]*?elo:(\d+),(\s*secret:true)?/g)]
@@ -7397,7 +7418,7 @@ const server = http.createServer((req, res) => {
              && /PJCC\.settlePuzzle\(G\.p\.rating, score\)/.test(forkT),
             '⭐ …and on the website a puzzle at the table is one of the site\'s: its puzzle rating settles through the room\'s own PJCC.settlePuzzle, a full score only for a clean solve  (his 10-29: "give the website the table, too")');
           ok(/"un": \["fork-in-the-road", 20\], "un_say": "solve 20 of the Puzzle Champ's puzzles"/.test(brdT)
-             && /return \{ "fork-in-the-road": GameState\.challenge\.puzzles_clean, "trainer-pirc": TablePirc\.held_count\(\),\s*"shogi-island": TableShogi\.best\(\), "sand-mine-depths": TableMine\.best_score\(\) \}/.test(fnGd(brdT, 'town_scores'))
+             && /return \{ "fork-in-the-road": GameState\.challenge\.puzzles_clean, "trainer-pirc": TablePirc\.held_count\(\),\s*"shogi-island": TableShogi\.best\(\), "sand-mine-depths": TableMine\.best_score\(\), "the-gauntlet": GameState\.dogs\.tower \}/.test(fnGd(brdT, 'town_scores'))
              && /const IN_TOWN := \["fork-in-the-road", "trainer-pirc", "shogi-island", "sand-mine-depths"\]/.test(wdS)
              && /for g in own:\s*\n\t\t_scores\[g\] = maxi\(int\(_scores\.get\(g, 0\)\), int\(own\[g\]\)\)/.test(fnGd(jrnT, 'open'))
              && /if GameState\.worlds\.in_town\(GameState\.board\.game_at\(i\)\):/.test(fnGd(jrnT, '_next_step'))
@@ -8290,7 +8311,7 @@ const server = http.createServer((req, res) => {
                 && /"dogs": dogs\.to_save\(\),\s*\n\t\t"board": board\.banner\(\)/.test(gsD) && /dogs\.merge\(d\["dogs"\]\)/.test(gsD)
                 && /for part in \[board, people, story, town, money, ladder, challenge, body, worlds, dogs(?:, campaign)?\]:/.test(gsD),
               'the site merges them': /local\.dogs = \{ bring: /.test(pfJ) && /\(\+dt\.points \|\| 0\) > \(\+dm\.points \|\| 0\) \? dt : dm/.test(pfJ),
-              'only once you know': /return GameState\.story\.dogs_play and lesson == "" and puzzle\.is_empty\(\) and study\.is_empty\(\) and key != ""/.test(ctF('_dog_table')),
+              'only once you know': /return GameState\.story\.dogs_play and lesson == "" and puzzle\.is_empty\(\) and study\.is_empty\(\) and \(key != "" or tower >= 0\)/.test(ctF('_dog_table')),
               'never the one you face': /DogBook\.seat_of\(id\) != key/.test(ctF('_dogs_here')),
               'played in': /left_mine := DogBook\.moves_at\(GameState\.dogs\.level\(dog\)\)/.test(ctF('_walk_in'))
                 && /if kept >= know:\s*\n\t\t\t\t_off_left = DogBook\.OFF_MOVES/.test(ctF('_walk_in')),
@@ -8298,7 +8319,7 @@ const server = http.createServer((req, res) => {
                 && /_ask_args = \{ "elo": elo, "off": off \}/.test(ctF('_their_turn'))
                 && /_brain\.think\(key, fen0, moves, int\(_ask_args\.elo\), c, not study\.is_empty\(\), false, bool\(_ask_args\.off\), _their_sys\(str\(S\.turn\)\)\)/.test(ctF('_ask')),
               'the brain drops its system': /if not _web and not stand_in and not study and not off:/.test(tbT)
-                && /"off": off, "elo": elo if off else null, "sys": sys if sys != "" else null/.test(tbT),
+                && /"off": off, "elo": elo if off or key == "" else null, "sys": sys if sys != "" else null/.test(tbT),
               'and so does the site\'s': /if \(!q\.study && !q\.off && SYS\(\)\)/.test(ttJ) && /var id = q\.sys \|\| /.test(ttJ)
                 && /dialFor\(s, S, q\.clock \|\| null, q\.off \? \(\+q\.elo \|\| 0\) : 0, q\.seed, g\.list\)/.test(ttJ),
               'nobody\'s time, never a wait': /and _cut\.is_empty\(\) and _walk\.is_empty\(\):/.test(ctT)
@@ -8328,7 +8349,7 @@ const server = http.createServer((req, res) => {
               'it comes home': /if not DogBook\.ready\(id\) or not GameState\.dogs\.come_home\(id\):\s*\n\t\treturn/.test(fnGd(sdT, 'interact'))
                 && /u\.say\("The stray comes home with you\.", 3\.4\)/.test(fnGd(sdT, 'interact')),
               'and is not still out there': /if GameState\.dogs\.found\.has\(DogBook\.STRAYS\[i\]\):\s*\n\t\t\tcontinue/.test(fnGd(rd('town.gd'), '_furnish_strays')),
-              'the perks, his': /const PERKS := \{ "terrier": "shovel", "bloodhound": "sniff", "retriever": "fetch" \}/.test(dbT)
+              'the perks, his': /const PERKS := \{ "terrier": "shovel", "bloodhound": "sniff", "retriever": "fetch", "dachshund": "shovel" \}/.test(dbT)
                 && /const PERK_OF := \{ "milo": "fetch", "argus": "sniff" \}/.test(dbT)
                 && /if id == "" or id == "princess":\s*\n\t\treturn ""/.test(fnGd(dbT, 'perk')),
               'a shovel a floor': /if perk == "shovel" and floor_n > 0:\s*\n\t\tshovels \+= 1/.test(fnGd(mtT2, 'new_floor')),
@@ -8465,7 +8486,7 @@ const server = http.createServer((req, res) => {
               'its dog cannot change': /if in_show:\s*\n\t\tdog = str\(GameState\.dogs\.show\.get\("dog", dog\)\)/.test(ctT) && /if phase != SETUP or not _dog_table\(\) or in_show:/.test(ctF('_step_dog')),
               'three wins, the ribbon; a loss or a draw, out': /if not won:\s*\n\t\tshow = \{\}/.test(fnGd(sdpT, 'show_result')) && /ribbon\(id, DogBook\.SHOW_RIBBON\)/.test(fnGd(sdpT, 'show_result')),
               'said as a challenge is': /GameState\.dogs\.show_done\.connect\(_report_show\)/.test(znT9) && /"ribbon":/.test(fnGd(znT9, '_report_show')),
-              'kept, never merged': /"dogs": dogs, "show": show \}/.test(fnGd(sdpT, 'to_save')) && !/show/.test(fnGd(sdpT, 'merge')),
+              'kept, never merged': /"dogs": dogs, "show": show[,}]/.test(fnGd(sdpT, 'to_save')) && !/show/.test(fnGd(sdpT, 'merge')),
               'case': /showboard:0;gs:story\.dogs_play=true;[^"]*showboard:1;/.test(bcCase('dogshow')) && /showis:opps:maxwell,argus,nate;/.test(bcCase('dogshow'))
                 && /line:Milo wins the Dog Show;showis:none;dogribbon:milo:Best in Show:1;deeds:wins:0;/.test(bcCase('dogshow'))
                 && /tableend:lost;[^"]*line:Milo is out of the show;showis:none;/.test(bcCase('dogshow')),
@@ -8479,9 +8500,21 @@ const server = http.createServer((req, res) => {
             const smT6 = fs.readFileSync(path.join(ROOT, 'tests/sandmine.check.js'), 'utf8');
             const perkOf6 = [...(((/const PERK_OF := \{([^}]*)\}/.exec(dbT) || [])[1]) || '').matchAll(/"(\w+)": "(\w+)"/g)];
             const perkSay6 = [...(((/const PERK_SAY := \{([^}]*)\}/.exec(dbT) || [])[1]) || '').matchAll(/"(\w+)": "([^"]+)"/g)];
+            /* ⭐ AND A STRAY HE HAS NAMED WHOSE BREED HAS A PERK (his 12-27: Luft's shovel), off its row in the town */
+            const perks6 = Object.fromEntries([...(((/const PERKS := \{([^}]*)\}/.exec(dbT) || [])[1]) || '').matchAll(/"(\w+)": "(\w+)"/g)].map((m) => [m[1], m[2]]));
+            const strayIds6 = ((/const STRAYS := \[([^\]]*)\]/.exec(dbT) || [])[1] || '').match(/stray_[a-z]+/g) || [];
+            const strayPerk6 = ((((/\nconst STRAYS := \[\n([\s\S]*?)\n\]/.exec(rd('town.gd')) || [])[1]) || '').split(/\n(?=\t\{ "at": )/))
+              .map((row, i) => ({ id: strayIds6[i], name: (/"name": "([^"]+)"/.exec(row) || [])[1], perk: perks6[((/"breed": "([^"]*)"/.exec(row) || [])[1] || '').toLowerCase()] }))
+              .filter((s) => s.id && s.name && s.perk);
             const partnerOff = offOf({
               'the same dogs, the same perks': perkOf6.length > 0 && perkOf6.every((m) => smP6.includes("{ id: '" + m[1] + "', name: '" + m[1][0].toUpperCase() + m[1].slice(1) + "', perk: '" + m[2] + "' }"))
-                && (smP6.match(/\{ id: '\w+', name: '\w+', perk: '\w+' \}/g) || []).length === perkOf6.length,
+                && strayPerk6.length >= 1 && strayPerk6.every((s) => smP6.includes("{ id: '" + s.id + "', name: '" + s.name + "', perk: '" + s.perk + "' }"))
+                && (smP6.match(/\{ id: '\w+', name: '\w+', perk: '\w+' \}/g) || []).length === perkOf6.length + strayPerk6.length,
+              /* ⚠ A STRAY ONLY ONCE THE TOWN'S SAVE HAS IT HOME, as the town's own partner list asks (DogsPart.have) */
+              'a stray once the town has it home': /function partners\(\)\{ return PARTNERS\.concat\(STRAY_PARTNERS\.filter\(x => townHome\(x\.id\)\)\); \}/.test(smP6)
+                && /t\.dogs\.found\.indexOf\(id\) >= 0/.test(smP6) && /const ids = \[''\]\.concat\(partners\(\)\.map\(x => x\.id\)\);/.test(smP6)
+                && /const pd = partner \? partnerOf\(partner\) : null, pk = pd \? pd\.perk : '';/.test(smP6)
+                && /if GameState\.dogs\.have\(id\) and DogBook\.perk\(id\) != "":/.test(fnGd(mtT2, '_partners')),
               'the same words': perkSay6.length === 3 && perkSay6.every((m) => smP6.includes(m[1] + ": '" + m[2] + "'"))
                 && smP6.includes("' is with you: ' + PERK_SAY[pk] + '. This run keeps its own best.'") && /is with you: %s\. This run keeps its own best\./.test(mtT2),
               'the gold beside her': smP6.includes('Math.max(Math.abs(g.x - cell.x), Math.abs(g.y - cell.y)) === 1') && /maxi\(absi\(g\.x - cell\.x\), absi\(g\.y - cell\.y\)\) == 1/.test(mtT2),
@@ -8491,11 +8524,12 @@ const server = http.createServer((req, res) => {
               'its own best, never the ranked score': smP6.includes("if (window.PJCC && !pk) PJCC.saveScore('sand-mine-depths'") && smP6.includes('savePerkBests(pb);')
                 && smP6.includes("best: pk ? ((loadPerkBests()[pk] || {}).depth || 0) : loadBest()"),
               'played in Chrome': smT6.includes('with Milo at her side, the gold beside where she lands comes too') && smT6.includes('a run with a dog keeps its own best and sends no ranked score')
+                && smT6.includes('once the town has brought Luft home, he is a partner and brings a shovel every floor') && smT6.includes('a save without him home runs Alone, never a missing dog')
                 && smT6.includes('with Argus at her side, the way down is ringed through the dark'),
             });
             ok(partnerOff.length === 0,
-              '⭐ …and THE SITE\'S SAND MINE HAS THE DOG AT HER SIDE TOO  (his 11-03: "the website version should always match our game"): the same dogs and perks as DogBook.PERK_OF, the same words, Milo\'s fetch one step round her landing, Argus\'s ring round the way down at 0.55 of a tile, a terrier\'s shovel every floor, and a run with a dog keeps its own best and never sends the ranked score (played in Chrome: tests/sandmine.check.js)',
-              partnerOff.length ? 'off: ' + partnerOff.join(' · ') : perkOf6.length + ' dogs, three perks');
+              '⭐ …and THE SITE\'S SAND MINE HAS THE DOG AT HER SIDE TOO  (his 11-03: "the website version should always match our game"): the same dogs and perks as DogBook.PERK_OF, and (his 12-27) a stray he has named whose breed has one, once the town\'s save has it home: Luft\'s shovel; the same words, Milo\'s fetch one step round her landing, Argus\'s ring round the way down at 0.55 of a tile, a shovel every floor, and a run with a dog keeps its own best and never sends the ranked score (played in Chrome: tests/sandmine.check.js)',
+              partnerOff.length ? 'off: ' + partnerOff.join(' · ') : (perkOf6.length + strayPerk6.length) + ' dogs, three perks');
             /* ⭐ PHOTO MODE ON A PAD (his 11-10: "add a photo mode for the controller (a lesser button if you can)") */
             const plT = rd('player.gd'), phT = rd('town_photo.gd');
             const padOff = offOf({
@@ -8528,17 +8562,19 @@ const server = http.createServer((req, res) => {
               'each keeps the place it came to': /for id in GameState\.dogs\.found:\s*\n\t\tif DogBook\.STRAYS\.has\(id\):\s*\n\t\t\tout\.append\(str\(id\)\)/.test(fnGd(skT, 'homes')),
               'in at night, its own hours': /return m < TownDog\.OUT_AT \+ TownDog\._slop\(id, "out", doy - 1\)/.test(fnGd(skT, 'asleep'))
                 && /return m >= TownDog\.IN_AT \+ TownDog\._slop\(id, "in", doy\)/.test(fnGd(skT, 'asleep')) && !/TownDog\.indoors/.test(fnGd(skT, 'asleep'))
-                && /if now != _in:\s*\n\t\t_in = now\s*\n\t\tqueue_redraw\(\)/.test(fnGd(skT, '_look')),
+                && /if now != _in or out != _out or n != _n:\s*\n\t\t_in = now\n\t\t_out = out\n\t\t_n = n\n\t\tqueue_redraw\(\)/.test(fnGd(skT, '_look')),
               'it stands once one has come home': /if StrayKennel\.homes\(\)\.is_empty\(\):\s*\n\t\treturn/.test(fnGd(twK, '_furnish_kennel')) && /\t_furnish_show\(\)\n\t_furnish_kennel\(\)\n/.test(twK),
               'the whole row in the square\'s window': !!kSq && kEnds.every(([x, y]) => kIn({ x: +kSq[1], y: +kSq[2], w: +kSq[3], h: +kSq[4] }, x, y)
                 && !Object.values(kRects).some((r) => kIn(r, x, y))),
-              'walk up, the Kennel page': /j\.show_kennel\(\)/.test(fnGd(skT, 'interact')) && /_tab = KENNEL_TAB/.test(fnGd(rd('journal.gd'), 'show_kennel')),
+              'walk up, the Kennel page': /\n\tvar rows: Array = \[\{ "said": "", "id": "card", "text": "[^"]+" \}\]/.test(fnGd(skT, '_menu'))
+                && /if id == "card":\s*\n\t\tend_talk\(\)\s*\n\t\tvar j := [^\n]*\n\t\tif j != null:\s*\n\t\t\tj\.show_kennel\(\)/.test(fnGd(skT, '_on_chose'))
+                && /_tab = KENNEL_TAB/.test(fnGd(rd('journal.gd'), 'show_kennel')),
               'case': /kennelis:none;gs:dogs\.found=\[\\"stray_square\\", \\"stray_north\\"\];[^"]*kennelis:stray_square,stray_north;kennelin:;/.test(bcCase('kennelhome'))
-                && /useat:460,470;wait:10;jrn:5;/.test(bcCase('kennelhome')) && /min:1410;wait:90;kennelin:stray_square,stray_north;/.test(bcCase('kennelhome')),
+                && /useat:460,470;wait:10;tagis:none;pick:[^;]+;wait:10;jrn:5;/.test(bcCase('kennelhome')) && /min:1410;wait:90;kennelin:stray_square,stray_north;/.test(bcCase('kennelhome')),
               'suite': /^[^#\n]*\bkennelhome\b/m.test(suiteT),
             });
             ok(kennelOff.length === 0,
-              '⭐⭐ THE KENNEL IN THE SQUARE  (his 11-10: "Have come-home dogs stay in or around the kennel"): once a stray has come home a doghouse stands for it east of his checker, with its collar over the door; they line up in the order they came and none ever moves; by day each sits in its doorway, at night it is in (the house dogs\' hours, each its own minutes, never the house\'s wait for Princess); walk up and the Journal opens on its Kennel page (probed: two home, out by day, in at night, the page)',
+              '⭐⭐ THE KENNEL IN THE SQUARE  (his 11-10: "Have come-home dogs stay in or around the kennel"): once a stray has come home a doghouse stands for it east of his checker, with its collar over the door; they line up in the order they came and none ever moves; by day each sits in its doorway, at night it is in (the house dogs\' hours, each its own minutes, never the house\'s wait for Princess); walk up and its first row opens the Journal on its Kennel page (his 12-27 list put the rest under it) (probed: two home, out by day, in at night, the page)',
               kennelOff.length ? 'off: ' + kennelOff.join(' · ') : 'the row, the hours, the page');
             /* ⭐ HIS BLENDER DOG IN A STRAY'S PLACE (his 12-26: "yes build the game slot please") */
             {
@@ -8551,12 +8587,15 @@ const server = http.createServer((req, res) => {
               const modelOff = offOf({
                 'his to move, by stray': mRows.length >= 1 && mRows.every((m) => mStrays.includes(m[1])),
                 'his export writes the file it looks for, posed as saved': mRows.every((m) =>
-                  new RegExp("\\{ name: '\\w+', godot: '" + m[2].replace(/[./]/g, '\\$&') + "', still: true \\}").test(gmM)),
+                  new RegExp("\\{ name: '\\w+', (?:also: \\['\\w+'(?:, '\\w+')*\\], )?godot: '" + m[2].replace(/[./]/g, '\\$&') + "', still: true \\}").test(gmM)),
+                /* ⚠ HIS FILE'S OWN SPELLING (12-27: Dogs/Daschund_1.blend): a row's `also` is asked for by --list AND the export */
+                'his saves by their own spelling': /function newestSave\(name, also\) \{\n\s*const re = new RegExp\('\^\(\?:' \+ \[name\]\.concat\(also \|\| \[\]\)\.join\('\|'\) \+ '\)/.test(gmM)
+                  && (gmM.match(/newestSave\(m\.name, m\.also\)/g) || []).length === 2 && !/newestSave\(m\.name\)/.test(gmM),
                 'still freezes the pose and drops the rig': /\.\.\.\(m\.still \? \['still'\] : \[\]\)/.test(gmM) && /\nif STILL:\n/.test(pyM)
                   && /new_from_object\(_ob\.evaluated_get\(_dg\)/.test(pyM) && /if o\.type == 'ARMATURE'\]:\n\s+bpy\.data\.objects\.remove/.test(pyM)
                   && /export_animations=not STILL,/.test(pyM),
                 'his saves in subfolders': /if \(d\.isDirectory\(\)\) out\.push\(\.\.\.blends\(path\.join\(dir, d\.name\)\)\)/.test(gmM) && /const hits = blends\(BLEND_DIR\)/.test(gmM),
-                'baked once, nothing without its file': /if path == "" or not ResourceLoader\.exists\(path\):\s*\n\t\treturn null\n\treturn TownProp\.make\(path, TownPlayerModel\.TILT, MODEL_PX, Color\.TRANSPARENT, MODEL_YAW\)/.test(fnGd(dgM, 'baked')),
+                'baked once, nothing without its file': /if path == "" or not ResourceLoader\.exists\(path\):\s*\n\t\treturn null\n\tvar w := GameState\.dogs\.wearing\(id\)\n\treturn TownProp\.make\(path, TownPlayerModel\.TILT, MODEL_PX, Color\.TRANSPARENT, MODEL_YAW,/.test(fnGd(dgM, 'baked')),
                 'on the coat\'s paws, as tall as the coat': /prop\.draw_on\(ci, prop\.stand_rect\(at \+ Vector2\(0\.0, MODEL_PAWS\) \* s, MODEL_TALL \* s \/ maxf\(prop\.aspect, 0\.01\)\)\)/.test(fnGd(dgM, 'paint_baked')),
                 'in its window, the coat until then': /_model = TownDog\.baked\(id\)\s*\n\tif _model != null:\s*\n\t\tadd_child\(_model\)/.test(fnGd(sdM, '_ready_extra'))
                   && /if _model != null:\s*\n\t\tTownDog\.paint_baked\(self, _model, Vector2\.ZERO, 1\.0\)\s*\n\t\treturn\n\tTownDog\.paint_sitting\(self, "", Vector2\.ZERO, 1\.0, false, 0\.0, coat\)/.test(fnGd(sdM, '_draw')),
@@ -8565,7 +8604,9 @@ const server = http.createServer((req, res) => {
                 'a picture, never a live rig': !/TownPlayerModel\.make\(/.test(dgM + sdM + skT),
                 'its file, once in the game, imported as a picture': mRows.every((m) => !fs.existsSync(path.join(GD, m[2]))
                   || (/^meshes\/generate_lods=false$/m.test(mImp(m[2])) && /^meshes\/create_shadow_meshes=false$/m.test(mImp(m[2])))),
-                'case': /town:east;wait:40;straymodel:stray_east;/.test(bcCase('straymodel')) && /town:west;wait:40;straymodel:stray_west;/.test(bcCase('straymodel'))
+                /* ⚠ DERIVED: the stray MODEL names in its window, a stray it does not in its own, and both at the kennel */
+                'case': mRows.length >= 1 && mRows.every((m) => new RegExp('town:' + m[1].slice(6) + ';wait:40;straymodel:' + m[1] + ';').test(bcCase('straymodel')))
+                  && mStrays.some((s) => !mRows.some((m) => m[1] === s) && new RegExp('town:' + s.slice(6) + ';wait:40;straymodel:' + s + ';').test(bcCase('straymodel')))
                   && /kennelis:stray_east,stray_square;straymodel:stray_east;straymodel:stray_square;/.test(bcCase('straymodel')),
                 'suite': /^[^#\n]*\bstraymodel\b/m.test(suiteT),
               });
@@ -8573,6 +8614,118 @@ const server = http.createServer((req, res) => {
                 '⭐ HIS BLENDER DOG IN A STRAY\'S PLACE  (his 12-26: "yes build the game slot please"): the stray DogBook.MODEL names is his dog, baked once into a picture on its coat\'s paws and as tall, in its window and at the kennel; until gen:models has put its file in the game, and for every other stray, the coat. His saves are found in their subfolders, and `still` exports the pose he leaves it in (probed: with a stand-in and without; the pixels change when the model is taken away)',
                 modelOff.length ? 'off: ' + modelOff.join(' · ')
                   : mRows.map((m) => m[1] + ' = ' + m[2] + (fs.existsSync(path.join(GD, m[2])) ? '' : ' (not exported yet: its coat)')).join(' · '));
+            }
+            /* ⭐⭐ LUFT, AND WHAT BRINGING THEM HOME GETS YOU (his 12-27: "go with the starred dachshund picks … do numbers 2, 3,
+               4, 5, 6, 7 (it could be a placeholder for now), 8 (opens up the CEO's Tower), 9, 10"; #1 "honest version") */
+            {
+              const dbL = rd('dog_book.gd'), dpL = rd('state_dogs.gd'), skL = rd('stray_kennel.gd'), sdL = rd('stray_dog.gd');
+              const lrL = rd('luft_round.gd'), tgL = rd('collar_tag.gd'), hoL = rd('dog_hole.gd'), npL = rd('npc.gd');
+              const acL = rd('academy.gd'), twL = rd('town.gd'), jnL = rd('journal.gd'), chL = rd('state_challenge.gd');
+              const swL = rd('stairwell.gd'), pmL = rd('prop_model.gd'), dgL = rd('dog.gd');
+              const pageL = fs.readFileSync(path.join(ROOT, 'games/checker-town/index.html'), 'utf8');
+              const frL = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-fragments.js'), 'utf8');
+              const fixL = fs.existsSync(path.join(GD, 'tests/savefix.py')) ? fs.readFileSync(path.join(GD, 'tests/savefix.py'), 'utf8') : '';
+              const luftId = (/const LUFT := "(stray_[a-z]+)"/.exec(dbL) || [])[1] || '';
+              const strayIds = ((/const STRAYS := \[([^\]]*)\]/.exec(dbL) || [])[1] || '').match(/stray_[a-z]+/g) || [];
+              const luftRow = ((((/\nconst STRAYS := \[\n([\s\S]*?)\n\]/.exec(twL) || [])[1]) || '').split(/\n(?=\t\{ "at": )/))[strayIds.indexOf(luftId)] || '';
+              const luftName = (/"name": "([^"]+)"/.exec(luftRow) || [])[1] || '';
+              const luftBreed = ((/"breed": "([^"]*)"/.exec(luftRow) || [])[1] || '').toLowerCase();
+              const perksL = Object.fromEntries([...(((/const PERKS := \{([^}]*)\}/.exec(dbL) || [])[1]) || '').matchAll(/"(\w+)": "(\w+)"/g)].map((m) => [m[1], m[2]]));
+              const saysL = [...(((/const LUFT_SAYS := \{([\s\S]*?)\n\}/.exec(dbL) || [])[1]) || '').matchAll(/\n\t"(\w+)": "([^"]*)"/g)];
+              const tagsL = [...((((new RegExp('"' + luftId + '": \\[([\\s\\S]*?)\\n\\t\\]').exec(dbL)) || [])[1]) || '').matchAll(/\n\t\t"([^"]*)"/g)].map((m) => m[1]);
+              const mins = (s) => s.split('+').reduce((t, p) => t + p.split('*').reduce((a, b) => a * +b, 1), 0);
+              const roundsL = [...(((/const LUFT_ROUNDS := \[([\s\S]*?)\n\]/.exec(dbL) || [])[1]) || '').matchAll(/\{ "at": "(\w+)", "from": ([\d *+]+), "to": ([\d *+]+) \}/g)]
+                .map((m) => ({ at: m[1], from: mins(m[2]), to: mins(m[3]) }));
+              const fourL = JSON.stringify(['crane', 'maxwell', 'robert', 'sea']);
+              const fragAt = +((/const FRAG_AT := (\d+)/.exec(dbL) || [])[1]);
+              const luftOff = offOf({
+                'the first stray, by your door, asking nothing': luftId !== '' && luftId === strayIds[0] && /^\t\{ "at": HOME_AT \+ Vector2\(/.test(luftRow) && luftName !== ''
+                  && new RegExp('"' + luftId + '": \\{ "kind": "free", "n": 0, "say": "[^"]+" \\}').test(dbL),
+                'his name off his collar when he comes home (#5)': /if DogBook\.TAG_LINES\.has\(id\):\s*\n\t\tCollarTag\.open\(get_tree\(\)\.current_scene, id\)\s*\n\telif u != null:/.test(fnGd(sdL, 'interact'))
+                  && /_lines = \(DogBook\.TAG_LINES\.get\(dog, \[\]\) as Array\)\.duplicate\(\)\s*\n\tGameState\.story\.told\["tag:" \+ dog\] = 1/.test(fnGd(tgL, '_ready'))
+                  && /if homes\(\)\.has\(DogBook\.LUFT\) and not GameState\.story\.told\.has\("tag:" \+ DogBook\.LUFT\):\s*\n\t\tCollarTag\.open/.test(fnGd(skL, 'interact'))
+                  && /if not GameState\.dogs\.have\(id\):\s*\n\t\t\tout\.append\(\{ "a": "Stray",/.test(fnGd(jnL, '_kennel_rows')),
+                /* ⚠ ONLY HUMANS TALK: what you see of a dog starts with its name; the words are his */
+                'only humans talk': tagsL.length >= 1 && saysL.length === 4
+                  && tagsL.concat(saysL.map((m) => m[2])).every((s) => s.startsWith(luftName + ' ') || s.startsWith(luftName + ':'))
+                  && /return "%s has been following %s around\.  %s" % \[DogBook\.name_of\(id\),/.test(fnGd(dpL, 'sniff')),
+                /* ⚠ THE ENDS, NEVER THE HOURS: inside a day, one place at a time */
+                'his day, where he named it': JSON.stringify(roundsL.map((r) => r.at).sort()) === fourL
+                  && roundsL.every((r, i) => r.from < r.to && r.to <= 24 * 60 && (i === 0 || roundsL[i - 1].to <= r.from))
+                  && JSON.stringify(saysL.map((m) => m[1]).sort()) === fourL
+                  && /for at in spots:\s*\n\t\tvar r := LuftRound\.new\(\)/.test(fnGd(twL, '_furnish_luft'))
+                  && ['"crane": CRANE_AT + ', '"maxwell": (MAXWELL_DOCK + ', 'if GameState.town.boat_done() else CAMP_AT + '].every((s) => fnGd(twL, '_furnish_luft').includes(s))
+                  && /luft\.at = "robert"\s*\n\tluft\.position = rob\.position \+ Vector2\(/.test(acL),
+                'one dog, his doorway empty while he is out': /if not GameState\.dogs\.found\.has\(DogBook\.LUFT\) or StrayKennel\.asleep\(DogBook\.LUFT\):\s*\n\t\treturn ""/.test(fnGd(lrL, 'now'))
+                  && /if m >= from and m < to:\s*\n\t\t\treturn str\(row\["at"\]\)/.test(fnGd(lrL, 'now')) && /var here := now\(\) == at/.test(fnGd(lrL, '_look'))
+                  && /if _in\.has\(id\) or \(id == DogBook\.LUFT and _out\):\s*\n\t\t\tcontinue/.test(fnGd(skL, '_draw')),
+                'never at an empty chair: Robert\'s one roll': /if str\(row\["at"\]\) == "robert" and TownNPC\.rolled_away\("Robert", TownNPC\.AWAY_CHANCE\):\s*\n\t\t\tcontinue/.test(fnGd(lrL, 'now'))
+                  && /_away = rolled_away\(who, away_chance\)/.test(npL) && /@export var away_chance: float = AWAY_CHANCE\b/.test(npL)
+                  && /rng\.seed = hash\("%s\|%d" % \[who_, GameState\.day_no\(\)\]\)/.test(fnGd(npL, 'rolled_away')) && !/rob\.away_chance/.test(acL)
+                  && GD_ALL.filter((f) => f.endsWith('.gd') && f !== 'npc.gd' && /\bforced_in\b/.test(readRaw.call(fs, GDF(f), 'utf8'))).length === 0,
+                'a fact a day, free (#2)': /if not found\.has\(id\) or str\(sniffed\.get\(id, ""\)\) == GameState\.today\(\):\s*\n\t\treturn false/.test(fnGd(dpL, 'fact_ready'))
+                  && /var line := GameState\.people\.learn\(GameState\.board\.key_at\(i\)\)/.test(fnGd(dpL, 'sniff')) && !/\bore\b|spend|buy_scout/.test(fnGd(dpL, 'sniff'))
+                  && /if GameState\.dogs\.fact_ready\(id\):\s*\n\t\t\treturn "fact"/.test(fnGd(skL, 'news'))
+                  && /var said := GameState\.dogs\.sniff\(id\.substr\(5\)\)/.test(fnGd(skL, '_on_chose')),
+                'a dog leads you back to where you found it (#3)': /var at: Vector2 = CheckerTown\.STRAYS\[i\]\["at"\] \+ Vector2\(/.test(fnGd(skL, 'lead'))
+                  && /TownFade\.cross\(from,/.test(fnGd(skL, 'lead')) && /if i < 0 or not GameState\.dogs\.found\.has\(dog\):\s*\n\t\treturn/.test(fnGd(skL, 'lead'))
+                  && /CheckerTown\.region_of\(CheckerTown\.STRAYS\[i\]\["at"\]\) != CheckerTown\.region/.test(fnGd(skL, '_leads')),
+                'a shovel every floor (#4)': perksL[luftBreed] === 'shovel'
+                  && /return str\(PERK_OF\.get\(id, PERKS\.get\(breed\(id\)\.to_lower\(\), ""\)\)\)/.test(fnGd(dbL, 'perk'))
+                  && /if GameState\.dogs\.have\(id\) and DogBook\.perk\(id\) != "":/.test(fnGd(rd('mine_table.gd'), '_partners')),
+                'the fragment, on the website (#6)': /if not OS\.has_feature\("web"\) or dug\(\) < DogBook\.FRAG_AT:\s*\n\t\treturn false/.test(fnGd(hoL, 'frag_waiting'))
+                  && /window\.parent\.TOWN_DUG;return f&&f\(false\)/.test(fnGd(hoL, 'frag_waiting')) && /window\.parent\.TOWN_DUG;return f&&f\(true\)/.test(fnGd(hoL, 'frag_dig'))
+                  && /window\.TOWN_DUG = function \(mint\) \{/.test(pageL) && /if \(PJCCFrag\.mint\('luft'\)\) \{\s*\n\s*PJCCFrag\.celebrate\('luft', /.test(pageL)
+                  && /\{ id: 'luft',\s+flag: 'frag_luft',/.test(frL) && fragAt >= 1 && fragAt <= strayIds.length,
+                'a piece of one page each, his to write (#7)': (((/const PIECES := \[([\s\S]*?)\n\]/.exec(dbL) || [])[1]) || '').split('\n').filter((l) => /^\t"/.test(l)).length === strayIds.length
+                  && /static func dug\(\) -> int:\s*\n\treturn StrayKennel\.homes\(\)\.size\(\)/.test(hoL)
+                  && /for i in mini\(dug\(\), DogBook\.PIECES\.size\(\)\):/.test(fnGd(hoL, '_on_chose'))
+                  && /if dug\(\) >= DogBook\.PIECES\.size\(\):\s*\n\t\t\t\tlines\.append\(DogBook\.PAGE_WHOLE\)/.test(fnGd(hoL, '_on_chose')),
+                'six home, the CEO\'s Tower, at the town\'s table (#8)': /for id in STRAYS:\s*\n\t\tif not GameState\.dogs\.found\.has\(id\):\s*\n\t\t\treturn false\n\treturn true/.test(fnGd(dbL, 'tower_open'))
+                  && /"key": "", [^}]*"tower": floor_i \}/.test(fnGd(chL, 'sit_tower')) && /if not GameState\.body\.spend\(cost\):/.test(fnGd(chL, 'sit_tower'))
+                  && /if pending\.has\("tower"\):[\s\S]*?\n\t\tif won:\s*\n\t\t\tGameState\.dogs\.tower_won\(fl\)\s*\n\t\treturn -1/.test(fnGd(chL, 'table_done'))
+                  && /if floor_i != tower:\s*\n\t\treturn\n\ttower \+= 1/.test(fnGd(dpL, 'tower_won')) && /GameState\.board\.check_town_unlocks\(\)/.test(fnGd(dpL, 'tower_won'))
+                  && /return maxi\(GameState\.site_score\(GAME\), GameState\.dogs\.tower\)/.test(fnGd(swL, 'climbed'))
+                  && /tower = int\(errand\.get\("tower", -1\)\)/.test(ctT)
+                  && /if tower >= 0:\s*\n\t\treturn int\(Stairwell\.FLOORS\[clampi\(tower, 0, Stairwell\.FLOORS\.size\(\) - 1\)\]\["elo"\]\)/.test(ctF('_seat_elo'))
+                  && /var s = seat\(q\.key\) \|\| \(!q\.key && \+q\.elo > 0 \? \{ elo: \+q\.elo \} : null\);/.test(ttJ)
+                  && /"\/games\/the-gauntlet\/": \["The Gauntlet", "the-gauntlet"\]/.test(rd('state_worlds.gd')),
+                'the dog you bring sits by your name (#9)': /\nfunc _paint_taken\(\) -> void:\n\t_paint_your_dog\(\)/.test(ctT)
+                  && /if dog == "":\s*\n\t\treturn/.test(ctF('_paint_your_dog')) && /_dog_prop = TownDog\.baked\(dog\)/.test(ctF('_paint_your_dog'))
+                  && /TownDog\.paint_sitting\(_taken, "", at, sc, false, 10\.0, DogBook\.coat_of\(dog\)\)/.test(ctF('_paint_your_dog')),
+                'a collar is a color and nothing else (#10)': /if not DogBook\.COLLARS\.has\(c\) or collars\.has\(c\) or not GameState\.money\.spend_ore\(DogBook\.COLLAR_ORE\):\s*\n\t\treturn false/.test(fnGd(dpL, 'buy_collar'))
+                  && /if not found\.has\(id\) or \(c != "" and not collars\.has\(c\)\):\s*\n\t\treturn/.test(fnGd(dpL, 'put_on'))
+                  && /return w if collars\.has\(w\) else ""/.test(fnGd(dpL, 'wearing'))
+                  && /if c\.size\(\) == 4 and COLLARS\.has\(w\):\s*\n\t\tc\[2\] = COLLARS\[w\]\[1\]/.test(fnGd(dbL, 'coat_of'))
+                  && /\{ DogBook\.COLLAR_MATERIAL: DogBook\.COLLARS\[w\]\[1\] \} if DogBook\.COLLARS\.has\(w\) else \{\}/.test(fnGd(dgL, 'baked'))
+                  && /var nm := src\.resource_name\.to_lower\(\)\.get_slice\("\.", 0\)/.test(pmL) && /const COLLAR_MATERIAL := "[a-z]+"/.test(dbL)
+                  && !/COLLARS|wearing\(/.test(rd('mine_table.gd') + rd('table_brain.gd') + rd('state_ladder.gd') + rd('state_challenge.gd')),
+                'the pack\'s rating, never yours (#1)': /sum \+= float\(of\(str\(id\)\)\["rating"\]\) \* float\(g\)/.test(fnGd(dpL, 'pack_rating'))
+                  && !/ladder/.test(fnGd(dpL, 'pack_rating') + fnGd(dpL, 'pack_games')) && /separate from your rating/.test(fnGd(jnL, '_kennel_rows'))
+                  /* ⚠ RAW: the gate reads game_state.gd as every part of GameState */
+                  && GD_ALL.filter((f) => f.endsWith('.gd') && /\bpack_rating\(/.test(readRaw.call(fs, GDF(f), 'utf8'))).sort().join() === 'journal.gd,state_dogs.gd',
+                'what goes up in this window goes on its map': /GameState\.dogs\.came_home\.connect\(_came_home\)/.test(fnGd(twL, '_furnish_kennel'))
+                  && /if n is DogHole and not TownMap\.places\.any\(/.test(fnGd(twL, '_came_home')) && /TownMap\.places\.append\(/.test(fnGd(twL, '_came_home'))
+                  && /TownMap\.spots\.append\(n\.position\)/.test(fnGd(twL, '_came_home')),
+                'saved, pushed, merged, on the site too': /"collars": collars, "wear": wear, "sniffed": sniffed, "tower": tower \}/.test(fnGd(dpL, 'to_save'))
+                  && ['collars', 'wear', 'sniffed', 'tower'].every((k) => new RegExp('\\n\\t' + k + ' = ').test(fnGd(dpL, 'from_save'))
+                    && new RegExp('"' + k + '"').test(fnGd(dpL, 'merge')) && new RegExp('"' + k + '": ').test(fixL))
+                  && /if not wear\.has\(id\):\s*\n\t\t\twear\[id\] = str\(tw\[id\]\)/.test(fnGd(dpL, 'merge'))
+                  && /collars: Object\.keys\(cl\), wear: wr, sniffed: sn,\s*\n\s*tower: Math\.max\(\+ld\.tower \|\| 0, \+rdg\.tower \|\| 0\)/.test(pfJ),
+                'case': /strayready:stray_square:1;dogfound:stray_square:0;[^"]*strayhome:stray_square;[^"]*tagis:stray_square;[^"]*tagpress;tagis:none;/.test(bcCase('luft'))
+                  && /pick:Red;[^"]*collaris:stray_square:red;gseq:money\.ore=15;/.test(bcCase('luftcollar'))
+                  && /facts:[^;]+;newsat:460,470:fact;[^"]*pick:has something for you;/.test(bcCase('luftfact'))
+                  && /pick:Back to the north;[^"]*region:north;/.test(bcCase('luftlead'))
+                  && /forcein:Robert;/.test(bcCase('luftrounds')) && ['crane', 'sea', 'maxwell', 'robert'].every((a) => new RegExp('luftis:' + a + ';[^"]*luftsaid:' + a + ';').test(bcCase('luftrounds')))
+                  && /holeis:6:1;[^"]*pick:Go down the tunnel;[^"]*sceneis:res:\/\/rooms\/stairwell\.tscn;[^"]*tableend:won;[^"]*gseq:dogs\.tower=1;gseq:ladder\.rating=400;/.test(bcCase('lufthole'))
+                  && /tableend:lost;[^"]*gseq:dogs\.tower=3;squareis:the-gauntlet:0;[^"]*tableend:won;[^"]*gseq:dogs\.tower=4;squareis:the-gauntlet:1;/.test(bcCase('towersq'))
+                  && /packis:420:3;[^"]*jrows:separate from your rating;[^"]*dogbring:stray_square;[^"]*tabledog:1;/.test(bcCase('luftpack'))
+                  && /minepartner:stray_square;[^"]*mineperk:shovel;[^"]*mineis:shovels:1;minefloor:2;mineis:shovels:2/.test(bcCase('luftmine')),
+                'suite': ['luft', 'luftcollar', 'luftfact', 'luftlead', 'luftrounds', 'lufthole', 'towersq', 'luftpack', 'luftmine'].every((c) => new RegExp('^[^#\\n]*\\b' + c + '\\b', 'm').test(suiteT)),
+              });
+              ok(luftOff.length === 0,
+                '⭐⭐ LUFT, AND WHAT BRINGING THEM HOME GETS YOU  (his 12-27: "go with the starred dachshund picks … do numbers 2, 3, 4, 5, 6, 7 (it could be a placeholder for now), 8 (opens up the CEO\'s Tower), 9, 10"; #1 "honest version"): the first stray sits by your door and comes home the first time you walk up, and you read his name off his collar; he barks at the crane, the sea and Maxwell and sits at Robert\'s feet, each in its hours, never at an empty chair; a dog at home has a fact for you a day, free, and leads you back to where you found it; a dachshund brings a shovel a floor; every stray home digs his hole deeper and turns up a piece of a page (his to write), then the P&JCC fragment on the website, then, with all six, the way into the CEO\'s Tower, whose floors are the Gauntlet\'s at the town\'s table; the dog you bring sits by your name; a collar is a color and nothing else; the pack\'s rating is never yours (probed: the doorstep and the tag, the collars, a fact, a lead, his day, the hole to the tower and a floor won, Wes\'s square off the fourth, the pack and the table, Luft\'s shovel in the Sand Mine)',
+                luftOff.length ? 'off: ' + luftOff.join(' · ') : 'Luft and the ten');
             }
             /* ⭐ WHOEVER SITS ACROSS, THE ROOM'S LIGHT AND THEIR ANSWER, ON THE SITE TOO (his 11-10: "yes on the website port") */
             const b3J = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-board3d.js'), 'utf8');

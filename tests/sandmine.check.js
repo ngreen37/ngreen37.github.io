@@ -310,6 +310,29 @@ window.__t = {
       return arcs.some((a) => Math.abs(a[0] - sc.x) < 0.5 && Math.abs(a[1] - sc.y) < 0.5 && Math.abs(a[2] - TILE * 0.55) < 0.01);
     });
     ok(ring, 'with Argus at her side, the way down is ringed through the dark');
+    /* ⭐ AND LUFT, ONCE THE TOWN HAS BROUGHT HIM HOME (his 12-27, #4: a dachshund's shovel every floor) */
+    /* ⚠ UNDER file:// THE ACCOUNT SCRIPT NEVER LOADS: its town reader is stood in for, the town's save 1 with him home */
+    const luft = await page.evaluate(() => {
+      const had = window.PJCC;
+      window.PJCC = Object.assign({}, had || {}, { townState: () => ({ dogs: { found: ['stray_square'] } }) });
+      partner = ''; showPartner();
+      const b = document.getElementById('partner-btn'), seen = [b.textContent];
+      for (let i = 0; i < 4; i++) { b.click(); seen.push(b.textContent); }
+      partner = 'stray_square'; newGame();
+      const perk = S.partnerPerk, s1 = S.shovels;
+      S.floor++; S.depth += 10; newFloor();
+      const s2 = S.shovels;
+      window.PJCC = had;
+      const gone = partnerOf('stray_square');
+      newGame();
+      const after = S.partnerPerk;
+      partner = ''; savePartner('');
+      return { seen: seen.join(' | '), perk, s1, s2, gone, after };
+    });
+    ok(luft.seen === 'Alone | With Milo | With Argus | With Luft | Alone' && luft.perk === 'shovel' && luft.s2 === luft.s1 + 1,
+      'once the town has brought Luft home, he is a partner and brings a shovel every floor  [' + JSON.stringify(luft) + ']');
+    ok(luft.gone === null && luft.after === '',
+      '…and a save without him home runs Alone, never a missing dog  [' + JSON.stringify(luft) + ']');
 
     /* ⭐ HIS 12-27 LIST: the exit ▲, the King who holds it, a fork, a pawn's queen, a tour, the side room, the hourglass, his words */
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);

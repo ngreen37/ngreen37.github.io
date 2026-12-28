@@ -81,7 +81,7 @@ ok(hows.every((h) => !/^how:\s*'(Find|Go|Visit|Solve|Look|Walk|Catch|Get|Click|T
    '…and no deed is phrased as an instruction',
    'a deed is something you already did');
 
-ok(SLOTS.length === 3, 'three slots are filled — alpine · sky · road',
+ok(SLOTS.length === 4, 'four slots are filled — alpine · sky · road · luft',
    'found ' + SLOTS.length + ': ' + SLOTS.map(s => s.id).join(' · '));
 ok(SLOTS.length < +target,
    'the set is NOT complete — TARGET stays ahead so the count tells the truth about the journey');
@@ -115,7 +115,9 @@ ok(enrolled.length === 0,
    output looked wrong. The scan now asserts its own size out loud: a search is not evidence
    until it proves it searched something. [[green-must-name-what-ran]]
    Caught by mutation-testing, which is the only reason it is not still sitting here. */
-const SCAN_DIRS = ['assets/js', 'assets/games', '_layouts', '_includes'];
+/* ⚠ games/ TOO (his 12-27): Checker Town's page mints Luft's fragment for the game in its iframe, and a minter this
+   scan cannot see is an egg nothing checks. */
+const SCAN_DIRS = ['assets/js', 'assets/games', '_layouts', '_includes', 'games'];
 const scanned = [];
 function walk(dir) {
   const abs = path.join(ROOT, dir);
@@ -153,7 +155,7 @@ for (const f of scanned) {
 }
 ok(scanned.length > 40, 'the scan read real files — ' + scanned.length + ' js/html under ' +
    SCAN_DIRS.join(', '), 'an empty scan reports clean and proves nothing');
-ok(minters.length === 3, 'three files mint fragments — the eggs, the eggs layout, the puzzle room',
+ok(minters.length === 4, 'four files mint fragments — the eggs, the eggs layout, the puzzle room, Checker Town\'s page',
    'found ' + minters.length + ': ' + minters.join(' · '));
 ok(badIds.length === 0, 'every mint() with a literal id names a slot that exists',
    badIds.join('\n      '));
@@ -240,10 +242,16 @@ for (const rootFile of ROOTS) {
      'mint() is guarded, so a miss here is SILENT: the egg is unwinnable and looks unfound');
 }
 
-/* the minters that are PAGES — a standalone layout or a game file answers for itself */
+/* the minters that are PAGES — a standalone layout or a game file answers for itself, and a page built on a layout
+   answers through it (Checker Town's, on `layout: game`) */
+function withLayout(f) {
+  const fm = read(f).match(/^---\n[\s\S]*?^layout:\s*([A-Za-z0-9_-]+)\s*$/m);
+  const lay = fm ? '_layouts/' + fm[1] + '.html' : '';
+  return resolved(f, 0) + (lay && has(lay) ? '\n' + resolved(lay, 0) : '');
+}
 for (const f of minters.filter(x => !x.startsWith('assets/js/'))) {
-  ok(loadsTag(resolved(f, 0), 'pjcc-fragments.js'),
-     f + ' is its own page and loads the ledger');
+  ok(loadsTag(withLayout(f), 'pjcc-fragments.js'),
+     f + ' loads the ledger, itself or through its layout');
 }
 
 /* ── 7 · the service worker carries it too ─────────────────────────────────────── */
