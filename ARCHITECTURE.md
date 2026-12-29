@@ -94,8 +94,9 @@ handful that every page needs.
 ⚠ **`PJCC` is not defined when a page's inline script parses.** `pjcc-profile.js` loads at the
 foot of the page, so `if (window.PJCC…)` in page markup is always false. Wait for
 `DOMContentLoaded`. No test catches this.
-⚠ **`pjcc-profile.js` is an IIFE ending in `window.PJCC = PJCC`.** Loading it twice builds a
-second object over the first and orphans everything registered against it.
+⚠ **`pjcc-profile.js` is an IIFE ending in `window.PJCC = PJCC`.** A second copy returns at once
+(the `__module` guard, 12-29), so the first one stays: change that guard and seven pages get two
+auth clients again.
 ⚠ **`assets/js/pjcc-time.js` is GENERATED** from `_includes/pjcc-time.js` by `npm run gen:clock`.
 Edit the include, regenerate, commit both.
 

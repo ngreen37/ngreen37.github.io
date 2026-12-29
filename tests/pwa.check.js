@@ -63,7 +63,29 @@ if (m) {
 ok(exists('sw.js'), 'sw.js exists (at site root → whole-site scope)');
 if (exists('sw.js')) {
   const sw = read('sw.js');
-  ok(/offline\.html/.test(sw), 'sw.js wires an offline fallback');
+  /* ⛑ THE ADDRESS JEKYLL SERVES, NOT THE FILE'S NAME (12-29). Front matter makes a .html file a PAGE, and this site's
+     permalink style ends in "/", so offline.html is served at /offline/: from 08-11 sw.js asked for /offline.html, a 404,
+     and an installed app with no signal got a bare "Offline". */
+  const style = (/^permalink:\s*(\S+)/m.exec(read('_config.yml')) || [])[1] || 'date';
+  const servedAt = (rel) => {
+    const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(read(rel));
+    if (!fm) return '/' + rel;                                     // a static file keeps its path
+    const own = /^permalink:\s*["']?([^"'\s]+)/m.exec(fm[1]);
+    if (own) return own[1];
+    if (/(^|\/)index\.html$/.test(rel)) return '/' + rel.replace(/index\.html$/, '');
+    return '/' + rel.replace(/\.html$/, '') + (style === 'pretty' || /\/$/.test(style) ? '/' : '.html');
+  };
+  const offlineUrl = (/const OFFLINE_URL\s*=\s*'([^']+)'/.exec(sw) || [])[1];
+  ok(offlineUrl && offlineUrl === servedAt('offline.html'),
+    '⛑ sw.js asks for the offline page at the address Jekyll serves it  [' + offlineUrl + ', served at ' + servedAt('offline.html') + ']');
+  ok(/const PRECACHE = \[[\s\S]*?\bOFFLINE_URL\b[\s\S]*?\];/.test(sw) && /caches\.match\(OFFLINE_URL\)/.test(sw),
+    '…precaches it at install, and serves it when a page cannot load');
+  const cachedHtml = (name) => (((new RegExp('const ' + name + ' = \\[([\\s\\S]*?)\\];').exec(sw) || [])[1] || '')
+    .replace(/\/\/.*$/gm, '').match(/'\/[^']*\.html'/g) || []).map((q) => q.slice(1, -1));
+  const listed = cachedHtml('PRECACHE').concat(cachedHtml('GAMES'));
+  const astray = listed.filter((u) => !exists(u.slice(1)) || servedAt(u.slice(1)) !== u);
+  ok(listed.length > 10 && !astray.length,
+    'every .html file sw.js caches is served at the address it asks for  [' + listed.length + ' files]' + (astray.length ? '  ✗ ' + astray.join(' ') : ''));
   ok(/addEventListener\(['"]fetch['"]/.test(sw), 'sw.js has a fetch handler');
   ok(/addEventListener\(['"]activate['"]/.test(sw), 'sw.js purges old caches on activate');
   // every URL a launcher can still open has to be in the shell, or the app is a blank

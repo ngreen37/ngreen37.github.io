@@ -199,6 +199,15 @@ ok(rowAt('/watch/') > rowAt('/games/park-tables/') && rowAt('/games/park-tables/
     const s = await page.evaluate(() => Array.prototype.map.call(document.querySelectorAll('.vid-series'), (x) => x.querySelector('h2').textContent + ':' + x.querySelectorAll('.vid-card').length));
     ok(s.length === (data.series || []).filter((x) => vids.some((v) => v.series === x.key)).length + (vids.some((v) => !v.series) ? 1 : 0) && s[0].indexOf(':') > 0,
       '⭐ /watch/ has a shelf for each series that has a video  [' + s.join(' · ') + ']');
+    /* ⭐ his 12-03 pick #2, "every video, newest first": More Videos was pushed last whatever its dates, so from 12-18
+       /watch/ opened on a finished match with every newer video under it (12-29) */
+    const newestOf = (key) => vids.filter((v) => v.id && v.poster && (key === '-' ? !v.series : v.series === key)).map((v) => v.date).sort().pop() || '';
+    const want = (data.series || []).map((x) => ({ t: x.title, d: newestOf(x.key) })).concat([{ t: 'More Videos', d: newestOf('-') }])
+      .filter((x) => x.d).sort((a, b) => b.d.localeCompare(a.d)).map((x) => x.t);
+    const got = s.map((x) => x.replace(/:\d+$/, ''));
+    ok(JSON.stringify(got) === JSON.stringify(want),
+      '⭐ /watch/ opens on the shelf holding his newest video, and every shelf follows in order of its newest  [' + got.join(' · ') + ']',
+      'want ' + want.join(' · '));
     const trimmed = vids.filter((v) => v.id && v.poster).map((v) => shownAs(v).join(' | ')).sort();
     const cards = (await page.evaluate(() => Array.prototype.map.call(document.querySelectorAll('.vid-series .vid-label'),
       (l) => (l.querySelector('b') || {}).textContent + ' | ' + ((l.querySelector('small') || {}).textContent || '')))).sort();

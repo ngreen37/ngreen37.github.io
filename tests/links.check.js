@@ -140,8 +140,55 @@ for (const f of files) {
   }
 }
 
+/* ---- ⛑ THE LINKS LIQUID BUILDS (12-29). The loop above skips every href holding a Liquid tag, and three kinds
+   404'd LIVE while this gate was green: post tags through `slugify` ("P&JCC" → /tags/p-jcc/, "Joey_Cape" →
+   /tags/joey-cape/; their pages are /tags/pjcc/ and /tags/joey_cape/), a tag with no page (Checker Town), and the
+   locations' Evolution Log built from `page.name`, which is empty on a collection document (/evolutions//). ---- */
+const built = [];
+const relOf = (f) => path.relative(ROOT, f).split(path.sep).join('/');
+const fmOf = (txt) => (/^---\n([\s\S]*?)\n---/.exec(txt) || [])[1] || '';
+const unq = (s) => String(s).trim().replace(/^["']|["']$/g, '');
+const noComments = (s) => s.replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, ' ');
+// Jekyll 3.10's `slugify`, default mode: the layouts match a post's tag to its page by it ("Princess" and "princess" are one)
+const slugify = (s) => String(s).replace(/[^\p{M}\p{L}\p{Nd}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase();
+const tagPages = new Map();
+for (const f of files.filter((p) => /^_tag_pages\/[^/]+\.md$/.test(relOf(p)))) {
+  const t = unq((/^tag:\s*(.+)$/m.exec(fmOf(read(f))) || [])[1] || '');
+  if (tagPages.has(slugify(t))) built.push({ file: relOf(f), target: 'a second tag page for "' + slugify(t) + '": the posts reach only the first' });
+  tagPages.set(slugify(t), relOf(f));
+}
+for (const f of files.filter((p) => /^_posts\/\d{4}-\d\d-\d\d-[^/]+\.md$/.test(relOf(p)))) {
+  const line = (/^tags:(.*)$/m.exec(fmOf(read(f))) || [])[1];
+  if (line == null) continue;
+  const list = /^\s*\[(.*)\]\s*$/.exec(line);
+  if (!list) { built.push({ file: relOf(f), target: 'tags:' + line + '  (not an [inline, list]: this check cannot read it)' }); continue; }
+  for (const t of list[1].split(',').map(unq).filter(Boolean)) {
+    if (!tagPages.has(slugify(t))) built.push({ file: relOf(f), target: 'the tag "' + t + '" has no page in _tag_pages/ (publish.py makes one)' });
+  }
+}
+// …and each tag links to its page's own url (a hand-set permalink), never to a slug typed into a path
+for (const l of ['_layouts/post.html', '_layouts/tag.html']) {
+  const src = noComments(read(path.join(ROOT, l)));
+  if (/href="[^"]*\{\{[^}]*\|\s*slugify/.test(src)) built.push({ file: l, target: 'a tag href built with slugify' });
+  if (!/\{%-?\s*for \w+ in site\.tag_pages\s*-?%\}/.test(src)) built.push({ file: l, target: 'its tag links do not look up site.tag_pages' });
+}
+// a layout a collection document uses must not build anything from page.name, which is empty there
+const collectionLayouts = new Set(files.filter((f) => /^_(characters|locations|evolutions|tag_pages)\/[^/]+\.md$/.test(relOf(f)))
+  .map((f) => (/^layout:\s*(\S+)/m.exec(fmOf(read(f))) || [])[1]).filter(Boolean));
+for (const lay of collectionLayouts) {
+  const l = '_layouts/' + lay + '.html';
+  if (fs.existsSync(path.join(ROOT, l)) && /\bpage\.name\b/.test(noComments(read(path.join(ROOT, l)))))
+    built.push({ file: l, target: 'page.name, empty on the collection documents that use this layout' });
+}
+// every Evolution Log's Back goes to its entity_url
+for (const f of files.filter((p) => /^_evolutions\/[^/]+\.md$/.test(relOf(p)))) {
+  const u = (/^entity_url:\s*(.+)$/m.exec(fmOf(read(f))) || [])[1];
+  if (u && !VALID.has(norm(unq(u)))) built.push({ file: relOf(f), target: 'entity_url ' + unq(u) });
+}
+
 /* ---- report ---- */
-console.log('LINK GATE — ' + VALID.size + ' publishable URLs, ' + linkedTargets.size + ' distinct internal targets linked');
+console.log('LINK GATE — ' + VALID.size + ' publishable URLs, ' + linkedTargets.size + ' distinct internal targets linked, '
+  + tagPages.size + ' tag pages, ' + collectionLayouts.size + ' collection layouts');
 // de-dupe broken
 const seen = new Set(), uniq = [];
 for (const b of broken) { const k = b.file + ' -> ' + b.target; if (!seen.has(k)) { seen.add(k); uniq.push(b); } }
@@ -149,7 +196,11 @@ for (const b of broken) { const k = b.file + ' -> ' + b.target; if (!seen.has(k)
 if (uniq.length) {
   console.log('\n✗ ' + uniq.length + ' internal link(s) point at a path the site does not publish:');
   for (const b of uniq) console.log('  ' + b.file + '  →  ' + b.target);
-  process.exit(1);
 }
-console.log('\n✓ every internal link resolves to a published page or asset');
+if (built.length) {
+  console.log('\n✗ ' + built.length + ' link(s) Liquid builds would not resolve:');
+  for (const b of built) console.log('  ' + b.file + '  →  ' + b.target);
+}
+if (uniq.length || built.length) process.exit(1);
+console.log('\n✓ every internal link resolves to a published page or asset, and so does every tag and Evolution Log link Liquid builds');
 process.exit(0);

@@ -28,8 +28,13 @@ layout: default
 
    {% if page.tags %}
 <div class="blog-tags">
+  {%- comment -%} ⛑ the tag's page, matched by slug, at ITS url: a tag page's permalink is set by hand, and "P&JCC"
+       slugifies to p-jcc while its page is /tags/pjcc/. By slug, not by name: posts write "Princess" and "princess". (test:links) {%- endcomment -%}
   {% for tag in page.tags %}
-    <a href="/tags/{{ tag | slugify }}/" class="tag">{{ tag }}</a>
+    {%- assign tag_slug = tag | slugify -%}
+    {%- assign tag_page = nil -%}
+    {%- for tp in site.tag_pages -%}{%- assign tp_slug = tp.tag | slugify -%}{%- if tp_slug == tag_slug -%}{%- assign tag_page = tp -%}{%- break -%}{%- endif -%}{%- endfor -%}
+    {% if tag_page %}<a href="{{ tag_page.url | relative_url }}" class="tag">{{ tag }}</a>{% else %}<span class="tag">{{ tag }}</span>{% endif %}
   {% endfor %}
 </div>
 {% endif %}

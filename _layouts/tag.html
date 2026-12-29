@@ -30,8 +30,12 @@ layout: default
           <time class="tag-post-date">{{ post.date | date: "%B %d, %Y" }}</time>
           {% if post.tags %}
             <div class="tag-post-tags">
+              {%- comment -%} the tag's page by slug, at its own url, as _layouts/post.html finds it {%- endcomment -%}
               {% for t in post.tags %}
-                <a href="/tags/{{ t | slugify }}/" class="tag{% if t == page.tag %} tag-active{% endif %}">{{ t }}</a>
+                {%- assign t_slug = t | slugify -%}
+                {%- assign t_page = nil -%}
+                {%- for tp in site.tag_pages -%}{%- assign tp_slug = tp.tag | slugify -%}{%- if tp_slug == t_slug -%}{%- assign t_page = tp -%}{%- break -%}{%- endif -%}{%- endfor -%}
+                {% if t_page %}<a href="{{ t_page.url | relative_url }}" class="tag{% if t == page.tag %} tag-active{% endif %}">{{ t }}</a>{% else %}<span class="tag">{{ t }}</span>{% endif %}
               {% endfor %}
             </div>
           {% endif %}

@@ -17,9 +17,10 @@
 #     what sw.js serves when a navigation fails — so it cannot inherit a layout that pulls in
 #     the site head, the stylesheet or any script.
 #
-# ⚠ THE PATH MUST STAY `/offline.html` — sw.js precaches it by that exact URL (OFFLINE_URL).
-# No `permalink` here on purpose: a rendered page keeps its source path, and naming it again
-# would be a second place the address lives.
+# ⛑ IT IS SERVED AT `/offline/`, NOT `/offline.html` (12-29). Front matter makes it a page, and the
+# site's permalink style ends in "/", so Jekyll gives every page a slash URL. For 4½ months sw.js
+# asked for /offline.html, a 404. sw.js's OFFLINE_URL names /offline/; test:pwa derives the address
+# from this file and _config.yml and fails if the two ever disagree.
 sitemap: false
 layout: null
 ---

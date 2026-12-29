@@ -67,11 +67,12 @@
     });
   }
 
-  /* /watch/: a shelf per series, the one with the newest video first; videos in no series last, as More Videos */
+  /* /watch/: a shelf per series and one of the videos in none (More Videos), the shelf with the newest video first: his
+     12-03 "every video, newest first". ⚠ More Videos is sorted too: kept last, it sat under a finished match (12-29) */
   function shelves(host) {
-    var all = (data.series || []).map(function (s) { return { s: s, v: inSeries(s.key) }; }).filter(function (x) { return x.v.length; });
+    var all = (data.series || []).map(function (s) { return { s: s, v: inSeries(s.key) }; })
+      .concat([{ s: { key: '-', title: 'More Videos' }, v: inSeries('-') }]).filter(function (x) { return x.v.length; });
     all.sort(function (a, b) { return (b.v[0].date || '').localeCompare(a.v[0].date || ''); });
-    if (inSeries('-').length) all.push({ s: { key: '-', title: 'More Videos' }, v: inSeries('-') });
     host.innerHTML = all.map(function (x) {
       return '<section class="wc-card vid-series"><h2>' + esc(x.s.title) + '</h2>'
         + (x.s.about || x.s.page ? '<p class="wc-quiet">' + esc(x.s.about || '')

@@ -2,7 +2,7 @@
  *
  * Strategy, chosen to make the site installable + offline-capable WITHOUT the classic
  * "stale PWA" trap where users stop seeing updates:
- *   • navigations (HTML pages) → NETWORK-FIRST, fall back to cache, then /offline.html
+ *   • navigations (HTML pages) → NETWORK-FIRST, fall back to cache, then /offline/
  *   • same-origin static assets (css/js/img/wasm/fonts) → STALE-WHILE-REVALIDATE
  *   • Google Fonts → stale-while-revalidate in their own cache
  *   • everything cross-origin (Supabase, the translate Worker, Cloudflare beacon,
@@ -13,10 +13,10 @@
  */
 'use strict';
 
-const VERSION    = 'pjcc-pwa-v17';  // v17: his own pieces, flat (/assets/images/pieces/flat.webp), and the painter that draws them (2026-12-01); v16: his own board (/assets/images/board/squares.webp) is under the front door's puzzle and every other flat board (2026-12-01); v15: the fragment ledger (/assets/js/pjcc-fragments.js) joined the precache — it shipped 2026-08-25 as a dependency of the already-cached pjcc-eggs.js and an offline app would have silently stopped counting fragments (2026-08-25); v14: the gauntlet door's hydration became one shared file (/assets/js/pjcc-gauntlet-door.js) and the doors now open at the floor the ACCOUNT reached, not the one this browser remembers (2026-08-19); v13: the desk lamp's twelve-hour check became a real file (/assets/js/pjcc-desk-lamp.js) after kramdown printed it on the front door as a code block (2026-08-04); v12: chesswild.com — the front door MOVED to "/" and /chess/ became the redirect stub; the app is named ChessWild (2026-08-03); v11: the intro is DELETED — "/" is a redirect to /chess/ now, and every game shell carries the town sky (2026-08-03); v10: the app LAUNCH now lands on /chess/ — old launchers redirect off /pjcc/?source=pwa, start_url moved (2026-08-03); v9: /chess/ is the new front door — the intro hands off there, /pjcc/ became the world tab (2026-07-28); v8: the Gauntlet door became a real stylesheet the game links (2026-07-27); v7: "/" is the "McPuppy Studios Presents" intro (2026-07-23)
+const VERSION    = 'pjcc-pwa-v18';  // v18: the offline page is cached at /offline/, the address it has been served at since 2026-08-11 (/offline.html 404'd, so an app with no signal got a bare "Offline") (2026-12-29); v17: his own pieces, flat (/assets/images/pieces/flat.webp), and the painter that draws them (2026-12-01); v16: his own board (/assets/images/board/squares.webp) is under the front door's puzzle and every other flat board (2026-12-01); v15: the fragment ledger (/assets/js/pjcc-fragments.js) joined the precache — it shipped 2026-08-25 as a dependency of the already-cached pjcc-eggs.js and an offline app would have silently stopped counting fragments (2026-08-25); v14: the gauntlet door's hydration became one shared file (/assets/js/pjcc-gauntlet-door.js) and the doors now open at the floor the ACCOUNT reached, not the one this browser remembers (2026-08-19); v13: the desk lamp's twelve-hour check became a real file (/assets/js/pjcc-desk-lamp.js) after kramdown printed it on the front door as a code block (2026-08-04); v12: chesswild.com — the front door MOVED to "/" and /chess/ became the redirect stub; the app is named ChessWild (2026-08-03); v11: the intro is DELETED — "/" is a redirect to /chess/ now, and every game shell carries the town sky (2026-08-03); v10: the app LAUNCH now lands on /chess/ — old launchers redirect off /pjcc/?source=pwa, start_url moved (2026-08-03); v9: /chess/ is the new front door — the intro hands off there, /pjcc/ became the world tab (2026-07-28); v8: the Gauntlet door became a real stylesheet the game links (2026-07-27); v7: "/" is the "McPuppy Studios Presents" intro (2026-07-23)
 const SHELL      = 'pjcc-shell-' + VERSION;
 const RUNTIME    = 'pjcc-runtime-' + VERSION;
-const OFFLINE_URL = '/offline.html';
+const OFFLINE_URL = '/offline/';   // ⚠ where Jekyll SERVES offline.html (front matter + a permalink style ending in "/"): test:pwa
 
 /* THE SHELL — precached at install so the app opens even fully offline. Tolerant: a
  * single missing file won't fail the whole install (unlike cache.addAll). Small, so

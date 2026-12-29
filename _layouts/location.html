@@ -4,8 +4,9 @@ layout: default
 
 <div class="character-top-nav">
   <a href="{{ '/locations/' | relative_url }}" class="back-btn">&larr; Back to Locations</a>
-  {% assign evo_slug = page.name | remove: '.md' %}
-  <a href="/evolutions/{{ evo_slug }}/" class="evo-link-btn">Evolution Log &rarr;</a>
+  {%- comment -%} ⛑ found by entity_url, as character.html does: `page.name` is empty on a collection document, which sent all seven to /evolutions// {%- endcomment -%}
+  {% assign evo_match = site.evolutions | where: "entity_url", page.url | first %}
+  {% if evo_match %}<a href="{{ evo_match.url | relative_url }}" class="evo-link-btn">Evolution Log &rarr;</a>{% endif %}
 </div>
 
 <article class="location-card">

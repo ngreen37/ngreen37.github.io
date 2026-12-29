@@ -21,6 +21,9 @@
  *   <script src="/assets/js/pjcc-profile.js"></script>
  * ========================================================================== */
 (function () {
+  /* ⛑ SEVEN PAGES LOAD THIS FILE TWICE, their own tag and then _layouts/default.html's (12-29): a second run
+     built a second auth client on the same session and orphaned every listener on the first. The first stays. */
+  if (window.PJCC && window.PJCC.__module === 'pjcc-profile') return;
   var SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
   var cfg = window.PJCC_CONFIG || {};
   var configured =
@@ -799,6 +802,7 @@
   }
 
   var PJCC = {
+    __module: 'pjcc-profile',
     enabled: !!configured,
     ready: null,
     AURAS: AURAS,
@@ -859,8 +863,10 @@
     avatarEmoji: function (prof) {
       // A face built in the Identity Forge (companion.look) wins site-wide, so
       // the operative you created shows in the nav, leaderboards and share card.
+      /* ⛑ ANY ACCOUNT CAN WRITE ITS OWN `companion`, and the leaderboards, the player card and the follow rows put
+         this string in innerHTML (12-29). The Forge only ever wrote an emoji: no ASCII, 8 code units at most. */
       var look = prof && prof.companion && prof.companion.look;
-      if (look && look.glyph) return look.glyph;
+      if (look && typeof look.glyph === 'string' && /^[^\x00-\x7f]{1,16}$/.test(look.glyph)) return look.glyph;
       var key = prof && prof.companion && prof.companion.avatar;
       return AVATARS[key] || AVATARS['human-1'];
     },
@@ -1070,9 +1076,11 @@
      newest columns are therefore fetched in a SECOND, optional query whose failure is
      swallowed: the site works identically before and after the migration, and simply
      knows less. (`pjcc_rating` has shipped since the Park Tables v2 migration;
-     `puzzle_rating` needs docs/puzzle-rating-setup.md run. Both are treated as optional
+     `puzzle_rating` needs docs/puzzle-reports-setup.md run. Both are treated as optional
      because "which migrations has this database actually had" is not something the
-     client can know.) */
+     client can know.)
+     ⛑ ONE MIGRATION PER QUERY (12-29): the rating shared a select with the puzzle columns from 08-03, and
+     on a database without them the rating never arrived either. */
   async function loadProfile() {
     var u = sb.auth.__user;
     if (!u) { profile = null; return null; }
@@ -1080,15 +1088,19 @@
     profile = (r && r.data) ? r.data : null;
     if (profile) {
       try {
-        var x = await sb.from('profiles').select('pjcc_rating,rated_games,puzzle_rating,puzzle_solved')
-          .eq('id', u.id).maybeSingle();
+        var x = await sb.from('profiles').select('pjcc_rating,rated_games').eq('id', u.id).maybeSingle();
         if (x && x.data) {
           profile.pjcc_rating = x.data.pjcc_rating;
           profile.rated_games = x.data.rated_games;
-          profile.puzzle_rating = x.data.puzzle_rating;
-          profile.puzzle_solved = x.data.puzzle_solved;
         }
       } catch (e) { /* migration not run yet — the ladders fall back to local + credits */ }
+      try {
+        var w = await sb.from('profiles').select('puzzle_rating,puzzle_solved').eq('id', u.id).maybeSingle();
+        if (w && w.data) {
+          profile.puzzle_rating = w.data.puzzle_rating;
+          profile.puzzle_solved = w.data.puzzle_solved;
+        }
+      } catch (e) { /* not migrated — the puzzle ladder stays local */ }
       /* ⚠⚠ `puzzle_clean` GETS ITS OWN QUERY, for the same reason the block above has one:
          Postgrest fails the WHOLE select if any named column is missing, so adding a column
          that ships ahead of its migration to the query above would cost the rating AND the
