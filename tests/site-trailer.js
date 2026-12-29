@@ -34,6 +34,10 @@
  * ⭐ --games (his 12-26: "Then make one featuring tower defense along with tabiya and Princess Dungeon"): SIEGE ON|CHESS CITY over his
  *   set, a siege defended and its next wave called, Kedar's Pirc played to its book, Princess down a floor and a relic taken
  *   → Drafts/Siege on Chess City …
+ * ⭐ --challenge (his 12-28: "make a quick short, ending with the website clips, that begins with offering to challenge me if you sign
+ *   up! Keep it short, show the spot where you can sign up, and make it text only (no voice-over)"): SIGN UP AND|CHALLENGE ME over his
+ *   set, the Park Tables signed out down to its free-account box (spotlight(): the take's words and arrow, never the page's), the front
+ *   door, Garrett's middlegame, McPuppy, the set grows back on the knocks → Drafts/Challenge Me …
  * ⚠ --force-device-scale-factor: without it the screencast sends CSS pixels (432x768), whatever ratio the page emulates.
  * ⛑ No sound of its own: his pen click is 0 (wc-sound.js, his 12-02). */
 'use strict';
@@ -74,6 +78,8 @@ const BLOG = [['blog', 6, 180], ['blog-post', 6, 150], ['home', 6, 45], ['tables
 // Tabiya's library 0.4 s before its board paints; the dungeon to Princess on floor 2's stairs, the frame before its relic screen
 // ⚠ held there for his voice (12-27, talk-1: his last word ends at 23.15 s): cut shorter and the first knock ducks under it
 const GAMES = [['siege', 6, 18], ['siege', ['road', 0], ['wave2', 24]], ['tabiya', ['review', -12], 170], ['dungeon', ['enter', -15], ['relic', 88]]];
+// the box held 2.2 s once its spotlight comes up
+const CHALLENGE = [['signup', 6, ['box', 66]], ['home', 6, 45], ['tables-mid', ['midtake', -45], 90], ['mcpuppy', 6, 45]];
 // Each Short's board (tests/history.js) and where its picture is cut [up to a, from b], in seconds of the pace that pins history.gd's clock.
 // ⚠ full: the hook holds `open` s, then the set unbuilds (cut there); King7 falls and turns (cut); the set grows back from `end` s,
 // its KING and file labels gone 0.25 s after (the outro is kept from there). checker: Checker_0 stays until Checker_2 falls at drops[1]
@@ -112,6 +118,13 @@ const SHORTS = {
       'Princess Dungeon: every enemy moves by its own chess rules. Dodge the red squares and reach the stairs.',
       'Play Siege on Chess City: https://chesswild.com/games/tower-defense/', 'Play Tabiya: https://chesswild.com/games/pirc-protocol/',
       'Play Princess Dungeon: https://chesswild.com/games/dungeon/', 'Play chess free: https://chesswild.com'] },
+  // ⚠ the hook holds 2.4 s, not 1.8: with no voice-over, its five words are read, not heard
+  challenge: { name: 'Challenge Me', list: CHALLENGE, board: 'challenge-board', saves: ['King7'],
+    args: ['--name', 'board', '--hook', 'SIGN UP AND|CHALLENGE ME', '--sub', 'Free chess for everyone'],
+    pace: { open: 2.4, drops: [3.2], end: 6.2 }, cut: (p) => [p.open, p.end + 0.25],
+    title: 'Sign up free and challenge me to a game of chess #shorts', lines: () => [
+      'A free account opens my own table at the Park Tables: sign in with your email, pick a handle, then tap Challenge McPuppy. I play back.',
+      'Challenge me: https://chesswild.com/games/park-tables/', 'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett'])] },
 };
 const GAME = process.env.CHECKERTOWN_PROJECT || path.join(os.homedir(), 'Documents', 'checker-town');
 const GODOT = process.env.GODOT || path.join(os.homedir(), 'Desktop', 'Godot', 'Godot_v4.7-stable_win64_console.exe');
@@ -136,6 +149,7 @@ const MARK = {
   review: ['tabiya', 'swap', (s, m) => s.find((x) => x.f >= m.review[0]).f],
   enter: ['dungeon', 'log', (m) => m.enter[0]],
   relic: ['dungeon', 'log', (m) => m.relic[0]],
+  box: ['signup', 'log', (m) => m.box[0]],
 };
 const ff = (file, vf) => spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-vf', vf, '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }).stderr || '';
 const changes = (th) => (file) => [...ff(file, `select='gt(scene,${th})',metadata=print:key=lavfi.scene_score`).matchAll(/pts_time:([\d.]+)[\s\S]*?scene_score=([\d.]+)/g)]
@@ -449,6 +463,39 @@ const bookMove = () => {
   const a = pt(p.from), b = pt(p.to), is = (q, sq) => { const c = cellFromXY(q.x, q.y); return !!c && c.x === sq.x && c.y === sq.y; };
   return { a, b, idx: G.idx, san: p.san, sure: is(a, p.from) && is(b, p.to) };
 };
+/** the Park Tables' free-account box pointed out, ON the take only: the page dimmed but for "Play a person" down to Send my code, a gold
+ *  ring, the words and a bobbing arrow above it, faded in over 0.3 s. ⚠ Driven by rAF: a page moving only by compositor CSS gets ~4
+ *  screencast frames a second. ⚠ On <html>, in the page's coordinates: the page does not scroll after */
+const spotlight = () => {
+  const r = (s) => document.querySelector(s).getBoundingClientRect();
+  const g = r('.pt-gate'), h = r('.pt-gate-h'), b = r('#pt-send'), pad = 12, top = h.top + scrollY - pad;
+  const el = (css, html) => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:absolute;pointer-events:none;z-index:2147483000;opacity:0;' + css;
+    d.innerHTML = html || '';
+    document.documentElement.appendChild(d);
+    return d;
+  };
+  const ring = el(`left:${g.left + scrollX - pad}px;top:${top}px;width:${g.width + 2 * pad}px;height:${b.bottom - h.top + 2 * pad}px;` +
+    'box-sizing:border-box;border:3px solid #f5c518;border-radius:18px;' +
+    'box-shadow:0 0 0 300vmax rgba(6,5,14,.7),0 0 26px rgba(245,197,24,.55),inset 0 0 18px rgba(245,197,24,.22)');
+  // ⚠ on a plate: over the dimmed page, the page's own text read through the small line (12-28)
+  const words = el(`left:${scrollX}px;width:${innerWidth}px;top:${top - 150}px;text-align:center`,
+    '<div style="display:inline-block;padding:10px 20px;border-radius:16px;background:rgba(8,7,18,.88);box-shadow:0 0 18px rgba(0,0,0,.6)">' +
+    '<div style="font:800 38px/1.05 Poppins,sans-serif;color:#f5c518">SIGN UP FREE</div>' +
+    '<div style="font:600 17px/1.3 Inter,sans-serif;color:#f4f1ff;margin-top:6px">then tap ♛ Challenge McPuppy</div></div>');
+  const arrow = el(`left:${scrollX + innerWidth / 2 - 18}px;top:${top - 52}px;width:36px;height:45px`,
+    '<svg width="36" height="45" viewBox="0 0 64 80" style="filter:drop-shadow(0 0 5px rgba(245,197,24,.85))">' +
+    '<path d="M24 8H40V38H54L32 66L10 38H24Z" fill="#f5c518" stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round"/></svg>');
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = (now - t0) / 1000;
+    ring.style.opacity = words.style.opacity = arrow.style.opacity = Math.min(1, t / 0.3);
+    arrow.style.top = (top - 52 + 5 * Math.sin(2 * Math.PI * 1.4 * t)) + 'px';
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+};
 
 const TAKE = {
   home: scrolled('home', '/', 60, 1.5, 3000),
@@ -490,6 +537,23 @@ const TAKE = {
       const end = Date.now() + 6500;
       await play(page, () => Date.now() >= end, mark);
       for (const t of await page.evaluate(() => window.__took)) mark('take', t);
+    });
+  },
+  /** the Park Tables signed out (his 12-28: "show the spot where you can sign up"): its title, down past the bench, the free-account box
+   *  pointed out by spotlight(). ⚠ Signed in, the page draws the lobby instead: each take's fresh context is signed out */
+  async signup(page) {
+    await page.goto(SITE + '/games/park-tables/', { waitUntil: 'networkidle2', timeout: 60000 });
+    for (let i = 0; i < 60 && !(await page.$('#pt-email')); i++) await sleep(250);
+    if (!(await page.$('#pt-email'))) throw new Error('signup: the Park Tables drew no sign-up box');
+    // ⚠ font-display:swap: a weight first used mid-take paints its fallback first
+    await page.evaluate(() => Promise.all([document.fonts.load('800 38px Poppins'), document.fonts.load('600 17px Inter')]));
+    await sleep(2500);
+    const by = await page.evaluate(() => Math.round(document.querySelector('.pt-gate').getBoundingClientRect().top + scrollY - 250));
+    await record(page, 4.8, 'signup', async (mark) => {
+      await sleep(700);
+      await glide(page, by, 1.2);
+      mark('box');
+      await page.evaluate(spotlight);
     });
   },
   /** Sand Mine Depths (his 12-26): its title screen, DESCEND, then Princess played by minerMove(). ⚠ The cut needs her third
