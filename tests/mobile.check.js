@@ -1322,6 +1322,40 @@ const WIDTHS = [320, 360, 390, 430];
     check('…and a tap on the ✕ closes the bar', await page.evaluate(() =>
       !document.getElementById('f100k') && !document.documentElement.classList.contains('has-f100k')));
   }
+
+  /* ══ PART 4 — the bar's one button reads on every theme (12-28) ══════════════════
+     `body.theme-bw a` and `body.theme-studio a` (0,1,2) outranked `.f100k-go`: #aaa or #caa24a on gold, 1.4:1,
+     on every cream page. Same bar, same script, each body class the site ships; at rest and under a mouse. */
+  console.log('\n── THE BAR\'S BUTTON READS ON EVERY THEME ──────────────\n');
+  const barHtml = fs.readFileSync(barPage, 'utf8'), BODY = '</head><body><main';  // ⚠ the site's CSS says "<body>" too
+  check('the bar page has the one <body> a theme goes on', barHtml.split(BODY).length === 2);
+  await page.setViewport({ width: 1280, height: 800, isMobile: false, hasTouch: false });
+  await cdp.send('Emulation.setEmulatedMedia', { media: 'screen',
+    features: [{ name: 'pointer', value: 'fine' }, { name: 'any-pointer', value: 'fine' }] });
+  for (const theme of ['theme-bw', 'theme-studio', 'theme-hall', '']) {
+    fs.writeFileSync(barPage, barHtml.replace(BODY, '</head><body class="' + theme + '"><main'));
+    await page.goto('file:///' + barPage.split(path.sep).join('/'), { waitUntil: 'load' });
+    const up = await page.waitForSelector('.f100k.is-in', { timeout: 8000 }).then(() => true, () => false);
+    if (!up) { check((theme || 'no theme') + ': the bar came up', false, 'the script drew no bar'); continue; }
+    await new Promise((r) => setTimeout(r, 500));               // its .34s slide, or the hover misses
+    const read = () => page.evaluate(() => {
+      const a = document.querySelector('.f100k-go'), cs = getComputedStyle(a);
+      const L = (c) => { const m = c.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+        return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+      const f = L(cs.color), b = L(cs.backgroundColor);
+      return { body: document.body.className, text: a.textContent, color: cs.color, bg: cs.backgroundColor,
+        ratio: (Math.max(f, b) + 0.05) / (Math.min(f, b) + 0.05) };
+    });
+    const rest = await read();
+    await page.hover('.f100k-go');
+    await new Promise((r) => setTimeout(r, 250));              // its .14s transition
+    const over = await read();
+    const name = (theme || 'no theme') + ': "' + rest.text + '"';
+    check(name + ' reads at 4.5:1 or better', rest.body === theme && rest.ratio >= 4.5,
+      rest.color + ' on ' + rest.bg + ' = ' + rest.ratio.toFixed(2) + ':1');
+    check('…and under the mouse', over.ratio >= 4.5, over.color + ' on ' + over.bg + ' = ' + over.ratio.toFixed(2) + ':1');
+  }
   fs.unlinkSync(barPage);
 
   await browser.close();

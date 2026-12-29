@@ -3,7 +3,6 @@ layout: character
 title: Auston
 full_name: Auston
 role: Family
-image: /assets/characters/Crockett_v01.jpg
 permalink: /characters/auston/
 order: 4
 piece: ♜

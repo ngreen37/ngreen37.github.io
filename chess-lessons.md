@@ -367,12 +367,12 @@ document.querySelectorAll('.stat-number').forEach(function(el) {
 
   // #35 Endgame of the week
   var endgames = [
-    { week:'Week Theme: Rook Endgames', name:'The Lucena Position', desc:'The most important rook endgame to know. White has a pawn on the 7th rank with the king blocking. The "bridge building" technique decides the game.', url:'https://lichess.org/practice/rook-endings/lucena-position/TPJ08rYS/' },
-    { week:'Week Theme: Rook Endgames', name:'The Philidor Position', desc:'Black\'s drawing fortress in rook endgames. The rook cuts the enemy king off with a side attack. Essential defensive knowledge.', url:'https://lichess.org/practice/rook-endings/philidor-position/1mhXKDKK/' },
+    { week:'Week Theme: Rook Endgames', name:'The Lucena Position', desc:'The most important rook endgame to know. White has a pawn on the 7th rank with the king blocking. The "bridge building" technique decides the game.', url:'https://lichess.org/practice/rook-endgames/practicestnambasicrookendgames/pqUSUw8Y/tAcIEIbG' },
+    { week:'Week Theme: Rook Endgames', name:'The Philidor Position', desc:'Black\'s drawing fortress in rook endgames. The rook cuts the enemy king off with a side attack. Essential defensive knowledge.', url:'https://lichess.org/practice/rook-endgames/practicestnambasicrookendgames/pqUSUw8Y/CvqYotss' },
     { week:'Week Theme: Pawn Endgames', name:'Opposition and Key Squares', desc:'In king and pawn vs. king, understanding opposition decides who wins. Learn to calculate key squares before advancing.', url:'https://lichess.org/learn#/23' },
     { week:'Week Theme: Minor Pieces', name:'Good Bishop vs. Bad Bishop', desc:'Pawns on the same color as your bishop? That\'s a bad bishop. Learn how to identify and use this structural factor.', url:'https://lichess.org/practice' },
     { week:'Week Theme: Technique', name:'The Pawn Breakthrough', desc:'Three connected passed pawns vs. three defenders. Sometimes sacrificing one pawn forces a queen. Calculate the breakthrough.', url:'https://lichess.org/learn#/24' },
-    { week:'Week Theme: Rook + Pawn', name:'Rook Behind the Passed Pawn', desc:'The rook belongs behind a passed pawn — whether yours or your opponent\'s. This fundamental principle wins games.', url:'https://lichess.org/practice/rook-endings/rook-and-pawn-vs-rook/f6sMfMnp/' },
+    { week:'Week Theme: Rook + Pawn', name:'Rook Behind the Passed Pawn', desc:'The rook belongs behind a passed pawn — whether yours or your opponent\'s. This fundamental principle wins games.', url:'https://lichess.org/practice/rook-endgames/practicestnambasicrookendgames/pqUSUw8Y/G4XKY6pN' },
     { week:'Week Theme: Queen Endgames', name:'Queen vs. Advanced Pawn', desc:'A queen vs. a pawn near queening — the result depends on where the pawn is. Rook and bishop pawns on the 7th are tricky draws.', url:'https://lichess.org/practice' }
   ];
   var eg = endgames[day];

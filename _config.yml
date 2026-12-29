@@ -174,6 +174,12 @@ exclude:
   - package-lock.json
   - README.md
   - CLAUDE.md
+  # ⚠ 12-28: /ARCHITECTURE/ rendered as a page in sitemap.xml, and /publish.py, /tools/ and the
+  # Edge Function's source answered 200. ⚠ "*.py" stays quoted: a bare * opens a YAML alias
+  - ARCHITECTURE.md
+  - "*.py"
+  - tools/
+  - supabase/
   # ⚠ THE PRIVATE HALF (2026-08-12). Its own git repo with its own private remote; the
   # canon, the roadmaps and the backlog live there. It is gitignored, so it can never
   # reach a GitHub Pages build — but a Jekyll run on Nate's own machine builds the WORKING
