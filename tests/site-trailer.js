@@ -38,6 +38,10 @@
  *   up! Keep it short, show the spot where you can sign up, and make it text only (no voice-over)"): SIGN UP AND|CHALLENGE ME over his
  *   set, the Park Tables signed out down to its free-account box (spotlight(): the take's words and arrow, never the page's), the front
  *   door, Garrett's middlegame, McPuppy, the set grows back on the knocks → Drafts/Challenge Me …
+ * ⭐ --puzzles (his 12-29: "I need a video for today - less than thirty seconds.  Something site related", then his pick "New one:
+ *   Puzzles", text only): 1,000|PUZZLES over his set, the puzzle room's map, Continue, the position held under its own goal asked
+ *   (asked(): the take's words, never the page's), played to SOLVED, the front door, Garrett's middlegame, McPuppy, the knocks
+ *   → Drafts/Puzzles …
  * ⚠ --force-device-scale-factor: without it the screencast sends CSS pixels (432x768), whatever ratio the page emulates.
  * ⛑ No sound of its own: his pen click is 0 (wc-sound.js, his 12-02). */
 'use strict';
@@ -80,6 +84,8 @@ const BLOG = [['blog', 6, 180], ['blog-post', 6, 150], ['home', 6, 45], ['tables
 const GAMES = [['siege', 6, 18], ['siege', ['road', 0], ['wave2', 24]], ['tabiya', ['review', -12], 170], ['dungeon', ['enter', -15], ['relic', 88]]];
 // the box held 2.2 s once its spotlight comes up
 const CHALLENGE = [['signup', 6, ['box', 66]], ['home', 6, 45], ['tables-mid', ['midtake', -45], 90], ['mcpuppy', 6, 45]];
+// the map 1 s before Continue, to 1.5 s past SOLVED!: its card names the motif and the rating it moved
+const PUZZLES = [['puzzle-ask', ['ask-go', -30], ['ask-solved', 45]], ['home', 6, 45], ['tables-mid', ['midtake', -45], 90], ['mcpuppy', 6, 45]];
 // Each Short's board (tests/history.js) and where its picture is cut [up to a, from b], in seconds of the pace that pins history.gd's clock.
 // ⚠ full: the hook holds `open` s, then the set unbuilds (cut there); King7 falls and turns (cut); the set grows back from `end` s,
 // its KING and file labels gone 0.25 s after (the outro is kept from there). checker: Checker_0 stays until Checker_2 falls at drops[1]
@@ -125,6 +131,13 @@ const SHORTS = {
     title: 'Sign up free and challenge me to a game of chess #shorts', lines: () => [
       'A free account opens my own table at the Park Tables: sign in with your email, pick a handle, then tap Challenge McPuppy. I play back.',
       'Challenge me: https://chesswild.com/games/park-tables/', 'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett'])] },
+  // text only, timed as Challenge Me
+  puzzles: { name: 'Puzzles', list: PUZZLES, board: 'puzzles-board', saves: ['King7'],
+    args: ['--name', 'board', '--hook', '1,000|PUZZLES', '--sub', 'Free chess for everyone'],
+    pace: { open: 2.4, drops: [3.2], end: 6.2 }, cut: (p) => [p.open, p.end + 0.25],
+    title: '1,000 free chess puzzles, from Checker Town to Chess City #shorts', lines: () => [
+      'The road to Chess City is 1,000 puzzles you actually solve. Every puzzle is rated, and your rating moves with each one.',
+      'Solve puzzles: https://chesswild.com/games/fork-in-the-road/', 'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett'])] },
 };
 const GAME = process.env.CHECKERTOWN_PROJECT || path.join(os.homedir(), 'Documents', 'checker-town');
 const GODOT = process.env.GODOT || path.join(os.homedir(), 'Desktop', 'Godot', 'Godot_v4.7-stable_win64_console.exe');
@@ -140,6 +153,8 @@ const MARK = {
   take: ['tables', 'log', (m) => (m.take || []).find((f) => f >= 75 && f <= 360) ?? 90],   // the first capture with room either side
   go: ['puzzles', 'log', (m) => m.go[0]],      // Continue the Journey, tapped
   solved: ['puzzles', 'log', (m) => m.solved[0]],
+  'ask-go': ['puzzle-ask', 'log', (m) => m.go[0]],
+  'ask-solved': ['puzzle-ask', 'log', (m) => m.solved[0]],
   descend: ['sandmine', 'log', (m) => m.descend[0]],
   exit3: ['sandmine', 'log', (m) => m.exit[2]],
   midtake: ['tables-mid', 'log', (m) => (m.take || []).find((f) => f >= 45 && f <= 150) ?? 45],   // 1.5 s before it, 2 s after
@@ -496,6 +511,77 @@ const spotlight = () => {
   };
   requestAnimationFrame(step);
 };
+/** the puzzle's own goal asked, ON the take only: "WHITE TO MOVE" over "CAN YOU / WIN THE QUEEN?" on a plate as wide as the room
+ *  (left, width), its foot on the room's YOU PLAY badge (bottom), all in the viewport; faded in over 0.3 s, window.__askedOut()
+ *  fades it over 0.25 s. ⚠ Solid, that wide and that low, it hides the Bench League bar and the room's top row: see-through or
+ *  narrower, their words showed through and beside it, and the Menu button under it (12-29). ⚠ rAF-driven, as spotlight() */
+const asked = ({ side, goal, bottom, left, width }) => {
+  const bar = document.querySelector('.site-header'), top0 = (bar ? bar.getBoundingClientRect().bottom : 0) + 4;
+  const d = document.createElement('div');
+  d.style.cssText = `position:absolute;pointer-events:none;z-index:2147483000;opacity:0;left:${scrollX + left}px;width:${width}px;text-align:center`;
+  d.innerHTML = '<div style="padding:10px 16px;border-radius:16px;background:#080712;box-shadow:0 0 18px rgba(0,0,0,.6)">' +
+    `<div style="font:600 15px/1.2 Inter,sans-serif;letter-spacing:.08em;color:#f4f1ff">${side === 'w' ? 'WHITE' : 'BLACK'} TO MOVE</div>` +
+    `<div style="font:800 30px/1.08 Poppins,sans-serif;color:#f5c518;margin-top:4px">CAN YOU<br>${goal.replace(/\.$/, '').toUpperCase()}?</div></div>`;
+  document.documentElement.appendChild(d);
+  d.style.top = scrollY + Math.max(top0, bottom - d.offsetHeight) + 'px';
+  const t0 = performance.now();
+  let out = 0;
+  window.__askedOut = () => { out = performance.now(); };
+  const step = (now) => {
+    d.style.opacity = out ? Math.max(0, 1 - (now - out) / 250) : Math.min(1, (now - t0) / 300);
+    if (!out || now - out < 300) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+};
+/** Solve: the room on its map, Continue, its puzzle played to the end. ask (s): the position holds that long first under asked().
+ *  want: a goal the take must get (each visit deals its own puzzle), recorded again with the journey cleared, the fifth kept.
+ *  ⚠ G.p's side and goal, canvas, H, #menu-btn and the badge's top (yy = 34) are pjcc_fork.html's own, as answer()'s */
+const solve = (name, secs, ask, want) => async (page) => {
+  for (let n = 1; ; n++) {
+    await page.goto(SITE + '/games/fork-in-the-road/', { waitUntil: 'networkidle2', timeout: 60000 });
+    // ⚠ font-display:swap: a weight first used mid-take paints its fallback first
+    if (ask) await page.evaluate(() => Promise.all([document.fonts.load('800 30px Poppins'), document.fonts.load('600 15px Inter')]));
+    await sleep(2000);
+    const fr = page.frames().find((f) => f.url().includes('pjcc_fork'));
+    const box = await page.evaluate(() => { const r = document.querySelector('iframe').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; });
+    const tap = (p) => page.touchscreen.tap(box.x + p.x, box.y + p.y);
+    const phase = () => fr.evaluate(() => (G ? G.phase : ''));
+    let goal = '';
+    await record(page, secs, name, async (mark) => {
+      await sleep(1000);
+      await tap(await fr.evaluate(() => { const r = document.getElementById('journey-btn').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
+      mark('go');
+      await sleep(650);
+      for (let k = 0; k < 6; k++) {
+        let ph = '';
+        for (let w = 0; w < 120 && !['await', 'done'].includes(ph = await phase()); w++) await sleep(25);
+        if (ph === 'done') return mark('solved');
+        if (ph !== 'await') throw new Error(`${name}: the room is "${ph}", not a puzzle`);
+        if (!k) {
+          // the badge's top, or the Menu button's foot where a phone's fixed-px button reaches lower
+          const q = await fr.evaluate(() => { const r = canvas.getBoundingClientRect(), mb = document.getElementById('menu-btn').getBoundingClientRect();
+            return { side: G.p.side, goal: G.p.goal, bottom: Math.max(r.top + 34 * (r.height / H) - 2, mb.bottom + 2) }; });
+          goal = q.goal;
+          if (ask) {
+            await page.evaluate(asked, { side: q.side, goal: q.goal, bottom: box.y + q.bottom, left: box.x, width: box.w });
+            mark('ask');
+            await sleep(ask * 1000);
+            await page.evaluate(() => window.__askedOut());
+          }
+        }
+        const m = await fr.evaluate(answer);
+        await tap(m.a);
+        await sleep(350);
+        await tap(m.b);
+        for (let w = 0; w < 80 && (await fr.evaluate((s) => G.step === s && G.phase === 'await', m.step)); w++) await sleep(25);
+      }
+      throw new Error(`${name}: not solved in six moves`);
+    });
+    if (!want || want.test(goal) || n === 5) return;
+    console.log(`  ${name}: "${goal}" asked: recorded again`);
+    await page.evaluate(() => localStorage.clear());
+  }
+};
 
 const TAKE = {
   home: scrolled('home', '/', 60, 1.5, 3000),
@@ -723,33 +809,10 @@ const TAKE = {
       console.log(`  dungeon: ${floors} floors, ${took} captures on the first, ${3 - hp} hits: recorded again`);
     }
   },
-  /** Solve: the room on its map, Continue, its puzzle played to the end */
-  async puzzles(page) {
-    await page.goto(SITE + '/games/fork-in-the-road/', { waitUntil: 'networkidle2', timeout: 60000 });
-    await sleep(2000);
-    const fr = page.frames().find((f) => f.url().includes('pjcc_fork'));
-    const box = await page.evaluate(() => { const r = document.querySelector('iframe').getBoundingClientRect(); return { x: r.x, y: r.y }; });
-    const tap = (p) => page.touchscreen.tap(box.x + p.x, box.y + p.y);
-    const phase = () => fr.evaluate(() => (G ? G.phase : ''));
-    await record(page, 8, 'puzzles', async (mark) => {
-      await sleep(1000);
-      await tap(await fr.evaluate(() => { const r = document.getElementById('journey-btn').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
-      mark('go');
-      await sleep(650);
-      for (let k = 0; k < 6; k++) {
-        let ph = '';
-        for (let w = 0; w < 120 && !['await', 'done'].includes(ph = await phase()); w++) await sleep(25);
-        if (ph === 'done') return mark('solved');
-        if (ph !== 'await') throw new Error(`puzzles: the room is "${ph}", not a puzzle`);
-        const m = await fr.evaluate(answer);
-        await tap(m.a);
-        await sleep(350);
-        await tap(m.b);
-        for (let w = 0; w < 80 && (await fr.evaluate((s) => G.step === s && G.phase === 'await', m.step)); w++) await sleep(25);
-      }
-      throw new Error('puzzles: not solved in six moves');
-    });
-  },
+  puzzles: solve('puzzles', 8, 0),
+  // --puzzles: the position held 2.6 s under its question, so a phone can read it and look. The queen or a mate: "CAN YOU WIN
+  // MATERIAL?" read flat beside "CAN YOU WIN THE QUEEN?" (12-29). ⚠ \b: "material" starts with "mate"
+  'puzzle-ask': solve('puzzle-ask', 12, 2.6, /queen|\bmate\b/i),
   async notation(page) {
     await page.goto(SITE + '/games/notation-run/', { waitUntil: 'networkidle2', timeout: 60000 });
     await sleep(1500);
