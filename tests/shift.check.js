@@ -1,9 +1,9 @@
 /* shift.check.js — a late box holds its height, so a page does not jump on a slow phone (12-29).
  *   1. No page's own <style> comes after a blocking <script src>: the browser paints while it waits, unstyled.
  *   2. The leaderboard ships the tabs pjcc-leaderboard.js draws, label for label, the same one active.
- *   3. What fills late holds a height until it does: the board, the Park Tables room, /watch/'s and /wc/'s shelves, /wc/'s
- *      best predictors (test:wc gives their place back), /dossier/'s Forge card and greeting, /collection/'s count, a game
- *      page's account bar.
+ *   3. What fills late holds a height until it does: the board and its pip legend, the Park Tables room, /watch/'s
+ *      and /wc/'s shelves, /wc/'s best predictors (test:wc gives their place back), /dossier/'s Forge card and greeting,
+ *      /collection/'s count, a game page's account bar.
  *   4. /pjcc/'s ticker: the reel's box stretches, and the reel waits for its setup (with a failsafe).
  *   5. Every Evolution Log render carries its real width and height.
  * The pill is held in mobile.check.js, by rendering it. Run: npm run test:shift */
@@ -72,6 +72,11 @@ const keep = (m) => m.replace(/[^\n]/g, ' ');
     /here\.parentNode\.insertBefore\(bar, here\.nextSibling\)/.test(mover);
   const held = [
     ['the board, while it reads "Tuning in…"', /<p class="lb-empty lb-tuning">Tuning in…<\/p>/.test(lb) && /\.lbtv-screen:has\(\.lb-tuning\)\s*\{\s*min-height:\s*\d/.test(lb)],
+    ['the board\'s pip legend from 700 wide, until it is built (and given back if it never is), its rungs on two lines in either font',
+      /<div class="lb-legend" id="lb-legend" data-pending><\/div>/.test(lb) && /^\.lb-legend\[data-pending\]\s*\{\s*display:\s*none;?\s*\}/m.test(lb) &&
+      /@media \(min-width:\s*700px\)\s*\{\s*\.lb-legend-rungs\s*\{\s*min-height:\s*\d+px;?\s*\}\s*\.lb-legend\[data-pending\]\s*\{[^}]*visibility:\s*hidden;[^}]*min-height:\s*\d+px;?\s*\}\s*\}/.test(lb) &&
+      /el\.removeAttribute\('data-pending'\);\s*\n\s*return true;/.test(lb) &&
+      /addEventListener\('load', function \(\) \{[^}]*hasAttribute\('data-pending'\)\) \{ el\.removeAttribute\('data-pending'\); el\.hidden = true; \}/.test(lb)],
     ['the Park Tables room, while it walks to the park', /<div id="pt-app"><p class="lb-empty">/.test(pt) && /#pt-app > \.lb-empty:only-child\s*\{\s*min-height:\s*100vh/.test(pt)],
     ['/watch/\'s shelves, until the list arrives (and not after it fails)', /\[data-video-shelves\]:empty\s*\{\s*min-height:\s*\d/.test(vid) && failHides('data-video-shelves')],
     ['/wc/\'s shelf, until the list arrives (and not after it fails)', /<section class="wc-card wc-watch"[^>]*>[\s\S]*?<div class="vid-host" data-video-shelf="wc2026"><\/div>/.test(wc) &&

@@ -99,6 +99,15 @@ body_class: theme-hall
 .lb-legend-rungs { display:flex; flex-wrap:wrap; gap:6px 14px; margin:0 0 6px; padding:0; list-style:none; }
 .lb-legend-rungs li { display:flex; align-items:baseline; gap:6px; font-size:0.76rem; color:#b9c0cb; white-space:nowrap; }
 .lb-legend-note { margin:0; font-size:0.74rem; line-height:1.5; color:#8b93a1; }
+/* ⚠ 12-30: on a desktop the legend is in the first screen. Built after pjcc-profile.js, it shoved the altar and the
+   ticker 120px; and when Poppins and Inter land, its eight rungs take two lines instead of one from 1,200 wide, so the
+   last one jumped 783px and the altar went with it (0.09). From 700 wide the rungs hold two lines in either font and
+   the legend holds just under its built height; on a phone it stays out until built, as it always has. */
+.lb-legend[data-pending] { display:none; }
+@media (min-width:700px) {
+  .lb-legend-rungs { min-height:50px; }
+  .lb-legend[data-pending] { display:block; visibility:hidden; min-height:136px; }
+}
 </style>
 
 <!-- ===== THE BROADCAST — standings as a live sports feed (the commentators' channel) ===== -->
@@ -145,7 +154,7 @@ body_class: theme-hall
        page where you meet pips you did not earn, so the answer has to be readable without
        pointing at anything. Built from PJCC.CLEARANCE rather than typed out, so the ladder
        and its legend can never disagree. {%- endcomment -%}
-  <div class="lb-legend" id="lb-legend" hidden></div>
+  <div class="lb-legend" id="lb-legend" data-pending></div>
   {%- comment -%} 2026-07-28 (Nate): "Add an Altar link to the Leaderboard page and the Profile
        page (the two main places where users can view their credits)." This page is where a
        player sees the number; the altar is the only place it means anything. One quiet line —
@@ -208,7 +217,7 @@ body_class: theme-hall
 // on purpose — that tag is not deferred, so the ladder is there by the time this runs —
 // but it still waits the same way the sign-in hint above does, because a page that is
 // wrong about its own load order fails silently and this box would just never appear.
-// The div stays `hidden` until it has content: an empty bordered box is worse than none.
+// The div stays out of sight (data-pending) until it has content: an empty bordered box is worse than none.
 (function () {
   function build() {
     var el = document.getElementById('lb-legend');
@@ -238,9 +247,14 @@ body_class: theme-hall
         : '') +
       '</p>';
     el.removeAttribute('hidden');
+    el.removeAttribute('data-pending');
     return true;
   }
   function arm() { if (!build()) setTimeout(arm, 300); }
   arm();
+  window.addEventListener('load', function () {   // ⚠ never built (no ladder): the held place goes, as `hidden` did
+    var el = document.getElementById('lb-legend');
+    if (el && el.hasAttribute('data-pending')) { el.removeAttribute('data-pending'); el.hidden = true; }
+  });
 })();
 </script>
