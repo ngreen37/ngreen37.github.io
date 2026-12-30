@@ -439,7 +439,8 @@ window.murphysLaw = function () {
 
 (function () {
   var elr = document.getElementById('nav-operative');
-  if (!elr || !window.PJCC) return;
+  if (!elr) return;
+  if (!window.PJCC) { elr.hidden = true; return; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   /* ⚠⚠ THE CODENAME IS WRAPPED SO A PHONE CAN DROP IT (2026-08-20). It used to be a bare
      text node beside the avatar, which CSS cannot reach — and a signed-in pill is 48px wider
@@ -462,6 +463,7 @@ window.murphysLaw = function () {
     var c, e;
     try { c = localStorage.getItem('pjcc.codename'); e = localStorage.getItem('pjcc.avataremoji'); } catch (x) {}
     elr.hidden = false;
+    elr.removeAttribute('data-pending');
     if (c) { elr.innerHTML = (e || '⬡') + ' ' + name(c); elr.classList.add('in'); }
     else { elr.textContent = '⬡ Sign in'; }
   })();

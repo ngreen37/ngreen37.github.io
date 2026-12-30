@@ -9,6 +9,26 @@ permalink: /games/free-play/
      Learn in Games Hall"). Same board, same no-rules spirit: it's a thinking table,
      not a referee. Listed in the Learn hall via pjcc-games-data.js. {% endcomment %}
 
+<style>
+.fp-wrap { max-width: 480px; margin: 0 auto; }
+.fp-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.fp-btn { background: rgba(22,24,29,0.78); color: #eef1f5; border: 1px solid #3a3f47;
+  border-radius: 999px; padding: 8px 14px; font-family: inherit; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+.fp-btn:hover { border-color: #d8b98a; }
+.fp-hint { color: #8b93a1; font-size: 0.82rem; }
+.fp-board { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; aspect-ratio: 1;
+  border: 3px solid var(--chess-frame); border-radius: 6px; overflow: hidden; touch-action: manipulation; }
+.fp-c { position: relative; display: flex; align-items: center; justify-content: center; font-size: clamp(20px, 6.5vw, 38px);
+  cursor: pointer; user-select: none; line-height: 1; }
+/* his own board is under them: .fp-board::before, in the chess canon */
+.fp-c.lt { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); color: #1a0f06; }
+.fp-c.dk { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); color: #f2e9ff; }
+.fp-pc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.fp-c.sel { box-shadow: 0 0 0 3px #6bffb8 inset; }
+</style>
+
 <div class="fp-wrap">
   <div class="fp-tools">
     <button class="fp-btn" id="fp-reset" type="button">↺ Reset pieces</button>
@@ -68,23 +88,3 @@ permalink: /games/free-play/
   if (window.PJCCPieces && PJCCPieces.ready) PJCCPieces.ready(draw);
 })();
 </script>
-
-<style>
-.fp-wrap { max-width: 480px; margin: 0 auto; }
-.fp-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
-.fp-btn { background: rgba(22,24,29,0.78); color: #eef1f5; border: 1px solid #3a3f47;
-  border-radius: 999px; padding: 8px 14px; font-family: inherit; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
-.fp-btn:hover { border-color: #d8b98a; }
-.fp-hint { color: #8b93a1; font-size: 0.82rem; }
-.fp-board { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; aspect-ratio: 1;
-  border: 3px solid var(--chess-frame); border-radius: 6px; overflow: hidden; touch-action: manipulation; }
-.fp-c { position: relative; display: flex; align-items: center; justify-content: center; font-size: clamp(20px, 6.5vw, 38px);
-  cursor: pointer; user-select: none; line-height: 1; }
-/* his own board is under them: .fp-board::before, in the chess canon */
-.fp-c.lt { background-color: transparent;
-  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); color: #1a0f06; }
-.fp-c.dk { background-color: transparent;
-  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); color: #f2e9ff; }
-.fp-pc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.fp-c.sel { box-shadow: 0 0 0 3px #6bffb8 inset; }
-</style>

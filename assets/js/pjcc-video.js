@@ -215,5 +215,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-video-door]'), door);
     mark(document);
     arrived();
-  }).catch(function () {});                                        // no list: the page stands as it was
+  }).catch(function () {                         // no list: the page stands as it was, without the shelves' held height
+    Array.prototype.forEach.call(document.querySelectorAll('[data-video-shelves], [data-video-shelf]'), function (h) { h.hidden = true; });
+  });
 })();

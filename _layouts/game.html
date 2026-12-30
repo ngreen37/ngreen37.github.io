@@ -385,6 +385,18 @@
       })();
       </script>
 
+      {%- comment -%} ⚠ 12-29: a signed-out visitor's account bar stands here, over the mailing list, and was drawn
+           after the first paint: it pushed the list 44px. With no codename cached it moves here now, before the first
+           paint, and holds the quiet bar's height (_pjcc-14-profile.scss). A member's stays at the top. {%- endcomment -%}
+      <script>
+      (function () {
+        try { if (localStorage.getItem('pjcc.codename')) return; } catch (e) {}
+        var bar = document.getElementById('pjcc-profile-bar'), here = document.currentScript;
+        if (!bar || !here) return;
+        bar.setAttribute('data-guest', '');
+        here.parentNode.insertBefore(bar, here.nextSibling);
+      })();
+      </script>
       <!-- Game-over funnel: catch arcade players for the dispatch (Avenue 10) -->
       <div class="game-dispatch">
         {%- comment -%} 2026-07-14 (Nate: "is that a mailing list prompt? Make it clear

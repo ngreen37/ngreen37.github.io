@@ -14,6 +14,16 @@
   margin: 0 0 18px; min-width: 0; }
 .wc-card h2 { margin-top: 0; }
 .wc-quiet { color: var(--hall-ink-3, #8b93a1); font-size: 14px; margin: 0 0 12px; }
+/* ⚠ 12-29: the match's shelf arrives with the video list, and used to shove every card under it 262px on a phone. Until
+   then it holds its own width's shape, a few px under the drawn one: Shorts (9:16), 1.75 across to 600 wide, 4.4 above.
+   pjcc-video.js gives the box back if the list never comes. */
+.wc-watch > [data-video-shelf]:empty { aspect-ratio: 63 / 64; }
+@media (min-width: 601px) { .wc-watch > [data-video-shelf]:empty { aspect-ratio: 51 / 20; } }
+/* ⚠ 12-29: the final board (one row) arrives with the account, 5 s in on a slow phone, and pushed Every Game off the
+   screen. It holds that board's place until pjcc-wc.js fills it or gives it back, a few px under: the row wraps
+   under 375 wide. */
+.wc-leaders[data-pending] { visibility: hidden; min-height: 128px; }
+@media (max-width: 374px) { .wc-leaders[data-pending] { min-height: 158px; } }
 
 /* predict the next game: three choices, the one you made pressed */
 .wc-when { margin: 0 0 12px; font-size: 15px; }

@@ -41,6 +41,1017 @@ body_class: theme-hall
      ⚠ IT SAYS WHY IT IS THERE. A bare arrow in the corner of a page you arrived at from a
      game you were playing reads as site navigation, and the one thing it must not read as is
      "leave". [[no-excuses-copy]] {% endcomment %}
+<style>
+/* ══ THE ROOM (2026-08-04) — see the enterRoom() note in the script ═══════════════════
+   `body.pt-room` is set the instant you sit down at any table, bot or human. It does one
+   job: get the PAGE out of the way so the BOARD is the screen. The heading goes, the card
+   padding shrinks, and the board is what you are looking at when the scroll snaps to top.
+
+   ⚠ Scoped to `body.pt-room` and NOT to a wrapper inside #pt-app, because the two things
+   that have to move — the <h1> the layout prints and the padding on .page-card — both live
+   OUTSIDE #pt-app. A rule written inside the app container cannot reach its own page
+   heading, which is the whole reason this reads as a panel today. */
+body.pt-room .page-title { display: none; }
+body.pt-room .page-card { padding-top: 10px; padding-bottom: 12px; }
+@media (max-width: 720px) {
+  body.pt-room .page-card { padding-left: 8px; padding-right: 8px; border-radius: 0; }
+}
+/* The table head becomes the room's own header bar: the way out on the left, what kind of
+   game this is on the right. It replaces the page title rather than sitting under it. */
+body.pt-room .pt-table-head { border-bottom: 1px solid var(--edge-soft); padding-bottom: 9px; margin-bottom: 10px; }
+
+/* ══ THE BOARD IS THE ROOM'S SUBJECT — CENTERED, AND AS BIG AS THE WINDOW ALLOWS ═══════
+   2026-08-04, Nate: "For Park Table game, it looks better in the new window — now make the
+   board centered and bigger."
+
+   ⚠ THE ARENA WAS ALREADY SYMMETRIC — measured, 45px of card on both sides, before and
+   after. What sat off-center was the BOARD, and the scoresheet is why: `.pt-arena` is a flex
+   row of board-then-moves, so a 420 board with a 210 column beside it puts the board's
+   middle ~115px left of the card's middle. Centering the ROW is what moves the board, and
+   it only reads as centered once the board is big enough to be the thing you look at —
+   which is why his two asks are one fix.
+
+   ⚠ IT IS SIZED OFF THE VIEWPORT HEIGHT, NOT THE WIDTH, and that is the whole trick. A
+   chessboard is square, so width is never what runs out — HEIGHT is. `min()` takes the
+   smallest of three: never wider than its column, never past 560px (beyond that the pieces
+   start looking like a demo rather than a game), and never taller than the window minus the
+   room's furniture.
+
+   ⚠ AND THERE IS A FLOOR OF 420px, WHICH IS NOT DECORATION — WITHOUT IT THIS SHRINKS THE
+   BOARD ON A LAPTOP. Measured at 1280×720: the furniture above the board (head, state line,
+   opening caption, opponent nameplate) is 269px on its own, so a bare `100vh - 300px` asks
+   for a 420px board — and at 1366×768 or any shorter window it asks for less than that. A
+   change meant to make the board bigger would have made it smaller on the most common laptop
+   there is. `max(420px, …)` pins today's size as the worst case: never smaller than it is
+   now, bigger whenever the window has the room. Verified at 1440×900 (560), 1280×720 (420,
+   unchanged) and 390×844 (card width, unchanged).
+
+   ⚠ SCOPED TO `body.pt-room`. The lobby's preview board and the review board keep the 420
+   cap: they sit in a page with other things to read, where a 560px board would be shouting.
+   Only the room, where the board IS the page, gets to take the space.
+
+   The scoresheet is unpinned from `align-self: stretch` here — against a board that can now
+   be 560 tall, a stretched 210px column of moves became a tall empty box. It sits at its
+   natural height beside the board instead. */
+/* ⭐ THE SIZE IS ONE VARIABLE, and it has to be, because two different layouts need the same
+   number: the flex row uses it as a width, the grid uses it as a TRACK. Writing it twice is
+   how they drift apart the first time the cap changes. */
+/* ⚑ THE ROOM TAKES THE SCREEN — 2026-08-04 (Nate: "in the park tables, make the chessboard
+   much bigger to take up more of the space").
+
+   TWO CHANGES, AND THE FIRST ONE IS THE ACTUAL FIX. Raising the cap alone would have done
+   almost nothing, because the board had no room to grow INTO: `.wrapper` caps every page on
+   the site at 1100px, which left the arena 954px wide with the board at its 560 ceiling and
+   **197px of dead space on each side, measured at both 1440x900 and 1920x1080**. The room is
+   already a DEPARTURE — its own URL, its own tab title, no page title, trimmed card padding —
+   so it gets its own width too. Every other page keeps 1100px, where a long line of prose
+   still has to be readable; this page has no prose.
+
+   ⚠ A CHESSBOARD IS SQUARE, SO WIDTH IS NEVER WHAT RUNS OUT — HEIGHT IS, and that is why the
+   two laptop sizes below do not move. Measured, seated at a bot table, before and after:
+
+       1920x1080    560 -> 780     the whole point of the change
+       1440x900     560 -> 600
+       1366x768     468 -> 468     height-bound: 269px of furniture sits above the board
+       1280x720     420 -> 420     height-bound, on the 420 floor
+        390x844     316 -> 316     already the full width of the card
+
+   ⚠ THE RESERVE STAYS AT 300px AND THE FLOOR STAYS AT 420px. Both were tempting to touch and
+   both would have made the board SMALLER on the short laptops — exactly the trap the note
+   below this one was written about. Every size above is greater than or equal to what it was;
+   none regressed, and h-overflow is 0 at all five. Raise the cap, never the reserve. */
+body.pt-room .wrapper { max-width: 1560px; }
+body.pt-room { --pt-board: min(860px, max(420px, calc(100vh - 300px))); }
+body.pt-room .pt-arena { justify-content: center; }
+body.pt-room .pt-boardwrap { flex: 0 1 auto; width: min(100%, var(--pt-board)); max-width: none; }
+body.pt-room .pt-board { max-width: none; }
+body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280px, calc(100vh - 300px))); }
+
+/* ⚠ CENTERING THE ROW IS NOT CENTERING THE BOARD, and the measurement said so: with the row
+   centered the board still sat 115px left of the card's middle, because the scoresheet is
+   part of the row and pulls it. "Make the board centered" means the BOARD, so where there is
+   room the arena becomes three columns — an empty one, the board, then the moves — and the
+   two outer columns are equal `1fr`, which puts the board dead center with the scoresheet
+   beside it. It is how every serious chess site lays this out.
+
+   ⚠ THE BOARD COLUMN IS `var(--pt-board)`, NOT `auto`, AND THAT IS NOT A STYLE CHOICE.
+   Written as `auto` this collapsed the board from 420px to **145px**, measured. A grid track
+   sized `auto` is sized by its content, and the content's own width was `min(100%, …)` —
+   a percentage that resolves against the track that is trying to measure it. Circular, so
+   the browser falls back to something tiny and the board becomes a postage stamp. Naming the
+   track explicitly breaks the loop.
+
+   ⚠ GATED AT 900px, and that gate is load-bearing too. `minmax(0, 1fr)` columns may shrink
+   to nothing, so on a narrower window the 210px scoresheet would overflow its own column.
+   Below 900 the flex row stays, centered as a group — still better than it was, and nothing
+   can spill. Below 560 it stacks under the board, exactly as before. */
+@media (min-width: 900px) {
+  body.pt-room .pt-arena {
+    display: grid; grid-template-columns: minmax(0, 1fr) var(--pt-board) minmax(0, 1fr);
+    align-items: start; column-gap: 0;
+  }
+  body.pt-room .pt-boardwrap { grid-column: 2; width: auto; }
+  body.pt-room .pt-moves { grid-column: 3; justify-self: start; width: 210px; margin-left: 20px; }
+}
+/* below the arena's wrap point the scoresheet is already full-width underneath, so the
+   board should simply take the card — the vh cap would only shrink it for no reason */
+@media (max-width: 560px) {
+  body.pt-room .pt-boardwrap { width: 100%; }
+}
+
+.pt-gate { text-align: center; padding: 26px 0; max-width: 460px; margin: 0 auto; }
+.pt-gate-h { color: #F5C518; font-size: 1.15rem; margin: 0 0 8px; }
+.pt-gate-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 4px; }
+.pt-in { background: var(--surface-2); border: 1px solid var(--edge-soft); border-radius: var(--r-sm);
+  color: #dfe4ea; padding: 10px 12px; font-family: inherit; font-size: 0.95rem; min-width: 210px; }
+.pt-in:focus { outline: 2px solid #F5C518; outline-offset: 1px; }
+.pt-err { color: #ff8a8a; font-size: 0.85rem; min-height: 1.2em; margin: 8px 0 0; }
+.pt-again { margin-top: 10px; font-size: 0.8rem; }
+
+.pt-me { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px; color: #dfe4ea; font-size: 1rem; }
+.pt-rating-chip { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.08em;
+  color: #F5C518; border: 1px solid rgba(245,197,24,0.45); border-radius: 999px; padding: 3px 10px; }
+
+.pt-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 4px; }
+.pt-card { display: flex; align-items: center; gap: 12px; flex: 1 1 240px; text-align: left;
+  background: var(--surface-2); border: 1px solid var(--edge-soft); border-radius: var(--r-sm);
+  padding: 14px 16px; color: #dfe4ea; font-family: inherit; font-size: 0.95rem; cursor: pointer; }
+.pt-card:hover { border-color: #F5C518; }
+.pt-card-icon { font-size: 26px; color: #F5C518; }
+.pt-card-t i { font-style: normal; color: #8b93a1; font-size: 0.78rem; }
+/* the park regulars sit in one tighter row — eight of them since 2026-08-10 */
+.pt-bots { margin-top: 4px; }
+/* ⚠⚠ THE TWO SHELVES ARE NOT DRAWN ABOVE 700px, AND THAT IS THE WHOLE DESKTOP STORY
+   (2026-08-20). `botsPanel()` wraps the rungs in two `.pt-bots-row` boxes so a phone can
+   give each one its own thumb; `display: contents` makes those boxes vanish from the box
+   tree up here, so the eight cards remain direct flex children of `.pt-bots` and the bench
+   wraps exactly as it always has. A `min-width: 0` on a box nobody draws would be noise —
+   every rail declaration lives in the @media block near the bottom of this file, and there
+   is exactly one place that describes the desktop bench. */
+.pt-bots-row { display: contents; }
+.pt-bots .pt-card { flex: 1 1 140px; padding: 11px 14px; }
+.pt-bots .pt-card-icon { font-size: 22px; }
+
+/* ══ A SEAT IS ONE CENTERED COLUMN (2026-08-20) ══════════════════════════════
+   Nate: “The resume knocks that box out of alignment — can we center all the text in these
+   boxes? They look slightly off.”
+
+   ⚠⚠ THE BOX WAS NEVER OUT OF ALIGNMENT — THE CONTENT INSIDE IT WAS, and that is why it
+   read as “slightly off” rather than as broken. The cards are flex items on one line, so they
+   already stretch to a common height; what differed was WHERE THE TEXT SAT INSIDE EACH
+   ONE. `.pt-card` centers its children vertically, so a card whose meta line wrapped to two
+   lines pushed its name and its stars UP relative to every neighbor whose meta fit on one.
+   Measured at his width: names on the wrapped cards sat 14px above the others. Centering
+   the text was the ask; TOP-aligning it is what actually lines the row up, and the two only
+   look like one change because a centered column does both at once.
+
+   ⭐ THE ICON MOVES ON TOP. Left of the text it was a tall glyph pinned to the edge of a
+   narrow card, and once the text is centered it read as the one thing that had been left
+   behind. On top it is the seat's mark over the seat's name.
+   ⚠ SCOPED TO `.pt-bots`. The two DOORS above the bench (Challenge McPuppy · Open a table)
+   are the same `.pt-card` and stay icon-left rows: they are wide, they carry a sentence,
+   and a centered column would turn a door into a tile. */
+.pt-bots .pt-card {
+  flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: 3px; text-align: center;
+}
+.pt-bots .pt-card-t { display: block; width: 100%; min-width: 0; }
+/* ⚠ THE STARS TAKE THEIR OWN LINE ON PURPOSE. Inline they wrapped or did not depending on
+   how long the NAME was, so “The Dad” and “Nate” put their pair in different places. A block
+   with no left margin puts every pair on the same row of every card. */
+/* ⚠ `width: fit-content` IS LOAD-BEARING: `.pt-stars` IS THE CHIP (it carries the
+   #7d786e stone the pair sits on), so a plain block-level flex stretched that chip clear
+   across the card and the two stars floated in the middle of a bar. Caught in a render,
+   not in a rule. */
+.pt-bots .pt-stars { display: flex; width: fit-content; margin: 1px auto 0; }
+/* the game that is waiting for you — the same green the live tables use for YOUR MOVE */
+.pt-bot-go { display: block; margin-top: 3px; font-family: 'Share Tech Mono', monospace;
+  font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase;
+  font-weight: 400; color: #6bffb8; }
+.pt-bots .pt-card.pt-bot--locked .pt-bot-go { color: #79818e; }
+/* ⚠ DIMMER THAN `resume` ON PURPOSE. They share a line's worth of styling but not a job:
+   resume is something to do, a record is something to know. Same green would read as a
+   second button. */
+.pt-bot-rec { color: var(--ink-3, #9aa3b2); letter-spacing: 0.08em; }
+
+/* ══ THE BENCH SLIDES SIDEWAYS ON A PHONE (2026-08-20) ════════════════════════
+   Nate: “The characters are still showing vertical” — the same ask the cast rail answered
+   the day before, pointed at the seat list he was actually looking at.
+
+   Eight seats stacked one per row is roughly 620px of vertical scroll on a 390px phone
+   before you reach Auston. Two rows of four columns is two flicks.
+
+   ⚠⚠ SCOPED HORIZONTAL SCROLLING IS THE DELIBERATE OPPOSITE OF A PANNING DOCUMENT, and
+   the two are held apart by exactly two declarations, both load-bearing:
+     · `overscroll-behavior-x: contain` — a flick that runs off the end stops there instead
+       of chaining out and dragging the page.
+     · `min-width: 0` — so the TRACK can never be widened by its own contents. A grid or
+       flex item's `auto` minimum opening to min-content is one of the two causes of the
+       whole-window slide. [[mobile-window-slide]]
+   `npm run test:mobile` renders this rail and asserts both halves at once.
+
+   ⭐ THE PEEK IS SIZED BY SUBTRACTION, NOT BY GUESSING A PERCENTAGE. Two columns plus
+   their two gaps must leave 40px of the third on screen, so the column is
+   `calc(50% - 30px)` at a 10px gap — state the intent, do not reverse-engineer it from a
+   percentage that renders as 2.02 columns. On a device with no hover and no scrollbar the
+   peek is the ONLY thing that says the row moves.
+   ⛑⛑ 2026-08-20, LATER THE SAME DAY — TWO SHELVES, EACH WITH ITS OWN THUMB. Nate:
+   *"can the rows slide separately? and can we re-order the characters so the top row is
+   the easier bots and the second row is the harder ones, from left to right?"*
+
+   That reverses BOTH halves of the note below, which is kept because the reasoning it
+   records is still true of the shape it describes — it just is not the shape any more:
+     · one grid, two rows → TWO rails, one row each. Two scroll containers, two thumbs.
+     · COLUMN-major (down, then across) → ROW-major. Rungs read left to right, easy shelf
+       on top, and the split is derived from the ratings in `botsPanel()`.
+   ⚠⚠ HIS EARLIER IDEA (open seats on row 1, locked on row 2) IS STILL NOT WHAT THIS IS,
+   and the measurement under it still stands — the shelves are split by RATING, which is
+   4 and 4 and cannot leave a hole, not by whether a seat is shut.
+
+   ⚠⚠ `display: contents` IS WHAT KEEPS THE DESKTOP UNTOUCHED. The two `.pt-bots-row`
+   wrappers exist in the markup at every width; above 700px they are boxes that are not
+   drawn, so their eight cards are still direct flex children of `.pt-bots` and the bench
+   wraps exactly as it did. Nothing about the desktop bench is restated here — which is the
+   point, because a second set of desktop rules is a second thing to keep in step.
+
+   ⚠ THE COLUMN MATH IS UNCHANGED (`calc(50% - 22px)`, 10px gap, 8px card padding) — it was
+   measured against the longest rating string and that string has not moved. One row instead
+   of two changes what is ABOVE and BELOW a card, never how wide it is.
+   ⚠ Auston is NOT in either rail. Her block is one card in its own section; a scroll
+   container around a single item is a rail that cannot move. */
+@media (max-width: 700px) {
+  /* the rails are the ROWS now, so the panel itself goes back to being an ordinary block */
+  .pt-bots:not(.pt-bots--adapt) { display: block; }
+  .pt-bots:not(.pt-bots--adapt) > .pt-bots-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc(50% - 22px);
+    gap: 10px;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    /* room for the focus ring and the card's own glow, which the scroll box would
+       otherwise clip on the first and last column */
+    padding: 3px 2px 10px;
+    scrollbar-width: thin;
+  }
+  /* ⚠ THE SHELVES SIT CLOSER THAN TWO GRID ROWS DID. Each rail already carries 3px of top
+     and 10px of bottom padding for the focus ring, so a 10px gap between them would read as
+     a gap of 23. -2px lands the shelves 11px apart, which is the 10px the grid had. */
+  .pt-bots:not(.pt-bots--adapt) > .pt-bots-row + .pt-bots-row { margin-top: -2px; }
+  .pt-bots:not(.pt-bots--adapt) .pt-card { min-width: 0; scroll-snap-align: start; padding: 11px 8px; }
+  /* ⭐ THE COLUMN AND THE PADDING WERE SIZED AGAINST THE LONGEST RATING, NOT PICKED.
+     `calc(50% - 30px)` (a 40px peek, the cast rail's number) renders a 114px column, which
+     leaves 86px of text and breaks “Beginner · 400” across two lines — splitting a
+     label from its number, the one wrap worth avoiding, and the exact thing this batch was
+     fixing on the desktop bench. 22px + an 8px side padding gives 124px / 108px of text and
+     still leaves a 34px peek. Rendered, not reasoned about. */
+  /* ⚠ `proximity`, NOT `mandatory` — with a half-column peek, mandatory yanks the rail away
+     from a column the thumb was deliberately stopping between. */
+}
+
+/* ══ EVERY SEAT WEARS ITS OWN COLOR (2026-08-19) ═══════════════════════════════════
+   Nate: *"Give each bot box a unique color, and that is their aura color for the intro."*
+
+   ⭐ IT IS NOT A NEW PALETTE. `--bot` is written onto the card in `tint()` and holds the
+   bot's AURA — the same hex `PJCCVs` paints the VS streak with the moment you sit down. The
+   card and the streak over the board are one identity. Nine seats, nine auras, and the gate
+   in tests/regulars.check.js fails if two of them are ever the same.
+
+   ⚠⚠ 26% IS A CEILING, NOT A TASTE, AND IT IS THE QUIET LINE THAT SETS IT. Measured by
+   sampling the rendered pixels of all nine cards (a mid-gray meta on a card that a bright
+   aura has LIGHTENED loses contrast fast):
+       tint   name (#eef1f5)   meta (#8b93a1)   meta (#b9c0cb)
+       22%        8.53             3.12             —
+       26%        7.53              —              4.66   ← shipped, the last one that clears
+       34%        6.64              —              3.58   ✗
+       42%        4.55              —              2.81   ✗
+   So the meta line MOVED UP a step with the tint, to --hall-ink-2. The old #8b93a1 was
+   tuned against the flat charcoal card and fails on a tinted one at any strength worth
+   having. [[audit-harness]] — real contrast is sampled, not reasoned about.
+   ⚠ The gradient falls back to plain surface by 68%, so the numbers above are the WORST
+   case: the text sits where the tint has already thinned.
+
+   ⚠ A LOCKED SEAT STAYS GRAY, deliberately. The color is who they are, and a seat you have
+   not opened yet should not be handing that out — the card going from charcoal to their own
+   hue is the small thing that happens when you earn it. An AWAY seat keeps its color: the
+   chair is empty, but it is still hers. */
+.pt-bots .pt-card.pt-bot[style*="--bot"] {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--bot) 26%, var(--surface-2)), var(--surface-2) 68%);
+  border-color: color-mix(in srgb, var(--bot) 52%, var(--edge-soft));
+}
+.pt-bots .pt-card.pt-bot[style*="--bot"] .pt-card-icon { color: var(--bot); }
+.pt-bots .pt-card.pt-bot[style*="--bot"] .pt-card-t i  { color: var(--hall-ink-2, #b9c0cb); }
+/* the hover still promises the same thing it always did */
+.pt-bots .pt-card.pt-bot[style*="--bot"]:hover { border-color: #F5C518; }
+/* ⚠ A LOCKED SEAT IS SHOWN, NOT HIDDEN (2026-08-10). Princess opens by beating Robert and
+   the CEO by beating Princess, and a lock you can see is the reason to go back down the
+   bench — a lock you cannot see is just a shorter list. Quiet, not disabled-gray-mush: the
+   name stays legible (that is the thing you are playing FOR) and only the meta drops back.
+   `cursor: default` because `not-allowed` reads as an error, and this is not one. */
+.pt-bots .pt-card.pt-bot--locked,
+.pt-bots .pt-card.pt-bot.pt-bot--locked[style*="--bot"] {
+  opacity: 0.62; cursor: default; border-style: dashed; border-color: var(--edge-soft);
+  background: var(--surface-2);
+}
+.pt-bots .pt-card.pt-bot--locked:hover,
+.pt-bots .pt-card.pt-bot.pt-bot--locked[style*="--bot"]:hover { border-color: var(--edge-soft); }
+.pt-bots .pt-card.pt-bot--locked .pt-card-icon { color: #8b93a1; filter: grayscale(0.35); }
+.pt-bots .pt-card.pt-bot--locked .pt-card-t i { color: #79818e; }
+
+/* ── SHE IS SOMEWHERE ELSE TODAY (2026-08-14) ──────────────────────────────────────
+   Nate: *"she's the only seat that's ever NOT there… absence is the strongest possible
+   proof that a character is a character rather than a difficulty setting."*
+
+   ⚠ THIS IS NOT THE LOCKED TREATMENT AND MUST NOT LOOK LIKE IT. A locked seat is
+   something you have not earned — dashed border, grayed name, and the name stays legible
+   because it is the thing you are playing FOR. This is a person who is simply elsewhere:
+   nothing has been withheld and nothing is owed, so her NAME stays at full strength and
+   only the meta line goes quiet. The chair is empty, not barred.
+   ⭐ And no dashes: a dashed edge on this card would say "provisional", and there is
+   nothing provisional about somebody having a Tuesday. */
+.pt-bots .pt-card.pt-bot--away {
+  opacity: 0.78; cursor: default;
+  background: var(--surface-2);
+  border-color: var(--edge-soft);
+}
+.pt-bots .pt-card.pt-bot--away:hover { border-color: var(--edge-soft); }
+/* the glyph dims to the meta gray — the seat reads as unoccupied at a glance */
+.pt-bots .pt-card.pt-bot--away .pt-card-icon { color: #6f7783; }
+.pt-bots .pt-card.pt-bot--away .pt-card-t { color: #dfe4ea; }
+.pt-bots .pt-card.pt-bot--away .pt-card-t i { color: #9aa3b0; font-style: italic; }
+
+/* ── SHE REMEMBERS YOU (2026-08-13) ────────────────────────────────────────────────
+   Nate: *"Give her a subtle feature somewhere that the others don't have… even as subtle
+   as a different border color."*
+
+   ⭐ IT IS NOT ON HER CARD, IT IS ON HER LEDGER. The class is only added when
+   `PJCCAuston.knowsYou()` is true, so a first-time visitor sees eight identical seats and
+   the bench gives nothing away — and the day her card is suddenly warm is the day the
+   player has already met her and can go "…why does hers look different?" That is the
+   discovery he wanted, and it costs a stranger nothing.
+
+   THE AMBER IS A QUOTE, NOT A NEW COLOR. #ffb43a is exactly the rule down the left of the
+   note she speaks at the table (`.pt-note`), so the mark and the voice are the same warm
+   edge in two places — the card is the lamp, the note is what is said under it.
+
+   ⚠⚠ THE NUMBERS ARE MEASURED, AND THE GRADIENT STOP IS THE INTERESTING ONE. The tint
+   LIGHTENS a card carrying light-on-dark text, and the quietest string on it ("Keen · 1200",
+   #8b93a1 at 0.78rem) starts 23% across. Reaching plain surface at 40% instead of 55% lets
+   the tint be STRONGER at the left edge for the same contrast under the text:
+       0.10 → surface at 55%   meta 5.01     0.16 → surface at 40%   meta 4.92
+       0.13 → surface at 40%   meta 5.01  ← shipped, the warmest at full margin
+   0.13 at 55% would have measured 4.80 and 0.20 fails outright at 4.40. Picked off a
+   labeled render of the three; 0.16 starts reading as a SELECTED row rather than a glow.
+
+   ⚠ Deliberately unlabeled — no aria, no title, no tooltip. It is a flourish with no
+   function, and announcing it to a screen reader would make it MORE discoverable than it
+   is to a sighted player, which is backwards for something whose whole point is being
+   found. Nothing is conveyed here that her first line at the table will not say out loud. */
+.pt-bots .pt-card.pt-bot--knows {
+  border-left: 2px solid #ffb43a;
+  background: linear-gradient(90deg, rgba(255,180,58,0.13), var(--surface-2) 40%);
+}
+
+/* THE BOT GATE (2026-07-28) — the free path is FIRST and reads as the main one, and the
+   sign-in below it is a second offer rather than a wall. Gold edges on the regulars'
+   cards because this is where the gold button was pointing all along. */
+.pt-open-park { max-width: 560px; margin: 18px auto 0; text-align: center; }
+.pt-open-park .pt-h { margin: 0 0 4px; font-size: 1.15rem; }
+.pt-open-park .pt-actions { justify-content: center; }
+.pt-open-park .pt-card { border-color: rgba(245,197,24,0.38); }
+/* 120px basis, not the shared 140: four regulars × 140 + gaps overflows the 560 column and
+   drops the last one onto a lonely second row. At 120 they sit four-across on a desktop and
+   fall to a tidy 2×2 on a phone. Derived from the count in JS, so adding a fifth just wraps. */
+.pt-open-park .pt-bots .pt-card { flex: 1 1 120px; }
+.pt-sub { color: #8b93a1; font-size: 0.85rem; margin: 0 0 12px; }
+/* The house rule on cheating (2026-08-10). Quiet on purpose — it is a standing rule, not a
+   warning, and a warning is what a box with a border would make it look like. One hairline
+   above it so it reads as the room's footnote rather than as another instruction in the flow. */
+.pt-house { margin: 22px auto 0; max-width: 46em; padding-top: 12px;
+  border-top: 1px solid rgba(255,255,255,0.10);
+  color: #8b93a1; font-size: 0.8rem; line-height: 1.65; text-align: left; }
+.pt-house b { color: #dfe4ea; font-weight: 700; }
+.pt-open-park + .pt-gate { max-width: 560px; margin-top: 24px; padding-top: 22px;
+  border-top: 1px solid var(--edge-soft); }
+
+.pt-sheet { max-width: 460px; padding: 16px 0; }
+.pt-sheet-l { font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #8b93a1; margin: 14px 0 6px; }
+.pt-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pt-pill { background: rgba(255,255,255,0.05); border: 1px solid var(--edge-soft); color: #cfd5dd;
+  border-radius: 999px; padding: 8px 13px; font-family: inherit; font-size: 0.8rem; cursor: pointer; }
+.pt-pill.on { border-color: #F5C518; color: #F5C518; background: rgba(245,197,24,0.08); }
+
+/* ── THE SEATS — personality tables (2026-07-25). Each bench wears its own accent
+   stripe; --seat is set inline per seat, gold as the fallback. */
+.pt-seats { display: flex; flex-direction: column; gap: 8px; margin: 2px 0; }
+.pt-seat { display: flex; align-items: flex-start; gap: 13px; width: 100%; text-align: left;
+  background: var(--surface-2); border: 1px solid var(--edge-soft);
+  border-left: 3px solid var(--seat, #F5C518); border-radius: var(--r-sm);
+  padding: 13px 15px; color: #dfe4ea; font-family: inherit; cursor: pointer;
+  transition: border-color .16s ease, transform .16s ease; }
+.pt-seat:hover { border-color: var(--seat, #F5C518); transform: translateX(3px); }
+.pt-seat-ico { font-size: 25px; line-height: 1; color: var(--seat, #F5C518); flex: none; }
+.pt-seat-t { display: flex; flex-direction: column; gap: 3px; }
+.pt-seat-t b { color: #f2f5f8; font-size: 1rem; }
+.pt-seat-t em { font-style: normal; font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--seat, #8b93a1); }
+.pt-seat-t small { color: #b9c0cb; font-size: 0.82rem; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) { .pt-seat { transition: none; } .pt-seat:hover { transform: none; } }
+
+.pt-h { color: #F5C518; font-size: 1rem; margin: 20px 0 8px; }
+/* ══ THE SEAT THAT IS NOT A RUNG (2026-08-19) ═══════════════════════════════════════════
+   Auston's own block, under the ladder. It has to read as a DIFFERENT KIND of seat and not
+   as a louder one: she is the easiest chair on the bench to sit in, not a boss at the end.
+   ⚠ So the heading is the sub-label color, NOT the gold every other .pt-h wears. Gold here
+   would make the last thing on the page the most important-looking, which is the opposite
+   of true — and it would compete with the eight rungs above it that are the actual ladder. */
+.pt-h--adapt { color: #b9c0cb; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase;
+               margin: 26px 0 4px; }
+.pt-adapt-note { color: #8b93a1; font-size: 0.85rem; margin: 0 0 12px; max-width: 40em; }
+/* ⚠ ONE CARD MUST NOT GROW TO THE WIDTH OF FOUR. `.pt-card` is `flex: 1 1 140px`, which is
+   right for a row of eight and absurd for a row of one — the first render stretched Auston's
+   seat clear across the column and it read as a banner rather than as a chair. `flex-grow: 0`
+   with the same basis lands her card exactly the size of the rungs above it, which is the
+   point: a different KIND of seat, not a bigger one. Caught in a screenshot; no assertion
+   about the panel would have noticed. */
+.pt-bots--adapt { justify-content: center; }
+/* ⚠⚠ `.pt-open-park .pt-bots .pt-card` IS (0,3,0) AND THIS HAS TO OUT-SPECIFY IT. The first
+   attempt was `.pt-bots--adapt .pt-card` — (0,2,0) — which loses to the signed-out lobby's
+   `flex: 1 1 120px` and left Auston's single card stretched across the whole 560px column,
+   reading as a banner rather than as a chair. Both selectors are written out so the rule
+   wins in BOTH lobbies rather than only in the signed-in one.
+   ⭐ AND THE FIX WAS ONLY EVER GOING TO BE VISIBLE IN A RENDER: the declaration was there,
+   spelled correctly, applying to the right element, and doing nothing.
+   [[text-clip-glyph-technique]] */
+.pt-bots--adapt .pt-card,
+.pt-open-park .pt-bots--adapt .pt-card { flex: 0 1 200px; }
+
+/* ══ THE BENCH LEAGUE (his 12-12 pick #10): a sports table, quiet like Auston's block above it ══ */
+.pt-league { width: 100%; max-width: 30em; border-collapse: collapse; font-size: 0.88rem; color: #dfe4ea;
+  font-variant-numeric: tabular-nums; }
+.pt-league th, .pt-league td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--edge-soft); }
+.pt-league thead th { color: #8b93a1; font-family: 'Share Tech Mono', monospace; font-size: 0.68rem; font-weight: 400;
+  letter-spacing: 0.1em; }
+.pt-league abbr { text-decoration: none; }
+.pt-league tbody th { text-align: left; font-weight: 600; white-space: nowrap; }
+.pt-league tbody td:first-child { color: #8b93a1; width: 2em; }
+.pt-lg-ico { display: inline-block; width: 1.5em; color: #b9c0cb; }
+.pt-lg-pts { color: #F5C518; font-weight: 700; }
+.pt-lg-wk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 30em; margin: 12px 0 0;
+  color: #b9c0cb; font-size: 0.88rem; text-align: left; }
+.pt-lg-wk span { flex: 1 1 14em; }
+.pt-lg-wk b { color: #dfe4ea; }
+.pt-lg-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; margin-left: 0;
+  font-size: 0.8rem; text-decoration: none; }
+.pt-lg-btn[hidden] { display: none; }
+.pt-open-park .pt-league, .pt-open-park .pt-lg-wk { margin-left: auto; margin-right: auto; }
+
+/* ══ WHERE YOU LANDED — the adaptive seat's parting number ══════════════════════════════
+   Sits directly under the result line on a finished game. Deliberately quiet chrome around
+   one loud number: the band and the caveat are as much of the message as the figure is, and
+   a big number with small print beside it is how every dishonest rating estimate on the
+   internet is laid out. The number is emphasized; the sentence around it is not shrunk. */
+.pt-est { margin: 8px 0 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px;
+          padding: 11px 14px; border-radius: var(--r-sm);
+          background: rgba(107,255,184,0.07); border: 1px solid rgba(107,255,184,0.28); }
+.pt-est-lab  { color: #b9c0cb; font-size: 0.85rem; }
+.pt-est-n    { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.5rem;
+               color: #6bffb8; line-height: 1; font-variant-numeric: tabular-nums; }
+.pt-est-band { color: #b9c0cb; font-size: 0.85rem; }
+/* ⚠ THE CAVEAT IS NOT FINE PRINT. It takes the whole width so it reads as a sentence rather
+   than as a disclaimer tucked behind the number it qualifies. */
+.pt-est-note { flex-basis: 100%; color: #8b93a1; font-size: 0.78rem; margin-top: 2px; }
+.pt-est--short { display: block; color: #b9c0cb; font-size: 0.85rem;
+                 background: none; border: 0; padding: 0; }
+.pt-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%;
+  background: var(--surface-2); border: 1px solid var(--edge-soft); border-radius: var(--r-sm);
+  padding: 12px 14px; margin: 6px 0; color: #dfe4ea; font-family: inherit; font-size: 0.92rem;
+  cursor: pointer; text-align: left; }
+.pt-row:hover { border-color: #F5C518; }
+.pt-row-done { cursor: default; opacity: 0.75; }
+.pt-row-done:hover { border-color: var(--edge-soft); }
+.pt-row-chips { display: block; font-style: normal; font-family: 'Share Tech Mono', monospace;
+  font-size: 0.68rem; letter-spacing: 0.08em; color: #79818e; margin-top: 3px; }
+.pt-row-state { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.1em;
+  color: #8b93a1; white-space: nowrap; }
+.pt-row-state.go { color: #6bffb8; font-weight: 700; }
+/* a queued (open) table shows its board, set and waiting — no sides chosen yet */
+.pt-row--queued { align-items: center; gap: 12px; }
+.pt-row--queued .pt-row-vs { flex: 1; min-width: 0; }
+.pt-qboard { flex-shrink: 0; display: block; border-radius: 4px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.4); }
+.pt-review-btn { flex-shrink: 0; background: #20242b; border: 1px solid #3a3f47; color: #dfe4ea;
+  border-radius: 8px; padding: 5px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer; margin-left: 6px; }
+.pt-review-btn:hover { border-color: #F5C518; color: #F5C518; }
+.pt-up { color: #6bffb8; } .pt-dn { color: #ff8a8a; }
+
+/* ⛑ the errand's way home — see the markup note at the top of this file */
+.pt-town { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap; margin: 0 0 14px; padding: 9px 14px; border-radius: 10px;
+  background: rgba(245,197,24,0.06); border: 1px solid rgba(245,197,24,0.32); }
+.pt-town-txt { color: #cfc3a8; font-size: 0.86rem; }
+.pt-town-txt b { color: #F5C518; }
+/* ⚠ 44px, like every other control on a page he plays on a phone [[tap-targets]] */
+.pt-town-btn { min-height: 44px; white-space: nowrap; }
+
+.pt-table-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 4px; }
+/* the nameplates — opponent above the board, you below it (2026-07-16 Nate);
+   rating rides in quiet mono parens, the +x chip to the right of the name */
+.pt-plate { max-width: 420px; margin: 6px 0; color: #dfe4ea; }
+.pt-plate b { color: #fff; }
+.pt-plate--me { margin-bottom: 10px; }
+.pt-plate-rate { font-style: normal; font-family: 'Share Tech Mono', monospace;
+  font-size: 0.72rem; letter-spacing: 0.06em; color: #8b93a1; }
+.pt-state { color: #8b93a1; font-size: 0.9rem; margin: 4px 0 10px; }
+.pt-state.go { color: #6bffb8; }
+.pt-recap { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 0 10px; max-width: 40em;
+  color: #c9cfd8; font-size: 0.9rem; cursor: pointer; }
+.pt-recap input { flex: none; width: 20px; height: 20px; margin: 0; }
+.pt-recap small { display: block; color: #8b93a1; font-size: 0.8rem; }
+.pt-recap-ok { color: #9fc0e6; font-size: 0.85rem; margin: 0 0 10px; }
+/* the booth: a finished game offered for a Short, the one kept at the gate, and his inbox */
+.pt-booth { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 40em; margin: 12px 0 4px;
+  padding: 10px 14px; border: 1px solid var(--edge-soft); border-radius: var(--r-sm); color: #c9cfd8; font-size: 0.9rem; }
+#pt-booth-slot .pt-booth { max-width: 420px; }
+.pt-booth p { flex: 1 1 16em; margin: 0; }
+.pt-booth small { display: block; color: #8b93a1; font-size: 0.8rem; }
+.pt-booth button { min-height: 44px; }
+.pt-booth-note { color: #9fc0e6; font-size: 0.88rem; }
+.pt-booth-row { cursor: default; flex-wrap: wrap; }
+.pt-booth-row:hover { border-color: var(--edge-soft); }
+.pt-booth-row .pt-row-vs { flex: 1 1 16em; min-width: 0; }
+.pt-booth-do { display: flex; flex-wrap: wrap; gap: 6px; }
+.pt-booth-do .pt-review-btn { min-height: 44px; margin-left: 0; }
+/* ⚠ a summary keeps display:list-item, or Chrome drops its disclosure triangle */
+.pt-booth-made summary { box-sizing: border-box; min-height: 44px; padding-top: 12px; color: #8b93a1; font-size: 0.85rem; cursor: pointer; }
+/* ⛑⛑ THE CAPTION RAIL — the reason the board stops moving (2026-09-02). See capsRail()
+   for the argument; this is the half that does the work. It is in the layout from the first
+   render with nothing in it, two rows tall, so the opening's name and the out-of-book alarm
+   arrive INTO reserved space instead of pushing the arena down a row each.
+   ⚠⚠ THE CHILDREN'S MARGINS HAD TO GO TO ZERO. Each caption used to tuck itself up under
+   the last with a negative top margin; inside a flex column those margins fight the reserve
+   and the rail measures short. The gap here replaces all of them. */
+.pt-caps { display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  min-height: 40px; margin: -6px 0 4px; }
+/* ⚠⚠ THE LINE-HEIGHT IS PART OF THE RESERVATION, not typography. `min-height` above is
+   two of these rows and nothing else, so an inherited line-height would decide how tall the
+   rail has to be from another file. Tightened from the page default to buy back most of the
+   vertical the always-on rail costs a board that has nothing to say yet. */
+.pt-caps > p { margin: 0; line-height: 1.28; }
+/* the live opening name (📖 Ruy Lopez…) — quiet, sits under the turn line */
+.pt-open { color: #b9c0cb; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.02em; }
+/* the out-of-book alarm — amber, one line, and it sits tight under the opening name so the
+   pair reads as one thought: here is what you were in, here is where you left it */
+.pt-oob { color: #ffb066; font-size: 0.82rem; font-weight: 600; }
+/* he deviated on purpose, and the board says so once */
+.pt-studied { color: #c9a7ff; font-size: 0.82rem; font-weight: 600; }
+/* the studying seat's mark — the same quiet edge Auston's lamp uses, in his own violet */
+.pt-bot--studies { box-shadow: inset 0 0 0 1px rgba(201,167,255,0.55), 0 0 14px -6px rgba(201,167,255,0.6); }
+
+/* ── THE VS STREAKS — the bar itself now lives in _sass/_pjcc-28-vs.scss ───────────────
+   Moved out 2026-08-13, the same day it shipped, when Nate asked for it in every chess
+   game. Four rooms drawing a hand-copied bar is precisely how the Gauntlet door ended up
+   with four versions of itself. What stays HERE is only what is true of THIS ROOM:
+
+   ⚠⚠ THE HEIGHT IS A BUDGET, NOT A TASTE. `--pt-board` is
+   `min(860px, max(420px, 100vh - 300px))` — the board is capped by HEIGHT, and that 300 is
+   an allowance for the furniture above and below it. Two bars plus their margins spend
+   from the same allowance, so every pixel of bar comes off the board on a laptop. The board
+   formula is deliberately LEFT ALONE rather than widened to 322, because he asked for a
+   bigger board once already and shrinking it to make room for decoration would be taking
+   that back. ⭐ ON A SHORT VIEWPORT THE BARS GIVE WAY, not the board — the shared partial's
+   own max-height query halves them, and these margins follow it down. */
+.vs-aura + .pt-plate { margin-top: 0; }
+.pt-plate--me + .vs-aura { margin: 3px 0 0; }
+@media (max-height: 780px) {
+  .pt-plate--me + .vs-aura { margin: 2px 0 0; }
+}
+
+/* ── AUSTON SAYS SOMETHING (2026-08-13) ────────────────────────────────────────────
+   One line, above the board, when you sit down and when the game ends.
+
+   ⚠ IT IS NOT A CHAT BUBBLE AND MUST NOT LOOK LIKE ONE. Typed chat does not exist on
+   this site by construction — four preset phrases and nothing else, which is the whole
+   child-safety story. A tail-and-speech-balloon here would advertise a text box that is
+   never coming. So it reads as a NOTE at the table: a warm rule down the left edge, her
+   glyph, her name in bold, her line after it. Nothing about it invites a reply.
+
+   The amber is the room's own "status, not affordance" color — the same reason the
+   material chip is amber rather than mint. She is telling you something; she is not a
+   control, and a warm panel two inches from the board must never read as pressable.
+
+   ⚠⚠⚠ AND THIS COMMENT THEN COST A SECOND LIVE BUG, FOUND 2026-08-17. This block used to
+   be closed TWICE — once at the end of the paragraph above, and again four lines below —
+   so everything between the two closers, plus the selector after them, was parsed as ONE
+   invalid selector. An invalid selector discards its whole rule, so .pt-note itself never
+   applied: no flex row, no left rule, no amber wash, no entry animation. Only its
+   CHILDREN were ever styled, which is exactly why nobody caught it — she still appeared,
+   in the right place, in the right colors, simply without her panel.
+
+   ⭐ NOTHING ERRORED, NOTHING LOGGED, AND EVERY TEST STAYED GREEN. A CSS parser recovers
+   by DELETING, silently, by design. Measured in a real browser before the fix: zero rules
+   parsed, .pt-note computing display:block instead of flex.
+
+   ⚠ NEVER WRITE A COMMENT-CLOSE INSIDE A COMMENT — not even in quotes, not even to
+   describe this bug. The first draft of THIS paragraph did exactly that and reproduced
+   the defect it was documenting. tests/css.check.js now parses every inline style block
+   on the site and would have caught all three of the site's instances on the day they
+   were written. [[markdown-eats-scripts]] [[measure-the-real-page]]
+
+   ⚠⚠ IT IS `.pt-note`, NOT `.pt-say` — AND THAT COST A LIVE BUG TOO. `.pt-say` was already
+   taken, 550 lines further down, by the emote a live opponent sends ("💬 Name: Good luck").
+   Same class, two unrelated features, and this block sits EARLIER in the file — so the old
+   one-line rule silently overrode this margin and color, while every emote inherited the
+   whole warm note treatment it was never designed for. Both were wrong at once and neither
+   errored. Grep the SELECTOR before naming a new one. */
+/* ⚑ AND IT IS A BUBBLE NOW, AFTER ALL — 2026-08-17, and the argument above is not wrong,
+   it has just stopped applying. Everything it says about a balloon beside a NAMEPLATE
+   still holds; what changed is that there is a drawn person on the left of it. A tail
+   growing out of a face reads as a comic panel, not as a text box, because the thing it
+   points at is visibly not you and visibly cannot be typed into. See sayBubble() for the
+   full argument and for the constraint that still binds: no input, no reply control,
+   nothing that invites one. */
+.pt-note {
+  display: flex; align-items: flex-start; gap: 12px;
+  margin: 0 0 12px;
+  animation: pt-note-in 0.45s ease both;
+}
+/* the figurine. `flex:none` and a fixed box so a slow SVG parse cannot reflow the board. */
+.pt-note-who { font-size: 1.15rem; line-height: 1.3; color: #ffb43a; flex: none;
+  width: 30px; display: flex; align-items: center; justify-content: center; }
+.pt-note-who--drawn { width: 54px; height: 54px; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, rgba(255,180,58,0.22), rgba(255,180,58,0.05) 70%);
+  border: 1.5px solid rgba(255,180,58,0.5); box-shadow: 0 3px 10px -3px rgba(0,0,0,0.6); }
+/* ⚠ THE SVG IS SIZED HERE, NOT IN THE ART MODULE. pjcc-face-art.js draws one 100×100
+   viewBox for every consumer — the nav, the leaderboards, the Forge — and a width baked
+   into it would resize all of them. */
+.pt-note-who--drawn .fa-svg { width: 100%; height: 100%; display: block; }
+
+/* the balloon */
+.pt-note-bub { position: relative; flex: 1; min-width: 0;
+  padding: 11px 15px; border-radius: var(--r-md);
+  border: 1px solid rgba(255,180,58,0.42);
+  background: linear-gradient(160deg, rgba(255,180,58,0.15), rgba(255,180,58,0.04)); }
+/* the tail — two triangles, the back one a shade larger, so the 1px border appears to
+   run around the point instead of stopping at it */
+.pt-note-bub::before, .pt-note-bub::after {
+  content: ''; position: absolute; left: -9px; top: 17px;
+  border: 9px solid transparent; border-right-color: rgba(255,180,58,0.42); border-left: 0;
+}
+.pt-note-bub::after { left: -7px; border: 8px solid transparent; border-left: 0;
+  border-right-color: #2a2317; }
+.pt-note-t   { margin: 0; font-size: 0.92rem; line-height: 1.65; color: #e8e2d6; }
+.pt-note-t b { color: #ffc97a; font-weight: 800; margin-right: 2px; }
+/* the closing line sits under a finished game, so it leans quieter than the greeting */
+.pt-note--end .pt-note-bub { border-color: rgba(255,255,255,0.16);
+  background: linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02)); }
+.pt-note--end .pt-note-bub::before { border-right-color: rgba(255,255,255,0.16); }
+.pt-note--end .pt-note-bub::after  { border-right-color: #23252b; }
+.pt-note--end .pt-note-who { color: #b9c0cb; }
+.pt-note--end .pt-note-who--drawn { border-color: rgba(255,255,255,0.22);
+  background: radial-gradient(circle at 50% 30%, rgba(255,255,255,0.12), rgba(255,255,255,0.03) 70%); }
+.pt-note--end .pt-note-t b { color: #dfe4ec; }
+@keyframes pt-note-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pt-note { animation: none; } }
+
+/* ── HER RATING, LIVE ──────────────────────────────────────────────────────────────
+   An adaptive seat's nameplate carries a number that MOVES, so it is set in the mono
+   face the rest of the room uses for live status and given the room's amber. ⚠ No
+   transition and no flash: this number changes every single move, and a nameplate that
+   pulsed 40 times a game would pull the eye off the board it is attached to. */
+.pt-plate-rate--live { color: #ffb43a; font-family: 'Share Tech Mono', monospace; }
+/* promotion picker — pawn reaches the last rank, you choose the piece (canon colors) */
+.pt-promo-ov { position: fixed; inset: 0; z-index: 9998; background: rgba(8,5,22,0.72);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pt-promo { background: #181b21; border: 1px solid #3a3f47; border-radius: 14px; padding: 16px 18px;
+  box-shadow: 0 24px 60px -18px rgba(0,0,0,0.7); text-align: center; }
+.pt-promo-h { margin: 0 0 12px; color: #F5C518; font-weight: 700; font-size: 0.95rem; }
+.pt-promo-row { display: flex; gap: 8px; }
+.pt-promo-b .cm { position: absolute; inset: 2px; display: flex; align-items: center; justify-content: center; font-style: normal; }
+.pt-promo-b { position: relative; width: 58px; height: 58px; font-size: 36px; line-height: 1; cursor: pointer;
+  background: var(--chess-lt, #b78241); border: 2px solid #3a3f47; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  paint-order: stroke fill; -webkit-text-stroke: 1.4px var(--piece-w-line, #2f2440);
+  transition: border-color .15s, transform .1s; }
+.pt-promo--w .pt-promo-b { color: var(--piece-w-fill, #ffffff); }
+.pt-promo--b .pt-promo-b { color: var(--piece-b-fill, #4a3585); -webkit-text-stroke-color: var(--piece-b-line, #f2e9ff); }
+.pt-promo-b:hover, .pt-promo-b:focus-visible { border-color: #F5C518; transform: translateY(-2px); outline: none; }
+/* ── THE BOARD (2026-07-16 Nate: "the P&JCC version of chess.com — nice pieces, board,
+   feel, and arrows", after the square-size bug): ──
+   · grid-auto-rows:1fr is THE bug fix — without it the implicit rows were `auto`, so
+     each rank's height flexed with its content and squares re-shaped as pieces moved.
+   · warm walnut + cream, the SAME wood as the review board and the splash's park-table
+     drawing — a wooden board on a stone park table, not a purple screen.
+   · will-change promotes the board to its own layer, which flips glyph antialiasing
+     from subpixel (the red/blue fringe Nate screenshotted) to grayscale. One texture.
+   · .last = the gold last-move squares; .pt-arrow = the gold last-move arrow. */
+.pt-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-auto-rows: 1fr;
+  width: 100%; max-width: 420px; position: relative;
+  aspect-ratio: 1; border: 3px solid var(--chess-frame, #5c351c); border-radius: 6px; overflow: hidden;
+  touch-action: manipulation; margin-top: 8px;
+  /* upgraded 2026-07-17 — recessed depth so it sits like a real board, not a flat tile */
+  box-shadow: 0 18px 36px -14px rgba(0,0,0,0.72),
+    inset 0 3px 9px rgba(255,255,255,0.06), inset 0 -12px 22px rgba(0,0,0,0.32);
+  will-change: transform; }
+.pt-sq { position: relative; border: none; padding: 0; margin: 0; display: flex; align-items: center; justify-content: center;
+  font-size: clamp(24px, 7vw, 42px); line-height: 1; cursor: pointer; }
+/* the woods + grain come from THE CHESS CANON (_pjcc-22-chess-canon.scss) — every
+   board on the site draws the same tokens (Nate 2026-07-16: "always uniform") */
+/* a soft top-left key light over the wood + grain (upgraded 2026-07-17) — gentle
+   dimension so the squares read like a lit surface, not flat color swatches */
+.pt-sq.lt { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); }
+.pt-sq.dk { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); }
+.pt-sq.last { background-image: linear-gradient(rgba(245,197,24,0.42), rgba(245,197,24,0.42)); }
+.pt-sq.sel { box-shadow: inset 0 0 0 3px #6bffb8; }
+/* coordinates — the quiet mark of a real board (files on the bottom rank, ranks on the
+   left file; the JS adds them per-orientation). Painted in the opposite wood tone. */
+.pt-co { position: absolute; font: 700 clamp(7px, 1.7vw, 10px)/1 'Share Tech Mono', monospace;
+  opacity: 0.66; pointer-events: none; user-select: none; }
+.pt-co-f { right: 3px; bottom: 2px; }
+.pt-co-r { left: 3px; top: 2px; }
+.pt-sq.lt .pt-co { color: var(--chess-dk); }
+.pt-sq.dk .pt-co { color: var(--chess-lt); }
+/* legal-move dots — the SAME dot whether the square is empty or holds a piece you can
+   take (Nate 2026-07-16); it floats above the piece so captures read as options too */
+.pt-sq.hint::after { content: ''; position: absolute; inset: 0; margin: auto; width: 34%; height: 34%;
+  border-radius: 50%; background: rgba(38,25,10,0.30); box-shadow: 0 0 0 2px rgba(107,255,184,0.9);
+  z-index: 2; pointer-events: none; }
+/* the pieces — the shared DRAWN set now (2026-07-24, Nate: the Gauntlet's board/pieces on
+   Park Tables). Each is a <canvas class="pt-pc"> filling its square; PJCCPieces.draw paints the
+   canon livery (bold outline + grounded shadow) in JS — see paintPieces() at the top of the
+   script. The drawing already insets the piece to ~81%, so it sits centered with air around it.
+   The coordinate marks and the legal-move dot stack ABOVE it (later in the DOM / z-index:2).
+   pointer-events:none so a tap always reaches the .pt-sq button beneath. */
+.pt-pc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+/* the last-move arrow, drawn over everything; clicks pass through */
+.pt-arrow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.pt-say { margin: 10px 0 0; color: #ffd36b; font-size: 0.92rem; }
+/* THE ARENA (2026-07-17 Nate: "the notation should be to the right of the game" —
+   it used to sit centered BELOW the board). Board column LEFT, scoresheet RIGHT;
+   wraps to stacked on a phone so nothing squeezes. */
+.pt-arena { display: flex; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+.pt-boardwrap { flex: 1 1 340px; min-width: 0; max-width: 420px; }
+/* the SCORESHEET (2026-07-16 Nate: "vertically side-by-side"): one move pair per
+   line — number · White's move · Black's move — scrolling inside its own box once
+   the game runs long. Three grid children per pair (see moveRows).
+   In the arena it stands to the RIGHT of the board and rises to match its height. */
+.pt-moves { margin: 40px 0 0; color: #b9c0cb; font-size: 0.85rem; line-height: 1.8;
+  display: grid; grid-template-columns: auto 1fr 1fr; column-gap: 14px; align-items: baseline;
+  flex: 0 1 210px; align-self: stretch; align-content: start;
+  max-height: 420px; overflow-y: auto; padding: 4px 10px;
+  border: 1px solid rgba(255,255,255,0.10); border-radius: 8px;
+  user-select: text; -webkit-user-select: text; }
+/* phone: notation drops back under the board, full width */
+@media (max-width: 560px){
+  .pt-moves { margin: 12px 0 0; flex-basis: 100%; align-self: auto; max-height: 200px; }
+}
+.pt-moves i { color: #79818e; font-style: normal; text-align: right; }
+.pt-moves .pjcc-sub { grid-column: 1 / -1; text-align: center; }
+/* ── THE MATERIAL CHIP — who's up, and by how much ────────────────────────────────
+   ⚑ REPAINTED 2026-08-04 (Nate: "make the +x material a different color than green, make it
+   more prominent and visible").
+
+   GREEN WAS THE WRONG COLOR FOR IT, and not only because it was quiet. Mint #6bffb8 is this
+   site's "go" — it is the legal-move dot on every board, the selected-square ring, and the
+   cleared pip on the Gauntlet door. Using it here made "you are up a rook" look like a
+   control you could press, and it competed with the actual affordances on the board two
+   inches away. It is AMBER now: the color the site already uses for a fact worth noticing
+   (the last-move squares, the clocks) rather than for an action.
+
+   PROMINENT MEANS THREE THINGS, all of them measured against a chip that was 0.78rem of
+   mint on a 55%-alpha panel:
+     · it is FILLED, not outlined — a solid amber pill instead of a tinted box, so it holds
+       its own against the wood behind it;
+     · it is bigger and heavier — 0.86rem at 800 weight, and the padding grew with it;
+     · it is the only warm thing on the nameplate row, so the eye lands on it first.
+   Contrast measured on the fill: #1c1206 on #ffb43a is 9.8:1 — well past AA, which matters
+   because this is small numeric text that changes mid-game and must never be squinted at.
+
+   A soft outer glow ties it to the gold last-move marks without adding a fourth color. */
+.pt-mat { font-style: normal; font-family: 'Share Tech Mono', monospace; font-size: 0.86rem;
+  font-weight: 800; letter-spacing: 0.02em;
+  color: #1c1206; background: linear-gradient(180deg, #ffc457, #f5a623);
+  border: 1px solid #ffd98a;
+  border-radius: 999px; padding: 2px 9px; vertical-align: 1px;
+  box-shadow: 0 0 10px rgba(245,166,35,0.45); }
+/* What each side took (12-17): a kind's pieces close together, the next kind a step on, as Checker Town's table steps them */
+/* ⚠ middle, NOT A BASELINE: its pieces' letters are 0px, so its baseline is its top and it hung a line below the name */
+.pt-taken { --chess-men: url(/assets/images/pieces/small.webp); display: inline-flex; vertical-align: middle; margin-left: 2px; }
+.pt-taken .cm { display: block; flex: none; width: 24px; height: 24px; font-style: normal; }
+.pt-taken .cm + .cm { margin-left: -17px; }
+.pt-taken .cm.pt-tk-next { margin-left: -10px; }
+.pt-tools { margin-top: 8px; max-width: 420px; }
+.pt-emotes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pt-emote { background: rgba(255,255,255,0.05); border: 1px solid var(--edge-soft); color: #cfd5dd;
+  border-radius: 999px; padding: 7px 12px; font-family: inherit; font-size: 0.78rem; cursor: pointer; }
+.pt-emote:hover { border-color: #F5C518; color: #F5C518; }
+.pt-resign { font-size: 0.8rem; }
+/* ── THE STARS (2026-08-18) ────────────────────────────────────────
+   A faint outline star is always drawn; a filled one sits exactly on top of it inside a box
+   the tier clips. Three shapes out of one path and two elements.
+
+   ⭐ NO SVG IDS. `clipPath`/`mask` would each need an id unique across the page, and the
+   bench draws sixteen of these at once plus two more on the side sheet — eighteen chances
+   to collide, in a room that also hosts the review's and the analysis board's own SVG. A
+   `clip-path: inset()` on the plain wrapper is one line, cannot collide, and clips the
+   filled copy at the same box the outline occupies.
+   ⚠ THE OUTLINE IS NEVER CLIPPED. It is the empty slot — the shape of what is missing is
+   the only reason a half star reads as half rather than as a smaller star. */
+.pt-star { position: relative; display: inline-block; width: 1em; height: 1em;
+  vertical-align: -0.12em; flex: none; }
+.pt-star svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pt-star > svg path { fill: none; stroke: rgba(20,16,10,0.34); stroke-width: 1.4;
+  stroke-linejoin: round; }
+.pt-star-f { position: absolute; inset: 0; display: block; }
+.pt-star--half    .pt-star-f { clip-path: inset(0 50% 0 0); }
+.pt-star--quarter .pt-star-f { clip-path: inset(50% 0 0 50%); }
+.pt-star--none    .pt-star-f { display: none; }
+/* ⛑⛑ WHITE AND BLACK, ON ONE STONE CHIP — 2026-08-19, retuned 2026-08-20.
+
+   Nate, 08-19: *"the stars for beating the bots should be white and black. We'll have to
+   pick a new background color to make sure they show, so go for it."*
+   Nate, 08-20: *"the walnut/maple plaque is a good thought but it's too busy. They don't
+   look like outlines — you can hardly tell the difference between a filled-in star and one
+   that's not. The stars need to be a bit bigger, as well."*
+
+   THREE VERSIONS, AND EACH ONE FAILED FOR THE SAME REASON IN A NEW PLACE — a fill needs a
+   ground that is not the same lightness as itself:
+     1. 08-18  black star painted PURPLE, because black on a charcoal card is a hole.
+     2. 08-19a one CREAM plaque. The black star was perfect and the won WHITE star became
+               indistinguishable from the empty slot: a white fill on a light ground IS an
+               outline, so "beaten with White" and "never beaten" differed by a stroke width.
+     3. 08-19b two WOODS — white on walnut, black on maple. Correct, and too much: two
+               colors, a seam, and at 0.92em the shapes were mush.
+
+   ⭐⭐ THE ANSWER IS A MID TONE, AND IT IS ARITHMETIC RATHER THAN TASTE. White needs a
+   ground dark enough and black needs one light enough, so the ground has to sit between
+   them — and there is a band where BOTH clear the 3.0 a graphic needs. Solved across seven
+   candidates for the value where neither state is favored:
+       #a49c8e   white 2.72  black 7.15   ← white already failing
+       #8f887c   white 3.51  black 5.54
+       #7d786e   white 4.39  black 4.43   ← shipped, the balance point
+       #67635b   white 5.98  black 3.25   ← black going the other way
+   One chip, one value, for all nine seats: the cards each wear their own aura now, and a
+   ground that had to work against nine tints would be nine contrast problems instead of one.
+
+   ⭐ AND THE THREE STATES ARE NOW THREE DIFFERENT THINGS, not three weights of the same
+   thing. Empty is HOLLOW — no fill at all, the chip showing through a dark outline. Won is
+   SOLID. That is the distinction he could not see, and it could not exist while both states
+   were "a star-shaped outline with something pale inside it".
+   ⚠ 0.92em → 1.4em. Rendered at 1.25 / 1.4 / 1.55: the badge costs 2px, 5px and 5px of card
+   height respectively and none of them wraps a row, so the ceiling was legibility rather
+   than layout — 1.55 starts to rival the NAME for weight, which is backwards on a card
+   whose job is to say who is sitting there. [[pick-visual-values-from-a-render]] */
+.pt-star--w .pt-star-f path { fill: #ffffff; stroke: #1b160f;
+  stroke-width: 1.3; stroke-linejoin: round; }
+.pt-star--b .pt-star-f path { fill: #0e0c12; stroke: #f6f2ea;
+  stroke-width: 1.3; stroke-linejoin: round; }
+/* the empty slot: hollow, so it can never be mistaken for a fill */
+.pt-star > svg path { fill: none; stroke: rgba(18, 15, 10, 0.80); stroke-width: 1.7; }
+
+/* ⭐ THE CHIP BELONGS TO THE STAR, NOT TO THE BENCH CARD. A star shows up in TWO places in
+   this room now — the pair on a bench card, and the lone one on the `.pt-earned` receipt
+   that names what the game in progress is worth — and a black star needs its ground in both
+   of them. Listing them by hand is how the third one ships invisible, so the default is "a
+   star carries its chip" and the PAIR is the exception that shares one.
+   ⛑ IT WAS THREE PLACES UNTIL 2026-08-20. The side picker printed a star after "White" and
+   "Black"; the picker is a strip under the bench now and carries no stars, because the bench
+   cards behind it already show the pair for every seat at once. */
+.pt-star { background: #7d786e; border-radius: 5px; padding: 2px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.32); }
+/* the pair on a bench card, riding after the name — one chip under both */
+.pt-stars { display: inline-flex; gap: 3px; margin-left: 8px; font-size: 1.4em;
+  vertical-align: -0.27em; background: #7d786e; border-radius: 6px; padding: 2px 5px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.32); }
+.pt-stars .pt-star { background: none; border-radius: 0; padding: 0; box-shadow: none; }
+
+/* ══ THE BENCH STRIP (2026-08-20) ══════════════════════════════════════════════════════
+   The side picker, moved out of its own screen and under the bench — the chess.com shape,
+   asked for by name. Why this rather than stripes inside each card is argued over
+   botSitDown(); the short version is that a third of a 133px card cut into three is a 16px
+   target, and it prints over the seat's name and its aura.
+
+   ⚠⚠ 44px IS A FLOOR, NOT A LOOK. `min-height` on the button rather than padding, so a
+   button whose label wraps to two lines on a narrow phone GROWS past 44 instead of being
+   held at it. [[tap-targets-and-audit-numbers]]
+   ⚠ `min-width: 0` ON THE FLEX ITEMS. Without it a flex child refuses to shrink below its
+   content, three buttons plus a label overflow the 292px the bench actually gets on his
+   phone, and the page slides sideways — this room's oldest bug. [[mobile-window-slide]]
+   ⚠ THE LABEL IS ITS OWN ROW, deliberately. Inline it eats the width the buttons need at
+   390px, and it is a caption, not a control. */
+.pt-bench-set { margin: 16px auto 2px; text-align: left; }
+.pt-ctrl { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
+.pt-ctrl-l { font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; letter-spacing: 0.14em;
+  text-transform: uppercase; color: #8b93a1; font-style: normal; }
+/* ⛑ WRAPS SINCE 2026-09-02, when the clock row went from four rows to six. `1 1 0` with
+   nowrap divided a 360px phone into six 52px buttons and "Bullet 2+1" became two letters. */
+.pt-ctrl-g { display: flex; flex-wrap: wrap; gap: 6px; }
+.pt-ctrl-b { flex: 1 1 92px; min-width: 0; min-height: 44px; display: flex; align-items: center;
+  justify-content: center; gap: 6px; padding: 6px 8px; background: var(--surface-2);
+  border: 1px solid var(--edge-soft); border-radius: var(--r-sm); color: #dfe4ea;
+  font-family: inherit; font-size: 0.86rem; line-height: 1.2; cursor: pointer; }
+.pt-ctrl-b:hover { border-color: #F5C518; }
+/* `.on` is a MEMORY of what you picked last, not a default deciding for you */
+.pt-ctrl-b.on { border-color: #F5C518; color: #F5C518; background: rgba(245,197,24,0.10); }
+.pt-ctrl-ico { font-size: 1.05em; line-height: 1; }
+/* the numbers under a control's name — "Blitz" is a word people read differently, "5+0"
+   is not. Stacked rather than inline so four buttons still fit a 292px phone bench. */
+.pt-ctrl-b { flex-direction: column; gap: 1px; }
+.pt-ctrl-sub { font-family: 'Share Tech Mono', monospace; font-size: 0.66rem;
+  letter-spacing: 0.06em; color: #8b93a1; }
+.pt-ctrl-b.on .pt-ctrl-sub { color: #d8b53f; }
+@media (max-width: 400px) { .pt-ctrl-b { font-size: 0.8rem; } .pt-ctrl-ico { display: none; } }
+
+/* ══ THE CLOCK ON A NAMEPLATE (2026-08-20) ═════════════════════════════════════════════
+   ⚠ AN INLINE PILL, NOT A LAYOUT CHANGE. `.pt-plate` is a plain line of text that the
+   material chip already rides on; turning it into a flex row to push a clock right would
+   re-lay the name, the rating and the chip on every board in this room to move one number.
+   It sits after the chip and is legible where it is.
+   ⭐ TABULAR FIGURES so the digits do not shuffle sideways every tenth of a second — a
+   clock that jitters is a clock you cannot read at the moment you most need to. */
+.pt-clock { font-style: normal; font-family: 'Share Tech Mono', monospace; font-size: 0.82rem;
+  font-variant-numeric: tabular-nums; letter-spacing: 0.04em; margin-left: 8px;
+  padding: 2px 8px; border-radius: 999px; color: #b9c0cb;
+  background: rgba(255,255,255,0.05); border: 1px solid var(--edge-soft); }
+/* whose move it is, said by the clock as well as by the board */
+.pt-clock.run { color: #f2f5f8; border-color: rgba(245,197,24,0.45); }
+/* ⚠ UNDER TWENTY SECONDS IS A STATE, NOT AN ANIMATION. It has to read at a glance on a
+   phone in daylight, and it has to survive prefers-reduced-motion — so it is color and
+   weight, which nothing can turn off. #ff8f7a on this charcoal is 6.4:1. */
+.pt-clock.low { color: #ff8f7a; border-color: rgba(255,143,122,0.5);
+  background: rgba(255,143,122,0.10); }
+/* switched off — a dash, quiet, and plainly not a number that stopped working */
+.pt-clock.off { color: #79818e; border-style: dashed; background: none; }
+/* the in-game toggle. `.on` is the state, not a hover — same read as the bench strip. */
+.pt-clockbtn.on { border-color: rgba(245,197,24,0.55); color: #F5C518; }
+
+/* ── THE ANALYSIS BOARD, MID-GAME (2026-08-18) ────────────────────────────────────────
+   His brief: *"like chess.com where the background changes slightly so you know you are in
+   analysis mode"*. SLIGHTLY is the operative word and the reason none of this is loud --
+   the wood cools toward slate and the surround takes a thin blue wash, so the room is
+   plainly a different room while the position stays exactly as readable as it was.
+   ⚠ RETINT THE TOKENS, NOT THE SQUARES. `--chess-lt/dk/frame` are the canon variables
+   every board on the site draws from, so overriding the three of them here re-skins the
+   squares, their grain, the coordinate letters (which are painted in the OPPOSITE wood) and
+   the frame in one place. Restyling `.pt-sq` directly would have left the coordinates
+   reading in walnut on slate. [[chess-visual-canon]] */
+.pt-in-lab .pt-board { --chess-lt: #d3dae6; --chess-dk: #7d8ba6; --chess-frame: #38445c;
+  --chess-cast: grayscale(0.85) sepia(0.55) hue-rotate(178deg) saturate(0.9) brightness(1.38); }
+/* ⚠⚠ THE WASH MUST NOT COST THE BOARD A PIXEL, and the first version did. Padding and a
+   border on this wrapper are INSIDE its width (border-box), so entering analysis shrank the
+   board 700→682 on a desktop and 390→364 on a phone — measured, not guessed. A board that
+   changes size when you toggle a mode re-lays every piece under the thumb that just tapped,
+   which reads as a glitch rather than a mode. `box-shadow` paints the same halo and takes
+   NO layout space, so the position is pixel-identical either side of the button.
+   [[measure-the-real-page]] */
+.pt-in-lab .pt-boardwrap { background: rgba(125,155,205,0.09); border-radius: 12px;
+  box-shadow: 0 0 0 11px rgba(125,155,205,0.09), 0 0 0 12px rgba(140,175,225,0.22); }
+.pt-lab-bar { display: flex; gap: 8px; align-items: baseline; margin: 8px 0 2px;
+  padding: 9px 13px; border-radius: 10px; font-size: 0.86rem; line-height: 1.55;
+  color: #cfe0f5; background: rgba(125,155,205,0.13);
+  border: 1px solid rgba(140,175,225,0.30); }
+.pt-state--lab { color: #9fc0e6; }
+
+/* ── WHAT THE GAME IS WORTH ────────────────────────────────────────
+   Shown the moment either aid is used and for the rest of the game, so the price is
+   readable BEFORE it is paid. Quiet: it is a receipt, not a warning. */
+.pt-earned { display: flex; align-items: center; gap: 7px; margin: 6px 0 8px;
+  font-size: 0.84rem; color: #b9c0cb; }
+.pt-earned .pt-star { font-size: 1.15rem; }
+.pt-earned--live { color: #9aa3b0; }
+/* the moment it is actually won reads warmer than the running price does */
+.pt-earned--won { color: #e4d7ad; font-size: 0.92rem; }
+.pt-earned--won .pt-star { font-size: 1.45rem; }
+
+/* ⚠ A DISABLED CONTROL HAS TO LOOK SHUT. `.pjcc-btn-ghost` carries no disabled treatment
+   anywhere on the site, so all three of the ones in this row — Undo and Reset with nothing
+   to undo, and the takeback before there is a pair to lift — rendered indistinguishable
+   from live buttons. Caught by looking at the render, not by a selector. Scoped to this row
+   rather than to `.pjcc-btn-ghost` site-wide, which is a change with a much longer blast
+   radius than this feature earns.
+   A used-up control STAYS PUT rather than vanishing: a button that disappears takes the
+   explanation of why with it, and the row would reflow under a thumb mid-game. */
+.pt-tools button:disabled { opacity: 0.42; cursor: not-allowed; }
+.pt-tools button:disabled:hover { border-color: var(--edge-soft); }
+/* four controls can ride this row now (review - analysis - rematch - other side), so it
+   wraps with air instead of stacking flush */
+.pt-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pt-tools .pt-emotes { flex-basis: 100%; margin-bottom: 2px; }
+
+@media (pointer: coarse) { .pt-emote { padding: 11px 14px; } .pt-pill { padding: 11px 15px; } }
+/* ⚠ 12-29: drawn, the room is 1,770px or taller at every width. While it reads "Walking to the park…"
+   it holds a screen of height, so the footer is not on screen for the room to shove. */
+#pt-app > .lb-empty:only-child { min-height: 100vh; }
+</style>
+
 <div id="pt-town" class="pt-town" hidden>
   <span class="pt-town-txt">You came here from <b>Checker Town</b> — it is still open behind this tab.</span>
   <button type="button" class="pjcc-btn-ghost pt-town-btn" data-town-back>◂ Back to the town</button>
@@ -4451,1011 +5462,3 @@ body_class: theme-hall
   });
 })();
 </script>
-
-<style>
-/* ══ THE ROOM (2026-08-04) — see the enterRoom() note in the script ═══════════════════
-   `body.pt-room` is set the instant you sit down at any table, bot or human. It does one
-   job: get the PAGE out of the way so the BOARD is the screen. The heading goes, the card
-   padding shrinks, and the board is what you are looking at when the scroll snaps to top.
-
-   ⚠ Scoped to `body.pt-room` and NOT to a wrapper inside #pt-app, because the two things
-   that have to move — the <h1> the layout prints and the padding on .page-card — both live
-   OUTSIDE #pt-app. A rule written inside the app container cannot reach its own page
-   heading, which is the whole reason this reads as a panel today. */
-body.pt-room .page-title { display: none; }
-body.pt-room .page-card { padding-top: 10px; padding-bottom: 12px; }
-@media (max-width: 720px) {
-  body.pt-room .page-card { padding-left: 8px; padding-right: 8px; border-radius: 0; }
-}
-/* The table head becomes the room's own header bar: the way out on the left, what kind of
-   game this is on the right. It replaces the page title rather than sitting under it. */
-body.pt-room .pt-table-head { border-bottom: 1px solid var(--edge-soft); padding-bottom: 9px; margin-bottom: 10px; }
-
-/* ══ THE BOARD IS THE ROOM'S SUBJECT — CENTERED, AND AS BIG AS THE WINDOW ALLOWS ═══════
-   2026-08-04, Nate: "For Park Table game, it looks better in the new window — now make the
-   board centered and bigger."
-
-   ⚠ THE ARENA WAS ALREADY SYMMETRIC — measured, 45px of card on both sides, before and
-   after. What sat off-center was the BOARD, and the scoresheet is why: `.pt-arena` is a flex
-   row of board-then-moves, so a 420 board with a 210 column beside it puts the board's
-   middle ~115px left of the card's middle. Centering the ROW is what moves the board, and
-   it only reads as centered once the board is big enough to be the thing you look at —
-   which is why his two asks are one fix.
-
-   ⚠ IT IS SIZED OFF THE VIEWPORT HEIGHT, NOT THE WIDTH, and that is the whole trick. A
-   chessboard is square, so width is never what runs out — HEIGHT is. `min()` takes the
-   smallest of three: never wider than its column, never past 560px (beyond that the pieces
-   start looking like a demo rather than a game), and never taller than the window minus the
-   room's furniture.
-
-   ⚠ AND THERE IS A FLOOR OF 420px, WHICH IS NOT DECORATION — WITHOUT IT THIS SHRINKS THE
-   BOARD ON A LAPTOP. Measured at 1280×720: the furniture above the board (head, state line,
-   opening caption, opponent nameplate) is 269px on its own, so a bare `100vh - 300px` asks
-   for a 420px board — and at 1366×768 or any shorter window it asks for less than that. A
-   change meant to make the board bigger would have made it smaller on the most common laptop
-   there is. `max(420px, …)` pins today's size as the worst case: never smaller than it is
-   now, bigger whenever the window has the room. Verified at 1440×900 (560), 1280×720 (420,
-   unchanged) and 390×844 (card width, unchanged).
-
-   ⚠ SCOPED TO `body.pt-room`. The lobby's preview board and the review board keep the 420
-   cap: they sit in a page with other things to read, where a 560px board would be shouting.
-   Only the room, where the board IS the page, gets to take the space.
-
-   The scoresheet is unpinned from `align-self: stretch` here — against a board that can now
-   be 560 tall, a stretched 210px column of moves became a tall empty box. It sits at its
-   natural height beside the board instead. */
-/* ⭐ THE SIZE IS ONE VARIABLE, and it has to be, because two different layouts need the same
-   number: the flex row uses it as a width, the grid uses it as a TRACK. Writing it twice is
-   how they drift apart the first time the cap changes. */
-/* ⚑ THE ROOM TAKES THE SCREEN — 2026-08-04 (Nate: "in the park tables, make the chessboard
-   much bigger to take up more of the space").
-
-   TWO CHANGES, AND THE FIRST ONE IS THE ACTUAL FIX. Raising the cap alone would have done
-   almost nothing, because the board had no room to grow INTO: `.wrapper` caps every page on
-   the site at 1100px, which left the arena 954px wide with the board at its 560 ceiling and
-   **197px of dead space on each side, measured at both 1440x900 and 1920x1080**. The room is
-   already a DEPARTURE — its own URL, its own tab title, no page title, trimmed card padding —
-   so it gets its own width too. Every other page keeps 1100px, where a long line of prose
-   still has to be readable; this page has no prose.
-
-   ⚠ A CHESSBOARD IS SQUARE, SO WIDTH IS NEVER WHAT RUNS OUT — HEIGHT IS, and that is why the
-   two laptop sizes below do not move. Measured, seated at a bot table, before and after:
-
-       1920x1080    560 -> 780     the whole point of the change
-       1440x900     560 -> 600
-       1366x768     468 -> 468     height-bound: 269px of furniture sits above the board
-       1280x720     420 -> 420     height-bound, on the 420 floor
-        390x844     316 -> 316     already the full width of the card
-
-   ⚠ THE RESERVE STAYS AT 300px AND THE FLOOR STAYS AT 420px. Both were tempting to touch and
-   both would have made the board SMALLER on the short laptops — exactly the trap the note
-   below this one was written about. Every size above is greater than or equal to what it was;
-   none regressed, and h-overflow is 0 at all five. Raise the cap, never the reserve. */
-body.pt-room .wrapper { max-width: 1560px; }
-body.pt-room { --pt-board: min(860px, max(420px, calc(100vh - 300px))); }
-body.pt-room .pt-arena { justify-content: center; }
-body.pt-room .pt-boardwrap { flex: 0 1 auto; width: min(100%, var(--pt-board)); max-width: none; }
-body.pt-room .pt-board { max-width: none; }
-body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280px, calc(100vh - 300px))); }
-
-/* ⚠ CENTERING THE ROW IS NOT CENTERING THE BOARD, and the measurement said so: with the row
-   centered the board still sat 115px left of the card's middle, because the scoresheet is
-   part of the row and pulls it. "Make the board centered" means the BOARD, so where there is
-   room the arena becomes three columns — an empty one, the board, then the moves — and the
-   two outer columns are equal `1fr`, which puts the board dead center with the scoresheet
-   beside it. It is how every serious chess site lays this out.
-
-   ⚠ THE BOARD COLUMN IS `var(--pt-board)`, NOT `auto`, AND THAT IS NOT A STYLE CHOICE.
-   Written as `auto` this collapsed the board from 420px to **145px**, measured. A grid track
-   sized `auto` is sized by its content, and the content's own width was `min(100%, …)` —
-   a percentage that resolves against the track that is trying to measure it. Circular, so
-   the browser falls back to something tiny and the board becomes a postage stamp. Naming the
-   track explicitly breaks the loop.
-
-   ⚠ GATED AT 900px, and that gate is load-bearing too. `minmax(0, 1fr)` columns may shrink
-   to nothing, so on a narrower window the 210px scoresheet would overflow its own column.
-   Below 900 the flex row stays, centered as a group — still better than it was, and nothing
-   can spill. Below 560 it stacks under the board, exactly as before. */
-@media (min-width: 900px) {
-  body.pt-room .pt-arena {
-    display: grid; grid-template-columns: minmax(0, 1fr) var(--pt-board) minmax(0, 1fr);
-    align-items: start; column-gap: 0;
-  }
-  body.pt-room .pt-boardwrap { grid-column: 2; width: auto; }
-  body.pt-room .pt-moves { grid-column: 3; justify-self: start; width: 210px; margin-left: 20px; }
-}
-/* below the arena's wrap point the scoresheet is already full-width underneath, so the
-   board should simply take the card — the vh cap would only shrink it for no reason */
-@media (max-width: 560px) {
-  body.pt-room .pt-boardwrap { width: 100%; }
-}
-
-.pt-gate { text-align: center; padding: 26px 0; max-width: 460px; margin: 0 auto; }
-.pt-gate-h { color: #F5C518; font-size: 1.15rem; margin: 0 0 8px; }
-.pt-gate-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 4px; }
-.pt-in { background: var(--surface-2); border: 1px solid var(--edge-soft); border-radius: var(--r-sm);
-  color: #dfe4ea; padding: 10px 12px; font-family: inherit; font-size: 0.95rem; min-width: 210px; }
-.pt-in:focus { outline: 2px solid #F5C518; outline-offset: 1px; }
-.pt-err { color: #ff8a8a; font-size: 0.85rem; min-height: 1.2em; margin: 8px 0 0; }
-.pt-again { margin-top: 10px; font-size: 0.8rem; }
-
-.pt-me { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px; color: #dfe4ea; font-size: 1rem; }
-.pt-rating-chip { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.08em;
-  color: #F5C518; border: 1px solid rgba(245,197,24,0.45); border-radius: 999px; padding: 3px 10px; }
-
-.pt-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 4px; }
-.pt-card { display: flex; align-items: center; gap: 12px; flex: 1 1 240px; text-align: left;
-  background: var(--surface-2); border: 1px solid var(--edge-soft); border-radius: var(--r-sm);
-  padding: 14px 16px; color: #dfe4ea; font-family: inherit; font-size: 0.95rem; cursor: pointer; }
-.pt-card:hover { border-color: #F5C518; }
-.pt-card-icon { font-size: 26px; color: #F5C518; }
-.pt-card-t i { font-style: normal; color: #8b93a1; font-size: 0.78rem; }
-/* the park regulars sit in one tighter row — eight of them since 2026-08-10 */
-.pt-bots { margin-top: 4px; }
-/* ⚠⚠ THE TWO SHELVES ARE NOT DRAWN ABOVE 700px, AND THAT IS THE WHOLE DESKTOP STORY
-   (2026-08-20). `botsPanel()` wraps the rungs in two `.pt-bots-row` boxes so a phone can
-   give each one its own thumb; `display: contents` makes those boxes vanish from the box
-   tree up here, so the eight cards remain direct flex children of `.pt-bots` and the bench
-   wraps exactly as it always has. A `min-width: 0` on a box nobody draws would be noise —
-   every rail declaration lives in the @media block near the bottom of this file, and there
-   is exactly one place that describes the desktop bench. */
-.pt-bots-row { display: contents; }
-.pt-bots .pt-card { flex: 1 1 140px; padding: 11px 14px; }
-.pt-bots .pt-card-icon { font-size: 22px; }
-
-/* ══ A SEAT IS ONE CENTERED COLUMN (2026-08-20) ══════════════════════════════
-   Nate: “The resume knocks that box out of alignment — can we center all the text in these
-   boxes? They look slightly off.”
-
-   ⚠⚠ THE BOX WAS NEVER OUT OF ALIGNMENT — THE CONTENT INSIDE IT WAS, and that is why it
-   read as “slightly off” rather than as broken. The cards are flex items on one line, so they
-   already stretch to a common height; what differed was WHERE THE TEXT SAT INSIDE EACH
-   ONE. `.pt-card` centers its children vertically, so a card whose meta line wrapped to two
-   lines pushed its name and its stars UP relative to every neighbor whose meta fit on one.
-   Measured at his width: names on the wrapped cards sat 14px above the others. Centering
-   the text was the ask; TOP-aligning it is what actually lines the row up, and the two only
-   look like one change because a centered column does both at once.
-
-   ⭐ THE ICON MOVES ON TOP. Left of the text it was a tall glyph pinned to the edge of a
-   narrow card, and once the text is centered it read as the one thing that had been left
-   behind. On top it is the seat's mark over the seat's name.
-   ⚠ SCOPED TO `.pt-bots`. The two DOORS above the bench (Challenge McPuppy · Open a table)
-   are the same `.pt-card` and stay icon-left rows: they are wide, they carry a sentence,
-   and a centered column would turn a door into a tile. */
-.pt-bots .pt-card {
-  flex-direction: column; align-items: center; justify-content: flex-start;
-  gap: 3px; text-align: center;
-}
-.pt-bots .pt-card-t { display: block; width: 100%; min-width: 0; }
-/* ⚠ THE STARS TAKE THEIR OWN LINE ON PURPOSE. Inline they wrapped or did not depending on
-   how long the NAME was, so “The Dad” and “Nate” put their pair in different places. A block
-   with no left margin puts every pair on the same row of every card. */
-/* ⚠ `width: fit-content` IS LOAD-BEARING: `.pt-stars` IS THE CHIP (it carries the
-   #7d786e stone the pair sits on), so a plain block-level flex stretched that chip clear
-   across the card and the two stars floated in the middle of a bar. Caught in a render,
-   not in a rule. */
-.pt-bots .pt-stars { display: flex; width: fit-content; margin: 1px auto 0; }
-/* the game that is waiting for you — the same green the live tables use for YOUR MOVE */
-.pt-bot-go { display: block; margin-top: 3px; font-family: 'Share Tech Mono', monospace;
-  font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase;
-  font-weight: 400; color: #6bffb8; }
-.pt-bots .pt-card.pt-bot--locked .pt-bot-go { color: #79818e; }
-/* ⚠ DIMMER THAN `resume` ON PURPOSE. They share a line's worth of styling but not a job:
-   resume is something to do, a record is something to know. Same green would read as a
-   second button. */
-.pt-bot-rec { color: var(--ink-3, #9aa3b2); letter-spacing: 0.08em; }
-
-/* ══ THE BENCH SLIDES SIDEWAYS ON A PHONE (2026-08-20) ════════════════════════
-   Nate: “The characters are still showing vertical” — the same ask the cast rail answered
-   the day before, pointed at the seat list he was actually looking at.
-
-   Eight seats stacked one per row is roughly 620px of vertical scroll on a 390px phone
-   before you reach Auston. Two rows of four columns is two flicks.
-
-   ⚠⚠ SCOPED HORIZONTAL SCROLLING IS THE DELIBERATE OPPOSITE OF A PANNING DOCUMENT, and
-   the two are held apart by exactly two declarations, both load-bearing:
-     · `overscroll-behavior-x: contain` — a flick that runs off the end stops there instead
-       of chaining out and dragging the page.
-     · `min-width: 0` — so the TRACK can never be widened by its own contents. A grid or
-       flex item's `auto` minimum opening to min-content is one of the two causes of the
-       whole-window slide. [[mobile-window-slide]]
-   `npm run test:mobile` renders this rail and asserts both halves at once.
-
-   ⭐ THE PEEK IS SIZED BY SUBTRACTION, NOT BY GUESSING A PERCENTAGE. Two columns plus
-   their two gaps must leave 40px of the third on screen, so the column is
-   `calc(50% - 30px)` at a 10px gap — state the intent, do not reverse-engineer it from a
-   percentage that renders as 2.02 columns. On a device with no hover and no scrollbar the
-   peek is the ONLY thing that says the row moves.
-   ⛑⛑ 2026-08-20, LATER THE SAME DAY — TWO SHELVES, EACH WITH ITS OWN THUMB. Nate:
-   *"can the rows slide separately? and can we re-order the characters so the top row is
-   the easier bots and the second row is the harder ones, from left to right?"*
-
-   That reverses BOTH halves of the note below, which is kept because the reasoning it
-   records is still true of the shape it describes — it just is not the shape any more:
-     · one grid, two rows → TWO rails, one row each. Two scroll containers, two thumbs.
-     · COLUMN-major (down, then across) → ROW-major. Rungs read left to right, easy shelf
-       on top, and the split is derived from the ratings in `botsPanel()`.
-   ⚠⚠ HIS EARLIER IDEA (open seats on row 1, locked on row 2) IS STILL NOT WHAT THIS IS,
-   and the measurement under it still stands — the shelves are split by RATING, which is
-   4 and 4 and cannot leave a hole, not by whether a seat is shut.
-
-   ⚠⚠ `display: contents` IS WHAT KEEPS THE DESKTOP UNTOUCHED. The two `.pt-bots-row`
-   wrappers exist in the markup at every width; above 700px they are boxes that are not
-   drawn, so their eight cards are still direct flex children of `.pt-bots` and the bench
-   wraps exactly as it did. Nothing about the desktop bench is restated here — which is the
-   point, because a second set of desktop rules is a second thing to keep in step.
-
-   ⚠ THE COLUMN MATH IS UNCHANGED (`calc(50% - 22px)`, 10px gap, 8px card padding) — it was
-   measured against the longest rating string and that string has not moved. One row instead
-   of two changes what is ABOVE and BELOW a card, never how wide it is.
-   ⚠ Auston is NOT in either rail. Her block is one card in its own section; a scroll
-   container around a single item is a rail that cannot move. */
-@media (max-width: 700px) {
-  /* the rails are the ROWS now, so the panel itself goes back to being an ordinary block */
-  .pt-bots:not(.pt-bots--adapt) { display: block; }
-  .pt-bots:not(.pt-bots--adapt) > .pt-bots-row {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: calc(50% - 22px);
-    gap: 10px;
-    min-width: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    -webkit-overflow-scrolling: touch;
-    /* room for the focus ring and the card's own glow, which the scroll box would
-       otherwise clip on the first and last column */
-    padding: 3px 2px 10px;
-    scrollbar-width: thin;
-  }
-  /* ⚠ THE SHELVES SIT CLOSER THAN TWO GRID ROWS DID. Each rail already carries 3px of top
-     and 10px of bottom padding for the focus ring, so a 10px gap between them would read as
-     a gap of 23. -2px lands the shelves 11px apart, which is the 10px the grid had. */
-  .pt-bots:not(.pt-bots--adapt) > .pt-bots-row + .pt-bots-row { margin-top: -2px; }
-  .pt-bots:not(.pt-bots--adapt) .pt-card { min-width: 0; scroll-snap-align: start; padding: 11px 8px; }
-  /* ⭐ THE COLUMN AND THE PADDING WERE SIZED AGAINST THE LONGEST RATING, NOT PICKED.
-     `calc(50% - 30px)` (a 40px peek, the cast rail's number) renders a 114px column, which
-     leaves 86px of text and breaks “Beginner · 400” across two lines — splitting a
-     label from its number, the one wrap worth avoiding, and the exact thing this batch was
-     fixing on the desktop bench. 22px + an 8px side padding gives 124px / 108px of text and
-     still leaves a 34px peek. Rendered, not reasoned about. */
-  /* ⚠ `proximity`, NOT `mandatory` — with a half-column peek, mandatory yanks the rail away
-     from a column the thumb was deliberately stopping between. */
-}
-
-/* ══ EVERY SEAT WEARS ITS OWN COLOR (2026-08-19) ═══════════════════════════════════
-   Nate: *"Give each bot box a unique color, and that is their aura color for the intro."*
-
-   ⭐ IT IS NOT A NEW PALETTE. `--bot` is written onto the card in `tint()` and holds the
-   bot's AURA — the same hex `PJCCVs` paints the VS streak with the moment you sit down. The
-   card and the streak over the board are one identity. Nine seats, nine auras, and the gate
-   in tests/regulars.check.js fails if two of them are ever the same.
-
-   ⚠⚠ 26% IS A CEILING, NOT A TASTE, AND IT IS THE QUIET LINE THAT SETS IT. Measured by
-   sampling the rendered pixels of all nine cards (a mid-gray meta on a card that a bright
-   aura has LIGHTENED loses contrast fast):
-       tint   name (#eef1f5)   meta (#8b93a1)   meta (#b9c0cb)
-       22%        8.53             3.12             —
-       26%        7.53              —              4.66   ← shipped, the last one that clears
-       34%        6.64              —              3.58   ✗
-       42%        4.55              —              2.81   ✗
-   So the meta line MOVED UP a step with the tint, to --hall-ink-2. The old #8b93a1 was
-   tuned against the flat charcoal card and fails on a tinted one at any strength worth
-   having. [[audit-harness]] — real contrast is sampled, not reasoned about.
-   ⚠ The gradient falls back to plain surface by 68%, so the numbers above are the WORST
-   case: the text sits where the tint has already thinned.
-
-   ⚠ A LOCKED SEAT STAYS GRAY, deliberately. The color is who they are, and a seat you have
-   not opened yet should not be handing that out — the card going from charcoal to their own
-   hue is the small thing that happens when you earn it. An AWAY seat keeps its color: the
-   chair is empty, but it is still hers. */
-.pt-bots .pt-card.pt-bot[style*="--bot"] {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--bot) 26%, var(--surface-2)), var(--surface-2) 68%);
-  border-color: color-mix(in srgb, var(--bot) 52%, var(--edge-soft));
-}
-.pt-bots .pt-card.pt-bot[style*="--bot"] .pt-card-icon { color: var(--bot); }
-.pt-bots .pt-card.pt-bot[style*="--bot"] .pt-card-t i  { color: var(--hall-ink-2, #b9c0cb); }
-/* the hover still promises the same thing it always did */
-.pt-bots .pt-card.pt-bot[style*="--bot"]:hover { border-color: #F5C518; }
-/* ⚠ A LOCKED SEAT IS SHOWN, NOT HIDDEN (2026-08-10). Princess opens by beating Robert and
-   the CEO by beating Princess, and a lock you can see is the reason to go back down the
-   bench — a lock you cannot see is just a shorter list. Quiet, not disabled-gray-mush: the
-   name stays legible (that is the thing you are playing FOR) and only the meta drops back.
-   `cursor: default` because `not-allowed` reads as an error, and this is not one. */
-.pt-bots .pt-card.pt-bot--locked,
-.pt-bots .pt-card.pt-bot.pt-bot--locked[style*="--bot"] {
-  opacity: 0.62; cursor: default; border-style: dashed; border-color: var(--edge-soft);
-  background: var(--surface-2);
-}
-.pt-bots .pt-card.pt-bot--locked:hover,
-.pt-bots .pt-card.pt-bot.pt-bot--locked[style*="--bot"]:hover { border-color: var(--edge-soft); }
-.pt-bots .pt-card.pt-bot--locked .pt-card-icon { color: #8b93a1; filter: grayscale(0.35); }
-.pt-bots .pt-card.pt-bot--locked .pt-card-t i { color: #79818e; }
-
-/* ── SHE IS SOMEWHERE ELSE TODAY (2026-08-14) ──────────────────────────────────────
-   Nate: *"she's the only seat that's ever NOT there… absence is the strongest possible
-   proof that a character is a character rather than a difficulty setting."*
-
-   ⚠ THIS IS NOT THE LOCKED TREATMENT AND MUST NOT LOOK LIKE IT. A locked seat is
-   something you have not earned — dashed border, grayed name, and the name stays legible
-   because it is the thing you are playing FOR. This is a person who is simply elsewhere:
-   nothing has been withheld and nothing is owed, so her NAME stays at full strength and
-   only the meta line goes quiet. The chair is empty, not barred.
-   ⭐ And no dashes: a dashed edge on this card would say "provisional", and there is
-   nothing provisional about somebody having a Tuesday. */
-.pt-bots .pt-card.pt-bot--away {
-  opacity: 0.78; cursor: default;
-  background: var(--surface-2);
-  border-color: var(--edge-soft);
-}
-.pt-bots .pt-card.pt-bot--away:hover { border-color: var(--edge-soft); }
-/* the glyph dims to the meta gray — the seat reads as unoccupied at a glance */
-.pt-bots .pt-card.pt-bot--away .pt-card-icon { color: #6f7783; }
-.pt-bots .pt-card.pt-bot--away .pt-card-t { color: #dfe4ea; }
-.pt-bots .pt-card.pt-bot--away .pt-card-t i { color: #9aa3b0; font-style: italic; }
-
-/* ── SHE REMEMBERS YOU (2026-08-13) ────────────────────────────────────────────────
-   Nate: *"Give her a subtle feature somewhere that the others don't have… even as subtle
-   as a different border color."*
-
-   ⭐ IT IS NOT ON HER CARD, IT IS ON HER LEDGER. The class is only added when
-   `PJCCAuston.knowsYou()` is true, so a first-time visitor sees eight identical seats and
-   the bench gives nothing away — and the day her card is suddenly warm is the day the
-   player has already met her and can go "…why does hers look different?" That is the
-   discovery he wanted, and it costs a stranger nothing.
-
-   THE AMBER IS A QUOTE, NOT A NEW COLOR. #ffb43a is exactly the rule down the left of the
-   note she speaks at the table (`.pt-note`), so the mark and the voice are the same warm
-   edge in two places — the card is the lamp, the note is what is said under it.
-
-   ⚠⚠ THE NUMBERS ARE MEASURED, AND THE GRADIENT STOP IS THE INTERESTING ONE. The tint
-   LIGHTENS a card carrying light-on-dark text, and the quietest string on it ("Keen · 1200",
-   #8b93a1 at 0.78rem) starts 23% across. Reaching plain surface at 40% instead of 55% lets
-   the tint be STRONGER at the left edge for the same contrast under the text:
-       0.10 → surface at 55%   meta 5.01     0.16 → surface at 40%   meta 4.92
-       0.13 → surface at 40%   meta 5.01  ← shipped, the warmest at full margin
-   0.13 at 55% would have measured 4.80 and 0.20 fails outright at 4.40. Picked off a
-   labeled render of the three; 0.16 starts reading as a SELECTED row rather than a glow.
-
-   ⚠ Deliberately unlabeled — no aria, no title, no tooltip. It is a flourish with no
-   function, and announcing it to a screen reader would make it MORE discoverable than it
-   is to a sighted player, which is backwards for something whose whole point is being
-   found. Nothing is conveyed here that her first line at the table will not say out loud. */
-.pt-bots .pt-card.pt-bot--knows {
-  border-left: 2px solid #ffb43a;
-  background: linear-gradient(90deg, rgba(255,180,58,0.13), var(--surface-2) 40%);
-}
-
-/* THE BOT GATE (2026-07-28) — the free path is FIRST and reads as the main one, and the
-   sign-in below it is a second offer rather than a wall. Gold edges on the regulars'
-   cards because this is where the gold button was pointing all along. */
-.pt-open-park { max-width: 560px; margin: 18px auto 0; text-align: center; }
-.pt-open-park .pt-h { margin: 0 0 4px; font-size: 1.15rem; }
-.pt-open-park .pt-actions { justify-content: center; }
-.pt-open-park .pt-card { border-color: rgba(245,197,24,0.38); }
-/* 120px basis, not the shared 140: four regulars × 140 + gaps overflows the 560 column and
-   drops the last one onto a lonely second row. At 120 they sit four-across on a desktop and
-   fall to a tidy 2×2 on a phone. Derived from the count in JS, so adding a fifth just wraps. */
-.pt-open-park .pt-bots .pt-card { flex: 1 1 120px; }
-.pt-sub { color: #8b93a1; font-size: 0.85rem; margin: 0 0 12px; }
-/* The house rule on cheating (2026-08-10). Quiet on purpose — it is a standing rule, not a
-   warning, and a warning is what a box with a border would make it look like. One hairline
-   above it so it reads as the room's footnote rather than as another instruction in the flow. */
-.pt-house { margin: 22px auto 0; max-width: 46em; padding-top: 12px;
-  border-top: 1px solid rgba(255,255,255,0.10);
-  color: #8b93a1; font-size: 0.8rem; line-height: 1.65; text-align: left; }
-.pt-house b { color: #dfe4ea; font-weight: 700; }
-.pt-open-park + .pt-gate { max-width: 560px; margin-top: 24px; padding-top: 22px;
-  border-top: 1px solid var(--edge-soft); }
-
-.pt-sheet { max-width: 460px; padding: 16px 0; }
-.pt-sheet-l { font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; letter-spacing: 0.14em;
-  text-transform: uppercase; color: #8b93a1; margin: 14px 0 6px; }
-.pt-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.pt-pill { background: rgba(255,255,255,0.05); border: 1px solid var(--edge-soft); color: #cfd5dd;
-  border-radius: 999px; padding: 8px 13px; font-family: inherit; font-size: 0.8rem; cursor: pointer; }
-.pt-pill.on { border-color: #F5C518; color: #F5C518; background: rgba(245,197,24,0.08); }
-
-/* ── THE SEATS — personality tables (2026-07-25). Each bench wears its own accent
-   stripe; --seat is set inline per seat, gold as the fallback. */
-.pt-seats { display: flex; flex-direction: column; gap: 8px; margin: 2px 0; }
-.pt-seat { display: flex; align-items: flex-start; gap: 13px; width: 100%; text-align: left;
-  background: var(--surface-2); border: 1px solid var(--edge-soft);
-  border-left: 3px solid var(--seat, #F5C518); border-radius: var(--r-sm);
-  padding: 13px 15px; color: #dfe4ea; font-family: inherit; cursor: pointer;
-  transition: border-color .16s ease, transform .16s ease; }
-.pt-seat:hover { border-color: var(--seat, #F5C518); transform: translateX(3px); }
-.pt-seat-ico { font-size: 25px; line-height: 1; color: var(--seat, #F5C518); flex: none; }
-.pt-seat-t { display: flex; flex-direction: column; gap: 3px; }
-.pt-seat-t b { color: #f2f5f8; font-size: 1rem; }
-.pt-seat-t em { font-style: normal; font-family: 'Share Tech Mono', monospace;
-  font-size: 0.68rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--seat, #8b93a1); }
-.pt-seat-t small { color: #b9c0cb; font-size: 0.82rem; line-height: 1.4; }
-@media (prefers-reduced-motion: reduce) { .pt-seat { transition: none; } .pt-seat:hover { transform: none; } }
-
-.pt-h { color: #F5C518; font-size: 1rem; margin: 20px 0 8px; }
-/* ══ THE SEAT THAT IS NOT A RUNG (2026-08-19) ═══════════════════════════════════════════
-   Auston's own block, under the ladder. It has to read as a DIFFERENT KIND of seat and not
-   as a louder one: she is the easiest chair on the bench to sit in, not a boss at the end.
-   ⚠ So the heading is the sub-label color, NOT the gold every other .pt-h wears. Gold here
-   would make the last thing on the page the most important-looking, which is the opposite
-   of true — and it would compete with the eight rungs above it that are the actual ladder. */
-.pt-h--adapt { color: #b9c0cb; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase;
-               margin: 26px 0 4px; }
-.pt-adapt-note { color: #8b93a1; font-size: 0.85rem; margin: 0 0 12px; max-width: 40em; }
-/* ⚠ ONE CARD MUST NOT GROW TO THE WIDTH OF FOUR. `.pt-card` is `flex: 1 1 140px`, which is
-   right for a row of eight and absurd for a row of one — the first render stretched Auston's
-   seat clear across the column and it read as a banner rather than as a chair. `flex-grow: 0`
-   with the same basis lands her card exactly the size of the rungs above it, which is the
-   point: a different KIND of seat, not a bigger one. Caught in a screenshot; no assertion
-   about the panel would have noticed. */
-.pt-bots--adapt { justify-content: center; }
-/* ⚠⚠ `.pt-open-park .pt-bots .pt-card` IS (0,3,0) AND THIS HAS TO OUT-SPECIFY IT. The first
-   attempt was `.pt-bots--adapt .pt-card` — (0,2,0) — which loses to the signed-out lobby's
-   `flex: 1 1 120px` and left Auston's single card stretched across the whole 560px column,
-   reading as a banner rather than as a chair. Both selectors are written out so the rule
-   wins in BOTH lobbies rather than only in the signed-in one.
-   ⭐ AND THE FIX WAS ONLY EVER GOING TO BE VISIBLE IN A RENDER: the declaration was there,
-   spelled correctly, applying to the right element, and doing nothing.
-   [[text-clip-glyph-technique]] */
-.pt-bots--adapt .pt-card,
-.pt-open-park .pt-bots--adapt .pt-card { flex: 0 1 200px; }
-
-/* ══ THE BENCH LEAGUE (his 12-12 pick #10): a sports table, quiet like Auston's block above it ══ */
-.pt-league { width: 100%; max-width: 30em; border-collapse: collapse; font-size: 0.88rem; color: #dfe4ea;
-  font-variant-numeric: tabular-nums; }
-.pt-league th, .pt-league td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--edge-soft); }
-.pt-league thead th { color: #8b93a1; font-family: 'Share Tech Mono', monospace; font-size: 0.68rem; font-weight: 400;
-  letter-spacing: 0.1em; }
-.pt-league abbr { text-decoration: none; }
-.pt-league tbody th { text-align: left; font-weight: 600; white-space: nowrap; }
-.pt-league tbody td:first-child { color: #8b93a1; width: 2em; }
-.pt-lg-ico { display: inline-block; width: 1.5em; color: #b9c0cb; }
-.pt-lg-pts { color: #F5C518; font-weight: 700; }
-.pt-lg-wk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 30em; margin: 12px 0 0;
-  color: #b9c0cb; font-size: 0.88rem; text-align: left; }
-.pt-lg-wk span { flex: 1 1 14em; }
-.pt-lg-wk b { color: #dfe4ea; }
-.pt-lg-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; margin-left: 0;
-  font-size: 0.8rem; text-decoration: none; }
-.pt-lg-btn[hidden] { display: none; }
-.pt-open-park .pt-league, .pt-open-park .pt-lg-wk { margin-left: auto; margin-right: auto; }
-
-/* ══ WHERE YOU LANDED — the adaptive seat's parting number ══════════════════════════════
-   Sits directly under the result line on a finished game. Deliberately quiet chrome around
-   one loud number: the band and the caveat are as much of the message as the figure is, and
-   a big number with small print beside it is how every dishonest rating estimate on the
-   internet is laid out. The number is emphasized; the sentence around it is not shrunk. */
-.pt-est { margin: 8px 0 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px;
-          padding: 11px 14px; border-radius: var(--r-sm);
-          background: rgba(107,255,184,0.07); border: 1px solid rgba(107,255,184,0.28); }
-.pt-est-lab  { color: #b9c0cb; font-size: 0.85rem; }
-.pt-est-n    { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.5rem;
-               color: #6bffb8; line-height: 1; font-variant-numeric: tabular-nums; }
-.pt-est-band { color: #b9c0cb; font-size: 0.85rem; }
-/* ⚠ THE CAVEAT IS NOT FINE PRINT. It takes the whole width so it reads as a sentence rather
-   than as a disclaimer tucked behind the number it qualifies. */
-.pt-est-note { flex-basis: 100%; color: #8b93a1; font-size: 0.78rem; margin-top: 2px; }
-.pt-est--short { display: block; color: #b9c0cb; font-size: 0.85rem;
-                 background: none; border: 0; padding: 0; }
-.pt-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%;
-  background: var(--surface-2); border: 1px solid var(--edge-soft); border-radius: var(--r-sm);
-  padding: 12px 14px; margin: 6px 0; color: #dfe4ea; font-family: inherit; font-size: 0.92rem;
-  cursor: pointer; text-align: left; }
-.pt-row:hover { border-color: #F5C518; }
-.pt-row-done { cursor: default; opacity: 0.75; }
-.pt-row-done:hover { border-color: var(--edge-soft); }
-.pt-row-chips { display: block; font-style: normal; font-family: 'Share Tech Mono', monospace;
-  font-size: 0.68rem; letter-spacing: 0.08em; color: #79818e; margin-top: 3px; }
-.pt-row-state { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.1em;
-  color: #8b93a1; white-space: nowrap; }
-.pt-row-state.go { color: #6bffb8; font-weight: 700; }
-/* a queued (open) table shows its board, set and waiting — no sides chosen yet */
-.pt-row--queued { align-items: center; gap: 12px; }
-.pt-row--queued .pt-row-vs { flex: 1; min-width: 0; }
-.pt-qboard { flex-shrink: 0; display: block; border-radius: 4px;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.4); }
-.pt-review-btn { flex-shrink: 0; background: #20242b; border: 1px solid #3a3f47; color: #dfe4ea;
-  border-radius: 8px; padding: 5px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer; margin-left: 6px; }
-.pt-review-btn:hover { border-color: #F5C518; color: #F5C518; }
-.pt-up { color: #6bffb8; } .pt-dn { color: #ff8a8a; }
-
-/* ⛑ the errand's way home — see the markup note at the top of this file */
-.pt-town { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  flex-wrap: wrap; margin: 0 0 14px; padding: 9px 14px; border-radius: 10px;
-  background: rgba(245,197,24,0.06); border: 1px solid rgba(245,197,24,0.32); }
-.pt-town-txt { color: #cfc3a8; font-size: 0.86rem; }
-.pt-town-txt b { color: #F5C518; }
-/* ⚠ 44px, like every other control on a page he plays on a phone [[tap-targets]] */
-.pt-town-btn { min-height: 44px; white-space: nowrap; }
-
-.pt-table-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 10px 0 4px; }
-/* the nameplates — opponent above the board, you below it (2026-07-16 Nate);
-   rating rides in quiet mono parens, the +x chip to the right of the name */
-.pt-plate { max-width: 420px; margin: 6px 0; color: #dfe4ea; }
-.pt-plate b { color: #fff; }
-.pt-plate--me { margin-bottom: 10px; }
-.pt-plate-rate { font-style: normal; font-family: 'Share Tech Mono', monospace;
-  font-size: 0.72rem; letter-spacing: 0.06em; color: #8b93a1; }
-.pt-state { color: #8b93a1; font-size: 0.9rem; margin: 4px 0 10px; }
-.pt-state.go { color: #6bffb8; }
-.pt-recap { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0 0 10px; max-width: 40em;
-  color: #c9cfd8; font-size: 0.9rem; cursor: pointer; }
-.pt-recap input { flex: none; width: 20px; height: 20px; margin: 0; }
-.pt-recap small { display: block; color: #8b93a1; font-size: 0.8rem; }
-.pt-recap-ok { color: #9fc0e6; font-size: 0.85rem; margin: 0 0 10px; }
-/* the booth: a finished game offered for a Short, the one kept at the gate, and his inbox */
-.pt-booth { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 40em; margin: 12px 0 4px;
-  padding: 10px 14px; border: 1px solid var(--edge-soft); border-radius: var(--r-sm); color: #c9cfd8; font-size: 0.9rem; }
-#pt-booth-slot .pt-booth { max-width: 420px; }
-.pt-booth p { flex: 1 1 16em; margin: 0; }
-.pt-booth small { display: block; color: #8b93a1; font-size: 0.8rem; }
-.pt-booth button { min-height: 44px; }
-.pt-booth-note { color: #9fc0e6; font-size: 0.88rem; }
-.pt-booth-row { cursor: default; flex-wrap: wrap; }
-.pt-booth-row:hover { border-color: var(--edge-soft); }
-.pt-booth-row .pt-row-vs { flex: 1 1 16em; min-width: 0; }
-.pt-booth-do { display: flex; flex-wrap: wrap; gap: 6px; }
-.pt-booth-do .pt-review-btn { min-height: 44px; margin-left: 0; }
-/* ⚠ a summary keeps display:list-item, or Chrome drops its disclosure triangle */
-.pt-booth-made summary { box-sizing: border-box; min-height: 44px; padding-top: 12px; color: #8b93a1; font-size: 0.85rem; cursor: pointer; }
-/* ⛑⛑ THE CAPTION RAIL — the reason the board stops moving (2026-09-02). See capsRail()
-   for the argument; this is the half that does the work. It is in the layout from the first
-   render with nothing in it, two rows tall, so the opening's name and the out-of-book alarm
-   arrive INTO reserved space instead of pushing the arena down a row each.
-   ⚠⚠ THE CHILDREN'S MARGINS HAD TO GO TO ZERO. Each caption used to tuck itself up under
-   the last with a negative top margin; inside a flex column those margins fight the reserve
-   and the rail measures short. The gap here replaces all of them. */
-.pt-caps { display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  min-height: 40px; margin: -6px 0 4px; }
-/* ⚠⚠ THE LINE-HEIGHT IS PART OF THE RESERVATION, not typography. `min-height` above is
-   two of these rows and nothing else, so an inherited line-height would decide how tall the
-   rail has to be from another file. Tightened from the page default to buy back most of the
-   vertical the always-on rail costs a board that has nothing to say yet. */
-.pt-caps > p { margin: 0; line-height: 1.28; }
-/* the live opening name (📖 Ruy Lopez…) — quiet, sits under the turn line */
-.pt-open { color: #b9c0cb; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.02em; }
-/* the out-of-book alarm — amber, one line, and it sits tight under the opening name so the
-   pair reads as one thought: here is what you were in, here is where you left it */
-.pt-oob { color: #ffb066; font-size: 0.82rem; font-weight: 600; }
-/* he deviated on purpose, and the board says so once */
-.pt-studied { color: #c9a7ff; font-size: 0.82rem; font-weight: 600; }
-/* the studying seat's mark — the same quiet edge Auston's lamp uses, in his own violet */
-.pt-bot--studies { box-shadow: inset 0 0 0 1px rgba(201,167,255,0.55), 0 0 14px -6px rgba(201,167,255,0.6); }
-
-/* ── THE VS STREAKS — the bar itself now lives in _sass/_pjcc-28-vs.scss ───────────────
-   Moved out 2026-08-13, the same day it shipped, when Nate asked for it in every chess
-   game. Four rooms drawing a hand-copied bar is precisely how the Gauntlet door ended up
-   with four versions of itself. What stays HERE is only what is true of THIS ROOM:
-
-   ⚠⚠ THE HEIGHT IS A BUDGET, NOT A TASTE. `--pt-board` is
-   `min(860px, max(420px, 100vh - 300px))` — the board is capped by HEIGHT, and that 300 is
-   an allowance for the furniture above and below it. Two bars plus their margins spend
-   from the same allowance, so every pixel of bar comes off the board on a laptop. The board
-   formula is deliberately LEFT ALONE rather than widened to 322, because he asked for a
-   bigger board once already and shrinking it to make room for decoration would be taking
-   that back. ⭐ ON A SHORT VIEWPORT THE BARS GIVE WAY, not the board — the shared partial's
-   own max-height query halves them, and these margins follow it down. */
-.vs-aura + .pt-plate { margin-top: 0; }
-.pt-plate--me + .vs-aura { margin: 3px 0 0; }
-@media (max-height: 780px) {
-  .pt-plate--me + .vs-aura { margin: 2px 0 0; }
-}
-
-/* ── AUSTON SAYS SOMETHING (2026-08-13) ────────────────────────────────────────────
-   One line, above the board, when you sit down and when the game ends.
-
-   ⚠ IT IS NOT A CHAT BUBBLE AND MUST NOT LOOK LIKE ONE. Typed chat does not exist on
-   this site by construction — four preset phrases and nothing else, which is the whole
-   child-safety story. A tail-and-speech-balloon here would advertise a text box that is
-   never coming. So it reads as a NOTE at the table: a warm rule down the left edge, her
-   glyph, her name in bold, her line after it. Nothing about it invites a reply.
-
-   The amber is the room's own "status, not affordance" color — the same reason the
-   material chip is amber rather than mint. She is telling you something; she is not a
-   control, and a warm panel two inches from the board must never read as pressable.
-
-   ⚠⚠⚠ AND THIS COMMENT THEN COST A SECOND LIVE BUG, FOUND 2026-08-17. This block used to
-   be closed TWICE — once at the end of the paragraph above, and again four lines below —
-   so everything between the two closers, plus the selector after them, was parsed as ONE
-   invalid selector. An invalid selector discards its whole rule, so .pt-note itself never
-   applied: no flex row, no left rule, no amber wash, no entry animation. Only its
-   CHILDREN were ever styled, which is exactly why nobody caught it — she still appeared,
-   in the right place, in the right colors, simply without her panel.
-
-   ⭐ NOTHING ERRORED, NOTHING LOGGED, AND EVERY TEST STAYED GREEN. A CSS parser recovers
-   by DELETING, silently, by design. Measured in a real browser before the fix: zero rules
-   parsed, .pt-note computing display:block instead of flex.
-
-   ⚠ NEVER WRITE A COMMENT-CLOSE INSIDE A COMMENT — not even in quotes, not even to
-   describe this bug. The first draft of THIS paragraph did exactly that and reproduced
-   the defect it was documenting. tests/css.check.js now parses every inline style block
-   on the site and would have caught all three of the site's instances on the day they
-   were written. [[markdown-eats-scripts]] [[measure-the-real-page]]
-
-   ⚠⚠ IT IS `.pt-note`, NOT `.pt-say` — AND THAT COST A LIVE BUG TOO. `.pt-say` was already
-   taken, 550 lines further down, by the emote a live opponent sends ("💬 Name: Good luck").
-   Same class, two unrelated features, and this block sits EARLIER in the file — so the old
-   one-line rule silently overrode this margin and color, while every emote inherited the
-   whole warm note treatment it was never designed for. Both were wrong at once and neither
-   errored. Grep the SELECTOR before naming a new one. */
-/* ⚑ AND IT IS A BUBBLE NOW, AFTER ALL — 2026-08-17, and the argument above is not wrong,
-   it has just stopped applying. Everything it says about a balloon beside a NAMEPLATE
-   still holds; what changed is that there is a drawn person on the left of it. A tail
-   growing out of a face reads as a comic panel, not as a text box, because the thing it
-   points at is visibly not you and visibly cannot be typed into. See sayBubble() for the
-   full argument and for the constraint that still binds: no input, no reply control,
-   nothing that invites one. */
-.pt-note {
-  display: flex; align-items: flex-start; gap: 12px;
-  margin: 0 0 12px;
-  animation: pt-note-in 0.45s ease both;
-}
-/* the figurine. `flex:none` and a fixed box so a slow SVG parse cannot reflow the board. */
-.pt-note-who { font-size: 1.15rem; line-height: 1.3; color: #ffb43a; flex: none;
-  width: 30px; display: flex; align-items: center; justify-content: center; }
-.pt-note-who--drawn { width: 54px; height: 54px; border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 50% 30%, rgba(255,180,58,0.22), rgba(255,180,58,0.05) 70%);
-  border: 1.5px solid rgba(255,180,58,0.5); box-shadow: 0 3px 10px -3px rgba(0,0,0,0.6); }
-/* ⚠ THE SVG IS SIZED HERE, NOT IN THE ART MODULE. pjcc-face-art.js draws one 100×100
-   viewBox for every consumer — the nav, the leaderboards, the Forge — and a width baked
-   into it would resize all of them. */
-.pt-note-who--drawn .fa-svg { width: 100%; height: 100%; display: block; }
-
-/* the balloon */
-.pt-note-bub { position: relative; flex: 1; min-width: 0;
-  padding: 11px 15px; border-radius: var(--r-md);
-  border: 1px solid rgba(255,180,58,0.42);
-  background: linear-gradient(160deg, rgba(255,180,58,0.15), rgba(255,180,58,0.04)); }
-/* the tail — two triangles, the back one a shade larger, so the 1px border appears to
-   run around the point instead of stopping at it */
-.pt-note-bub::before, .pt-note-bub::after {
-  content: ''; position: absolute; left: -9px; top: 17px;
-  border: 9px solid transparent; border-right-color: rgba(255,180,58,0.42); border-left: 0;
-}
-.pt-note-bub::after { left: -7px; border: 8px solid transparent; border-left: 0;
-  border-right-color: #2a2317; }
-.pt-note-t   { margin: 0; font-size: 0.92rem; line-height: 1.65; color: #e8e2d6; }
-.pt-note-t b { color: #ffc97a; font-weight: 800; margin-right: 2px; }
-/* the closing line sits under a finished game, so it leans quieter than the greeting */
-.pt-note--end .pt-note-bub { border-color: rgba(255,255,255,0.16);
-  background: linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02)); }
-.pt-note--end .pt-note-bub::before { border-right-color: rgba(255,255,255,0.16); }
-.pt-note--end .pt-note-bub::after  { border-right-color: #23252b; }
-.pt-note--end .pt-note-who { color: #b9c0cb; }
-.pt-note--end .pt-note-who--drawn { border-color: rgba(255,255,255,0.22);
-  background: radial-gradient(circle at 50% 30%, rgba(255,255,255,0.12), rgba(255,255,255,0.03) 70%); }
-.pt-note--end .pt-note-t b { color: #dfe4ec; }
-@keyframes pt-note-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .pt-note { animation: none; } }
-
-/* ── HER RATING, LIVE ──────────────────────────────────────────────────────────────
-   An adaptive seat's nameplate carries a number that MOVES, so it is set in the mono
-   face the rest of the room uses for live status and given the room's amber. ⚠ No
-   transition and no flash: this number changes every single move, and a nameplate that
-   pulsed 40 times a game would pull the eye off the board it is attached to. */
-.pt-plate-rate--live { color: #ffb43a; font-family: 'Share Tech Mono', monospace; }
-/* promotion picker — pawn reaches the last rank, you choose the piece (canon colors) */
-.pt-promo-ov { position: fixed; inset: 0; z-index: 9998; background: rgba(8,5,22,0.72);
-  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
-  display: flex; align-items: center; justify-content: center; padding: 16px; }
-.pt-promo { background: #181b21; border: 1px solid #3a3f47; border-radius: 14px; padding: 16px 18px;
-  box-shadow: 0 24px 60px -18px rgba(0,0,0,0.7); text-align: center; }
-.pt-promo-h { margin: 0 0 12px; color: #F5C518; font-weight: 700; font-size: 0.95rem; }
-.pt-promo-row { display: flex; gap: 8px; }
-.pt-promo-b .cm { position: absolute; inset: 2px; display: flex; align-items: center; justify-content: center; font-style: normal; }
-.pt-promo-b { position: relative; width: 58px; height: 58px; font-size: 36px; line-height: 1; cursor: pointer;
-  background: var(--chess-lt, #b78241); border: 2px solid #3a3f47; border-radius: 10px;
-  display: flex; align-items: center; justify-content: center;
-  paint-order: stroke fill; -webkit-text-stroke: 1.4px var(--piece-w-line, #2f2440);
-  transition: border-color .15s, transform .1s; }
-.pt-promo--w .pt-promo-b { color: var(--piece-w-fill, #ffffff); }
-.pt-promo--b .pt-promo-b { color: var(--piece-b-fill, #4a3585); -webkit-text-stroke-color: var(--piece-b-line, #f2e9ff); }
-.pt-promo-b:hover, .pt-promo-b:focus-visible { border-color: #F5C518; transform: translateY(-2px); outline: none; }
-/* ── THE BOARD (2026-07-16 Nate: "the P&JCC version of chess.com — nice pieces, board,
-   feel, and arrows", after the square-size bug): ──
-   · grid-auto-rows:1fr is THE bug fix — without it the implicit rows were `auto`, so
-     each rank's height flexed with its content and squares re-shaped as pieces moved.
-   · warm walnut + cream, the SAME wood as the review board and the splash's park-table
-     drawing — a wooden board on a stone park table, not a purple screen.
-   · will-change promotes the board to its own layer, which flips glyph antialiasing
-     from subpixel (the red/blue fringe Nate screenshotted) to grayscale. One texture.
-   · .last = the gold last-move squares; .pt-arrow = the gold last-move arrow. */
-.pt-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-auto-rows: 1fr;
-  width: 100%; max-width: 420px; position: relative;
-  aspect-ratio: 1; border: 3px solid var(--chess-frame, #5c351c); border-radius: 6px; overflow: hidden;
-  touch-action: manipulation; margin-top: 8px;
-  /* upgraded 2026-07-17 — recessed depth so it sits like a real board, not a flat tile */
-  box-shadow: 0 18px 36px -14px rgba(0,0,0,0.72),
-    inset 0 3px 9px rgba(255,255,255,0.06), inset 0 -12px 22px rgba(0,0,0,0.32);
-  will-change: transform; }
-.pt-sq { position: relative; border: none; padding: 0; margin: 0; display: flex; align-items: center; justify-content: center;
-  font-size: clamp(24px, 7vw, 42px); line-height: 1; cursor: pointer; }
-/* the woods + grain come from THE CHESS CANON (_pjcc-22-chess-canon.scss) — every
-   board on the site draws the same tokens (Nate 2026-07-16: "always uniform") */
-/* a soft top-left key light over the wood + grain (upgraded 2026-07-17) — gentle
-   dimension so the squares read like a lit surface, not flat color swatches */
-.pt-sq.lt { background-color: transparent;
-  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); }
-.pt-sq.dk { background-color: transparent;
-  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); }
-.pt-sq.last { background-image: linear-gradient(rgba(245,197,24,0.42), rgba(245,197,24,0.42)); }
-.pt-sq.sel { box-shadow: inset 0 0 0 3px #6bffb8; }
-/* coordinates — the quiet mark of a real board (files on the bottom rank, ranks on the
-   left file; the JS adds them per-orientation). Painted in the opposite wood tone. */
-.pt-co { position: absolute; font: 700 clamp(7px, 1.7vw, 10px)/1 'Share Tech Mono', monospace;
-  opacity: 0.66; pointer-events: none; user-select: none; }
-.pt-co-f { right: 3px; bottom: 2px; }
-.pt-co-r { left: 3px; top: 2px; }
-.pt-sq.lt .pt-co { color: var(--chess-dk); }
-.pt-sq.dk .pt-co { color: var(--chess-lt); }
-/* legal-move dots — the SAME dot whether the square is empty or holds a piece you can
-   take (Nate 2026-07-16); it floats above the piece so captures read as options too */
-.pt-sq.hint::after { content: ''; position: absolute; inset: 0; margin: auto; width: 34%; height: 34%;
-  border-radius: 50%; background: rgba(38,25,10,0.30); box-shadow: 0 0 0 2px rgba(107,255,184,0.9);
-  z-index: 2; pointer-events: none; }
-/* the pieces — the shared DRAWN set now (2026-07-24, Nate: the Gauntlet's board/pieces on
-   Park Tables). Each is a <canvas class="pt-pc"> filling its square; PJCCPieces.draw paints the
-   canon livery (bold outline + grounded shadow) in JS — see paintPieces() at the top of the
-   script. The drawing already insets the piece to ~81%, so it sits centered with air around it.
-   The coordinate marks and the legal-move dot stack ABOVE it (later in the DOM / z-index:2).
-   pointer-events:none so a tap always reaches the .pt-sq button beneath. */
-.pt-pc { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-/* the last-move arrow, drawn over everything; clicks pass through */
-.pt-arrow { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
-.pt-say { margin: 10px 0 0; color: #ffd36b; font-size: 0.92rem; }
-/* THE ARENA (2026-07-17 Nate: "the notation should be to the right of the game" —
-   it used to sit centered BELOW the board). Board column LEFT, scoresheet RIGHT;
-   wraps to stacked on a phone so nothing squeezes. */
-.pt-arena { display: flex; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
-.pt-boardwrap { flex: 1 1 340px; min-width: 0; max-width: 420px; }
-/* the SCORESHEET (2026-07-16 Nate: "vertically side-by-side"): one move pair per
-   line — number · White's move · Black's move — scrolling inside its own box once
-   the game runs long. Three grid children per pair (see moveRows).
-   In the arena it stands to the RIGHT of the board and rises to match its height. */
-.pt-moves { margin: 40px 0 0; color: #b9c0cb; font-size: 0.85rem; line-height: 1.8;
-  display: grid; grid-template-columns: auto 1fr 1fr; column-gap: 14px; align-items: baseline;
-  flex: 0 1 210px; align-self: stretch; align-content: start;
-  max-height: 420px; overflow-y: auto; padding: 4px 10px;
-  border: 1px solid rgba(255,255,255,0.10); border-radius: 8px;
-  user-select: text; -webkit-user-select: text; }
-/* phone: notation drops back under the board, full width */
-@media (max-width: 560px){
-  .pt-moves { margin: 12px 0 0; flex-basis: 100%; align-self: auto; max-height: 200px; }
-}
-.pt-moves i { color: #79818e; font-style: normal; text-align: right; }
-.pt-moves .pjcc-sub { grid-column: 1 / -1; text-align: center; }
-/* ── THE MATERIAL CHIP — who's up, and by how much ────────────────────────────────
-   ⚑ REPAINTED 2026-08-04 (Nate: "make the +x material a different color than green, make it
-   more prominent and visible").
-
-   GREEN WAS THE WRONG COLOR FOR IT, and not only because it was quiet. Mint #6bffb8 is this
-   site's "go" — it is the legal-move dot on every board, the selected-square ring, and the
-   cleared pip on the Gauntlet door. Using it here made "you are up a rook" look like a
-   control you could press, and it competed with the actual affordances on the board two
-   inches away. It is AMBER now: the color the site already uses for a fact worth noticing
-   (the last-move squares, the clocks) rather than for an action.
-
-   PROMINENT MEANS THREE THINGS, all of them measured against a chip that was 0.78rem of
-   mint on a 55%-alpha panel:
-     · it is FILLED, not outlined — a solid amber pill instead of a tinted box, so it holds
-       its own against the wood behind it;
-     · it is bigger and heavier — 0.86rem at 800 weight, and the padding grew with it;
-     · it is the only warm thing on the nameplate row, so the eye lands on it first.
-   Contrast measured on the fill: #1c1206 on #ffb43a is 9.8:1 — well past AA, which matters
-   because this is small numeric text that changes mid-game and must never be squinted at.
-
-   A soft outer glow ties it to the gold last-move marks without adding a fourth color. */
-.pt-mat { font-style: normal; font-family: 'Share Tech Mono', monospace; font-size: 0.86rem;
-  font-weight: 800; letter-spacing: 0.02em;
-  color: #1c1206; background: linear-gradient(180deg, #ffc457, #f5a623);
-  border: 1px solid #ffd98a;
-  border-radius: 999px; padding: 2px 9px; vertical-align: 1px;
-  box-shadow: 0 0 10px rgba(245,166,35,0.45); }
-/* What each side took (12-17): a kind's pieces close together, the next kind a step on, as Checker Town's table steps them */
-/* ⚠ middle, NOT A BASELINE: its pieces' letters are 0px, so its baseline is its top and it hung a line below the name */
-.pt-taken { --chess-men: url(/assets/images/pieces/small.webp); display: inline-flex; vertical-align: middle; margin-left: 2px; }
-.pt-taken .cm { display: block; flex: none; width: 24px; height: 24px; font-style: normal; }
-.pt-taken .cm + .cm { margin-left: -17px; }
-.pt-taken .cm.pt-tk-next { margin-left: -10px; }
-.pt-tools { margin-top: 8px; max-width: 420px; }
-.pt-emotes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.pt-emote { background: rgba(255,255,255,0.05); border: 1px solid var(--edge-soft); color: #cfd5dd;
-  border-radius: 999px; padding: 7px 12px; font-family: inherit; font-size: 0.78rem; cursor: pointer; }
-.pt-emote:hover { border-color: #F5C518; color: #F5C518; }
-.pt-resign { font-size: 0.8rem; }
-/* ── THE STARS (2026-08-18) ────────────────────────────────────────
-   A faint outline star is always drawn; a filled one sits exactly on top of it inside a box
-   the tier clips. Three shapes out of one path and two elements.
-
-   ⭐ NO SVG IDS. `clipPath`/`mask` would each need an id unique across the page, and the
-   bench draws sixteen of these at once plus two more on the side sheet — eighteen chances
-   to collide, in a room that also hosts the review's and the analysis board's own SVG. A
-   `clip-path: inset()` on the plain wrapper is one line, cannot collide, and clips the
-   filled copy at the same box the outline occupies.
-   ⚠ THE OUTLINE IS NEVER CLIPPED. It is the empty slot — the shape of what is missing is
-   the only reason a half star reads as half rather than as a smaller star. */
-.pt-star { position: relative; display: inline-block; width: 1em; height: 1em;
-  vertical-align: -0.12em; flex: none; }
-.pt-star svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.pt-star > svg path { fill: none; stroke: rgba(20,16,10,0.34); stroke-width: 1.4;
-  stroke-linejoin: round; }
-.pt-star-f { position: absolute; inset: 0; display: block; }
-.pt-star--half    .pt-star-f { clip-path: inset(0 50% 0 0); }
-.pt-star--quarter .pt-star-f { clip-path: inset(50% 0 0 50%); }
-.pt-star--none    .pt-star-f { display: none; }
-/* ⛑⛑ WHITE AND BLACK, ON ONE STONE CHIP — 2026-08-19, retuned 2026-08-20.
-
-   Nate, 08-19: *"the stars for beating the bots should be white and black. We'll have to
-   pick a new background color to make sure they show, so go for it."*
-   Nate, 08-20: *"the walnut/maple plaque is a good thought but it's too busy. They don't
-   look like outlines — you can hardly tell the difference between a filled-in star and one
-   that's not. The stars need to be a bit bigger, as well."*
-
-   THREE VERSIONS, AND EACH ONE FAILED FOR THE SAME REASON IN A NEW PLACE — a fill needs a
-   ground that is not the same lightness as itself:
-     1. 08-18  black star painted PURPLE, because black on a charcoal card is a hole.
-     2. 08-19a one CREAM plaque. The black star was perfect and the won WHITE star became
-               indistinguishable from the empty slot: a white fill on a light ground IS an
-               outline, so "beaten with White" and "never beaten" differed by a stroke width.
-     3. 08-19b two WOODS — white on walnut, black on maple. Correct, and too much: two
-               colors, a seam, and at 0.92em the shapes were mush.
-
-   ⭐⭐ THE ANSWER IS A MID TONE, AND IT IS ARITHMETIC RATHER THAN TASTE. White needs a
-   ground dark enough and black needs one light enough, so the ground has to sit between
-   them — and there is a band where BOTH clear the 3.0 a graphic needs. Solved across seven
-   candidates for the value where neither state is favored:
-       #a49c8e   white 2.72  black 7.15   ← white already failing
-       #8f887c   white 3.51  black 5.54
-       #7d786e   white 4.39  black 4.43   ← shipped, the balance point
-       #67635b   white 5.98  black 3.25   ← black going the other way
-   One chip, one value, for all nine seats: the cards each wear their own aura now, and a
-   ground that had to work against nine tints would be nine contrast problems instead of one.
-
-   ⭐ AND THE THREE STATES ARE NOW THREE DIFFERENT THINGS, not three weights of the same
-   thing. Empty is HOLLOW — no fill at all, the chip showing through a dark outline. Won is
-   SOLID. That is the distinction he could not see, and it could not exist while both states
-   were "a star-shaped outline with something pale inside it".
-   ⚠ 0.92em → 1.4em. Rendered at 1.25 / 1.4 / 1.55: the badge costs 2px, 5px and 5px of card
-   height respectively and none of them wraps a row, so the ceiling was legibility rather
-   than layout — 1.55 starts to rival the NAME for weight, which is backwards on a card
-   whose job is to say who is sitting there. [[pick-visual-values-from-a-render]] */
-.pt-star--w .pt-star-f path { fill: #ffffff; stroke: #1b160f;
-  stroke-width: 1.3; stroke-linejoin: round; }
-.pt-star--b .pt-star-f path { fill: #0e0c12; stroke: #f6f2ea;
-  stroke-width: 1.3; stroke-linejoin: round; }
-/* the empty slot: hollow, so it can never be mistaken for a fill */
-.pt-star > svg path { fill: none; stroke: rgba(18, 15, 10, 0.80); stroke-width: 1.7; }
-
-/* ⭐ THE CHIP BELONGS TO THE STAR, NOT TO THE BENCH CARD. A star shows up in TWO places in
-   this room now — the pair on a bench card, and the lone one on the `.pt-earned` receipt
-   that names what the game in progress is worth — and a black star needs its ground in both
-   of them. Listing them by hand is how the third one ships invisible, so the default is "a
-   star carries its chip" and the PAIR is the exception that shares one.
-   ⛑ IT WAS THREE PLACES UNTIL 2026-08-20. The side picker printed a star after "White" and
-   "Black"; the picker is a strip under the bench now and carries no stars, because the bench
-   cards behind it already show the pair for every seat at once. */
-.pt-star { background: #7d786e; border-radius: 5px; padding: 2px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.32); }
-/* the pair on a bench card, riding after the name — one chip under both */
-.pt-stars { display: inline-flex; gap: 3px; margin-left: 8px; font-size: 1.4em;
-  vertical-align: -0.27em; background: #7d786e; border-radius: 6px; padding: 2px 5px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.32); }
-.pt-stars .pt-star { background: none; border-radius: 0; padding: 0; box-shadow: none; }
-
-/* ══ THE BENCH STRIP (2026-08-20) ══════════════════════════════════════════════════════
-   The side picker, moved out of its own screen and under the bench — the chess.com shape,
-   asked for by name. Why this rather than stripes inside each card is argued over
-   botSitDown(); the short version is that a third of a 133px card cut into three is a 16px
-   target, and it prints over the seat's name and its aura.
-
-   ⚠⚠ 44px IS A FLOOR, NOT A LOOK. `min-height` on the button rather than padding, so a
-   button whose label wraps to two lines on a narrow phone GROWS past 44 instead of being
-   held at it. [[tap-targets-and-audit-numbers]]
-   ⚠ `min-width: 0` ON THE FLEX ITEMS. Without it a flex child refuses to shrink below its
-   content, three buttons plus a label overflow the 292px the bench actually gets on his
-   phone, and the page slides sideways — this room's oldest bug. [[mobile-window-slide]]
-   ⚠ THE LABEL IS ITS OWN ROW, deliberately. Inline it eats the width the buttons need at
-   390px, and it is a caption, not a control. */
-.pt-bench-set { margin: 16px auto 2px; text-align: left; }
-.pt-ctrl { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
-.pt-ctrl-l { font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; letter-spacing: 0.14em;
-  text-transform: uppercase; color: #8b93a1; font-style: normal; }
-/* ⛑ WRAPS SINCE 2026-09-02, when the clock row went from four rows to six. `1 1 0` with
-   nowrap divided a 360px phone into six 52px buttons and "Bullet 2+1" became two letters. */
-.pt-ctrl-g { display: flex; flex-wrap: wrap; gap: 6px; }
-.pt-ctrl-b { flex: 1 1 92px; min-width: 0; min-height: 44px; display: flex; align-items: center;
-  justify-content: center; gap: 6px; padding: 6px 8px; background: var(--surface-2);
-  border: 1px solid var(--edge-soft); border-radius: var(--r-sm); color: #dfe4ea;
-  font-family: inherit; font-size: 0.86rem; line-height: 1.2; cursor: pointer; }
-.pt-ctrl-b:hover { border-color: #F5C518; }
-/* `.on` is a MEMORY of what you picked last, not a default deciding for you */
-.pt-ctrl-b.on { border-color: #F5C518; color: #F5C518; background: rgba(245,197,24,0.10); }
-.pt-ctrl-ico { font-size: 1.05em; line-height: 1; }
-/* the numbers under a control's name — "Blitz" is a word people read differently, "5+0"
-   is not. Stacked rather than inline so four buttons still fit a 292px phone bench. */
-.pt-ctrl-b { flex-direction: column; gap: 1px; }
-.pt-ctrl-sub { font-family: 'Share Tech Mono', monospace; font-size: 0.66rem;
-  letter-spacing: 0.06em; color: #8b93a1; }
-.pt-ctrl-b.on .pt-ctrl-sub { color: #d8b53f; }
-@media (max-width: 400px) { .pt-ctrl-b { font-size: 0.8rem; } .pt-ctrl-ico { display: none; } }
-
-/* ══ THE CLOCK ON A NAMEPLATE (2026-08-20) ═════════════════════════════════════════════
-   ⚠ AN INLINE PILL, NOT A LAYOUT CHANGE. `.pt-plate` is a plain line of text that the
-   material chip already rides on; turning it into a flex row to push a clock right would
-   re-lay the name, the rating and the chip on every board in this room to move one number.
-   It sits after the chip and is legible where it is.
-   ⭐ TABULAR FIGURES so the digits do not shuffle sideways every tenth of a second — a
-   clock that jitters is a clock you cannot read at the moment you most need to. */
-.pt-clock { font-style: normal; font-family: 'Share Tech Mono', monospace; font-size: 0.82rem;
-  font-variant-numeric: tabular-nums; letter-spacing: 0.04em; margin-left: 8px;
-  padding: 2px 8px; border-radius: 999px; color: #b9c0cb;
-  background: rgba(255,255,255,0.05); border: 1px solid var(--edge-soft); }
-/* whose move it is, said by the clock as well as by the board */
-.pt-clock.run { color: #f2f5f8; border-color: rgba(245,197,24,0.45); }
-/* ⚠ UNDER TWENTY SECONDS IS A STATE, NOT AN ANIMATION. It has to read at a glance on a
-   phone in daylight, and it has to survive prefers-reduced-motion — so it is color and
-   weight, which nothing can turn off. #ff8f7a on this charcoal is 6.4:1. */
-.pt-clock.low { color: #ff8f7a; border-color: rgba(255,143,122,0.5);
-  background: rgba(255,143,122,0.10); }
-/* switched off — a dash, quiet, and plainly not a number that stopped working */
-.pt-clock.off { color: #79818e; border-style: dashed; background: none; }
-/* the in-game toggle. `.on` is the state, not a hover — same read as the bench strip. */
-.pt-clockbtn.on { border-color: rgba(245,197,24,0.55); color: #F5C518; }
-
-/* ── THE ANALYSIS BOARD, MID-GAME (2026-08-18) ────────────────────────────────────────
-   His brief: *"like chess.com where the background changes slightly so you know you are in
-   analysis mode"*. SLIGHTLY is the operative word and the reason none of this is loud --
-   the wood cools toward slate and the surround takes a thin blue wash, so the room is
-   plainly a different room while the position stays exactly as readable as it was.
-   ⚠ RETINT THE TOKENS, NOT THE SQUARES. `--chess-lt/dk/frame` are the canon variables
-   every board on the site draws from, so overriding the three of them here re-skins the
-   squares, their grain, the coordinate letters (which are painted in the OPPOSITE wood) and
-   the frame in one place. Restyling `.pt-sq` directly would have left the coordinates
-   reading in walnut on slate. [[chess-visual-canon]] */
-.pt-in-lab .pt-board { --chess-lt: #d3dae6; --chess-dk: #7d8ba6; --chess-frame: #38445c;
-  --chess-cast: grayscale(0.85) sepia(0.55) hue-rotate(178deg) saturate(0.9) brightness(1.38); }
-/* ⚠⚠ THE WASH MUST NOT COST THE BOARD A PIXEL, and the first version did. Padding and a
-   border on this wrapper are INSIDE its width (border-box), so entering analysis shrank the
-   board 700→682 on a desktop and 390→364 on a phone — measured, not guessed. A board that
-   changes size when you toggle a mode re-lays every piece under the thumb that just tapped,
-   which reads as a glitch rather than a mode. `box-shadow` paints the same halo and takes
-   NO layout space, so the position is pixel-identical either side of the button.
-   [[measure-the-real-page]] */
-.pt-in-lab .pt-boardwrap { background: rgba(125,155,205,0.09); border-radius: 12px;
-  box-shadow: 0 0 0 11px rgba(125,155,205,0.09), 0 0 0 12px rgba(140,175,225,0.22); }
-.pt-lab-bar { display: flex; gap: 8px; align-items: baseline; margin: 8px 0 2px;
-  padding: 9px 13px; border-radius: 10px; font-size: 0.86rem; line-height: 1.55;
-  color: #cfe0f5; background: rgba(125,155,205,0.13);
-  border: 1px solid rgba(140,175,225,0.30); }
-.pt-state--lab { color: #9fc0e6; }
-
-/* ── WHAT THE GAME IS WORTH ────────────────────────────────────────
-   Shown the moment either aid is used and for the rest of the game, so the price is
-   readable BEFORE it is paid. Quiet: it is a receipt, not a warning. */
-.pt-earned { display: flex; align-items: center; gap: 7px; margin: 6px 0 8px;
-  font-size: 0.84rem; color: #b9c0cb; }
-.pt-earned .pt-star { font-size: 1.15rem; }
-.pt-earned--live { color: #9aa3b0; }
-/* the moment it is actually won reads warmer than the running price does */
-.pt-earned--won { color: #e4d7ad; font-size: 0.92rem; }
-.pt-earned--won .pt-star { font-size: 1.45rem; }
-
-/* ⚠ A DISABLED CONTROL HAS TO LOOK SHUT. `.pjcc-btn-ghost` carries no disabled treatment
-   anywhere on the site, so all three of the ones in this row — Undo and Reset with nothing
-   to undo, and the takeback before there is a pair to lift — rendered indistinguishable
-   from live buttons. Caught by looking at the render, not by a selector. Scoped to this row
-   rather than to `.pjcc-btn-ghost` site-wide, which is a change with a much longer blast
-   radius than this feature earns.
-   A used-up control STAYS PUT rather than vanishing: a button that disappears takes the
-   explanation of why with it, and the row would reflow under a thumb mid-game. */
-.pt-tools button:disabled { opacity: 0.42; cursor: not-allowed; }
-.pt-tools button:disabled:hover { border-color: var(--edge-soft); }
-/* four controls can ride this row now (review - analysis - rematch - other side), so it
-   wraps with air instead of stacking flush */
-.pt-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.pt-tools .pt-emotes { flex-basis: 100%; margin-bottom: 2px; }
-
-@media (pointer: coarse) { .pt-emote { padding: 11px 14px; } .pt-pill { padding: 11px 15px; } }
-</style>

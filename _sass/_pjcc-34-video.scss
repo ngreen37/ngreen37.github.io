@@ -4,6 +4,11 @@
  * the first, and green means a game to play.
  * ========================================================================== */
 
+/* ⚠ 12-29: /watch/'s shelves arrive after the list does, and used to shove the footer. Until then they hold a height just
+   under the one they draw (747–1128px to 600 wide, 626–808 above), so nothing under them is on screen to move. */
+[data-video-shelves]:empty { min-height: 740px; }
+@media (min-width: 601px) { [data-video-shelves]:empty { min-height: min(800px, calc(250px + 59vw)); } }
+
 /* the shelf: 4.4 posters wide (1.75 on a phone: 2.35 was 95px each in /wc/'s nested cards), the peek says it scrolls */
 .vid-rail { position: relative; min-width: 0; }
 .vid-shelf { list-style: none; margin: 0; padding: 6px 2px 14px; display: grid; grid-auto-flow: column;

@@ -8,89 +8,6 @@ body_class: theme-hall
 ---
 
 
-<!-- ===== THE BROADCAST — standings as a live sports feed (the commentators' channel) ===== -->
-<div class="lbtv">
-  <div class="lbtv-topbar">
-    <span class="lbtv-live"><i></i>LIVE</span>
-    <span class="lbtv-net">CHESS CITY NETWORK</span>
-    <span class="lbtv-show">PLAYER STANDINGS</span>
-  </div>
-
-  <p class="lb-intro lbtv-sub">Standings across the McPuppy Studios games. <strong>Overall</strong> ranks every player by total credits earned everywhere; each channel shows the best runs in that game. <span id="lb-signin-hint">Sign in on any game page to claim your spot.</span></p>
-  <script>
-  // The sign-in nudge only shows while signed out; signed in, it greets you instead.
-  (function () {
-    function upd() {
-      var el = document.getElementById('lb-signin-hint');
-      if (!el || !window.PJCC || !PJCC.enabled) return;
-      var prof = PJCC.getProfile && PJCC.getProfile();
-      if (PJCC.currentUser && PJCC.currentUser()) {
-        el.innerHTML = prof && prof.codename
-          ? 'Signed in as <strong>' + String(prof.codename).replace(/[&<>"]/g, '') + '</strong> — your runs count.'
-          : 'Signed in — your runs count.';
-      } else {
-        el.textContent = 'Sign in on any game page to claim your spot.';
-      }
-    }
-    function arm() { if (window.PJCC && PJCC.ready) { PJCC.onChange(upd); PJCC.ready.then(upd); } else { setTimeout(arm, 300); } }
-    arm();
-  })();
-  </script>
-
-
-  <div class="lb-tabs" id="lb-tabs"></div>
-  <div class="lbtv-screen">
-    <div id="lb-body"><p class="lb-empty">Tuning in…</p></div>
-  </div>
-  {%- comment -%} THE PIP LEGEND (2026-08-12, Nate: "what is this green dot? There is a
-       question mark that appears when you hover over it, but the question mark doesn't
-       tell me anything"). The pip's tooltip says more now, but a tooltip is the wrong
-       instrument here twice over: it does not render AT ALL on iOS, and this is the one
-       page where you meet pips you did not earn, so the answer has to be readable without
-       pointing at anything. Built from PJCC.CLEARANCE rather than typed out, so the ladder
-       and its legend can never disagree. {%- endcomment -%}
-  <div class="lb-legend" id="lb-legend" hidden></div>
-  {%- comment -%} 2026-07-28 (Nate): "Add an Altar link to the Leaderboard page and the Profile
-       page (the two main places where users can view their credits)." This page is where a
-       player sees the number; the altar is the only place it means anything. One quiet line —
-       the Gambit is a ritual room, not a promo.
-
-       ORDER SWAPPED 2026-07-28 evening (Nate: "switch the positions of the Booth Quotes and
-       The Gambit"). The altar now sits directly under the standings and the booth signs off
-       at the very bottom, which is the right way round: the door you might actually walk
-       through belongs next to the number that opens it, and color commentary belongs after
-       the game, not between the score and the exit. {%- endcomment -%}
-  <a class="lb-altar" href="{{ '/the-gambit/' | relative_url }}">
-    <span class="lb-altar-glyph" aria-hidden="true">&#9823;</span>
-    <span class="lb-altar-txt"><b>The Gambit</b><small>Lay credits on the altar — the board sometimes gives back more</small></span>
-    <span class="lb-altar-arw" aria-hidden="true">&rarr;</span>
-  </a>
-
-  <div class="lbtv-ticker" aria-hidden="true">
-    <span class="lbtv-booth">◆ FROM THE BOOTH</span>
-    <span class="lbtv-quote" id="lbtv-quote">"Every credit counts, folks."</span>
-  </div>
-</div>
-
-<script>
-// The booth speaks one line at a time now (Nate 2026-07-15) — a slow cross-fade through the
-// pool instead of a marquee of all of them strung together. Reduced-motion holds the first line.
-(function () {
-  var el = document.getElementById('lbtv-quote'); if (!el) return;
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var quotes = ['"Every credit counts, folks."', '"A NEW challenger on the board!"', '"The tower does not climb itself."'];
-  var i = 0;
-  // 4200ms → 16800ms, 2026-07-28 (Nate: "slow down the turnover on the Booth Quotes. Way down
-  // — like 4x"). At 4.2s a line changed while you were still reading the one before it, which
-  // makes a ticker feel like a slot machine. The cross-fade itself stays at 420ms; it's the
-  // DWELL that was wrong, not the transition.
-  setInterval(function () {
-    el.style.opacity = '0';
-    setTimeout(function () { i = (i + 1) % quotes.length; el.textContent = quotes[i]; el.style.opacity = '1'; }, 420);
-  }, 16800);
-})();
-</script>
-
 <style>
 /* ===== broadcast chrome =====
    ⚑ DE-PURPLED 2026-08-11 (Nate). The page wears `theme-hall` now (front matter above), so
@@ -147,6 +64,11 @@ body_class: theme-hall
   box-shadow:inset 0 0 44px rgba(0,0,0,0.4), 0 0 26px -16px var(--tv-gold); overflow:hidden; }
 .lbtv-screen::after { content:''; position:absolute; inset:0; pointer-events:none; border-radius:var(--r-md);
   background:repeating-linear-gradient(0deg, rgba(255,255,255,0.022) 0 1px, transparent 1px 3px); }
+/* ⚠ 12-29: the screen holds the height of the board it is about to show (Overall, three players
+   today) while it reads "Tuning in…": the rows used to land late and push everything under them. */
+.lbtv-screen:has(.lb-tuning) { min-height:290px; }
+@media (min-width:430px) { .lbtv-screen:has(.lb-tuning) { min-height:199px; } }
+@media (min-width:768px) { .lbtv-screen:has(.lb-tuning) { min-height:235px; } }
 
 /* the booth — one line at a time, cross-fading (was a marquee of all lines at once) */
 .lbtv-ticker { margin-top:10px; border:1px solid #3a3f47; border-radius:8px;
@@ -178,6 +100,92 @@ body_class: theme-hall
 .lb-legend-rungs li { display:flex; align-items:baseline; gap:6px; font-size:0.76rem; color:#b9c0cb; white-space:nowrap; }
 .lb-legend-note { margin:0; font-size:0.74rem; line-height:1.5; color:#8b93a1; }
 </style>
+
+<!-- ===== THE BROADCAST — standings as a live sports feed (the commentators' channel) ===== -->
+<div class="lbtv">
+  <div class="lbtv-topbar">
+    <span class="lbtv-live"><i></i>LIVE</span>
+    <span class="lbtv-net">CHESS CITY NETWORK</span>
+    <span class="lbtv-show">PLAYER STANDINGS</span>
+  </div>
+
+  <p class="lb-intro lbtv-sub">Standings across the McPuppy Studios games. <strong>Overall</strong> ranks every player by total credits earned everywhere; each channel shows the best runs in that game. <span id="lb-signin-hint">Sign in on any game page to claim your spot.</span></p>
+  <script>
+  // The sign-in nudge only shows while signed out; signed in, it greets you instead.
+  (function () {
+    function upd() {
+      var el = document.getElementById('lb-signin-hint');
+      if (!el || !window.PJCC || !PJCC.enabled) return;
+      var prof = PJCC.getProfile && PJCC.getProfile();
+      if (PJCC.currentUser && PJCC.currentUser()) {
+        el.innerHTML = prof && prof.codename
+          ? 'Signed in as <strong>' + String(prof.codename).replace(/[&<>"]/g, '') + '</strong> — your runs count.'
+          : 'Signed in — your runs count.';
+      } else {
+        el.textContent = 'Sign in on any game page to claim your spot.';
+      }
+    }
+    function arm() { if (window.PJCC && PJCC.ready) { PJCC.onChange(upd); PJCC.ready.then(upd); } else { setTimeout(arm, 300); } }
+    arm();
+  })();
+  </script>
+
+
+  {%- comment -%} ⚠ 12-29: THE TABS SHIP IN THE PAGE, as pjcc-leaderboard.js's buildTabs() draws them
+       (its BOARDS list is the source; test:shift holds the two equal). Built late, they pushed the
+       whole board 40px down on a desktop and 194px on a phone. {%- endcomment -%}
+  <div class="lb-tabs" id="lb-tabs"><button class="lb-tab active">Overall</button><button class="lb-tab">PJCC Rating</button><button class="lb-tab">Fork in the Road</button><button class="lb-tab">Notation Blitz</button><button class="lb-tab">Siege on Chess City</button></div>
+  <div class="lbtv-screen">
+    <div id="lb-body"><p class="lb-empty lb-tuning">Tuning in…</p></div>
+  </div>
+  {%- comment -%} THE PIP LEGEND (2026-08-12, Nate: "what is this green dot? There is a
+       question mark that appears when you hover over it, but the question mark doesn't
+       tell me anything"). The pip's tooltip says more now, but a tooltip is the wrong
+       instrument here twice over: it does not render AT ALL on iOS, and this is the one
+       page where you meet pips you did not earn, so the answer has to be readable without
+       pointing at anything. Built from PJCC.CLEARANCE rather than typed out, so the ladder
+       and its legend can never disagree. {%- endcomment -%}
+  <div class="lb-legend" id="lb-legend" hidden></div>
+  {%- comment -%} 2026-07-28 (Nate): "Add an Altar link to the Leaderboard page and the Profile
+       page (the two main places where users can view their credits)." This page is where a
+       player sees the number; the altar is the only place it means anything. One quiet line —
+       the Gambit is a ritual room, not a promo.
+
+       ORDER SWAPPED 2026-07-28 evening (Nate: "switch the positions of the Booth Quotes and
+       The Gambit"). The altar now sits directly under the standings and the booth signs off
+       at the very bottom, which is the right way round: the door you might actually walk
+       through belongs next to the number that opens it, and color commentary belongs after
+       the game, not between the score and the exit. {%- endcomment -%}
+  <a class="lb-altar" href="{{ '/the-gambit/' | relative_url }}">
+    <span class="lb-altar-glyph" aria-hidden="true">&#9823;</span>
+    <span class="lb-altar-txt"><b>The Gambit</b><small>Lay credits on the altar — the board sometimes gives back more</small></span>
+    <span class="lb-altar-arw" aria-hidden="true">&rarr;</span>
+  </a>
+
+  <div class="lbtv-ticker" aria-hidden="true">
+    <span class="lbtv-booth">◆ FROM THE BOOTH</span>
+    <span class="lbtv-quote" id="lbtv-quote">"Every credit counts, folks."</span>
+  </div>
+</div>
+
+<script>
+// The booth speaks one line at a time now (Nate 2026-07-15) — a slow cross-fade through the
+// pool instead of a marquee of all of them strung together. Reduced-motion holds the first line.
+(function () {
+  var el = document.getElementById('lbtv-quote'); if (!el) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var quotes = ['"Every credit counts, folks."', '"A NEW challenger on the board!"', '"The tower does not climb itself."'];
+  var i = 0;
+  // 4200ms → 16800ms, 2026-07-28 (Nate: "slow down the turnover on the Booth Quotes. Way down
+  // — like 4x"). At 4.2s a line changed while you were still reading the one before it, which
+  // makes a ticker feel like a slot machine. The cross-fade itself stays at 420ms; it's the
+  // DWELL that was wrong, not the transition.
+  setInterval(function () {
+    el.style.opacity = '0';
+    setTimeout(function () { i = (i + 1) % quotes.length; el.textContent = quotes[i]; el.style.opacity = '1'; }, 420);
+  }, 16800);
+})();
+</script>
 
 <script src="{{ '/assets/js/pjcc-config.js' | relative_url }}"></script>
 <script src="{{ '/assets/js/pjcc-profile.js' | relative_url }}"></script>

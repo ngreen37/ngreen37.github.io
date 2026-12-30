@@ -353,7 +353,7 @@ sitemap: false
 //    The Wall via _data/fanart.yml. Reuses the site's PJCC_CONFIG + supabase SDK. ──
 (function () {
   var CFG = window.PJCC_CONFIG;
-  var SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  var SDK_URL = '/assets/vendor/supabase/supabase-2.121.0.js';
   var BUCKET = 'fan-submissions';
   var card = document.getElementById('fan-card');
   var img = document.getElementById('fa-img');

@@ -21,6 +21,121 @@ sitemap: false
      when the studio models the Blender set, the swap-in point is here — same lesson, real
      renders — on the road to the Godot build and the show. {% endcomment %}
 
+<style>
+/* ⛑ THE ACADEMY THEME MOVED OUT 2026-08-31 — it is `_sass/_pjcc-30-academy.scss` now
+   (Nate: "keeping it uniform"). It was copied here, in academy.md and in
+   academy-bootcamp.md, byte for byte. ⚠ THE PARTIAL MUST STAY LAST IN
+   assets/css/style.scss: `body.theme-academy .page-title` ties `html.sky-* .page-title`
+   on specificity, so only source order keeps the banner — moved above 20-town-sky it is
+   lost in every phase. What stays below is this page's own FURNITURE, reading the theme. */
+
+.bc-crumb { font-size: 0.8rem; color: #8fae94; margin: 0 0 4px; }
+.bc-crumb a { color: #b9d0bd; text-decoration: none; }
+.bc-crumb a:hover { color: #ffb347; }
+
+/* own_title: the sky banner sits under the crumb; undo the card-top geometry the shared rule assumes */
+.page-body > .page-title { margin: 10px -44px 18px; border-radius: 0; }
+@media (max-width: 700px) { .page-body > .page-title { margin: 8px -20px 14px; } }
+
+/* ⛑ THE COACH CARD MOVED OUT 2026-09-02 — `.ac-coach*` in _sass/_pjcc-30-academy.scss.
+   Milo needed the same card for Lesson 2, and five declarations copied onto a second
+   page is what that partial exists to prevent. Only the FLASH is still local: it is this
+   page's drill feedback, not something a teacher's card does. */
+.bc-flash { animation: bcFlash 0.5s ease; }
+@keyframes bcFlash { 0% { color: #ffb347; } 100% { color: #eee9d8; } }
+
+/* the six drills */
+.bc-picker { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 14px; }
+.bc-chip { display: inline-flex; align-items: center; gap: 7px; background: rgba(23,42,30,0.7);
+  border: 1px solid #2c4636; border-radius: 999px; padding: 6px 13px; cursor: pointer;
+  color: #b9d0bd; font-family: inherit; font-size: 0.86rem; transition: border-color 0.15s, background 0.15s, color 0.15s; }
+.bc-chip-g { font-size: 1.15rem; line-height: 1; }
+.bc-chip:hover { border-color: #e08a3c; color: #f2eddd; }
+.bc-chip.cur { background: rgba(224,138,60,0.16); border-color: #e08a3c; color: #fff; }
+.bc-chip.got .bc-chip-n { color: #8fe3a2; }
+.bc-chip-ok { color: #8fe3a2; font-weight: 800; }
+
+/* the board */
+.bc-stage { max-width: 460px; margin: 0 auto; }
+/* BOARD/PIECE UPGRADE ported from Park Tables 2026-07-18 (Nate: "same board
+   everywhere… upgrade the pieces"): recessed DEPTH (inset shadows) so it sits like a
+   real board, a soft top-left key-light over the grain, and carved pieces (thinner
+   crisper outline + a grounding shadow). Same canon woods/livery — just lit. */
+.bc-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+  aspect-ratio: 1; width: 100%; container-type: inline-size;
+  border: 3px solid var(--chess-frame, #5c351c); border-radius: 8px; overflow: hidden;
+  box-shadow: 0 18px 36px -14px rgba(0,0,0,.72), inset 0 3px 9px rgba(255,255,255,.06),
+    inset 0 -12px 22px rgba(0,0,0,.32);
+  touch-action: manipulation; }
+.bc-sq { position: relative; display: flex; align-items: center; justify-content: center; }
+/* the woods + grain + piece liveries come from THE CHESS CANON
+   (_pjcc-22-chess-canon.scss) — the Academy board and the Park Tables board are
+   the same board (Nate 2026-07-16: "always uniform"). The key-light gradient sits
+   OVER the grain (same as .pt-sq). */
+.bc-sq.lt { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); }
+.bc-sq.dk { background-color: transparent;
+  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); }
+/* the pieces — the shared DRAWN set, one <canvas> per square painted by PJCCPieces.draw in
+   the canon livery. The renderer insets the piece to ~81% itself, so it sits centered with
+   air around it. Identical to .pt-pc and .ot-pc; the .w/.b classes stay because the landing
+   animation and the fallback both read them. */
+.bc-pc { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  pointer-events: none; z-index: 1; }
+.bc-pc.land { animation: bcLand 0.28s ease; }
+@keyframes bcLand { 0% { transform: translateY(-16%) scale(1.16); } 100% { transform: none; } }
+.bc-sq.from::before { content: ''; position: absolute; inset: 0; background: rgba(224,138,60,0.18); z-index: 0; }
+.bc-sq.go { cursor: pointer; }
+.bc-sq.go::after { content: ''; width: 26%; height: 26%; border-radius: 50%;
+  background: rgba(30,54,38,0.55); box-shadow: 0 0 0 2px rgba(224,138,60,0.8); }
+.bc-sq.go:hover::after, .bc-sq.go:focus::after { background: rgba(224,138,60,0.85); }
+/* a square you can CAPTURE on gets the same dot as any other legal square (Nate
+   2026-07-16: "those should ALSO have dots") — floated above the piece — plus the
+   ring that marks the contact */
+.bc-sq.cap { cursor: pointer; box-shadow: inset 0 0 0 4px rgba(224,138,60,0.85); }
+.bc-sq.cap::after { content: ''; position: absolute; inset: 0; margin: auto; width: 26%; height: 26%;
+  border-radius: 50%; background: rgba(30,54,38,0.55); box-shadow: 0 0 0 2px rgba(224,138,60,0.8);
+  z-index: 2; pointer-events: none; }
+.bc-sq.cap:hover::after, .bc-sq.cap:focus::after { background: rgba(224,138,60,0.85); }
+.bc-sq:focus { outline: 2px solid #e08a3c; outline-offset: -2px; }
+.bc-rank, .bc-file { position: absolute; font-size: 9px; font-style: normal; font-family: 'Share Tech Mono', monospace; color: rgba(40,20,10,0.5); }
+.bc-sq.dk .bc-rank, .bc-sq.dk .bc-file { color: rgba(255,255,255,0.5); }
+.bc-rank { top: 2px; left: 3px; }
+.bc-file { bottom: 1px; right: 3px; }
+
+.bc-under { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; gap: 10px; }
+.bc-moves { font-size: 0.8rem; color: #8fae94; font-family: 'Share Tech Mono', monospace; }
+.bc-reset { background: transparent; border: 1px solid #3b5a45; color: #b9d0bd; border-radius: 999px;
+  padding: 6px 12px; font-size: 0.78rem; cursor: pointer; font-family: inherit; }
+.bc-reset:hover { border-color: #e08a3c; color: #ffb347; }
+
+/* the roll call of what you've drilled */
+.bc-prog { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 18px auto 0; max-width: 460px; justify-content: center; }
+.bc-pip { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: rgba(10,20,14,0.65); border: 1px solid #2c4636; color: #5d7a63; font-size: 14px; }
+.bc-pip.got { background: #8fe3a2; border-color: #8fe3a2; color: #0a2a1c; }
+.bc-pip-label { margin-left: 6px; font-size: 0.78rem; color: #b9d0bd; font-family: 'Share Tech Mono', monospace; font-weight: 700; }
+
+/* graduation — the ember lit at the end of the drill */
+.bc-grad { margin: 22px auto 0; max-width: 520px; text-align: center;
+  background: linear-gradient(135deg, #33200c, #4c3010); border: 1px solid rgba(224,138,60,0.6);
+  border-radius: var(--r-md, 12px); padding: 20px 18px; box-shadow: 0 0 34px rgba(224,138,60,0.16); }
+.bc-grad-ico { font-size: 38px; }
+.bc-grad-h { color: #ffb347; margin: 6px 0 8px; font-size: 1.3rem; }
+.bc-grad-p { color: #f0e6cf; font-size: 0.94rem; line-height: 1.6; margin: 0 0 14px; }
+.bc-grad-cta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.bc-btn { text-decoration: none; border-radius: 999px; padding: 9px 16px; font-weight: 700; font-size: 0.86rem;
+  border: 1px solid #b07a3c; color: #e8c89a; }
+.bc-btn:hover { border-color: #ffb347; color: #fff; }
+.bc-btn--go { background: #e08a3c; color: #140e06; border-color: #e08a3c; }
+.bc-btn--go:hover { background: #f09b4d; color: #140e06; }
+.bc-rise { animation: bcRise 0.5s ease; }
+@keyframes bcRise { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: none; } }
+
+@media (pointer: coarse) { .bc-reset { padding: 10px 14px; } .bc-chip { padding: 9px 14px; } }
+@media (prefers-reduced-motion: reduce) { .bc-flash, .bc-pc.land, .bc-rise { animation: none; } }
+</style>
+
 <p class="bc-crumb"><a href="{{ '/academy/' | relative_url }}">← The Academy</a> &middot; Lesson 1</p>
 
 <h1 class="page-title">Auston's Bootcamp Basics</h1>
@@ -278,118 +393,3 @@ sitemap: false
   selectPiece(PIECES[0], true);
 })();
 </script>
-
-<style>
-/* ⛑ THE ACADEMY THEME MOVED OUT 2026-08-31 — it is `_sass/_pjcc-30-academy.scss` now
-   (Nate: "keeping it uniform"). It was copied here, in academy.md and in
-   academy-bootcamp.md, byte for byte. ⚠ THE PARTIAL MUST STAY LAST IN
-   assets/css/style.scss: `body.theme-academy .page-title` ties `html.sky-* .page-title`
-   on specificity, so only source order keeps the banner — moved above 20-town-sky it is
-   lost in every phase. What stays below is this page's own FURNITURE, reading the theme. */
-
-.bc-crumb { font-size: 0.8rem; color: #8fae94; margin: 0 0 4px; }
-.bc-crumb a { color: #b9d0bd; text-decoration: none; }
-.bc-crumb a:hover { color: #ffb347; }
-
-/* own_title: the sky banner sits under the crumb; undo the card-top geometry the shared rule assumes */
-.page-body > .page-title { margin: 10px -44px 18px; border-radius: 0; }
-@media (max-width: 700px) { .page-body > .page-title { margin: 8px -20px 14px; } }
-
-/* ⛑ THE COACH CARD MOVED OUT 2026-09-02 — `.ac-coach*` in _sass/_pjcc-30-academy.scss.
-   Milo needed the same card for Lesson 2, and five declarations copied onto a second
-   page is what that partial exists to prevent. Only the FLASH is still local: it is this
-   page's drill feedback, not something a teacher's card does. */
-.bc-flash { animation: bcFlash 0.5s ease; }
-@keyframes bcFlash { 0% { color: #ffb347; } 100% { color: #eee9d8; } }
-
-/* the six drills */
-.bc-picker { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 14px; }
-.bc-chip { display: inline-flex; align-items: center; gap: 7px; background: rgba(23,42,30,0.7);
-  border: 1px solid #2c4636; border-radius: 999px; padding: 6px 13px; cursor: pointer;
-  color: #b9d0bd; font-family: inherit; font-size: 0.86rem; transition: border-color 0.15s, background 0.15s, color 0.15s; }
-.bc-chip-g { font-size: 1.15rem; line-height: 1; }
-.bc-chip:hover { border-color: #e08a3c; color: #f2eddd; }
-.bc-chip.cur { background: rgba(224,138,60,0.16); border-color: #e08a3c; color: #fff; }
-.bc-chip.got .bc-chip-n { color: #8fe3a2; }
-.bc-chip-ok { color: #8fe3a2; font-weight: 800; }
-
-/* the board */
-.bc-stage { max-width: 460px; margin: 0 auto; }
-/* BOARD/PIECE UPGRADE ported from Park Tables 2026-07-18 (Nate: "same board
-   everywhere… upgrade the pieces"): recessed DEPTH (inset shadows) so it sits like a
-   real board, a soft top-left key-light over the grain, and carved pieces (thinner
-   crisper outline + a grounding shadow). Same canon woods/livery — just lit. */
-.bc-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
-  aspect-ratio: 1; width: 100%; container-type: inline-size;
-  border: 3px solid var(--chess-frame, #5c351c); border-radius: 8px; overflow: hidden;
-  box-shadow: 0 18px 36px -14px rgba(0,0,0,.72), inset 0 3px 9px rgba(255,255,255,.06),
-    inset 0 -12px 22px rgba(0,0,0,.32);
-  touch-action: manipulation; }
-.bc-sq { position: relative; display: flex; align-items: center; justify-content: center; }
-/* the woods + grain + piece liveries come from THE CHESS CANON
-   (_pjcc-22-chess-canon.scss) — the Academy board and the Park Tables board are
-   the same board (Nate 2026-07-16: "always uniform"). The key-light gradient sits
-   OVER the grain (same as .pt-sq). */
-.bc-sq.lt { background-color: transparent;
-  background-image: linear-gradient(152deg, rgba(255,252,240,0.14), rgba(0,0,0,0.04) 62%); }
-.bc-sq.dk { background-color: transparent;
-  background-image: linear-gradient(152deg, rgba(255,240,214,0.10), rgba(0,0,0,0.10) 62%); }
-/* the pieces — the shared DRAWN set, one <canvas> per square painted by PJCCPieces.draw in
-   the canon livery. The renderer insets the piece to ~81% itself, so it sits centered with
-   air around it. Identical to .pt-pc and .ot-pc; the .w/.b classes stay because the landing
-   animation and the fallback both read them. */
-.bc-pc { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
-  pointer-events: none; z-index: 1; }
-.bc-pc.land { animation: bcLand 0.28s ease; }
-@keyframes bcLand { 0% { transform: translateY(-16%) scale(1.16); } 100% { transform: none; } }
-.bc-sq.from::before { content: ''; position: absolute; inset: 0; background: rgba(224,138,60,0.18); z-index: 0; }
-.bc-sq.go { cursor: pointer; }
-.bc-sq.go::after { content: ''; width: 26%; height: 26%; border-radius: 50%;
-  background: rgba(30,54,38,0.55); box-shadow: 0 0 0 2px rgba(224,138,60,0.8); }
-.bc-sq.go:hover::after, .bc-sq.go:focus::after { background: rgba(224,138,60,0.85); }
-/* a square you can CAPTURE on gets the same dot as any other legal square (Nate
-   2026-07-16: "those should ALSO have dots") — floated above the piece — plus the
-   ring that marks the contact */
-.bc-sq.cap { cursor: pointer; box-shadow: inset 0 0 0 4px rgba(224,138,60,0.85); }
-.bc-sq.cap::after { content: ''; position: absolute; inset: 0; margin: auto; width: 26%; height: 26%;
-  border-radius: 50%; background: rgba(30,54,38,0.55); box-shadow: 0 0 0 2px rgba(224,138,60,0.8);
-  z-index: 2; pointer-events: none; }
-.bc-sq.cap:hover::after, .bc-sq.cap:focus::after { background: rgba(224,138,60,0.85); }
-.bc-sq:focus { outline: 2px solid #e08a3c; outline-offset: -2px; }
-.bc-rank, .bc-file { position: absolute; font-size: 9px; font-style: normal; font-family: 'Share Tech Mono', monospace; color: rgba(40,20,10,0.5); }
-.bc-sq.dk .bc-rank, .bc-sq.dk .bc-file { color: rgba(255,255,255,0.5); }
-.bc-rank { top: 2px; left: 3px; }
-.bc-file { bottom: 1px; right: 3px; }
-
-.bc-under { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; gap: 10px; }
-.bc-moves { font-size: 0.8rem; color: #8fae94; font-family: 'Share Tech Mono', monospace; }
-.bc-reset { background: transparent; border: 1px solid #3b5a45; color: #b9d0bd; border-radius: 999px;
-  padding: 6px 12px; font-size: 0.78rem; cursor: pointer; font-family: inherit; }
-.bc-reset:hover { border-color: #e08a3c; color: #ffb347; }
-
-/* the roll call of what you've drilled */
-.bc-prog { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 18px auto 0; max-width: 460px; justify-content: center; }
-.bc-pip { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
-  background: rgba(10,20,14,0.65); border: 1px solid #2c4636; color: #5d7a63; font-size: 14px; }
-.bc-pip.got { background: #8fe3a2; border-color: #8fe3a2; color: #0a2a1c; }
-.bc-pip-label { margin-left: 6px; font-size: 0.78rem; color: #b9d0bd; font-family: 'Share Tech Mono', monospace; font-weight: 700; }
-
-/* graduation — the ember lit at the end of the drill */
-.bc-grad { margin: 22px auto 0; max-width: 520px; text-align: center;
-  background: linear-gradient(135deg, #33200c, #4c3010); border: 1px solid rgba(224,138,60,0.6);
-  border-radius: var(--r-md, 12px); padding: 20px 18px; box-shadow: 0 0 34px rgba(224,138,60,0.16); }
-.bc-grad-ico { font-size: 38px; }
-.bc-grad-h { color: #ffb347; margin: 6px 0 8px; font-size: 1.3rem; }
-.bc-grad-p { color: #f0e6cf; font-size: 0.94rem; line-height: 1.6; margin: 0 0 14px; }
-.bc-grad-cta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.bc-btn { text-decoration: none; border-radius: 999px; padding: 9px 16px; font-weight: 700; font-size: 0.86rem;
-  border: 1px solid #b07a3c; color: #e8c89a; }
-.bc-btn:hover { border-color: #ffb347; color: #fff; }
-.bc-btn--go { background: #e08a3c; color: #140e06; border-color: #e08a3c; }
-.bc-btn--go:hover { background: #f09b4d; color: #140e06; }
-.bc-rise { animation: bcRise 0.5s ease; }
-@keyframes bcRise { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: none; } }
-
-@media (pointer: coarse) { .bc-reset { padding: 10px 14px; } .bc-chip { padding: 9px 14px; } }
-@media (prefers-reduced-motion: reduce) { .bc-flash, .bc-pc.land, .bc-rise { animation: none; } }
-</style>

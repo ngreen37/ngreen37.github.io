@@ -1,0 +1,2 @@
+# Vendored supabase-js: keep the bytes exact; tests/served.check.js hashes them.
+*.js -text

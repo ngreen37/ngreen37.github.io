@@ -43,7 +43,7 @@ layout: default
                 data-label="{{ v.label }}"
                 data-notes="{{ v.notes | default: '' }}">
           <div class="evo-chess-border">
-            <img src="{{ v.image | relative_url }}" alt="{{ v.label }}" loading="lazy">
+            <img src="{{ v.image | relative_url }}" alt="{{ v.label }}" loading="lazy" width="{{ v.width }}" height="{{ v.height }}">
           </div>
           <p class="evo-item-label">{{ v.label }}</p>
         </button>

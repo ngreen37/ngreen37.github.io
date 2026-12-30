@@ -233,10 +233,12 @@ check('the sheet is a real dialog and closes on Escape',
   /role="dialog" aria-modal="true"/.test(GIFT) && /e\.key === 'Escape'/.test(GIFT));
 check('a double-tap cannot send twice — the row locks on the first press',
   /x\.disabled = true;/.test(GIFT), 'this one costs money');
-check('the page loads the gift module BEFORE the board that asks about it',
-  PAGE.indexOf('pjcc-gift.js') > -1 &&
-  PAGE.indexOf('pjcc-gift.js') < PAGE.indexOf('pjcc-leaderboard.js'),
-  'both are defer, which runs in document order');
+{
+  const tag = (f) => PAGE.search(new RegExp('<script src="[^"]*' + f.replace('.', '\\.') + '[^"]*"'));   // a comment may name either file
+  check('the page loads the gift module BEFORE the board that asks about it',
+    tag('pjcc-gift.js') > -1 && tag('pjcc-gift.js') < tag('pjcc-leaderboard.js'),
+    'both are defer, which runs in document order');
+}
 check('the balance is taken from the SERVER reply, never recomputed locally',
   /profile\.credits = out\.balance;/.test(PROFILE),
   'never compute a number you were just told');

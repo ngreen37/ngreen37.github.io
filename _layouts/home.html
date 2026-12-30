@@ -78,7 +78,12 @@ layout: default
 .world-ticker-wrap { flex-direction: column; align-items: stretch; margin: -20px -28px 26px; border-top: none; }
 .ticker-badge { align-self: flex-start; padding: 5px 16px 5px 18px; gap: 8px; }
 .ticker-badge-name { font-size: 10px; }
-.ticker-outer { padding: 8px 0 10px; }
+/* ⚠ stretch, never the shared `align-self: center`: in this COLUMN it centered the reel's box sideways, as wide as the
+   reel (48,000px), so every late headline shoved the line left by half its width and the edge fades sat off screen. */
+.ticker-outer { padding: 8px 0 10px; align-self: stretch; }
+/* ⚠ the reel shows once its setup has run (the day's lines go in FRONT, then the loop's clone): drawn before it, the
+   front lines shoved the headline you had started reading sideways. js-reveal = the script will run. */
+html.js-reveal .ticker-track:not(.is-set) { visibility: hidden; }
 
 
 /* ── #5 phones: compact hero — the top band declutters: the eyebrow plate and the
@@ -150,198 +155,6 @@ layout: default
 .page-content:has(.home-flow) { padding-bottom: 6px; }   
 </style>
 
-{% comment %} ── 1. HERO ─────────────────────────────────────────── {% endcomment %}
-<section class="home-hero">
-  {% comment %} #16 — the sky, played UP: sun/moon + stars + a hero gradient per phase.
-         ⚠ Everything here is STATIC paint (no per-frame cost); the only motion is two
-         2px stars twinkling at night. {% endcomment %}
-  {% comment %} ⚠⚠ THE HERO PAINTS NO SKY OF ITS OWN — it is TRANSPARENT, and the ONE shared
-         town sky (_pjcc-20-town-sky.scss: gradient + arcing sun/moon + stars + clouds) shows
-         straight through it. Giving the hero its own sun/stars/gradient again is the two-sun
-         problem. The hero keeps only its foreground: the title and the board. {% endcomment %}
-  {% comment %} ⚠ The rain is NOT the hero's own — town weather falls on every page
-         (pjcc-weather.js → .town-weather-overlay), so a hero copy would double up. {% endcomment %}
-  {% comment %} The eyebrow is a DOOR — it leads to the studio. It is the only place the
-         studio is credited up here; the tagline that also said "McPuppy Studios" is gone,
-         so this must not be doubled. {% endcomment %}
-  <a class="hero-eyebrow" href="{{ '/projects/' | relative_url }}">McPuppy Studios Presents</a>
-  <div class="hero-board" aria-hidden="true"></div>
-
-  {% comment %} ── THE TWO TOWNS, IN THEIR OWN PIECES ──────────────────────────
-         The board under the title is shared ground with a different game at each end.
-         Checker Town's draughts lie FLAT — discs taking the board's foreshortening, so they
-         read as ellipses. Chess City's pieces STAND — upright glyphs with a cast shadow.
-         That contrast is the point: one town plays a game you look down on, the other plays
-         a game that looks back at you.
-         ⚠ The chess pieces take the CHESS CANON tokens (_sass/_pjcc-22-chess-canon.scss),
-         never their own, so "white" and P&JCC's purple "black" match every real board on
-         the site. Restyling is a token edit.
-         ⚠ FILLED GLYPHS ONLY (♟♜♞) — the outline forms (♙♖♘) will not take a fill.
-         Everything here is static paint inside an aria-hidden layer. {% endcomment %}
-  {% comment %} Each town is a HUDDLE, not a scatter: within a town the pieces stand a
-         piece-width apart and the front row overlaps the back, and both towns sit in off the
-         rim toward each other, so the board reads as a stand-off with a gap in the middle
-         rather than texture at both edges.
-         The cast is white Queen, black King, white Bishop — the King is tallest and centered,
-         the two whites flank it, one back and one front. "Black" is the canon purple
-         (--piece-b-fill), same as every board on the site. {% endcomment %}
-  <div class="hero-pieces" aria-hidden="true">
-    <span class="hp hp-ck hp-ck--r" style="--x:29%;  --b:24px; --w:17px; --o:0.34"></span>
-    <span class="hp hp-ck hp-ck--b" style="--x:32.5%;--b:16px; --w:22px; --o:0.44"></span>
-    <span class="hp hp-ck hp-ck--r" style="--x:35.5%;--b:5px;  --w:27px; --o:0.52"></span>
-    {%- comment -%} ⚠ The bottom black checker needs clear air on both sides AND a rank of
-             squares underneath it — tucked lower it sits on the board's very front lip and reads
-             as falling off. {%- endcomment -%}
-    <span class="hp hp-ck hp-ck--b" style="--x:26%;  --b:7px;  --w:29px; --o:0.5"></span>
-    {%- comment -%} --w is a HEIGHT for these (the art shares a 60x130 viewBox), and the
-         ceiling is not taste, it is the world line: measured on the live hero, the tallest
-         piece clears the bottom of CHECKER TOWN -> CHESS CITY by 9px at these sizes and
-         COLLIDES at the next step up. So the pieces grew by dropping --b as much as they
-         gained in height — bigger against the bigger squares, same headroom. {%- endcomment -%}
-    {%- comment -%} ⚠ --o is tied to the CHECKERS' range, not chosen alone: they sit at
-             0.34–0.52, so this must stay just above the top of that range — the pieces breathe
-             the checkers' air, and a full 0.5 turns ivory to slate.
-             ⚠ The black KING fights transparency: more of it fades him into a night sky, so he
-             gets a white keyline instead (.hp-cs--b below). {%- endcomment -%}
-    <span class="hp hp-cs hp-cs--w" style="--x:64%;  --b:16px; --w:34px; --o:0.55">{% include chess-piece.html piece='bishop' side='w' %}</span>
-    <span class="hp hp-cs hp-cs--b" style="--x:69.5%;--b:5px;  --w:50px; --o:0.55">{% include chess-piece.html piece='king'   side='b' %}</span>
-    <span class="hp hp-cs hp-cs--w" style="--x:75%;  --b:2px;  --w:42px; --o:0.55">{% include chess-piece.html piece='queen'  side='w' %}</span>
-  </div>
-  {% comment %} ⚠ NO <br> IN THE TITLE. A hard break is tuned to one size; at poster size
-         it lands mid-phrase and the title reads "Princess and the / Journey / to Chess City".
-         `text-wrap:balance` in the stylesheet lets the browser pick even lines at whatever
-         size the clamp gives it — the only thing that works from a 360px phone to a 2560px
-         display. {% endcomment %}
-  {% comment %} FUN FLAIR — each WORD is its own .ht-w span so it can carry a gentle tilt,
-         and the ✦ are decorative twinkles. aria-label carries the clean title so a screen
-         reader hears it once, not the spans and sparkles.
-         ⚠ The data-w attributes are DORMANT on purpose: they fed a per-word glint that is
-         retired, and they stay so the glint is a one-edit restore. Styles: .ht-w / .ht-spark
-         / @keyframes htTwinkle below. {% endcomment %}
-  <h1 class="hero-title" aria-label="Princess and the Journey to Chess City">
-    {%- comment -%} ⚡ THE FAULTY BULB — the "i" in Princess twitches ever so slightly, like a
-             lit sign with a bad bulb.
-             ⚠⚠ IT DIMS; IT DOES NOT DROP OUT, AND THAT DISTINCTION IS LOAD-BEARING. The other
-             flickering "i" on this page — in "an animated series in the mak*i*ng" below — is the
-             ONLY door to /classified/, and that one goes to `opacity: 0`, vanishing completely.
-             If this one vanished too the site would have two identical disappearing i's and the
-             secret would read as a site-wide tic rather than a signal. A bulb that browns out
-             and comes back is a different event from a bulb that is gone.
-             ⚠ Nothing here dips below 0.42; a letter that goes to 0 is the other i's job.
-             ⚠ `<i>` for the letter, with font-style: inherit — the shortest tag that can carry
-             the class, and without the reset it renders italic inside a display title. Same
-             trick, same reason, as .tg-x-glyph. {%- endcomment -%}
-    <span class="ht-w" data-w="Princess">Pr<i class="ht-bulb">i</i>ncess</span>
-    <span class="ht-w" data-w="and">and</span>
-    <span class="ht-w" data-w="the">the</span>
-    <span class="ht-w" data-w="Journey">Journey</span>
-    <span class="ht-w" data-w="to">to</span>
-    <span class="ht-w" data-w="Chess">Chess</span>
-    <span class="ht-w" data-w="City">City</span>
-    <i class="ht-spark ht-spark--1" aria-hidden="true">&#10022;</i>
-    <i class="ht-spark ht-spark--2" aria-hidden="true">&#10022;</i>
-    <i class="ht-spark ht-spark--3" aria-hidden="true">&#10022;</i>
-    <i class="ht-spark ht-spark--4" aria-hidden="true">&#10022;</i>
-  </h1>
-
-  {%- comment -%} The lede LEADS with the show — the animated series, the destination — and
-         puts the arcade second, matching this page's job.
-         ⚠ It also hosts the flickering-"i" DAY door to /classified/ (the ✦ star in town-sky is
-         the night door). The visible egg is aria-hidden; an .sr-only "i" beside it keeps
-         "making" whole for screen readers. Flicker CSS = `.hero-lede .tg-x*` in the style
-         block below, reusing @keyframes tgx-radio. {%- endcomment -%}
-  <p class="hero-lede" data-hb>An animated series in the mak<a class="tg-x" href="{{ '/classified/' | relative_url }}" tabindex="-1" aria-hidden="true"><i class="tg-x-glyph">i</i></a><i class="sr-only">i</i>ng — and a free chess arcade set in its world.</p>
-
-  {%- comment -%} ⚠ The studio tagline cycle is gone from this page, but the .studio-tagline
-         / .tagline-* CSS STAYS in _pjcc-04-flair.scss — the retired splash layout still
-         references it. {%- endcomment -%}
-
-
-  {% comment %} ⚠ The hero's sigil bloom is gone (markup, CSS and JS), but the
-         .studio-drift-sigil / .pjcc-sigil / .sg-* styles STAY in _pjcc-02-studio.scss for
-         the retired splash layout. {% endcomment %}
-</section>
-
-{% comment %} ── THE WORLD — the reason the P&JCC drawer link exists. Its job is the WORLD,
-     not the games (Play, Gauntlet and Academy each have their own link), so the landing
-     leads with big doors into it — Characters · Locations — right under the hero. {% endcomment %}
-<section class="home-world" aria-labelledby="h-world" data-reveal>
-  <h2 id="h-world" class="sr-only">Explore the World</h2>
-  <style>
-  /* ⚠ RHYTHM, TYPE, RADIUS and MOTION read the design tokens (_pjcc-01-core.scss):
-       spacing → --space-*, corner → --r-lg, name/sub type → --step-0/--step--1, hover →
-       --dur-fast/--ease-out. Only the BRAND look stays literal — the purple gradient, the
-       gold edge, the icon's gold glow, the tuned lift/hover shadows — because color and
-       signature glow are identity; geometry is not. */
-  .home-world { max-width:820px; margin:var(--space-6) auto var(--space-2); padding:0 var(--space-4); }
-  /* ⚑⚑ TWO DOORS, CENTERED, AT THE WIDTH THREE WOULD HAVE BEEN (2026-08-19). Fan Art came
-     out, and two cards left in a three-column grid is a hole on the right rather than a
-     centered pair — the same shape the front-door bench threw the same day.
-     ⭐ THE WIDTH IS DERIVED, NOT TYPED. `calc((100% - 2 * gap) / 3)` is literally "one third
-     of the old three-up row", so the cards stay the 252px they are today and go on matching
-     it if the 820px band ever changes. Rendered against the live page before choosing:
-     `repeat(2, 1fr)` blows each card out to 386px and the icon/name/sub stack floats in a
-     box half again too wide for it. Nate asked to RE-CENTER, and this changes nothing else.
-     ⚠ The 560px rule below still wins on document order and drops it to one column on a
-     phone; `justify-content` is harmless there because a single 1fr track leaves no free
-     space to distribute. Verified at 390. */
-  .home-world-grid { display:grid; grid-template-columns:repeat(2, calc((100% - 2 * var(--space-4)) / 3));
-    justify-content:center; gap:var(--space-4); }
-  .hw-door { display:flex; flex-direction:column; align-items:center; gap:var(--space-2); text-align:center;
-    text-decoration:none; padding:var(--space-5) var(--space-4); border-radius:var(--r-lg);
-    background:linear-gradient(180deg, rgba(40,24,80,.6), rgba(18,10,40,.7));
-    border:1px solid rgba(150,65,255,.4); box-shadow:0 10px 30px -14px rgba(0,0,0,.7);
-    transition:transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
-  .hw-door:hover, .hw-door:focus-visible { transform:translateY(-4px); text-decoration:none;
-    border-color:#F5C518; box-shadow:0 16px 40px -14px rgba(245,197,24,.35); }
-  .hw-ico { font-size:2.2rem; line-height:1; color:#F5C518;
-    filter:drop-shadow(0 0 10px rgba(245,197,24,.5)); }
-  .hw-name { font-family:'Poppins',sans-serif; font-weight:800; font-size:var(--step-0); color:#fff; letter-spacing:.01em; }
-  .hw-sub { font-size:var(--step--1); color:#c6b8ec; }
-  @media (max-width:560px){ .home-world-grid { grid-template-columns:1fr; } }
-  @media (prefers-reduced-motion: reduce){ .hw-door { transition:none; } }
-  </style>
-  <div class="home-world-grid">
-    <a class="hw-door" href="{{ '/characters/' | relative_url }}">
-      <span class="hw-ico" aria-hidden="true">&#9822;</span>
-      <span class="hw-name">Characters</span>
-      <span class="hw-sub">Meet the Cast</span>
-    </a>
-    <a class="hw-door" href="{{ '/locations/' | relative_url }}">
-      <span class="hw-ico" aria-hidden="true">&#9978;</span>
-      <span class="hw-name">Locations</span>
-      <span class="hw-sub">Wander the world</span>
-    </a>
-    {% comment %} ⚠ TWO DOORS, AND THE GRID'S COLUMN COUNT IS TIED TO THAT. Fan Art was the
-             third until it came out; the grid was re-columned with the cut rather than left at
-             three, because two cards in a three-column grid is a hole, not a centered pair.
-             Adding a door back means this block plus one number in the grid rule. {% endcomment %}
-  </div>
-</section>
-
-{%- comment -%} The games CTA is one quiet nudge, not a door — this page's job is the
-     WORLD, and the drawer already carries four games links (Play Now, Gauntlet, Puzzles,
-     Games).
-     ⚠ The Gauntlet progress script below STILL RUNS — it sets window.__gauntletProg for the
-     ticker. Its door-dressing half no-ops here because #gauntlet-door is not on this page
-     (it guards on the missing element). That script is /assets/js/pjcc-gauntlet-door.js,
-     shared with the front door and the games hall. {%- endcomment -%}
-<section class="home-play-nudge" aria-labelledby="h-play" data-reveal>
-  <h2 id="h-play" class="sr-only">Play Chess</h2>
-  <a class="home-play-btn" href="{{ '/games/' | relative_url }}">
-    <span class="hpb-ico" aria-hidden="true">&#9819;</span>
-    <span class="hpb-txt"><b>Play the Games</b><small>The Gauntlet, Park Tables &amp; the arcade</small></span>
-    <span class="hpb-arrow" aria-hidden="true">&rarr;</span>
-  </a>
-</section>
-
-{% comment %} ── THE STUDIO IS AWAKE lives on /projects/, not here ─────────────────
-     ⭐ It is a STUDIO signal and this is the world's page. The band answers one question —
-     is anybody still building this — and /pjcc/ is itself hidden behind the eggs, so a
-     proof-of-life almost nobody can reach proves nothing. /projects/ is in the drawer and
-     is where somebody wondering actually lands. Its CSS went with it.
-     ⚠ /pjcc/ HAS NO BLOG LINK OF ITS OWN, AND THAT IS DELIBERATE — the drawer carries Blog
-     on every page; this page's job is the world, not the build log. {% endcomment %}
 <style>
 /* ── #8 film title card: plate top-left, title in the lower third, horizon below ── */
 /* Poster-first: more sky above, the title low and large over the horizon. The
@@ -669,6 +482,226 @@ html.reduce-flourish .ht-spark { animation:none; opacity:.9; }
 .puri-veil.is-on { opacity:1; }
 </style>
 
+<style>
+.char-row-tools { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-4); margin-top: var(--space-2); }  /* margin 8 = --space-2, exact */
+.home-shuffle { display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(80,30,180,0.2); color: #b9a8e6; border: 1px solid rgba(150,65,255,0.4);
+  border-radius: 999px; height: 26px; padding: 0 var(--space-3); cursor: pointer; font-size: 13px; line-height: 1;  /* 12px = --space-3 exact; 999px pill + 26px height stay literal */
+  transition: border-color .15s, color .15s; }
+.home-shuffle span { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.home-shuffle:hover { border-color: #F5C518; color: #F5C518; }
+.char-row.just-shuffled .char-chip { animation: chipIn .42s ease both; }
+@keyframes chipIn { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+
+
+/* ⚠ The footer chess-glyph band is hidden on EVERY normal page — floating on the sky it
+   read as splotches, and in the black footer as "transparent jellybeans".
+   ⚠ The actual jellybeans turned out to be `.flair-weathering`, blurred splats that
+   pjcc-flair.js appended to the bottom of the footer RIGHT ON TOP of this band, which is
+   very likely why the band kept getting blamed. Those are gone, so nothing stands in the
+   way of bringing the ribbon back if it is ever wanted.
+   Chess City still re-enables its own for the awake-rook egg.
+   Restore: `body:has(.home-flow) .footer-ribbon-wrap { display: flex; }` */
+/* ⚠ ONE orb, PERIOD. The hero paints no sun of its own — it is transparent onto the
+   shared town sky — so the town orb is the one sun and it SHOWS on the home page. There is
+   no second sun for it to collide with. */
+
+
+</style>
+
+{% comment %} ── 1. HERO ─────────────────────────────────────────── {% endcomment %}
+<section class="home-hero">
+  {% comment %} #16 — the sky, played UP: sun/moon + stars + a hero gradient per phase.
+         ⚠ Everything here is STATIC paint (no per-frame cost); the only motion is two
+         2px stars twinkling at night. {% endcomment %}
+  {% comment %} ⚠⚠ THE HERO PAINTS NO SKY OF ITS OWN — it is TRANSPARENT, and the ONE shared
+         town sky (_pjcc-20-town-sky.scss: gradient + arcing sun/moon + stars + clouds) shows
+         straight through it. Giving the hero its own sun/stars/gradient again is the two-sun
+         problem. The hero keeps only its foreground: the title and the board. {% endcomment %}
+  {% comment %} ⚠ The rain is NOT the hero's own — town weather falls on every page
+         (pjcc-weather.js → .town-weather-overlay), so a hero copy would double up. {% endcomment %}
+  {% comment %} The eyebrow is a DOOR — it leads to the studio. It is the only place the
+         studio is credited up here; the tagline that also said "McPuppy Studios" is gone,
+         so this must not be doubled. {% endcomment %}
+  <a class="hero-eyebrow" href="{{ '/projects/' | relative_url }}">McPuppy Studios Presents</a>
+  <div class="hero-board" aria-hidden="true"></div>
+
+  {% comment %} ── THE TWO TOWNS, IN THEIR OWN PIECES ──────────────────────────
+         The board under the title is shared ground with a different game at each end.
+         Checker Town's draughts lie FLAT — discs taking the board's foreshortening, so they
+         read as ellipses. Chess City's pieces STAND — upright glyphs with a cast shadow.
+         That contrast is the point: one town plays a game you look down on, the other plays
+         a game that looks back at you.
+         ⚠ The chess pieces take the CHESS CANON tokens (_sass/_pjcc-22-chess-canon.scss),
+         never their own, so "white" and P&JCC's purple "black" match every real board on
+         the site. Restyling is a token edit.
+         ⚠ FILLED GLYPHS ONLY (♟♜♞) — the outline forms (♙♖♘) will not take a fill.
+         Everything here is static paint inside an aria-hidden layer. {% endcomment %}
+  {% comment %} Each town is a HUDDLE, not a scatter: within a town the pieces stand a
+         piece-width apart and the front row overlaps the back, and both towns sit in off the
+         rim toward each other, so the board reads as a stand-off with a gap in the middle
+         rather than texture at both edges.
+         The cast is white Queen, black King, white Bishop — the King is tallest and centered,
+         the two whites flank it, one back and one front. "Black" is the canon purple
+         (--piece-b-fill), same as every board on the site. {% endcomment %}
+  <div class="hero-pieces" aria-hidden="true">
+    <span class="hp hp-ck hp-ck--r" style="--x:29%;  --b:24px; --w:17px; --o:0.34"></span>
+    <span class="hp hp-ck hp-ck--b" style="--x:32.5%;--b:16px; --w:22px; --o:0.44"></span>
+    <span class="hp hp-ck hp-ck--r" style="--x:35.5%;--b:5px;  --w:27px; --o:0.52"></span>
+    {%- comment -%} ⚠ The bottom black checker needs clear air on both sides AND a rank of
+             squares underneath it — tucked lower it sits on the board's very front lip and reads
+             as falling off. {%- endcomment -%}
+    <span class="hp hp-ck hp-ck--b" style="--x:26%;  --b:7px;  --w:29px; --o:0.5"></span>
+    {%- comment -%} --w is a HEIGHT for these (the art shares a 60x130 viewBox), and the
+         ceiling is not taste, it is the world line: measured on the live hero, the tallest
+         piece clears the bottom of CHECKER TOWN -> CHESS CITY by 9px at these sizes and
+         COLLIDES at the next step up. So the pieces grew by dropping --b as much as they
+         gained in height — bigger against the bigger squares, same headroom. {%- endcomment -%}
+    {%- comment -%} ⚠ --o is tied to the CHECKERS' range, not chosen alone: they sit at
+             0.34–0.52, so this must stay just above the top of that range — the pieces breathe
+             the checkers' air, and a full 0.5 turns ivory to slate.
+             ⚠ The black KING fights transparency: more of it fades him into a night sky, so he
+             gets a white keyline instead (.hp-cs--b below). {%- endcomment -%}
+    <span class="hp hp-cs hp-cs--w" style="--x:64%;  --b:16px; --w:34px; --o:0.55">{% include chess-piece.html piece='bishop' side='w' %}</span>
+    <span class="hp hp-cs hp-cs--b" style="--x:69.5%;--b:5px;  --w:50px; --o:0.55">{% include chess-piece.html piece='king'   side='b' %}</span>
+    <span class="hp hp-cs hp-cs--w" style="--x:75%;  --b:2px;  --w:42px; --o:0.55">{% include chess-piece.html piece='queen'  side='w' %}</span>
+  </div>
+  {% comment %} ⚠ NO <br> IN THE TITLE. A hard break is tuned to one size; at poster size
+         it lands mid-phrase and the title reads "Princess and the / Journey / to Chess City".
+         `text-wrap:balance` in the stylesheet lets the browser pick even lines at whatever
+         size the clamp gives it — the only thing that works from a 360px phone to a 2560px
+         display. {% endcomment %}
+  {% comment %} FUN FLAIR — each WORD is its own .ht-w span so it can carry a gentle tilt,
+         and the ✦ are decorative twinkles. aria-label carries the clean title so a screen
+         reader hears it once, not the spans and sparkles.
+         ⚠ The data-w attributes are DORMANT on purpose: they fed a per-word glint that is
+         retired, and they stay so the glint is a one-edit restore. Styles: .ht-w / .ht-spark
+         / @keyframes htTwinkle below. {% endcomment %}
+  <h1 class="hero-title" aria-label="Princess and the Journey to Chess City">
+    {%- comment -%} ⚡ THE FAULTY BULB — the "i" in Princess twitches ever so slightly, like a
+             lit sign with a bad bulb.
+             ⚠⚠ IT DIMS; IT DOES NOT DROP OUT, AND THAT DISTINCTION IS LOAD-BEARING. The other
+             flickering "i" on this page — in "an animated series in the mak*i*ng" below — is the
+             ONLY door to /classified/, and that one goes to `opacity: 0`, vanishing completely.
+             If this one vanished too the site would have two identical disappearing i's and the
+             secret would read as a site-wide tic rather than a signal. A bulb that browns out
+             and comes back is a different event from a bulb that is gone.
+             ⚠ Nothing here dips below 0.42; a letter that goes to 0 is the other i's job.
+             ⚠ `<i>` for the letter, with font-style: inherit — the shortest tag that can carry
+             the class, and without the reset it renders italic inside a display title. Same
+             trick, same reason, as .tg-x-glyph. {%- endcomment -%}
+    <span class="ht-w" data-w="Princess">Pr<i class="ht-bulb">i</i>ncess</span>
+    <span class="ht-w" data-w="and">and</span>
+    <span class="ht-w" data-w="the">the</span>
+    <span class="ht-w" data-w="Journey">Journey</span>
+    <span class="ht-w" data-w="to">to</span>
+    <span class="ht-w" data-w="Chess">Chess</span>
+    <span class="ht-w" data-w="City">City</span>
+    <i class="ht-spark ht-spark--1" aria-hidden="true">&#10022;</i>
+    <i class="ht-spark ht-spark--2" aria-hidden="true">&#10022;</i>
+    <i class="ht-spark ht-spark--3" aria-hidden="true">&#10022;</i>
+    <i class="ht-spark ht-spark--4" aria-hidden="true">&#10022;</i>
+  </h1>
+
+  {%- comment -%} The lede LEADS with the show — the animated series, the destination — and
+         puts the arcade second, matching this page's job.
+         ⚠ It also hosts the flickering-"i" DAY door to /classified/ (the ✦ star in town-sky is
+         the night door). The visible egg is aria-hidden; an .sr-only "i" beside it keeps
+         "making" whole for screen readers. Flicker CSS = `.hero-lede .tg-x*` in the style
+         block below, reusing @keyframes tgx-radio. {%- endcomment -%}
+  <p class="hero-lede" data-hb>An animated series in the mak<a class="tg-x" href="{{ '/classified/' | relative_url }}" tabindex="-1" aria-hidden="true"><i class="tg-x-glyph">i</i></a><i class="sr-only">i</i>ng — and a free chess arcade set in its world.</p>
+
+  {%- comment -%} ⚠ The studio tagline cycle is gone from this page, but the .studio-tagline
+         / .tagline-* CSS STAYS in _pjcc-04-flair.scss — the retired splash layout still
+         references it. {%- endcomment -%}
+
+
+  {% comment %} ⚠ The hero's sigil bloom is gone (markup, CSS and JS), but the
+         .studio-drift-sigil / .pjcc-sigil / .sg-* styles STAY in _pjcc-02-studio.scss for
+         the retired splash layout. {% endcomment %}
+</section>
+
+{% comment %} ── THE WORLD — the reason the P&JCC drawer link exists. Its job is the WORLD,
+     not the games (Play, Gauntlet and Academy each have their own link), so the landing
+     leads with big doors into it — Characters · Locations — right under the hero. {% endcomment %}
+<section class="home-world" aria-labelledby="h-world" data-reveal>
+  <h2 id="h-world" class="sr-only">Explore the World</h2>
+  <style>
+  /* ⚠ RHYTHM, TYPE, RADIUS and MOTION read the design tokens (_pjcc-01-core.scss):
+       spacing → --space-*, corner → --r-lg, name/sub type → --step-0/--step--1, hover →
+       --dur-fast/--ease-out. Only the BRAND look stays literal — the purple gradient, the
+       gold edge, the icon's gold glow, the tuned lift/hover shadows — because color and
+       signature glow are identity; geometry is not. */
+  .home-world { max-width:820px; margin:var(--space-6) auto var(--space-2); padding:0 var(--space-4); }
+  /* ⚑⚑ TWO DOORS, CENTERED, AT THE WIDTH THREE WOULD HAVE BEEN (2026-08-19). Fan Art came
+     out, and two cards left in a three-column grid is a hole on the right rather than a
+     centered pair — the same shape the front-door bench threw the same day.
+     ⭐ THE WIDTH IS DERIVED, NOT TYPED. `calc((100% - 2 * gap) / 3)` is literally "one third
+     of the old three-up row", so the cards stay the 252px they are today and go on matching
+     it if the 820px band ever changes. Rendered against the live page before choosing:
+     `repeat(2, 1fr)` blows each card out to 386px and the icon/name/sub stack floats in a
+     box half again too wide for it. Nate asked to RE-CENTER, and this changes nothing else.
+     ⚠ The 560px rule below still wins on document order and drops it to one column on a
+     phone; `justify-content` is harmless there because a single 1fr track leaves no free
+     space to distribute. Verified at 390. */
+  .home-world-grid { display:grid; grid-template-columns:repeat(2, calc((100% - 2 * var(--space-4)) / 3));
+    justify-content:center; gap:var(--space-4); }
+  .hw-door { display:flex; flex-direction:column; align-items:center; gap:var(--space-2); text-align:center;
+    text-decoration:none; padding:var(--space-5) var(--space-4); border-radius:var(--r-lg);
+    background:linear-gradient(180deg, rgba(40,24,80,.6), rgba(18,10,40,.7));
+    border:1px solid rgba(150,65,255,.4); box-shadow:0 10px 30px -14px rgba(0,0,0,.7);
+    transition:transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
+  .hw-door:hover, .hw-door:focus-visible { transform:translateY(-4px); text-decoration:none;
+    border-color:#F5C518; box-shadow:0 16px 40px -14px rgba(245,197,24,.35); }
+  .hw-ico { font-size:2.2rem; line-height:1; color:#F5C518;
+    filter:drop-shadow(0 0 10px rgba(245,197,24,.5)); }
+  .hw-name { font-family:'Poppins',sans-serif; font-weight:800; font-size:var(--step-0); color:#fff; letter-spacing:.01em; }
+  .hw-sub { font-size:var(--step--1); color:#c6b8ec; }
+  @media (max-width:560px){ .home-world-grid { grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion: reduce){ .hw-door { transition:none; } }
+  </style>
+  <div class="home-world-grid">
+    <a class="hw-door" href="{{ '/characters/' | relative_url }}">
+      <span class="hw-ico" aria-hidden="true">&#9822;</span>
+      <span class="hw-name">Characters</span>
+      <span class="hw-sub">Meet the Cast</span>
+    </a>
+    <a class="hw-door" href="{{ '/locations/' | relative_url }}">
+      <span class="hw-ico" aria-hidden="true">&#9978;</span>
+      <span class="hw-name">Locations</span>
+      <span class="hw-sub">Wander the world</span>
+    </a>
+    {% comment %} ⚠ TWO DOORS, AND THE GRID'S COLUMN COUNT IS TIED TO THAT. Fan Art was the
+             third until it came out; the grid was re-columned with the cut rather than left at
+             three, because two cards in a three-column grid is a hole, not a centered pair.
+             Adding a door back means this block plus one number in the grid rule. {% endcomment %}
+  </div>
+</section>
+
+{%- comment -%} The games CTA is one quiet nudge, not a door — this page's job is the
+     WORLD, and the drawer already carries four games links (Play Now, Gauntlet, Puzzles,
+     Games).
+     ⚠ The Gauntlet progress script below STILL RUNS — it sets window.__gauntletProg for the
+     ticker. Its door-dressing half no-ops here because #gauntlet-door is not on this page
+     (it guards on the missing element). That script is /assets/js/pjcc-gauntlet-door.js,
+     shared with the front door and the games hall. {%- endcomment -%}
+<section class="home-play-nudge" aria-labelledby="h-play" data-reveal>
+  <h2 id="h-play" class="sr-only">Play Chess</h2>
+  <a class="home-play-btn" href="{{ '/games/' | relative_url }}">
+    <span class="hpb-ico" aria-hidden="true">&#9819;</span>
+    <span class="hpb-txt"><b>Play the Games</b><small>The Gauntlet, Park Tables &amp; the arcade</small></span>
+    <span class="hpb-arrow" aria-hidden="true">&rarr;</span>
+  </a>
+</section>
+
+{% comment %} ── THE STUDIO IS AWAKE lives on /projects/, not here ─────────────────
+     ⭐ It is a STUDIO signal and this is the world's page. The band answers one question —
+     is anybody still building this — and /pjcc/ is itself hidden behind the eggs, so a
+     proof-of-life almost nobody can reach proves nothing. /projects/ is in the drawer and
+     is where somebody wondering actually lands. Its CSS went with it.
+     ⚠ /pjcc/ HAS NO BLOG LINK OF ITS OWN, AND THAT IS DELIBERATE — the drawer carries Blog
+     on every page; this page's job is the world, not the build log. {% endcomment %}
+
 
 {% comment %} Gauntlet progress (read-only): the ticker's BREAKING line and the desk's
      local facts both read `window.__gauntletProg`, which this publishes. The ladder itself
@@ -703,33 +736,6 @@ html.reduce-flourish .ht-spark { animation:none; opacity:.9; }
   </div>
 </section>
 
-
-<style>
-.char-row-tools { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-4); margin-top: var(--space-2); }  /* margin 8 = --space-2, exact */
-.home-shuffle { display: inline-flex; align-items: center; gap: 6px;
-  background: rgba(80,30,180,0.2); color: #b9a8e6; border: 1px solid rgba(150,65,255,0.4);
-  border-radius: 999px; height: 26px; padding: 0 var(--space-3); cursor: pointer; font-size: 13px; line-height: 1;  /* 12px = --space-3 exact; 999px pill + 26px height stay literal */
-  transition: border-color .15s, color .15s; }
-.home-shuffle span { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.home-shuffle:hover { border-color: #F5C518; color: #F5C518; }
-.char-row.just-shuffled .char-chip { animation: chipIn .42s ease both; }
-@keyframes chipIn { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
-
-
-/* ⚠ The footer chess-glyph band is hidden on EVERY normal page — floating on the sky it
-   read as splotches, and in the black footer as "transparent jellybeans".
-   ⚠ The actual jellybeans turned out to be `.flair-weathering`, blurred splats that
-   pjcc-flair.js appended to the bottom of the footer RIGHT ON TOP of this band, which is
-   very likely why the band kept getting blamed. Those are gone, so nothing stands in the
-   way of bringing the ribbon back if it is ever wanted.
-   Chess City still re-enables its own for the awake-rook egg.
-   Restore: `body:has(.home-flow) .footer-ribbon-wrap { display: flex; }` */
-/* ⚠ ONE orb, PERIOD. The hero paints no sun of its own — it is transparent onto the
-   shared town sky — so the town orb is the one sun and it SHOWS on the home page. There is
-   no second sun for it to collide with. */
-
-
-</style>
 
 
 
@@ -792,6 +798,7 @@ function ctParts() {
   var wrap  = document.querySelector('.world-ticker-wrap');
   var track = document.getElementById('world-ticker-track');
   if (!wrap || !track) return;
+  setTimeout(function () { track.classList.add('is-set'); }, 4000);   // ⛑ a setup that throws must not leave the reel hidden
 
   // Hover slows the crawl to quarter speed instead of freezing it (Nate 2026-07-13).
   // playbackRate is the only lever that changes speed WITHOUT jumping the reel —
@@ -1133,6 +1140,7 @@ function ctParts() {
     if (copyWidth > 0) track.style.animationDuration = Math.round(copyWidth / SPEED) + 's';
   }
   setDuration();
+  track.classList.add('is-set');
   window.addEventListener('resize', setDuration);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(setDuration);
 

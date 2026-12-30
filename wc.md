@@ -24,7 +24,7 @@ body_class: theme-hall
 <p class="wc-note" id="wc-note"></p>
 <div id="pjcc-profile-bar"></div>
 </section>
-<section class="wc-card wc-leaders" id="wc-leaders" hidden>
+<section class="wc-card wc-leaders" id="wc-leaders" data-pending>
 <h2>Best Predictors</h2>
 <ol class="wc-board-list" id="wc-board-list"></ol>
 </section>

@@ -537,6 +537,43 @@ const WIDTHS = [320, 360, 390, 430];
       seen >= 6 && face && bad.length === 0, bad.length ? bad.join(' · ') : seen + ' open rows\' labels at 1280 and 960px, in Poppins');
   }
 
+  /* ⚠ THE PILL HOLDS ITS BOX FROM THE FIRST PAINT (12-29). It shipped `hidden` and pjcc-eggs.js showed it after the
+     page had painted: on a phone the control group slid 88px and the header grew 4px, on every page (CLS 0.10 alone).
+     The markup carries "⬡ Sign in" behind [data-pending] now, invisible in the same box, so revealing the signed-out
+     pill the way pjcc-eggs.js does must move nothing. The real header and stylesheet, as a phone and as a desk. */
+  {
+    const FONTS = siteCss.replace(/\/assets\/fonts\//g, 'file:///' + ROOT.replace(/\\/g, '/') + '/assets/fonts/');
+    const hdr = liquid(read('_includes/site-header.html')
+      .replace(/\{\{\s*'(\/assets\/[^']+)'\s*\|\s*relative_url\s*\}\}/g, 'file:///' + ROOT.replace(/\\/g, '/') + '$1'));
+    const tmp = path.join(os.tmpdir(), 'pjcc_pill_' + Date.now() + '.html');
+    fs.writeFileSync(tmp, '<!doctype html><html><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0"><style>' + FONTS + '</style></head>' +
+      '<body class="theme-hall">' + hdr + '<main class="page-content"><div class="wrapper"><p>a page</p></div></main></body></html>');
+    const bad = []; let pending = '';
+    for (const [w, phone] of [[390, true], [1440, false]]) {
+      await page.setViewport({ width: w, height: 800, deviceScaleFactor: 1, isMobile: phone, hasTouch: phone });
+      await page.goto('file:///' + tmp.split(path.sep).join('/'), { waitUntil: 'load' });
+      await page.evaluate(() => document.fonts.ready);
+      const boxes = () => page.evaluate(() => {
+        const r = (e) => { if (!e) return '-'; const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((v) => Math.round(v * 2) / 2).join(','); };
+        const pill = document.getElementById('nav-operative');
+        return { header: r(document.querySelector('.site-header')), main: r(document.querySelector('main')),
+          group: [...document.querySelectorAll('.header-top-right > *')].map(r).join(' '),
+          vis: pill ? getComputedStyle(pill).visibility : 'no pill' };
+      });
+      const shipped = await boxes();
+      if (shipped.vis !== 'hidden') pending = w + 'px: the pill ships ' + shipped.vis + ', so a signed-in visitor sees "Sign in" flash';
+      /* pjcc-eggs.js's signed-out branch, verbatim */
+      await page.evaluate(() => { const e = document.getElementById('nav-operative'); if (!e) return; e.hidden = false; e.removeAttribute('data-pending'); e.textContent = '⬡ Sign in'; });
+      const shown = await boxes();
+      for (const k of ['header', 'main', 'group']) if (shipped[k] !== shown[k]) bad.push(w + 'px ' + k + ' moved: ' + shipped[k] + ' → ' + shown[k]);
+    }
+    fs.unlinkSync(tmp);
+    check('⚠ the profile pill holds its box from the first paint: revealing "⬡ Sign in" moves nothing  (12-29)',
+      bad.length === 0 && !pending,
+      pending || (bad.length ? bad.slice(0, 2).join(' · ') : 'as a 390px phone and a 1440px desk, the header, the page and every control in the group are where they were'));
+  }
+
   /* ══ PART 1e — THE TWO NEW SWIPE RAILS ════════════════════════════════════════════
      2026-08-20, Nate: *"The characters are still showing vertical"* (the Park Tables bench)
      and *"I want the achievements to be on one row, slide-able, on the mobile site too."*

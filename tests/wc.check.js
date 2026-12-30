@@ -90,9 +90,10 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
   const srv = http.createServer((req, rsp) => {
     const p = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
     if (p === '/__site.css') { rsp.writeHead(200, { 'Content-Type': 'text/css' }); rsp.end(css); return; }
+    if (p === '/assets/data/wc2026.json' && mode === 'nojson') { rsp.writeHead(404); rsp.end(); return; }
     if (p === '/assets/data/wc2026.json') { rsp.writeHead(200, { 'Content-Type': 'application/json' }); rsp.end(JSON.stringify(dataOver || FIX)); return; }
     if (p === '/wc/') {
-      const html = H.jekyllPage(md, '/__site.css', 'theme-hall').replace('</body>', (mode === 'absent' ? ABSENT : mode === 'real' ? REAL : MOCK(mode === 'in')) + '</body>');
+      const html = H.jekyllPage(md, '/__site.css', 'theme-hall').replace('</body>', (mode === 'absent' ? ABSENT : mode === 'real' ? REAL : /^no/.test(mode) ? '' : MOCK(mode === 'in')) + '</body>');
       rsp.writeHead(200, { 'Content-Type': 'text/html' }); rsp.end(html); return;
     }
     if (p === '/assets/js/pjcc-profile-bar.js') { rsp.writeHead(200, { 'Content-Type': 'text/javascript' }); rsp.end(''); return; }
@@ -107,6 +108,7 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
   const pp = require(path.join(ROOT, 'node_modules', 'puppeteer-core'));
   const browser = await pp.launch({ executablePath: H.findChrome(), headless: 'new', args: ['--no-sandbox'] });
   const errs = [];
+  const held = [], BOARD = "(function () { var b = document.getElementById('wc-leaders'); return b.hasAttribute('data-pending') ? 'held' : b.hidden ? 'gone' : 'shown'; })()";
   async function open(w) {
     const page = await browser.newPage();
     page.on('pageerror', (e) => errs.push(e.message));
@@ -122,6 +124,7 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
       probes: window.PROBES, score: document.getElementById('wc-score').textContent, games: document.querySelectorAll('#wc-game-list li').length }));
     ok(a.hidden && a.leaders && a.probes === 1 && /1½ – 1½/.test(a.score) && a.games === 14,
       '⭐ until the SQL runs, the predictions panel is ABSENT, probed once; the score and every game are there anyway  ' + JSON.stringify(a));
+    held.push('absent:' + await page.evaluate(BOARD));
     await page.close();
     mode = 'out';
     page = await open(390);
@@ -129,6 +132,7 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
       note: document.getElementById('wc-note').textContent, pwned: !!window.PWNED, names: document.getElementById('wc-board-list').textContent }));
     ok(b.shown && b.picks.join() === 'BUTTON:Gukesh wins,BUTTON:Draw,BUTTON:Sindarov wins' && /free account/.test(b.note) && !b.pwned && /<img/.test(b.names),
       '⭐ with the SQL in, three buttons — a player, a draw, the other — and signed out, the note sends you to the free account; a codename is shown as text, never run  ' + JSON.stringify({ note: b.note, pwned: b.pwned }));
+    held.push('out:' + await page.evaluate(BOARD));
     await page.close();
     mode = 'in';
     page = await open(390);
@@ -149,6 +153,7 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     page = await open(390);
     const early = await page.evaluate(() => ({ predict: document.getElementById('wc-predict').hidden, leaders: !document.getElementById('wc-leaders').hidden,
       rest: Array.prototype.filter.call(document.querySelectorAll('.wc-g'), (li) => !li.classList.contains('done')).map((li) => li.textContent) }));
+    held.push('over:' + await page.evaluate(BOARD));
     await page.close();
     dataOver = null;
     ok(early.predict && early.leaders && early.rest.length === 4 && early.rest.every((t) => / not played$/.test(t)),
@@ -158,8 +163,23 @@ ok(data.games.filter((g) => g.result).every((g) => g.result === 'draw' || g.resu
     mode = 'real';
     page = await open(390);
     const real = await page.evaluate(() => ({ pjcc: !!window.PJCC, score: document.getElementById('wc-score').textContent, games: document.querySelectorAll('#wc-game-list li').length }));
+    held.push('real:' + await page.evaluate(BOARD));
     await page.close();
     ok(real.pjcc && /1½ – 1½/.test(real.score) && real.games === 14, 'with the real pjcc-profile.js the page draws the match  ' + JSON.stringify(real));
+    for (const m of ['nopjcc', 'nojson']) {
+      mode = m;
+      page = await browser.newPage();
+      page.on('pageerror', (e) => errs.push(e.message));
+      await page.setViewport({ width: 390, height: 900 });
+      await page.goto(url, { waitUntil: 'networkidle0' });
+      await page.waitForFunction((m) => m === 'nojson' ? /not loading/.test(document.getElementById('wc-score').textContent)
+        : document.querySelectorAll('#wc-game-list li').length > 0, { timeout: 8000 }, m);
+      await new Promise((r) => setTimeout(r, 200));
+      held.push(m + ':' + await page.evaluate(BOARD));
+      await page.close();
+    }
+    ok(held.join() === 'absent:gone,out:shown,over:shown,real:gone,nopjcc:gone,nojson:gone',
+      '⚠ the best predictors ship holding their place (12-29), and every way the page ends fills it or gives it back  [' + held.join(' ') + ']');
     mode = 'in';
     const slid = [];
     for (const w of [320, 390]) {

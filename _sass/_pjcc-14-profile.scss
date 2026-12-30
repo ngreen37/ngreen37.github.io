@@ -43,6 +43,8 @@
   font-size: 0.84rem;
 }
 .pjcc-bar-quiet .pjcc-btn-ghost:hover { border-color: #d8b98a; color: #eef1f5; }
+/* a guest's bar on a game page, from the first paint until it is drawn: the quiet bar is 44px at every width (12-29) */
+#pjcc-profile-bar[data-guest]:empty { min-height: 44px; }
 
 /* Logged-in identity block */
 /* ⚠ A FIXED CIRCLE OVERRIDES THE em DEFAULT. `.av-mini` sizes itself off font-size, which

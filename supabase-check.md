@@ -59,7 +59,7 @@ brand: mcpuppy
 </style>
 
 <script src="{{ '/assets/js/pjcc-config.js' | relative_url }}"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="{{ '/assets/vendor/supabase/supabase-2.121.0.js' | relative_url }}"></script>
 <script>
 (function () {
   var listEl = document.getElementById('hc-list');
@@ -88,7 +88,7 @@ brand: mcpuppy
           hint: bad ? 'Fill SUPABASE_URL + SUPABASE_ANON_KEY in assets/js/pjcc-config.js.' : '' });
       } },
     { name: 'Library — supabase-js loaded & client created', run: function () {
-        if (!window.supabase || !window.supabase.createClient) return Promise.resolve({ ok: false, detail: 'supabase-js did not load (network/CDN blocked?).' });
+        if (!window.supabase || !window.supabase.createClient) return Promise.resolve({ ok: false, detail: 'supabase-js did not load (offline, or /assets/vendor/supabase/ is missing its file?).' });
         sb = window.supabase.createClient(PJCC_CONFIG.SUPABASE_URL, PJCC_CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
         return Promise.resolve({ ok: true, detail: 'Client ready (read-only, no session).' });
       } },

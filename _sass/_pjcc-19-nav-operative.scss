@@ -14,6 +14,8 @@
 }
 .nav-operative:hover { border-color: #F5C518; color: #F5C518; }
 .nav-operative.in { border-color: #F5C518; color: #F5C518; }
+/* until pjcc-eggs.js has read the cache: a signed-in visitor never sees "Sign in" flash */
+.nav-operative[data-pending] { visibility: hidden; }
 .lang-toggle { background: transparent; color: #9a7fd4; border: 1px solid #6b5fa0; border-radius: 999px;
   padding: 5px 12px; margin-right: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
 .lang-toggle:hover { border-color: #F5C518; color: #F5C518; }

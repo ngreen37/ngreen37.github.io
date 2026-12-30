@@ -180,6 +180,10 @@ exclude:
   - "*.py"
   - tools/
   - supabase/
+  # ⚠ 12-29: all 26 Blender sources answered 200. No page links one; gen:models reads his saves
+  # from Blender_Laptop, not from here. Without FNM_PATHNAME a * crosses folders.
+  - "*.blend"
+  - "*.blend1"
   # ⚠ THE PRIVATE HALF (2026-08-12). Its own git repo with its own private remote; the
   # canon, the roadmaps and the backlog live there. It is gitignored, so it can never
   # reach a GitHub Pages build — but a Jekyll run on Nate's own machine builds the WORKING

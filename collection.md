@@ -35,13 +35,90 @@ body_class: theme-hall
      leave a visitor on a spinner.
      ══════════════════════════════════════════════════════════════════════════ {% endcomment %}
 
+<style>
+/* ── THE COLLECTION ──────────────────────────────────────────────────────────────
+   Built on the shared surface tokens so it inherits the site's radii and card. The
+   band colors are the SAME six as PJCC.BANDS and the altar's `.band-*` rules — a
+   seventh copy of that ladder would be the thing that finally disagrees with itself,
+   so if a band ever changes color it changes in all three or in none. */
+.col-lede { color: #b9c0cb; font-size: 0.95rem; line-height: 1.6; margin: 0 0 18px; max-width: 62ch; }
+.col-lede b { color: #eef1f5; }
+.col-empty { color: #8b93a1; }
+
+.col-progress { margin: 0 0 26px; max-width: 620px; }
+.col-progress[hidden] { display: none; }
+.col-progress[data-pending] { visibility: hidden; }
+.col-progress-head { display: flex; justify-content: space-between; align-items: baseline;
+  gap: 12px; flex-wrap: wrap; font-size: 0.86rem; color: #8b93a1; margin-bottom: 7px; }
+.col-progress-head b { color: #F5C518; font-size: 1.05rem; }
+.col-progress-head a { color: #6bffb8; }
+.col-bar { height: 10px; border-radius: 999px; background: #16181d; border: 1px solid #2f333a; overflow: hidden; }
+.col-bar i { display: block; height: 100%; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #d8b98a, #F5C518 72%, #ff8fd0); transition: width .35s ease; }
+
+.col-shelf { margin: 0 0 34px; }
+.col-h2 { font-size: 0.92rem; letter-spacing: 0.14em; text-transform: uppercase;
+  font-family: 'Share Tech Mono', monospace; font-weight: 400; color: #d8b98a;
+  margin: 0 0 4px; padding-bottom: 8px; border-bottom: 1px solid #2f333a; }
+.col-h2-n { float: right; color: #8b93a1; letter-spacing: 0.06em; }
+.col-sub { color: #8b93a1; font-size: 0.8rem; line-height: 1.5; margin: 8px 0 14px; }
+.col-sub a { color: #b9c0cb; }
+
+.col-grid { display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); }
+.col-item { display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 13px 9px 11px; border-radius: var(--r-md, 12px);
+  background: rgba(22,24,29,0.6); border: 1px solid #2f333a; text-align: center; min-width: 0; }
+/* NOT OWNED IS THE DEFAULT LOOK, and owned is the one that lights up — the opposite
+   (gray out what you're missing) makes a new visitor's case read as broken. */
+.col-item.have { background: rgba(38,42,49,0.72); border-color: #3a3f47;
+  box-shadow: inset 0 0 0 1px rgba(245,197,24,0.14); }
+.col-item.claimable { border-color: #6bffb8; box-shadow: 0 0 18px -8px #6bffb8; }
+.col-glyph { font-size: 1.9rem; line-height: 1.15; opacity: 0.42; }
+.col-item.have .col-glyph { opacity: 1; }
+.col-item.silhouette .col-glyph { opacity: 0.3; color: #8b93a1; font-weight: 900; }
+.col-name { font-size: 0.76rem; font-weight: 700; color: #b9c0cb; line-height: 1.25;
+  overflow-wrap: anywhere; }
+.col-item.have .col-name { color: #eef1f5; }
+.col-item.silhouette .col-name { color: #8b93a1; letter-spacing: 0.12em; }
+.col-band { font-size: 0.55rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+.col-kind { font-size: 0.56rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8b93a1; }
+.col-foot { margin-top: 3px; font-size: 0.66rem; line-height: 1.35; color: #8b93a1; }
+.col-price { color: #d8b98a; font-weight: 800; }
+.col-have { color: #6bffb8; font-weight: 700; }
+.col-where { font-style: italic; }
+.col-need { display: block; color: #8b93a1; }
+.col-claim { background: #6bffb8; color: #0a2018; border: 0; border-radius: 999px;
+  font: inherit; font-size: 0.68rem; font-weight: 800; padding: 6px 12px; min-height: 32px;
+  cursor: pointer; }
+.col-claim:hover:not(:disabled) { filter: brightness(1.08); }
+.col-claim:disabled { opacity: 0.55; cursor: default; }
+@media (pointer: coarse) { .col-claim { min-height: 44px; padding: 6px 16px; } }
+
+/* the six bands — the same colors as PJCC.BANDS and the altar */
+.band-common    { color: #9aa3b8; }
+.band-uncommon  { color: #7fd4a8; }
+.band-rare      { color: #56d0ff; }
+.band-veryrare  { color: #b98fff; }
+.band-ultra     { color: #ff8fd0; }
+.band-legendary { color: #ffb066; }
+
+@media (max-width: 420px) {
+  .col-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .col-glyph { font-size: 1.6rem; }
+}
+</style>
+
 <p class="col-lede">Every collectable in the world, in one case — the Quartermaster's shelf,
 the pieces you earn, and the ones only the altar gives back. <b>Collect them all.</b></p>
 
-<div class="col-progress" id="col-progress" hidden>
+{% comment %} ⚠ 12-29: it shipped `hidden`, and showing it after the profile scripts pushed the case 133px on a
+     phone. It holds a signed-out visitor's box from the first paint now, invisible until render() fills it; the
+     words below only size that box. {% endcomment %}
+<div class="col-progress" id="col-progress" data-pending>
   <div class="col-progress-head">
-    <span id="col-count">—</span>
-    <span id="col-note"></span>
+    <span id="col-count"><b>—</b> of <b>—</b> collected</span>
+    <span id="col-note">Signed out — <a href="/dossier/">claim a handle</a> to keep a case of your own.</span>
   </div>
   <div class="col-bar"><i id="col-fill"></i></div>
 </div>
@@ -108,7 +185,7 @@ the pieces you earn, and the ones only the altar gives back. <b>Collect them all
     var all = PJCC.catalogue(prof, stats);
     var n = PJCC.catalogueCount(prof, stats);
 
-    $('col-progress').hidden = false;
+    $('col-progress').removeAttribute('data-pending');
     $('col-count').innerHTML = '<b>' + n.held + '</b> of <b>' + n.total + '</b> collected';
     $('col-fill').style.width = (n.total ? Math.round(n.held / n.total * 100) : 0) + '%';
     /* The line beside the count is the ONE place this page asks for anything, and it only
@@ -167,76 +244,3 @@ the pieces you earn, and the ones only the altar gives back. <b>Collect them all
   }
 })();
 </script>
-
-<style>
-/* ── THE COLLECTION ──────────────────────────────────────────────────────────────
-   Built on the shared surface tokens so it inherits the site's radii and card. The
-   band colors are the SAME six as PJCC.BANDS and the altar's `.band-*` rules — a
-   seventh copy of that ladder would be the thing that finally disagrees with itself,
-   so if a band ever changes color it changes in all three or in none. */
-.col-lede { color: #b9c0cb; font-size: 0.95rem; line-height: 1.6; margin: 0 0 18px; max-width: 62ch; }
-.col-lede b { color: #eef1f5; }
-.col-empty { color: #8b93a1; }
-
-.col-progress { margin: 0 0 26px; max-width: 620px; }
-.col-progress[hidden] { display: none; }
-.col-progress-head { display: flex; justify-content: space-between; align-items: baseline;
-  gap: 12px; flex-wrap: wrap; font-size: 0.86rem; color: #8b93a1; margin-bottom: 7px; }
-.col-progress-head b { color: #F5C518; font-size: 1.05rem; }
-.col-progress-head a { color: #6bffb8; }
-.col-bar { height: 10px; border-radius: 999px; background: #16181d; border: 1px solid #2f333a; overflow: hidden; }
-.col-bar i { display: block; height: 100%; width: 0; border-radius: 999px;
-  background: linear-gradient(90deg, #d8b98a, #F5C518 72%, #ff8fd0); transition: width .35s ease; }
-
-.col-shelf { margin: 0 0 34px; }
-.col-h2 { font-size: 0.92rem; letter-spacing: 0.14em; text-transform: uppercase;
-  font-family: 'Share Tech Mono', monospace; font-weight: 400; color: #d8b98a;
-  margin: 0 0 4px; padding-bottom: 8px; border-bottom: 1px solid #2f333a; }
-.col-h2-n { float: right; color: #8b93a1; letter-spacing: 0.06em; }
-.col-sub { color: #8b93a1; font-size: 0.8rem; line-height: 1.5; margin: 8px 0 14px; }
-.col-sub a { color: #b9c0cb; }
-
-.col-grid { display: grid; gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); }
-.col-item { display: flex; flex-direction: column; align-items: center; gap: 3px;
-  padding: 13px 9px 11px; border-radius: var(--r-md, 12px);
-  background: rgba(22,24,29,0.6); border: 1px solid #2f333a; text-align: center; min-width: 0; }
-/* NOT OWNED IS THE DEFAULT LOOK, and owned is the one that lights up — the opposite
-   (gray out what you're missing) makes a new visitor's case read as broken. */
-.col-item.have { background: rgba(38,42,49,0.72); border-color: #3a3f47;
-  box-shadow: inset 0 0 0 1px rgba(245,197,24,0.14); }
-.col-item.claimable { border-color: #6bffb8; box-shadow: 0 0 18px -8px #6bffb8; }
-.col-glyph { font-size: 1.9rem; line-height: 1.15; opacity: 0.42; }
-.col-item.have .col-glyph { opacity: 1; }
-.col-item.silhouette .col-glyph { opacity: 0.3; color: #8b93a1; font-weight: 900; }
-.col-name { font-size: 0.76rem; font-weight: 700; color: #b9c0cb; line-height: 1.25;
-  overflow-wrap: anywhere; }
-.col-item.have .col-name { color: #eef1f5; }
-.col-item.silhouette .col-name { color: #8b93a1; letter-spacing: 0.12em; }
-.col-band { font-size: 0.55rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
-.col-kind { font-size: 0.56rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8b93a1; }
-.col-foot { margin-top: 3px; font-size: 0.66rem; line-height: 1.35; color: #8b93a1; }
-.col-price { color: #d8b98a; font-weight: 800; }
-.col-have { color: #6bffb8; font-weight: 700; }
-.col-where { font-style: italic; }
-.col-need { display: block; color: #8b93a1; }
-.col-claim { background: #6bffb8; color: #0a2018; border: 0; border-radius: 999px;
-  font: inherit; font-size: 0.68rem; font-weight: 800; padding: 6px 12px; min-height: 32px;
-  cursor: pointer; }
-.col-claim:hover:not(:disabled) { filter: brightness(1.08); }
-.col-claim:disabled { opacity: 0.55; cursor: default; }
-@media (pointer: coarse) { .col-claim { min-height: 44px; padding: 6px 16px; } }
-
-/* the six bands — the same colors as PJCC.BANDS and the altar */
-.band-common    { color: #9aa3b8; }
-.band-uncommon  { color: #7fd4a8; }
-.band-rare      { color: #56d0ff; }
-.band-veryrare  { color: #b98fff; }
-.band-ultra     { color: #ff8fd0; }
-.band-legendary { color: #ffb066; }
-
-@media (max-width: 420px) {
-  .col-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
-  .col-glyph { font-size: 1.6rem; }
-}
-</style>

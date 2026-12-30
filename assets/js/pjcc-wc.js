@@ -95,14 +95,20 @@
       (r.data || []).forEach(function (row) { MINE[row.game] = row.pick; });
     });
   }
+  /* ⚠ the board ships holding its place (data-pending): every way the page ends without it gives that place back */
+  function releaseBoard() {
+    var box = $('wc-leaders');
+    if (box.hasAttribute('data-pending')) { box.removeAttribute('data-pending'); box.hidden = true; }
+  }
   function loadBoard() {
     return db().rpc('predict_board', { ev: EVENT, top: 25 }).then(function (r) {
-      var rows = (r.data || []).filter(function (x) { return x.called > 0; });
-      $('wc-leaders').hidden = !rows.length;
+      var rows = (r.data || []).filter(function (x) { return x.called > 0; }), box = $('wc-leaders');
       $('wc-board-list').innerHTML = rows.map(function (x) {
         return '<li><span class="wc-b-name">' + esc(x.codename) + '</span> <span class="wc-b-n">' + x.right_calls + ' of ' + x.called + ' right</span></li>';
       }).join('');
-    });
+      box.removeAttribute('data-pending');
+      box.hidden = !rows.length;
+    }, releaseBoard);
   }
   function choose(pick) {
     var g = next(), me = PJCC.currentUser && PJCC.currentUser(), prof = PJCC.getProfile && PJCC.getProfile();
@@ -124,10 +130,10 @@
   /* ⚠ PROBED ONCE A VISIT: a missing function stays missing, so a sign-in does not ask again (follows-setup's posture). */
   var probed = null;
   function route() {
-    if (!db()) { OPEN = false; renderPredict(); return; }
+    if (!db()) { OPEN = false; releaseBoard(); renderPredict(); return; }
     if (!probed) probed = loadSplit().then(function () { OPEN = true; }, function () { OPEN = false; });
     probed.then(function () {
-      if (!OPEN) return null;
+      if (!OPEN) { releaseBoard(); return null; }
       return Promise.all([loadMine(), loadBoard(), loadSplit()]);
     }).then(renderPredict, renderPredict);
   }
@@ -136,10 +142,11 @@
     if (b) choose(b.getAttribute('data-pick'));
   });
 
-  function whenPJCC(fn) {
+  function whenPJCC(fn, none) {
+    function go() { if (window.PJCC) fn(); else none(); }
     if (window.PJCC) { fn(); return; }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { if (window.PJCC) fn(); });
-    else setTimeout(function () { if (window.PJCC) fn(); }, 0);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+    else setTimeout(go, 0);
   }
 
   fetch(root.getAttribute('data-src'), { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
@@ -153,8 +160,9 @@
       document.body.appendChild(bar);
       PJCC.ready.then(route);
       PJCC.onChange(route);
-    });
+    }, releaseBoard);
   }, function () {
     $('wc-score').textContent = 'The match is not loading right now. Try again in a moment.';
+    releaseBoard();
   });
 })();

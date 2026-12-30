@@ -34,7 +34,158 @@ body_class: theme-hall
 
 <!-- One identity slot: shows the greeting instantly, then UPGRADES IN PLACE to your
      operative header once the account loads. Renders signed-out & offline. -->
+<style>
+/* ---- the greeting (the whole "command strip" — clock, daily-mission module, fragment
+       grid, climb module — was cut 2026-07-12 with its styles; see the note up top) ---- */
+.cc-greet { color: #b9c0cb; margin: 12px 0 16px; }
+.cc-greet a { color: #6bffb8; }
+
+/* ---- operative profile ---- */
+.dsr-card { background: var(--surface-2); border: 1px solid #3a3f47; border-radius: var(--r-md); padding: 1.2rem 1.4rem; max-width: 560px; }
+.dsr-h { color: #d8b98a; margin: 1.6rem 0 0.6rem; font-size: 1.05rem; }
+
+/* ---- the board you built (2026-09-05) — Checker Town's sixteen, where you stood them.
+       ⚠ A CANVAS SIZES ITSELF IN JS and the module writes both dimensions, so nothing here
+       may set a width: the two would fight and the loser is the crisp one on a phone. What
+       this owns is the space around it and the caption over it. ---- */
+.dsr-board { margin: 0.9rem 0 0.2rem; }
+.dsr-board-cap { color: #b9c0cb; font-size: 0.88rem; margin: 0 0 0.5rem; }
+.dsr-board-cap b { color: #eef1f5; }
+.pjb-board { display: block; border-radius: 6px; max-width: 100%; height: auto; }
+
+/* a foldable section — the service record (shut by default; see the note in the renderer).
+   Styled to read as a heading you can press, NOT as a card: same gold, same weight, same
+   place in the flow as a .dsr-h. The only new thing on the page is the twisty. */
+.dsr-fold { margin: 1.6rem 0 0.6rem; }
+.dsr-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline;
+  gap: 9px; flex-wrap: wrap; }
+.dsr-fold > summary::-webkit-details-marker { display: none; }
+.dsr-fold > summary::before { content: '▸'; color: #8b93a1; align-self: center;
+  transition: transform 0.2s ease; }
+.dsr-fold[open] > summary::before { transform: rotate(90deg); }
+.dsr-fold > summary:hover .dsr-fold-t { color: #eadbb8; }
+.dsr-fold-t { color: #d8b98a; font-size: 1.05rem; font-weight: 700; }
+.dsr-fold-hint { color: #8b93a1; font-size: 0.8rem; }
+.dsr-fold-body { padding-top: 0.6rem; }
+
+/* 2026-07-13 touch sweep: the inline "sign in" link in the greeting measured 53x20. */
+@media (pointer: coarse) {
+  .cc-greet a { display: inline-block; padding: 9px 4px; margin: -9px 0; }
+}
+/* .dsr-head / .dsr-avatar / .dsr-ident / .dsr-name / .dsr-title-flair are GONE with the
+   second box (2026-07-27) — the account facts below are painted into the identity card. */
+.dsr-rank { color: #b9c0cb; font-size: 0.88rem; margin-bottom: 6px; }
+.dsr-dim { color: #8b93a1; font-size: 0.92em; }
+.idn-account { margin: 8px 0 2px; }
+.idn-account .pjcc-sub { font-size: 0.76rem; }
+.dsr-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.dsr-streak { display: inline-block; font-size: 0.76rem; font-weight: 700; color: #ffb066; background: rgba(255,140,60,0.14); border: 1px solid rgba(255,140,60,0.45); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
+.dsr-xp { background: #1d2026; border: 1px solid #3a3f47; border-radius: 999px; height: 8px; overflow: hidden; margin-bottom: 4px; }
+.dsr-xp-fill { background: linear-gradient(90deg,#6bffb8,#F5C518); height: 100%; }
+/* the climb + the puzzle rating: the two rows that now ARE "The journey" section, since the
+   seven-stop map above them was scrapped 2026-08-04 */
+.dsr-climb { display: flex; align-items: center; gap: 10px; margin-top: 6px; max-width: 560px;
+  background: linear-gradient(135deg, rgba(42,28,14,0.9), rgba(58,42,16,0.92)); border: 1px solid #d8b98a;
+  border-radius: var(--r-sm); padding: 10px 14px; color: #e7d6b0; text-decoration: none; font-size: 0.88rem;
+  transition: box-shadow .14s, transform .12s; }
+.dsr-climb:hover { transform: translateY(-1px); box-shadow: 0 0 22px -8px #d8b98a; text-decoration: none; color: #fff; }
+.dsr-climb b { color: #eef1f5; }
+.dsr-climb-glyph { color: #d8b98a; font-size: 1.2rem; line-height: 1; flex-shrink: 0; }
+.dsr-climb-go { margin-left: auto; color: #d8b98a; font-weight: 900; flex-shrink: 0; }
+/* (THE JOURNEY MAP WAS HERE — SCRAPPED 2026-08-04, Nate: "Scrap the Journey map and the
+   little character by it." It was a seven-stop strip — Checker Town → Chess City — with
+   your avatar and your companion standing on the furthest stop you'd reached. Its whole
+   ruleset lived here: .dsr-map/.dsr-stop/.dsr-here/.dsr-here-pet/.dsr-dot/.dsr-stop-name
+   plus the connector rule that lit a link gold only when BOTH stops it joined were reached.
+   Deleted rather than commented out — the dead-code sweep counts either as debt. Restore
+   from git before this commit; the idea is parked in FUTURE-IDEAS.
+   The `JOURNEY` array itself STAYS in pjcc-profile.js: it still backs the Globetrotter
+   achievement ("play every game at least once"), which has nothing to do with the map. */
+.dsr-ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; max-width: 720px; }
+.dsr-ach { background: #16181d; border: 1px solid #3a3f47; border-radius: var(--r-sm); padding: 12px; text-align: center; }
+.dsr-ach.got { border-color: #F5C518; box-shadow: 0 0 10px rgba(245,197,24,0.2); }
+.dsr-ach.locked { opacity: 0.4; filter: grayscale(0.6); }
+.dsr-ach-icon { font-size: 26px; }
+.dsr-ach-label { color: #eef1f5; font-weight: 700; font-size: 0.84rem; margin: 4px 0 2px; }
+.dsr-ach-desc { color: #8b93a1; font-size: 0.72rem; line-height: 1.3; }
+/* ══ THE TROPHY SHELF SLIDES SIDEWAYS ON A PHONE (2026-08-20) ════════════════
+   Nate: “I want the achievements to be on one row, slide-able, on the mobile site too” —
+   and separately, “maybe the locked ones are on the second row and all the others are on the
+   first”. Both are honored here, one as a row and one as an ORDER.
+
+   Twelve trophies at `minmax(140px, 1fr)` is a 2-up grid — six rows, about 570px of vertical
+   scroll through a shelf you should be able to thumb along. One rail is one gesture.
+
+   ⭐ EARNED FIRST, VIA `order` — NOT VIA THE DOM. Flex `order` reorders the picture and
+   leaves the source list alone, so a screen reader and the page's own canonical order are
+   untouched; the cards are <div>s, so there is no tab order to desynchronize either. The
+   first flick is what you have WON, which is the half worth putting first, and the locked
+   ones keep following it as a shelf of what is still out there.
+   ⚠ Which is also why one row beats two here: with 12 trophies and a moving earned/locked
+   split, a two-row rail leaves a different-shaped hole for every player.
+
+   ⚠⚠ `min-width: 0` + `overscroll-behavior-x: contain` ARE THE TWO DECLARATIONS THAT KEEP
+   THIS FROM BECOMING THE BUG HE REPORTED TWICE. The first stops the track being widened by
+   its own contents; the second stops a flick off the end chaining out into a panning
+   document. Gated in `npm run test:mobile`. [[mobile-window-slide]] */
+@media (max-width: 700px) {
+  .dsr-ach-grid {
+    display: flex;
+    gap: 10px;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    padding: 3px 2px 10px;
+    scrollbar-width: thin;
+  }
+  /* two columns and a 34px peek of the third — sized by subtraction, not guessed */
+  .dsr-ach { flex: 0 0 calc(50% - 22px); min-width: 0; scroll-snap-align: start; }
+  .dsr-ach.got    { order: 0; }
+  .dsr-ach.locked { order: 1; }
+}
+/* (the standalone streak FLAME card and the SEASON strip were cut 2026-07-12 — the streak
+    is a chip in the header now, and the season's only payoff was the Hall of Fame.) */
+.dsr-ghost { display:inline-block; font-size:0.74rem; color:#8b93a1; } .dsr-ghost.beat { color:#6bffb8; }
+.dsr-invite { display: flex; gap: 8px; flex-wrap: wrap; max-width: 560px; }
+.dsr-invite input { flex: 1 1 280px; }
+/* ⚠ 12-29: the Forge card is drawn after the scripts below, and it shoved the page 272px on a phone. Until then its
+   box holds a guest's card, a few px under: three rows to about 448px wide (265), two to about 575 (177), then one. */
+#forge-mount:empty { min-height: 260px; }
+@media (min-width: 441px) { #forge-mount:empty { min-height: 172px; } }
+@media (min-width: 571px) { #forge-mount:empty { min-height: 108px; } }
+</style>
+
 <div id="dsr-top"><p class="cc-greet" id="cc-greet">Loading your profile…</p></div>
+
+<script>
+/* The greeting — instant, no network dependency, so a slow connection still lands on a
+   useful page. It's replaced in place by the operative header once the account loads.
+   (The UTC clock, the daily-mission module and the fragment grid that used to live in
+   this script were all cut 2026-07-12 — see the note at the top of this file.)
+   ⚠ 12-29: it runs HERE, before the first paint, on the codename the header's pill reads until
+   the account loads. Run after the scripts below, it turned one line into three on a phone and
+   shoved the Forge and the record 61px. */
+(function () {
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function renderGreet(){
+    var greet = document.getElementById('cc-greet');
+    if (!greet) return;   // once the account loads, the operative header replaces this slot
+    var c = null;
+    try { var p = window.PJCC && PJCC.getProfile && PJCC.getProfile(); c = (p && p.codename) || localStorage.getItem('pjcc.codename'); } catch(e){}
+    if (c) { greet.innerHTML = 'Welcome back, <b>' + esc(c) + '</b>.'; return; }
+    greet.innerHTML = 'Your record is below — <a href="#dossier-body">claim a handle</a> to carry it across every device.';
+  }
+  renderGreet();
+  function hook() {   // pjcc-profile.js loads below this script
+    if (window.PJCC && PJCC.ready) PJCC.ready.then(renderGreet);
+    if (window.PJCC && PJCC.onChange) PJCC.onChange(renderGreet);
+  }
+  if (window.PJCC) hook(); else document.addEventListener('DOMContentLoaded', hook);
+})();
+</script>
 
 <!-- ── Identity forge — build your look (instant; signed-out & offline) ── -->
 <div id="forge-mount"></div>
@@ -191,26 +342,6 @@ body_class: theme-hall
   if (!mount || !window.PJCCForge) return;
   PJCCForge.renderCard(mount);
   if (window.PJCC && PJCC.ready) PJCC.ready.then(function () { PJCCForge.renderCard(mount); });
-})();
-</script>
-
-<script>
-/* The greeting — instant, no network dependency, so a slow connection still lands on a
-   useful page. It's replaced in place by the operative header once the account loads.
-   (The UTC clock, the daily-mission module and the fragment grid that used to live in
-   this script were all cut 2026-07-12 — see the note at the top of this file.) */
-(function () {
-  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  function renderGreet(){
-    var greet = document.getElementById('cc-greet');
-    if (!greet) return;   // once the account loads, the operative header replaces this slot
-    try { if (window.PJCC && PJCC.getProfile) { var p = PJCC.getProfile();
-      if (p && p.codename) { greet.innerHTML = 'Welcome back, <b>' + esc(p.codename) + '</b>.'; return; } } } catch(e){}
-    greet.innerHTML = 'Your record is below — <a href="#dossier-body">claim a handle</a> to carry it across every device.';
-  }
-  renderGreet();
-  if (window.PJCC && PJCC.ready) PJCC.ready.then(renderGreet);
-  if (window.PJCC && PJCC.onChange) PJCC.onChange(renderGreet);
 })();
 </script>
 
@@ -660,122 +791,3 @@ body_class: theme-hall
   PJCC.ready.then(function () { render(); syncNote(); });
 })();
 </script>
-
-<style>
-/* ---- the greeting (the whole "command strip" — clock, daily-mission module, fragment
-       grid, climb module — was cut 2026-07-12 with its styles; see the note up top) ---- */
-.cc-greet { color: #b9c0cb; margin: 12px 0 16px; }
-.cc-greet a { color: #6bffb8; }
-
-/* ---- operative profile ---- */
-.dsr-card { background: var(--surface-2); border: 1px solid #3a3f47; border-radius: var(--r-md); padding: 1.2rem 1.4rem; max-width: 560px; }
-.dsr-h { color: #d8b98a; margin: 1.6rem 0 0.6rem; font-size: 1.05rem; }
-
-/* ---- the board you built (2026-09-05) — Checker Town's sixteen, where you stood them.
-       ⚠ A CANVAS SIZES ITSELF IN JS and the module writes both dimensions, so nothing here
-       may set a width: the two would fight and the loser is the crisp one on a phone. What
-       this owns is the space around it and the caption over it. ---- */
-.dsr-board { margin: 0.9rem 0 0.2rem; }
-.dsr-board-cap { color: #b9c0cb; font-size: 0.88rem; margin: 0 0 0.5rem; }
-.dsr-board-cap b { color: #eef1f5; }
-.pjb-board { display: block; border-radius: 6px; max-width: 100%; height: auto; }
-
-/* a foldable section — the service record (shut by default; see the note in the renderer).
-   Styled to read as a heading you can press, NOT as a card: same gold, same weight, same
-   place in the flow as a .dsr-h. The only new thing on the page is the twisty. */
-.dsr-fold { margin: 1.6rem 0 0.6rem; }
-.dsr-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline;
-  gap: 9px; flex-wrap: wrap; }
-.dsr-fold > summary::-webkit-details-marker { display: none; }
-.dsr-fold > summary::before { content: '▸'; color: #8b93a1; align-self: center;
-  transition: transform 0.2s ease; }
-.dsr-fold[open] > summary::before { transform: rotate(90deg); }
-.dsr-fold > summary:hover .dsr-fold-t { color: #eadbb8; }
-.dsr-fold-t { color: #d8b98a; font-size: 1.05rem; font-weight: 700; }
-.dsr-fold-hint { color: #8b93a1; font-size: 0.8rem; }
-.dsr-fold-body { padding-top: 0.6rem; }
-
-/* 2026-07-13 touch sweep: the inline "sign in" link in the greeting measured 53x20. */
-@media (pointer: coarse) {
-  .cc-greet a { display: inline-block; padding: 9px 4px; margin: -9px 0; }
-}
-/* .dsr-head / .dsr-avatar / .dsr-ident / .dsr-name / .dsr-title-flair are GONE with the
-   second box (2026-07-27) — the account facts below are painted into the identity card. */
-.dsr-rank { color: #b9c0cb; font-size: 0.88rem; margin-bottom: 6px; }
-.dsr-dim { color: #8b93a1; font-size: 0.92em; }
-.idn-account { margin: 8px 0 2px; }
-.idn-account .pjcc-sub { font-size: 0.76rem; }
-.dsr-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-.dsr-streak { display: inline-block; font-size: 0.76rem; font-weight: 700; color: #ffb066; background: rgba(255,140,60,0.14); border: 1px solid rgba(255,140,60,0.45); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
-.dsr-xp { background: #1d2026; border: 1px solid #3a3f47; border-radius: 999px; height: 8px; overflow: hidden; margin-bottom: 4px; }
-.dsr-xp-fill { background: linear-gradient(90deg,#6bffb8,#F5C518); height: 100%; }
-/* the climb + the puzzle rating: the two rows that now ARE "The journey" section, since the
-   seven-stop map above them was scrapped 2026-08-04 */
-.dsr-climb { display: flex; align-items: center; gap: 10px; margin-top: 6px; max-width: 560px;
-  background: linear-gradient(135deg, rgba(42,28,14,0.9), rgba(58,42,16,0.92)); border: 1px solid #d8b98a;
-  border-radius: var(--r-sm); padding: 10px 14px; color: #e7d6b0; text-decoration: none; font-size: 0.88rem;
-  transition: box-shadow .14s, transform .12s; }
-.dsr-climb:hover { transform: translateY(-1px); box-shadow: 0 0 22px -8px #d8b98a; text-decoration: none; color: #fff; }
-.dsr-climb b { color: #eef1f5; }
-.dsr-climb-glyph { color: #d8b98a; font-size: 1.2rem; line-height: 1; flex-shrink: 0; }
-.dsr-climb-go { margin-left: auto; color: #d8b98a; font-weight: 900; flex-shrink: 0; }
-/* (THE JOURNEY MAP WAS HERE — SCRAPPED 2026-08-04, Nate: "Scrap the Journey map and the
-   little character by it." It was a seven-stop strip — Checker Town → Chess City — with
-   your avatar and your companion standing on the furthest stop you'd reached. Its whole
-   ruleset lived here: .dsr-map/.dsr-stop/.dsr-here/.dsr-here-pet/.dsr-dot/.dsr-stop-name
-   plus the connector rule that lit a link gold only when BOTH stops it joined were reached.
-   Deleted rather than commented out — the dead-code sweep counts either as debt. Restore
-   from git before this commit; the idea is parked in FUTURE-IDEAS.
-   The `JOURNEY` array itself STAYS in pjcc-profile.js: it still backs the Globetrotter
-   achievement ("play every game at least once"), which has nothing to do with the map. */
-.dsr-ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; max-width: 720px; }
-.dsr-ach { background: #16181d; border: 1px solid #3a3f47; border-radius: var(--r-sm); padding: 12px; text-align: center; }
-.dsr-ach.got { border-color: #F5C518; box-shadow: 0 0 10px rgba(245,197,24,0.2); }
-.dsr-ach.locked { opacity: 0.4; filter: grayscale(0.6); }
-.dsr-ach-icon { font-size: 26px; }
-.dsr-ach-label { color: #eef1f5; font-weight: 700; font-size: 0.84rem; margin: 4px 0 2px; }
-.dsr-ach-desc { color: #8b93a1; font-size: 0.72rem; line-height: 1.3; }
-/* ══ THE TROPHY SHELF SLIDES SIDEWAYS ON A PHONE (2026-08-20) ════════════════
-   Nate: “I want the achievements to be on one row, slide-able, on the mobile site too” —
-   and separately, “maybe the locked ones are on the second row and all the others are on the
-   first”. Both are honored here, one as a row and one as an ORDER.
-
-   Twelve trophies at `minmax(140px, 1fr)` is a 2-up grid — six rows, about 570px of vertical
-   scroll through a shelf you should be able to thumb along. One rail is one gesture.
-
-   ⭐ EARNED FIRST, VIA `order` — NOT VIA THE DOM. Flex `order` reorders the picture and
-   leaves the source list alone, so a screen reader and the page's own canonical order are
-   untouched; the cards are <div>s, so there is no tab order to desynchronize either. The
-   first flick is what you have WON, which is the half worth putting first, and the locked
-   ones keep following it as a shelf of what is still out there.
-   ⚠ Which is also why one row beats two here: with 12 trophies and a moving earned/locked
-   split, a two-row rail leaves a different-shaped hole for every player.
-
-   ⚠⚠ `min-width: 0` + `overscroll-behavior-x: contain` ARE THE TWO DECLARATIONS THAT KEEP
-   THIS FROM BECOMING THE BUG HE REPORTED TWICE. The first stops the track being widened by
-   its own contents; the second stops a flick off the end chaining out into a panning
-   document. Gated in `npm run test:mobile`. [[mobile-window-slide]] */
-@media (max-width: 700px) {
-  .dsr-ach-grid {
-    display: flex;
-    gap: 10px;
-    min-width: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    -webkit-overflow-scrolling: touch;
-    padding: 3px 2px 10px;
-    scrollbar-width: thin;
-  }
-  /* two columns and a 34px peek of the third — sized by subtraction, not guessed */
-  .dsr-ach { flex: 0 0 calc(50% - 22px); min-width: 0; scroll-snap-align: start; }
-  .dsr-ach.got    { order: 0; }
-  .dsr-ach.locked { order: 1; }
-}
-/* (the standalone streak FLAME card and the SEASON strip were cut 2026-07-12 — the streak
-    is a chip in the header now, and the season's only payoff was the Hall of Fame.) */
-.dsr-ghost { display:inline-block; font-size:0.74rem; color:#8b93a1; } .dsr-ghost.beat { color:#6bffb8; }
-.dsr-invite { display: flex; gap: 8px; flex-wrap: wrap; max-width: 560px; }
-.dsr-invite input { flex: 1 1 280px; }
-</style>

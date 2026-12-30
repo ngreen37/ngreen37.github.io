@@ -24,7 +24,7 @@
   /* ⛑ SEVEN PAGES LOAD THIS FILE TWICE, their own tag and then _layouts/default.html's (12-29): a second run
      built a second auth client on the same session and orphaned every listener on the first. The first stays. */
   if (window.PJCC && window.PJCC.__module === 'pjcc-profile') return;
-  var SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  var SDK_URL = '/assets/vendor/supabase/supabase-2.121.0.js';
   var cfg = window.PJCC_CONFIG || {};
   var configured =
     cfg.SUPABASE_URL &&

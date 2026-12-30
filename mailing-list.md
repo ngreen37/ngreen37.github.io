@@ -7,6 +7,43 @@ body_class: theme-studio
 ---
 
 
+<style>
+/* The Bulletin — McPuppy Studios' owned channel, in graphite with a single INK-BLUE
+   accent (the studio's letter/broadcast signature — distinct from the arcade gold and
+   the Direct Line's live teal). Monochrome panels, one signal color. */
+.ml-hero { max-width: 680px; }
+.ml-eyebrow { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.16em; color: #565d69; text-transform: uppercase; margin-bottom: 6px; }
+.ml-intro { color: #333944; max-width: 680px; line-height: 1.65; }
+.ml-intro b { color: #1e232c; }
+
+.ml-form { display: flex; gap: 8px; flex-wrap: wrap; margin: 1.2rem 0 0.4rem; }
+/* recolor the shared gold/purple form controls to the graphite + ink-blue signature
+   (page-scoped so other pages' .pjcc-btn / .pjcc-input keep the arcade look) */
+.ml-form .pjcc-input, .ml-invite-input { background: #fbf8f1; border: 1px solid rgba(30, 35, 44, 0.25); color: #1e232c; }
+.ml-form .pjcc-input:focus, .ml-invite-input:focus { border-color: #2c5aa8; }
+.ml-form .pjcc-btn, .ml-share-btn { background: #2c5aa8; color: #ffffff; border: 2px solid #2c5aa8; font-weight: 800; }
+.ml-form .pjcc-btn:hover, .ml-share-btn:hover { background: #24498a; border-color: #24498a; }
+
+.ml-msg { min-height: 1.3em; font-size: 0.9rem; color: #333944; }
+.ml-msg.ok { color: #1f6b3c; }
+.ml-msg.err { color: #b42318; }
+.ml-fineprint { color: #565d69; font-size: 0.8rem; margin-top: 2px; }
+
+.ml-h2 { color: #1e232c; margin: 26px 0 10px; font-size: 1.1rem; border-left: 3px solid #2c5aa8; padding-left: 10px; }
+.ml-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.ml-cell { background: rgba(30, 35, 44, 0.04); border: 1px solid rgba(30, 35, 44, 0.14); border-left: 3px solid rgba(44, 90, 168, 0.6); border-radius: var(--r-md); padding: 13px 14px; }
+.ml-cell-ico { font-size: 22px; display: block; margin-bottom: 4px; }
+.ml-cell b { color: #1e232c; display: block; font-size: 0.92rem; }
+.ml-cell small { color: #565d69; font-size: 0.8rem; line-height: 1.5; display: block; margin-top: 2px; }
+
+.ml-refnote { color: #333944; max-width: 600px; line-height: 1.6; }
+.ml-refnote b { color: #1e232c; }
+.ml-invite { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; max-width: 600px; }
+.ml-invite-input { flex: 1; min-width: 200px; font-size: 0.82rem; color: #2c5aa8; }
+.ml-share-flash { color: #1f6b3c; font-size: 0.84rem; display: inline-block; min-height: 1.2em; margin-top: 4px; }
+.ml-refbanner { background: rgba(44, 90, 168, 0.08); border: 1px solid rgba(44, 90, 168, 0.45); border-radius: var(--r-md); padding: 12px 16px; margin-bottom: 14px; color: #24498a; font-size: 0.9rem; }
+</style>
+
 <div class="ml-refbanner" id="ml-refbanner" hidden></div>
 
 <div class="ml-hero">
@@ -105,40 +142,3 @@ body_class: theme-studio
   } catch (e) {}
 })();
 </script>
-
-<style>
-/* The Bulletin — McPuppy Studios' owned channel, in graphite with a single INK-BLUE
-   accent (the studio's letter/broadcast signature — distinct from the arcade gold and
-   the Direct Line's live teal). Monochrome panels, one signal color. */
-.ml-hero { max-width: 680px; }
-.ml-eyebrow { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.16em; color: #565d69; text-transform: uppercase; margin-bottom: 6px; }
-.ml-intro { color: #333944; max-width: 680px; line-height: 1.65; }
-.ml-intro b { color: #1e232c; }
-
-.ml-form { display: flex; gap: 8px; flex-wrap: wrap; margin: 1.2rem 0 0.4rem; }
-/* recolor the shared gold/purple form controls to the graphite + ink-blue signature
-   (page-scoped so other pages' .pjcc-btn / .pjcc-input keep the arcade look) */
-.ml-form .pjcc-input, .ml-invite-input { background: #fbf8f1; border: 1px solid rgba(30, 35, 44, 0.25); color: #1e232c; }
-.ml-form .pjcc-input:focus, .ml-invite-input:focus { border-color: #2c5aa8; }
-.ml-form .pjcc-btn, .ml-share-btn { background: #2c5aa8; color: #ffffff; border: 2px solid #2c5aa8; font-weight: 800; }
-.ml-form .pjcc-btn:hover, .ml-share-btn:hover { background: #24498a; border-color: #24498a; }
-
-.ml-msg { min-height: 1.3em; font-size: 0.9rem; color: #333944; }
-.ml-msg.ok { color: #1f6b3c; }
-.ml-msg.err { color: #b42318; }
-.ml-fineprint { color: #565d69; font-size: 0.8rem; margin-top: 2px; }
-
-.ml-h2 { color: #1e232c; margin: 26px 0 10px; font-size: 1.1rem; border-left: 3px solid #2c5aa8; padding-left: 10px; }
-.ml-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.ml-cell { background: rgba(30, 35, 44, 0.04); border: 1px solid rgba(30, 35, 44, 0.14); border-left: 3px solid rgba(44, 90, 168, 0.6); border-radius: var(--r-md); padding: 13px 14px; }
-.ml-cell-ico { font-size: 22px; display: block; margin-bottom: 4px; }
-.ml-cell b { color: #1e232c; display: block; font-size: 0.92rem; }
-.ml-cell small { color: #565d69; font-size: 0.8rem; line-height: 1.5; display: block; margin-top: 2px; }
-
-.ml-refnote { color: #333944; max-width: 600px; line-height: 1.6; }
-.ml-refnote b { color: #1e232c; }
-.ml-invite { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; max-width: 600px; }
-.ml-invite-input { flex: 1; min-width: 200px; font-size: 0.82rem; color: #2c5aa8; }
-.ml-share-flash { color: #1f6b3c; font-size: 0.84rem; display: inline-block; min-height: 1.2em; margin-top: 4px; }
-.ml-refbanner { background: rgba(44, 90, 168, 0.08); border: 1px solid rgba(44, 90, 168, 0.45); border-radius: var(--r-md); padding: 12px 16px; margin-bottom: 14px; color: #24498a; font-size: 0.9rem; }
-</style>
