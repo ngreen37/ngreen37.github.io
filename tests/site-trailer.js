@@ -43,6 +43,11 @@
  *   Puzzles", text only): 1,000|PUZZLES over his set, the puzzle room's map, Continue, the position held under its own goal asked
  *   (asked(): the take's words, never the page's), played to SOLVED, the front door, Garrett's middlegame, McPuppy, the knocks
  *   → Drafts/Puzzles …
+ * ⭐ --thanks (his 12-31: "let's make a thank you video - year in review - keep it extremely humble and grateful for minimal online
+ *   support, of course, as we just started posting a month ago.  But the idea began 3/1/2026 and today is 12/31/2026.  Keep it under
+ *   30 seconds for a short"): 2026|THANK YOU over his set, the set gone under MARCH 1, 2026, his first post ringed under its own
+ *   Day 14 line, a second of each room, Watch, McPuppy under THANK YOU, the set back on the knocks over "See you in 2027"
+ *   → Drafts/Thank You for 2026 … text only: S.words, laid over the cut by short(), never the page
  * ⚠ --force-device-scale-factor: without it the screencast sends CSS pixels (432x768), whatever ratio the page emulates.
  * ⛑ No sound of its own: his pen click is 0 (wc-sound.js, his 12-02). */
 'use strict';
@@ -87,6 +92,9 @@ const GAMES = [['siege', 6, 18], ['siege', ['road', 0], ['wave2', 24]], ['tabiya
 const CHALLENGE = [['signup', 6, ['box', 66]], ['home', 6, 45], ['tables-mid', ['midtake', -45], 90], ['mcpuppy', 6, 45]];
 // the map 1 s before Continue, to 1.5 s past SOLVED!: its card names the motif and the rating it moved
 const PUZZLES = [['puzzle-ask', ['ask-go', -30], ['ask-solved', 45]], ['home', 6, 45], ['tables-mid', ['midtake', -45], 90], ['mcpuppy', 6, 45]];
+// his first post 4 s, a second of each room, Watch, McPuppy: S.words' [first, last] index these
+const THANKS = [['blog-first', 18, 120], ['home', 6, 30], ['tables-mid', ['midtake', -12], 30], ['puzzles', ['go', 30], 30],
+  ['checker', ['town', 6], 30], ['siege', ['road', 90], 30], ['sandmine', ['descend', 45], 30], ['watch', 6, 84], ['mcpuppy-long', 6, 105]];
 // Each Short's board (tests/history.js) and where its picture is cut [up to a, from b], in seconds of the pace that pins history.gd's clock.
 // ⚠ full: the hook holds `open` s, then the set unbuilds (cut there); King7 falls and turns (cut); the set grows back from `end` s,
 // its KING and file labels gone 0.25 s after (the outro is kept from there). checker: Checker_0 stays until Checker_2 falls at drops[1]
@@ -140,6 +148,22 @@ const SHORTS = {
     title: '1,000 free chess puzzles, from Checker Town to Chess City #shorts', lines: () => [
       'The road to Chess City is 1,000 puzzles you actually solve. Every puzzle is rated, and your rating moves with each one.',
       'Solve puzzles: https://chesswild.com/games/fork-in-the-road/', 'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett'])] },
+  // text only. Past its hook the board runs on to its empty e1, cut before King7 falls. words: on = [first, last] of the list
+  // (-1: the board before the site), lead = frames into the first, top = the plate's CSS px
+  thanks: { name: 'Thank You for 2026', list: THANKS, board: 'thanks-board', saves: ['King7'],
+    args: ['--name', 'board', '--hook', '2026|THANK YOU', '--sub', 'A year in review', '--line', 'See you in 2027'],
+    pace: { open: 2.4, drops: [5.6], end: 8.6 }, cut: (p) => [p.drops[0] - 0.1, p.end + 0.25],
+    // big: a | breaks its line
+    words: [
+      { on: [-1, -1], lead: 99, top: 120, small: 'MARCH 1, 2026', big: 'JUST AN IDEA' },
+      { on: [0, 0], top: 92, small: 'MARCH 14: MY FIRST BLOG POST', big: '“Will this ever see|the light of day?|Who knows!”', size: 30 },
+      { on: [1, 6], top: 92, big: '10 MONTHS|OF BUILDING' },
+      { on: [7, 7], top: 92, big: '1 MONTH|OF VIDEOS' },
+      // ⚠ below McPuppy's dark Building in the Open card all through its glide: a dark plate half over it read as a box on a box
+      { on: [8, 8], top: 468, small: 'IF YOU WATCHED EVEN ONE:', big: 'THANK YOU', size: 52 }],
+    title: 'Thank you for 2026: from one idea to a free chess site #shorts', lines: () => [
+      'March 1, 2026: an idea. Ten months of building, one month of videos. If you watched even one: thank you. See you in 2027.',
+      'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett'])] },
 };
 const GAME = process.env.CHECKERTOWN_PROJECT || path.join(os.homedir(), 'Documents', 'checker-town');
 const GODOT = process.env.GODOT || path.join(os.homedir(), 'Desktop', 'Godot', 'Godot_v4.7-stable_win64_console.exe');
@@ -239,11 +263,11 @@ const snowing = async (page, name) => {
     return f ? getComputedStyle(f).display === 'block' : !!(window.PJCCTownWeather && PJCCTownWeather.running()); })))
     throw new Error(`${name}: it is not snowing on the page (the site snows in December)`);
 };
-const scrolled = (name, url, px, secs, settle) => async (page) => {
+const scrolled = (name, url, px, secs, settle, rec = 2.5) => async (page) => {
   await page.goto(SITE + url, { waitUntil: 'networkidle2', timeout: 60000 });
   await sleep(settle);
   await snowing(page, name);
-  await record(page, 2.5, name, async () => { await sleep(200); await glide(page, px, secs); });
+  await record(page, rec, name, async () => { await sleep(200); await glide(page, px, secs); });
 };
 /** a snow- take: the page held still, the snow and the clouds what moves */
 const held = (name, url) => async (page) => {
@@ -535,6 +559,18 @@ const asked = ({ side, goal, bottom, left, width }) => {
   };
   requestAnimationFrame(step);
 };
+/** the last of sel pointed out ON the take: the page dimmed but for it, a gold ring, faded in over 0.3 s. spotlight()'s look with no
+ *  words: S.words lay those over the cut. ⚠ rAF-driven, as spotlight() */
+const ring = (sel) => {
+  const r = [...document.querySelectorAll(sel)].pop().getBoundingClientRect(), pad = 8, d = document.createElement('div');
+  d.style.cssText = `position:absolute;pointer-events:none;z-index:2147483000;opacity:0;left:${r.left + scrollX - pad}px;top:${r.top + scrollY - pad}px;` +
+    `width:${r.width + 2 * pad}px;height:${r.height + 2 * pad}px;box-sizing:border-box;border:3px solid #f5c518;border-radius:14px;` +
+    'box-shadow:0 0 0 300vmax rgba(6,5,14,.7),0 0 26px rgba(245,197,24,.55),inset 0 0 18px rgba(245,197,24,.22)';
+  document.documentElement.appendChild(d);
+  const t0 = performance.now();
+  const step = (now) => { d.style.opacity = Math.min(1, (now - t0) / 300); if (now - t0 < 400) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+};
 /** Solve: the room on its map, Continue, its puzzle played to the end. ask (s): the position holds that long first under asked().
  *  want: a goal the take must get (each visit deals its own puzzle), recorded again with the journey cleared, the fifth kept.
  *  ⚠ G.p's side and goal, canvas, H, #menu-btn and the badge's top (yy = 34) are pjcc_fork.html's own, as answer()'s */
@@ -589,6 +625,20 @@ const TAKE = {
   home: scrolled('home', '/', 60, 1.5, 3000),
   altar: scrolled('altar', '/the-gambit/', 160, 2.0, 2500),
   mcpuppy: scrolled('mcpuppy', '/projects/', 70, 1.5, 2500),
+  'mcpuppy-long': scrolled('mcpuppy-long', '/projects/', 70, 3.0, 2500, 4),
+  /** the blog's first post (the list's last) under ring(). ⚠ pjcc-reveal.js fades a row in only above 88% of the screen: the list's
+   *  end goes to 62% and the fades are waited out */
+  async 'blog-first'(page) {
+    await page.goto(SITE + '/blog/', { waitUntil: 'networkidle2', timeout: 60000 });
+    await sleep(2500);
+    const y = await page.evaluate(() => Math.round([...document.querySelectorAll('.ep-list a.ep-card')].pop().getBoundingClientRect().top + scrollY - innerHeight * 0.62));
+    await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y);
+    await sleep(2000);
+    if (!/^Ep\. 1 /.test(await page.evaluate(() => [...document.querySelectorAll('.ep-list a.ep-card .ep-title')].pop().textContent.trim())))
+      throw new Error("blog-first: the list's last post is not Ep. 1");
+    // its dim is whole by frame 14: the cut starts at 18
+    await record(page, 5, 'blog-first', async () => { await sleep(150); await page.evaluate(ring, '.ep-list a.ep-card'); });
+  },
   'snow-arcade': held('snow-arcade', '/games/'),
   'snow-mcpuppy': held('snow-mcpuppy', '/projects/'),
   'snow-altar': held('snow-altar', '/the-gambit/'),
@@ -934,19 +984,55 @@ function boardRender(S) {
     { stdio: 'inherit', env: Object.assign({}, process.env, { HISTORY_OUT: dir }) });
 }
 
-/** --full, --checker, --christmas, --sandmine: the board up to S.cut's a, the site (g ends in [site], its takes inputs 0…B-1), the board from its b → Drafts/<name>.mp4
- *  + .png + .txt and Episode Files/<name>/picture.mp4 */
-function short(S, g, ins, enc, B, site) {
+/** S.words as 1080x1920 PNGs: the hook's two lines (Poppins 600 white over Poppins 800 gold) on a solid plate, laid over the cut by
+ *  short(). ⚠ The site's own font files, as data: a fallback face would pass unseen, so a face that did not load throws */
+async function plates(S) {
+  const dir = path.join(WORK, S.board, 'words'), font = (w) => `@font-face{font-family:P;font-weight:${w};src:url(data:font/woff2;base64,` +
+    fs.readFileSync(path.join(__dirname, '..', 'assets', 'fonts', `Poppins-${w}-latin.woff2`)).toString('base64') + ')}';
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  const browser = await puppeteer.launch({ executablePath: findChrome(), headless: true, args: ['--force-device-scale-factor=2.5'] });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 432, height: 768, deviceScaleFactor: 2.5 });
+  const files = [];
+  for (const [k, w] of S.words.entries()) {
+    await page.setContent(`<style>${font(600)}${font(800)}html,body{margin:0;background:transparent}</style>` +
+      `<div style="position:absolute;left:0;right:0;top:${w.top}px;text-align:center"><div style="display:inline-block;max-width:384px;` +
+      'padding:12px 20px 14px;border-radius:18px;background:#080712;box-shadow:0 0 22px rgba(0,0,0,.6)">' +
+      (w.small ? `<div style="font:600 17px/1.25 P;letter-spacing:.06em;color:#f2e9ff">${w.small}</div>` : '') +
+      `<div style="font:800 ${w.size || 38}px/1.1 P;color:#f5c518;margin-top:${w.small ? 6 : 0}px">${w.big.split('|').join('<br>')}</div></div></div>`);
+    const ok = await page.evaluate(() => Promise.all(['600 17px P', '800 38px P'].map((f) => document.fonts.load(f)))
+      .then((r) => r.every((x) => x.length && x.every((f) => f.status === 'loaded'))));
+    if (!ok) throw new Error(`plate ${k}: Poppins did not load`);
+    files.push(path.join(dir, k + '.png'));
+    await page.screenshot({ path: files[k], omitBackground: true });
+  }
+  await browser.close();
+  return files;
+}
+
+/** A Short: the board up to S.cut's a, the site (g ends in [site], its takes inputs 0…B-1; placed = each cut's [first frame, frames] in
+ *  it), the board from its b, S.words' plates over their frames → Drafts/<name>.mp4 + .png + .txt and Episode Files/<name>/picture.mp4 */
+function short(S, g, ins, enc, B, site, placed, words) {
   const board = boardOf(S), NAME = S.name;
   const [open, back] = S.cut(S.pace).map((x) => Math.round(x * FPS)), bn = frames(board), s = (f) => (f / FPS).toFixed(6);
+  const mode = Object.keys(SHORTS).find((k) => SHORTS[k] === S), tmp = path.join(WORK, mode + '.mp4'), planned = open + site + bn - back;
   g += `;[${B}:v]split[b0][b1];[b0]trim=end_frame=${open},setpts=PTS-STARTPTS,format=yuv420p,setsar=1[in];` +
     `[b1]trim=start_frame=${back},setpts=PTS-STARTPTS,format=yuv420p,setsar=1[out];` +
     `[${B}:a]aformat=sample_rates=48000:channel_layouts=stereo,asplit[x][y];[x]atrim=end=${s(open)},asetpts=PTS-STARTPTS[ai];` +
     `[y]atrim=start=${s(back)},asetpts=PTS-STARTPTS[ao];[${B + 1}:a]atrim=end=${s(site)},asetpts=PTS-STARTPTS[as];` +
-    '[in][ai][site][as][out][ao]concat=n=3:v=1:a=1[v][a]';
-  const mode = Object.keys(SHORTS).find((k) => SHORTS[k] === S), tmp = path.join(WORK, mode + '.mp4'), planned = open + site + bn - back;
-  execFileSync('ffmpeg', ['-v', 'error', '-y', ...ins, '-i', board, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-filter_complex', g,
-    '-map', '[v]', '-map', '[a]', ...enc, '-metadata', 'comment=site-trailer --' + mode, tmp]);
+    '[in][ai][site][as][out][ao]concat=n=3:v=1:a=1[v0][a]';
+  // a plate fades in at its first frame and out by its last, 0.25 s each
+  const lay = [], at = (j, end) => (j < 0 ? (end ? open : 0) : open + placed[j][0] + (end ? placed[j][1] : 0));
+  words.forEach((file, k) => {
+    const w = S.words[k], a = (at(w.on[0], false) + (w.lead || 0)) / FPS, b = at(w.on[1], true) / FPS;
+    lay.push('-loop', '1', '-framerate', String(FPS), '-t', ((planned + FPS) / FPS).toFixed(3), '-i', file);
+    // ⚠ the overlay lags a frame: faded out by b, a plate still showed ~25% on the next take's first frame. Off half a frame before b
+    g += `;[${B + 2 + k}:v]format=rgba,fade=in:st=${a.toFixed(4)}:d=0.25:alpha=1,fade=out:st=${(b - 0.25).toFixed(4)}:d=0.25:alpha=1[w${k}];` +
+      `[v${k}][w${k}]overlay=0:0:shortest=1:enable='between(t,${a.toFixed(4)},${(b - 0.5 / FPS).toFixed(4)})'[v${k + 1}]`;   // ⚠ shortest: the plate's loop outlasts the cut
+  });
+  execFileSync('ffmpeg', ['-v', 'error', '-y', ...ins, '-i', board, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', ...lay, '-filter_complex', g,
+    '-map', `[v${words.length}]`, '-map', '[a]', ...enc, '-metadata', 'comment=site-trailer --' + mode, tmp]);
   if (frames(tmp) !== planned) throw new Error(`${tmp}: ${frames(tmp)} frames, ${planned} planned`);
   const drafts = path.join(MAKING, 'Drafts'), ep = path.join(MAKING, 'Episode Files', NAME), mp4 = path.join(drafts, NAME + '.mp4');
   for (const d of [drafts, ep]) fs.mkdirSync(d, { recursive: true });
@@ -1014,10 +1100,12 @@ function short(S, g, ins, enc, B, site) {
     g += `${uses(t) > 1 ? `[${t}${k}]` : `[${takes.indexOf(t)}:v]`}trim=start_frame=${a}:end_frame=${a + n},setpts=PTS-STARTPTS,setsar=1[s${j}];`;
   });
   const total = list.reduce((x, c) => x + span(c)[1], 0);
+  let o = 0;
+  const placed = list.map((c) => { const n = span(c)[1]; o += n; return [o - n, n]; });
   g += list.map((_, j) => `[s${j}]`).join('') + `concat=n=${list.length}:v=1:a=0,fps=${FPS},format=yuv420p,setsar=1[${S ? 'site' : 'v'}]`;
   const ins = takes.flatMap((t) => ['-i', path.join(TAKES, t + '.mp4')]);
   const enc = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart'];
-  if (S) return short(S, g, ins, enc, takes.length, total);
+  if (S) return short(S, g, ins, enc, takes.length, total, placed, S.words ? await plates(S) : []);
   const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   fs.mkdirSync(OUT, { recursive: true });
   const trailer = path.join(OUT, `site-trailer-${day}.mp4`);

@@ -138,7 +138,9 @@ func _initialize() -> void:
 			"pitch": float(shot.get("pitch", 20.0)), "dist": float(shot.get("dist", 3.25)) * pow(float(g["tall"]) / 1.65, 0.75), "at": at,
 			"fov": TiltBoard.FOV } })
 
-	var d := FIRST if set_on else (AFTER if after else open_t + SHRINK + 0.1)
+	var drops: Array = pace.get("drops", [])
+	## ⚠ paced, the first save falls at drops[0]: from FIRST its word ("KING") showed over a 2.4 s hook (Puzzles, frames 70–71)
+	var d := (float(drops[0]) if not drops.is_empty() else FIRST) if set_on else (AFTER if after else open_t + SHRINK + 0.1)
 	cams.append({ "t": 0.0, "shot": _pushed(1.0) if set_on else groups[0]["shot"], "secs": 0.0 })
 	if set_on:
 		cams.append({ "t": 0.0, "shot": _pushed(0.95), "secs": open_t + 0.2 })
@@ -147,7 +149,6 @@ func _initialize() -> void:
 		hook = _figure(String(list[0]["saves"][-1]["scene"]), float(list[0]["tall"]), float(list[0].get("wide", 0.0)))
 		hook["clip"] = String(list[0]["saves"][-1].get("clip", ""))
 	var boards: Array = plan.get("boards", [])
-	var drops: Array = pace.get("drops", [])
 	if not boards.is_empty():
 		_woods(boards)
 		b0 = open_t + 0.6
