@@ -34,7 +34,8 @@ const standIn = (cols, glyph, srv) => `<script>
   var COLS = ${JSON.stringify(cols)};
   var ROW = { id: 'u1', codename: 'Tester', companion: { look: { glyph: ${JSON.stringify(glyph)} } }, credits: 40, rank: 'Recruit',
     created_at: '2026-06-01T00:00:00Z', referred_by: null, pjcc_rating: 1234, rated_games: 7,
-    puzzle_rating: 950, puzzle_solved: 12, puzzle_clean: 9 };
+    puzzle_rating: 950, puzzle_solved: 12, puzzle_clean: 9,
+    puzzle_day: new Date(Date.now() - 3600e3).toISOString(), puzzle_day_count: 50 };   // 50 solved elsewhere, an hour ago
   window.__clients = 0; window.__asked = []; window.__rpc = []; window.__updates = [];
   window.__srv = ${JSON.stringify(srv || null)};
   var ANSWER = {
@@ -122,6 +123,7 @@ const PAGES = {
 // the server starts where the profile row does: 950 · 12 played · 9 clean
 const SRV = (mode) => ({ rating: 950, solved: 12, clean: 9, imported: false, seen: [], mode: mode });
 PAGES['/queue/'] = page(standIn(MIGRATED, '🧑🏽', SRV({})) + PAIR);
+PAGES['/day/'] = page(standIn(MIGRATED.concat(['puzzle_day', 'puzzle_day_count']), '🧑🏽', SRV({})) + PAIR);
 PAGES['/import/'] = page(standIn(MIGRATED, '🧑🏽', SRV({ import_puzzle_progress: 'ok', settle_puzzle: 'ok' })) + PAIR);
 PAGES['/import-lost/'] = page(standIn(MIGRATED, '🧑🏽', SRV({ import_puzzle_progress: 'down', settle_puzzle: 'ok' })) + PAIR);
 PAGES['/import-race/'] = page(standIn(MIGRATED, '🧑🏽', SRV({ import_puzzle_progress: 'slow', settle_puzzle: 'ok' })) + PAIR);
@@ -135,10 +137,11 @@ const AHEAD = {
   const srv = http.createServer((req, rsp) => {
     const p = decodeURIComponent(req.url.split('?')[0]);
     if (PAGES[p]) { rsp.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); rsp.end(PAGES[p]); return; }
-    if (!/^\/assets\/js\/[\w.-]+\.js$/.test(p)) { rsp.writeHead(404); rsp.end(); return; }
+    const room = p === '/assets/games/pjcc_fork.html';
+    if (!room && !/^\/assets\/js\/[\w.-]+\.js$/.test(p)) { rsp.writeHead(404); rsp.end(); return; }
     fs.readFile(path.join(ROOT, p), (err, buf) => {
       if (err) { rsp.writeHead(404); rsp.end(); return; }
-      rsp.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+      rsp.writeHead(200, { 'Content-Type': room ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8' });
       rsp.end(buf);
     });
   });
@@ -294,6 +297,47 @@ const AHEAD = {
     ok(s.rpc.length === 2 && s.rpc[1] === 'settle_puzzle:' + raced + '@1000/1' && !s.q.length && s.pz.join() === '818,41,31',
       '⛑ a solve made while the import is out survives it  [' + s.rpc.join(' ') + ']');
     await ctx.close();
+
+    console.log('\n── 50 A DAY, AND THE ROOM\'S HARDEST COUNTS IN FULL ──────\n');
+    const settleOn = async (url) => {
+      const o = await openFresh(url, { 'pjcc.puzzle.import.v1': '{"u1":1}' });
+      const m = await o.pg.evaluate(() => PJCC.settlePuzzle(1000, 1));
+      await o.ctx.close();
+      return Object.assign(m, { ready: o.ready });
+    };
+    const elsewhere = await settleOn('/day/'), fresh = await settleOn('/migrated/');
+    ok(elsewhere.ready === true && elsewhere.rated === false && elsewhere.delta === 0
+      && Math.abs(elsewhere.reopens - (Date.now() + 23 * 3600e3)) < 6e4,
+      '⛑ signed in, the account\'s day is the page\'s: after 50 solved elsewhere, this one moves nothing  [' + elsewhere.delta + ']');
+    ok(fresh.ready === true && fresh.rated === true && fresh.delta !== 0,
+      '…while an account with no day behind it moves  [' + (fresh.delta > 0 ? '+' : '') + fresh.delta + ']');
+    const room = await browser.newPage();
+    await room.setRequestInterception(true);
+    room.on('request', (r) => (r.url().indexOf(base) === 0 ? r.continue() : r.abort()));   // its fonts and the server: not this check's
+    await room.evaluateOnNewDocument(() => { try { sessionStorage.setItem('pjcc.puri', '1'); } catch (e) {} });
+    await room.goto(base + '/assets/games/pjcc_fork.html', { waitUntil: 'load' });
+    const made = await room.evaluate(() => {
+      let s = 20261231;
+      const rnd = () => {   // mulberry32
+        s = (s + 0x6D2B79F5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const real = Date.now;
+      Date.now = () => 0;   // the crowd eases on a wall clock: stopped, every board is as full as the room makes it
+      try {
+        let top = 0;
+        for (const cat of ['discovered', 'fork']) {
+          for (let i = 0; i < 20; i++) { const p = genPuzzle(10, rnd, [], cat); if (p) top = Math.max(top, p.rating); }
+        }
+        return top;
+      } finally { Date.now = real; }
+    });
+    await room.close();
+    const cap = +(/PZ_HARDEST = (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-profile.js'), 'utf8')) || [])[1];
+    ok(made > 0 && made <= cap && made > cap - 60,
+      'the hardest puzzle the room makes counts in full, and the cap sits on it  [' + made + ' made · ' + cap + ' counted]');
 
     ok(!away.length, 'nothing left the machine', away.slice(0, 3).join(' '));
     ok(!errs.length, 'no page errors', errs.slice(0, 3).join(' | '));

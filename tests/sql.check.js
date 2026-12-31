@@ -98,7 +98,7 @@ const U = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
   const sys = async (sql, params) => (await db.query(sql, params || [])).rows;
 
   console.log('\n── THE SETUP DOCS, RUN FOR REAL ──────────────────────────\n');
-  await sys('insert into auth.users (id) values ' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => "('" + U(n) + "')").join(', '));
+  await sys('insert into auth.users (id) values ' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((n) => "('" + U(n) + "')").join(', '));
   // the live database: every doc but the lock, and two players already on it
   for (const [name, get] of DOCS.slice(0, -1)) {
     try { await db.exec(get()); } catch (e) { ok(false, name + ' runs', e.message); process.exit(1); }
@@ -192,7 +192,7 @@ const U = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
     }
   }
   ok(!moved && proved > 1e6, 'no settle rounds differently with the server\'s pow() a bit off  [' + proved.toLocaleString('en-US') + ' checked]', moved || undefined);
-  // four solvers through the real function: a random walk, a climber, one who falls to the floor, one who wins to the ceiling
+  // four solvers through the real function: a random walk, a climber, one who falls to the floor, one who wins at the ceiling
   let seed = 20261230;
   const rand = () => {   // mulberry32
     seed = (seed + 0x6D2B79F5) | 0;
@@ -205,9 +205,9 @@ const U = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
     { uid: U(4), name: 'Delta', n: 300, pr: () => 50 + Math.floor(rand() * 2950), s: () => SCORES[Math.floor(rand() * SCORES.length)] },
     { uid: U(5), name: 'Echo', n: 280, pr: () => 1500 + Math.floor(rand() * 1500), s: () => (rand() < 0.95 ? 1 : 0) },
     { uid: U(6), name: 'Foxtrot', n: 250, pr: () => 100 + Math.floor(rand() * 500), s: () => (rand() < 0.9 ? 0 : rand()) },
-    { uid: U(7), name: 'Golf', n: 200, start: [2550, 60, 30], pr: () => 1800 + Math.floor(rand() * 1200), s: () => 1 }
+    { uid: U(7), name: 'Golf', n: 200, start: [2600, 60, 30], pr: () => 1800 + Math.floor(rand() * 1200), s: () => 1 }
   ];
-  let steps = 0, apart = null, low = 9999, high = 0;
+  let steps = 0, apart = null, low = 9999, high = 0, frozen = 0;
   for (const sv of solvers) {
     await as(sv.uid, "insert into profiles (id, codename) values ($1, $2)", [sv.uid, sv.name]);
     const store = {};
@@ -217,19 +217,27 @@ const U = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
     }
     const P = bootClient(store);
     for (let i = 0; i < sv.n && !apart; i++) {
+      if (i && i % 60 === 0) {   // a new day on both: of every 60, 50 move the rating
+        await sys("update profiles set puzzle_day = puzzle_day - interval '25 hours' where id = $1", [sv.uid]);
+        const st = JSON.parse(store['pjcc.puzzle.rating.v1']);
+        st.day -= 25 * 3600e3; store['pjcc.puzzle.rating.v1'] = JSON.stringify(st);
+      }
       const pr = sv.pr(), s = sv.s();
-      P.settlePuzzle(pr, s);
+      const m = P.settlePuzzle(pr, s);
       const c = P.puzzleRating();
       const r = Object(await val(sv.uid, 'select settle_puzzle($1, $2, $3)', [pr, s, sv.name + i]));
       steps++;
+      if (r.rated === false) frozen++;
       low = Math.min(low, r.rating); high = Math.max(high, r.rating);
-      if (r.rating !== c.rating || r.solved !== c.solved || r.clean !== c.clean) {
+      if (r.rating !== c.rating || r.solved !== c.solved || r.clean !== c.clean || (r.counted && r.rated !== m.rated)) {
         apart = sv.name + ' #' + i + ' puzzle ' + pr + ' score ' + s + ': page ' + [c.rating, c.solved, c.clean] + ' · server ' + [r.rating, r.solved, r.clean];
       }
     }
   }
-  ok(!apart, 'the page and the server agree on every one of ' + steps + ' solves (rating, solved, clean)', apart || undefined);
-  ok(low === 300 && high === 2600, '…down to the floor and up to the ceiling, and no further  [' + low + ' · ' + high + ']');
+  ok(!apart && frozen > 0, 'the page and the server agree on every one of ' + steps + ' solves (rating, solved, clean, and the '
+    + frozen + ' past a day\'s 50)', apart || undefined);
+  // ⚠ no settle reaches 2600 since a puzzle counts at most 1700 (a win there rounds to +0), so Golf STARTS on it
+  ok(low === 300 && high === 2600, '…down to the floor, and at the ceiling  [' + low + ' · ' + high + ']');
   // a settle exactly on a half (K 16 × 1/32): Math.round goes up, Postgres' round() to the even neighbor
   await as(U(8), "insert into profiles (id, codename) values ($1, 'Hotel')", [U(8)]);
   await sys('update profiles set puzzle_rating = 1000, puzzle_solved = 60, puzzle_clean = 30 where id = $1', [U(8)]);
@@ -255,6 +263,37 @@ const U = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
   ok(String(await val(U(4), 'update profiles set puzzle_rating = 2600 where id = $1', [U(4)])).indexOf('ERR 42501') === 0,
     'nobody types a puzzle rating');
   ok(String(await val(null, "select settle_puzzle(900, 1, 'x')")).indexOf('ERR 42501') === 0, 'a signed-out visitor cannot settle');
+
+  console.log('\n── A CLAIMED SOLVE PAYS NO MORE THAN A REAL ONE ─────────\n');
+  await as(U(10), "insert into profiles (id, codename) values ($1, 'Juliet')", [U(10)]);
+  const juliet = (rating, n, day) => sys('update profiles set puzzle_rating = $2, puzzle_solved = 60, puzzle_clean = 30, puzzle_day = '
+    + day + ', puzzle_day_count = $3 where id = $1', [U(10), rating, n]);
+  const browserAt = (rating, n, day) => bootClient({ 'pjcc.puzzle.rating.v1':
+    JSON.stringify({ rating: rating, solved: 60, clean: 30, cleanSeeded: true, day: day, dayN: n }) });
+  await juliet(1500, 0, 'null');
+  const claimed = await settle(U(10), 3000, 1, 'j1');
+  await juliet(1500, 0, 'null');
+  const hardest = await settle(U(10), 1700, 1, 'j2');
+  const claimedPage = browserAt(1500, 0, 0).settlePuzzle(3000, 1).after;
+  ok(claimed.rating === 1512 && hardest.rating === 1512 && claimedPage === 1512,
+    'a puzzle counts as at most 1700, the hardest the room makes  [3000 claimed: server ' + claimed.rating + ' · page ' + claimedPage + ']');
+  await juliet(1500, 49, 'now()');
+  const fiftieth = await settle(U(10), 1500, 1, 'j3'), past = await settle(U(10), 1500, 1, 'j4');
+  // ⚠ an hour back: a day that starts now cannot tell "a day after the first" from "a day after now"
+  const t0 = Date.now() - 3600e3, day = browserAt(1500, 49, t0), m50 = day.settlePuzzle(1500, 1), m51 = day.settlePuzzle(1500, 1);
+  ok(fiftieth.rated === true && fiftieth.rating === 1508 && m50.rated === true && m50.after === 1508,
+    'the day\'s 50th puzzle still moves the rating  [server ' + fiftieth.rating + ' · page ' + m50.after + ']');
+  ok(past.rated === false && [past.rating, past.solved, past.clean].join() === '1508,62,32'
+    && m51.rated === false && m51.delta === 0 && [m51.after, m51.solved, m51.clean].join() === '1508,62,32',
+    '⛑ the 51st counts as played and moves nothing, on both  [server ' + [past.rating, past.solved, past.clean] + ' · page '
+    + [m51.after, m51.solved, m51.clean] + ']');
+  ok(Math.abs(m51.reopens - (t0 + 864e5)) < 5e3, '…and the page knows when it moves again: a day after the first');
+  await sys("update profiles set puzzle_day = now() - interval '25 hours' where id = $1", [U(10)]);
+  const nextDay = await settle(U(10), 1508, 1, 'j5');
+  const nextPage = browserAt(1508, 50, t0 - 25 * 3600e3).settlePuzzle(1508, 1);
+  ok(nextDay.rated === true && nextDay.rating === 1516 && nextDay.day_count === 1 && Math.abs(Date.parse(nextDay.day_start) - Date.now()) < 6e4
+    && nextPage.rated === true && nextPage.after === 1516,
+    '…and a day later it moves again, from a new day  [server ' + nextDay.rating + ', ' + nextDay.day_count + ' today · page ' + nextPage.after + ']');
 
   console.log('\n── A BROWSER\'S HISTORY LANDS ONCE ───────────────────────\n');
   const bring = (uid, r, s, c) => val(uid, 'select import_puzzle_progress($1, $2, $3)', [r, s, c]).then(Object);
@@ -450,6 +489,32 @@ const U = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
   ok((await row(t6)).moves === dance.join(' ') && isErr(await mv(U(1), t6, 'e2e4'), 'over'),
     'after a threefold, no more moves, though the board still has them');
   ok(!isErr(await fin(U(1), t6, '1/2-1/2', 'threefold')) && (await row(t6)).result === '1/2-1/2', '…and the draw is taken as a threefold');
+
+  console.log('\n── TWO ACCOUNTS: THREE RATED GAMES A DAY MOVE RATINGS ────\n');
+  for (const [n, name] of [[11, 'Kilo'], [12, 'Lima'], [13, 'Mike']]) await as(U(n), 'insert into profiles (id, codename) values ($1, $2)', [U(n), name]);
+  const standing = async (n) => (await sys('select pjcc_rating as r, rated_games as g from profiles where id = $1', [U(n)]))[0];
+  const game = async (w, b, rated) => {   // w's table; b sits down and resigns
+    const t = await val(U(w), 'select create_match(false, ' + (rated !== false) + ', null)');
+    await val(U(b), 'select claim_match($1)', [t]);
+    await fin(U(b), t, '1-0', 'resignation');
+    return row(t);
+  };
+  const g3 = [await game(11, 12), await game(11, 12), await game(12, 11)];
+  const kilo3 = await standing(11);
+  const g4 = await game(11, 12);
+  const kilo4 = await standing(11);
+  ok(g3.every((g) => g.delta_w && !g.pair_capped) && kilo3.g === 3,
+    'three rated games between the same two players move both ratings, either color  [' + g3.map((g) => g.delta_w).join(' ') + ']');
+  ok(g4.delta_w === 0 && g4.delta_b === 0 && g4.pair_capped === true && kilo4.r === kilo3.r && kilo4.g === 3,
+    '⛑ a fourth in 24 hours is played and rates nothing  [' + kilo3.r + ' → ' + kilo4.r + ']', JSON.stringify([g4.delta_w, g4.pair_capped]));
+  const other = await game(11, 13);
+  ok(other.delta_w > 0 && !other.pair_capped, '…while a game with someone else still counts', JSON.stringify([other.delta_w]));
+  await game(11, 12); await game(12, 11);   // a fifth and a sixth, rated nothing too
+  await sys("update matches set settled_at = settled_at - interval '25 hours' where settled_at is not null and not pair_capped");
+  const later = [await game(12, 11), await game(11, 12, false), await game(11, 12), await game(12, 11)];
+  ok([later[0], later[2], later[3]].every((g) => g.delta_w && !g.pair_capped) && later[1].delta_w === null && !later[1].pair_capped,
+    '…a day after the three that counted, the pair counts again: games rated nothing hold nothing back, and a casual one uses none  ['
+    + later.map((g) => g.delta_w).join(' ') + ']');
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   await db.close();

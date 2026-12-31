@@ -1788,6 +1788,8 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
   function myDelta(m, iAmWhite){
     var d = iAmWhite ? m.delta_w : m.delta_b;
     if (d == null || m.rated === false) return '';
+    // ⚠ the server rated it nothing (docs/park-tables-setup.md, settle_park_rating): a "+0" would read as a lost win
+    if (m.pair_capped) return ' · not rated (3 rated games a day per opponent)';
     return ' <b class="' + (d >= 0 ? 'pt-up' : 'pt-dn') + '">' + (d >= 0 ? '+' : '') + d + '</b>';
   }
 

@@ -1950,9 +1950,12 @@ function showExplain(){
      nobody anything — the number only becomes a dial you understand once you can see a
      hard puzzle paying more than an easy one. Shown as a signed delta beside the new
      rating; a settle of exactly 0 says nothing rather than "+0". */
-  const rl = (lastRatingMove && lastRatingMove.delta !== 0)
-    ? { text: (lastRatingMove.delta > 0 ? '+' : '') + lastRatingMove.delta + ' → ' + lastRatingMove.after,
-        up: lastRatingMove.delta > 0 }
+  const lm = lastRatingMove;
+  // ⚠ a solve past the day's 50 moves nothing, and silence there reads as a broken rating
+  const rl = (lm && lm.rated === false)
+    ? { text: '50 a day: rated again at ' + new Date(lm.reopens).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), flat: true }
+    : (lm && lm.delta !== 0)
+    ? { text: (lm.delta > 0 ? '+' : '') + lm.delta + ' → ' + lm.after, up: lm.delta > 0 }
     : null;
   explainCard = { icon: mt.icon, color: mt.color || C.good, text: G.p.explain || mt.explain, t: 0, name: nm, rating: rl };
   clearTimeout(explainTimer);   // no auto-advance — the player taps OK when ready, so there's time to read it
@@ -2400,7 +2403,7 @@ function drawExplain(){
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.font = 'bold 12px Trebuchet MS';
     // paper greens and reds, not the board's mint and pink — this line sits ON the card
-    ctx.fillStyle = explainCard.rating.up ? '#1f7a4d' : '#a3323b';
+    ctx.fillStyle = explainCard.rating.flat ? '#333944' : explainCard.rating.up ? '#1f7a4d' : '#a3323b';
     ctx.fillText(explainCard.rating.text, x + 14, okY + okH/2);
   }
   ctx.globalAlpha = 1;

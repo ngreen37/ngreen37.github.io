@@ -328,6 +328,8 @@ check('…and an unearned puzzle says so and comes back',
       /'NO CREDIT — IT COMES BACK'/.test(FORK) && /queueRetry\(/.test(FORK),
       'no credit has to be VISIBLE, or it reads as the counter being broken');
 check('the difficulty dial is DRIVEN by the rating', /run\.diff = ratingToDiff\(pzMove\.after\)/.test(FORK));
+check('⛑ a solve past the day\'s 50 says when the rating moves again, never nothing',
+  /lm && lm\.rated === false\)\s*\?\s*\{ text: '50 a day: rated again at '/.test(FORK) && /explainCard\.rating\.flat \?/.test(FORK));
 check('the old ±ratchet survives as the no-module fallback',
   /if \(!pzMove\) run\.diff = Math\.max\(1, Math\.min\(10, run\.diff \+ \(earned \? 0\.34 : -0\.7\)\)\)/.test(FORK));
 /* ⚑ RE-FITTED 2026-08-10. The old pair (590 + 72d) was DERIVED on paper; this one was

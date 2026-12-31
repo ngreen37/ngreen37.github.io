@@ -1112,6 +1112,11 @@
           profile.puzzle_clean = y.data.puzzle_clean;
         }
       } catch (e) { /* not migrated — the clean count stays local, and syncs the day it is */ }
+      // ⚠ its own query too, for the same reason
+      try {
+        var dw = await sb.from('profiles').select('puzzle_day,puzzle_day_count').eq('id', u.id).maybeSingle();
+        if (dw && dw.data) { profile.puzzle_day = dw.data.puzzle_day; profile.puzzle_day_count = dw.data.puzzle_day_count; }
+      } catch (e) {}
       pzSync();
     }
     return profile;
@@ -2238,8 +2243,8 @@
     try {
       var o = JSON.parse(localStorage.getItem(PZ_KEY)) || {};
       return { rating: o.rating || PZ_START, solved: o.solved || 0, clean: o.clean || 0,
-               cleanSeeded: !!o.cleanSeeded, peak: o.peak || o.rating || PZ_START };
-    } catch (e) { return { rating: PZ_START, solved: 0, clean: 0, cleanSeeded: false, peak: PZ_START }; }
+               cleanSeeded: !!o.cleanSeeded, peak: o.peak || o.rating || PZ_START, day: o.day || 0, dayN: o.dayN || 0 };
+    } catch (e) { return { rating: PZ_START, solved: 0, clean: 0, cleanSeeded: false, peak: PZ_START, day: 0, dayN: 0 }; }
   }
   function savePz(o) { try { localStorage.setItem(PZ_KEY, JSON.stringify(o)); } catch (e) {} }
 
@@ -2274,11 +2279,12 @@
      account's own numbers. A request that cannot reach it waits in PZ_PENDING_KEY, in order, under its account; once
      none waits, the server's numbers replace the local copy. A browser's own history reaches the account ONCE, through
      import_puzzle_progress, which the server caps.
-     ⚠ The math must stay the server's to the digit (K, floor, ceiling, both clamps): test:sql runs the two side by side.
+     ⚠ The math must stay the server's to the digit (K, floor, ceiling, both clamps, the day's 50): test:sql runs the two side by side.
      ⚠ Each request carries an id: a retry after a lost answer would otherwise count the puzzle twice.
      ⚠ An import carries the requests waiting when it is sent (they are in the local numbers): it removes them, or they count twice.
      ⚠ Before the SQL runs, the functions are missing (PGRST202) and the old direct write is the fallback. */
-  var PZ_HARDEST = 2200, PZ_REACH = 400;   // a puzzle counts as at most this hard, and at most this far above you
+  // a puzzle counts as at most this hard (the hardest the room makes) and this far above you; PZ_DAY a day move the rating
+  var PZ_HARDEST = 1700, PZ_REACH = 400, PZ_DAY = 50, PZ_DAY_MS = 864e5;
   var PZ_PENDING_KEY = 'pjcc.puzzle.pending.v1', PZ_IMPORT_KEY = 'pjcc.puzzle.import.v1';
   function pzMissing(err) { return !!err && (err.code === 'PGRST202' || /could not find the function/i.test(err.message || '')); }
   function pzMe(uid) { var u = PJCC.currentUser(); return !!(sb && u && u.id === uid); }
@@ -2287,15 +2293,21 @@
     catch (e) { return []; }
   }
   function pzSetQueue(uid, items) { try { localStorage.setItem(PZ_PENDING_KEY, JSON.stringify({ uid: uid, items: items.slice(-50) })); } catch (e) {} }
-  function pzAccount() { return { rating: profile.puzzle_rating, solved: profile.puzzle_solved || 0, clean: profile.puzzle_clean || 0 }; }
+  function pzAccount() {
+    return { rating: profile.puzzle_rating, solved: profile.puzzle_solved || 0, clean: profile.puzzle_clean || 0,
+             day_start: profile.puzzle_day, day_count: profile.puzzle_day_count };
+  }
   function pzServer(d) {
     if (!d || typeof d.rating !== 'number' || !profile) return false;
     profile.puzzle_rating = d.rating; profile.puzzle_solved = d.solved; profile.puzzle_clean = d.clean;
+    if (d.day_start) { profile.puzzle_day = d.day_start; profile.puzzle_day_count = d.day_count; }
     return true;
   }
   function pzAdopt(d) {
     if (!pzServer(d)) return;
     var o = loadPz(); o.rating = d.rating; o.solved = d.solved; o.clean = d.clean; o.peak = Math.max(o.peak, d.rating);
+    // ⚠ the account's day, not this browser's: 50 solved on a phone leave a laptop none to rate
+    if (d.day_start) { o.day = Date.parse(d.day_start) || 0; o.dayN = d.day_count || 0; }
     savePz(o);
   }
   // the SQL is not run yet: the account takes the local numbers, as it always did
@@ -2384,17 +2396,22 @@
   };
   /* One puzzle's worth of movement. `score` is 1 aced · 0.6 solved after a wrong try ·
      0.25 revealed. Returns {before, after, delta, rating, solved} so the room can SHOW
-     the swing — a rating that changes silently teaches nobody anything. */
+     the swing — a rating that changes silently teaches nobody anything. `rated` is false past
+     the day's PZ_DAY, and `reopens` says when the rating moves again. */
   PJCC.settlePuzzle = function (puzzleRating, score) {
     var o = PJCC.puzzleRating();
     var pr = parseInt(puzzleRating, 10);
     if (!pr || pr < 100) return { before: o.rating, after: o.rating, delta: 0, rating: o.rating, solved: o.solved };
     var s = Math.max(0, Math.min(1, typeof score === 'number' ? score : 1));
     var k = o.solved < 10 ? 40 : o.solved < 50 ? 24 : 16;
+    var now = Date.now();
+    if (!o.day || o.day < now - PZ_DAY_MS) { o.day = now; o.dayN = 0; }
+    var rated = o.dayN < PZ_DAY;
     var counted = Math.min(pr, PZ_HARDEST, o.rating + PZ_REACH);
     var expected = 1 / (1 + Math.pow(10, (counted - o.rating) / 400));
     var before = o.rating;
-    var after = Math.max(PZ_FLOOR, Math.min(PZ_CEIL, Math.round(before + k * (s - expected))));
+    var after = rated ? Math.max(PZ_FLOOR, Math.min(PZ_CEIL, Math.round(before + k * (s - expected)))) : before;
+    if (rated) o.dayN += 1;
     o.rating = after; o.solved += 1; o.peak = Math.max(o.peak, after);
     /* ⚑ TWO COUNTERS SINCE 2026-08-26 (Nate: "I feel like it should be solved correctly, the
        puzzles. Or maybe we have both numbers there.").
@@ -2418,7 +2435,7 @@
       pzSync();
     }
     return { before: before, after: after, delta: after - before, rating: after,
-             solved: o.solved, clean: o.clean, k: k };
+             solved: o.solved, clean: o.clean, k: k, rated: rated, reopens: o.day + PZ_DAY_MS };
   };
 
   /* ══ REPORT A PUZZLE — a table, not an inbox (2026-08-03) ═════════════════════════

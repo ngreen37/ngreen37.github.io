@@ -2,6 +2,9 @@
 
 Run Step 1 once in Supabase → SQL Editor. Safe to run again.
 
+**Already ran it? Run Step 1 again, all of it** (12-31: 50 puzzles a day move the puzzle rating, and none counts
+above 1700, the room's hardest).
+
 **What it changes:** a player can no longer write their own credits, Park Tables rating or puzzle numbers.
 Each one moves only through a server function:
 
@@ -9,15 +12,15 @@ Each one moves only through a server function:
 |---|---|---|
 | credits | `add_credits` | a day adds at most 2,000 more than it spends; spending stops at 0 |
 | Park Tables rating | `settle_park_rating` | only a result the server's referee checks (run Step 1 of `docs/park-tables-setup.md` again) |
-| puzzle rating | `settle_puzzle` (new) | the browser says solved or missed, the server does the math; 300 puzzles an hour |
+| puzzle rating | `settle_puzzle` (new) | the browser says solved or missed, the server does the math; 50 puzzles a day move it, none counts above 1700 (the room's hardest), 300 an hour count |
 | a browser's puzzle history | `import_puzzle_progress` (new) | once per account, up to 1640 |
 
 **Order doesn't matter.** The site works before and after: until this runs it writes the puzzle numbers the old
 way, and after, it asks the server.
 
-**What it can't stop:** a player claiming solves they didn't make, one puzzle at a time and no faster than a
-perfect solver; credits from games they didn't really play, up to the daily limit. Only puzzles made on the
-server and games played on it would close those.
+**What it can't stop:** a player claiming solves they didn't make, though no faster or higher than a player who
+solves every puzzle right (50 a day, none above 1700); credits from games they didn't really play, up to the daily
+limit. No site can stop an engine solving a puzzle; only games played on the server would close the credits.
 
 ## Step 1 — run this in Supabase → SQL Editor
 
@@ -60,11 +63,13 @@ alter table public.profiles add column if not exists puzzle_hour       timestamp
 alter table public.profiles add column if not exists puzzle_hour_count integer not null default 0;
 alter table public.profiles add column if not exists puzzle_recent     text[]  not null default '{}';
 alter table public.profiles add column if not exists puzzle_imported   boolean not null default false;
+alter table public.profiles add column if not exists puzzle_day        timestamptz;
+alter table public.profiles add column if not exists puzzle_day_count  integer not null default 0;
 
 create or replace function public.settle_puzzle(p_puzzle integer, p_score double precision, p_id text)
 returns json language plpgsql security definer set search_path = public as $$
 declare me uuid := auth.uid(); v profiles%rowtype; pr int; s double precision; k int; e double precision;
-        v_rating int; v_solved int; v_clean int; v_recent text[];
+        v_rating int; v_solved int; v_clean int; v_recent text[]; v_rated boolean;
 begin
   if me is null then raise exception 'not signed in'; end if;
   select * into v from profiles where id = me for update;
@@ -77,13 +82,20 @@ begin
     v.puzzle_hour := now(); v.puzzle_hour_count := 0;
   end if;
   if v.puzzle_hour_count >= 300 then raise exception 'That is the most puzzles one hour counts.'; end if;
+  -- ⚠ 50 a day move the rating: past that, a script of claimed wins climbs faster than any player could
+  if v.puzzle_day is null or v.puzzle_day < now() - interval '24 hours' then
+    v.puzzle_day := now(); v.puzzle_day_count := 0;
+  end if;
+  v_rated := v.puzzle_day_count < 50;
   s := greatest(0, least(1, coalesce(p_score, 1)));
-  -- a puzzle counts as at most 2200, and at most 400 above you: past that, a claimed win buys nothing more
-  pr := least(p_puzzle, 2200, v.puzzle_rating + 400);
+  -- ⚠ a puzzle counts as at most 1700, the hardest the room makes (test:profile measures it), and at most 400 above
+  --   you: past those, a claimed win pays more than any real one
+  pr := least(p_puzzle, 1700, v.puzzle_rating + 400);
   k := case when v.puzzle_solved < 10 then 40 when v.puzzle_solved < 50 then 24 else 16 end;
   e := 1 / (1 + power(10::float8, (pr - v.puzzle_rating) / 400::float8));
+  v_rating := v.puzzle_rating;
   -- floor(x + 0.5) is JavaScript's Math.round; Postgres' round() differs on halves
-  v_rating := greatest(300, least(2600, floor(v.puzzle_rating + k * (s - e) + 0.5)::int));
+  if v_rated then v_rating := greatest(300, least(2600, floor(v.puzzle_rating + k * (s - e) + 0.5)::int)); end if;
   v_solved := v.puzzle_solved + 1;
   v_clean := least(v_solved, v.puzzle_clean + (case when s >= 1 then 1 else 0 end));
   v_recent := v.puzzle_recent;
@@ -92,9 +104,11 @@ begin
     v_recent := v_recent[greatest(1, cardinality(v_recent) - 63):];
   end if;
   update profiles set puzzle_rating = v_rating, puzzle_solved = v_solved, puzzle_clean = v_clean,
-    puzzle_hour = v.puzzle_hour, puzzle_hour_count = v.puzzle_hour_count + 1, puzzle_recent = v_recent
+    puzzle_hour = v.puzzle_hour, puzzle_hour_count = v.puzzle_hour_count + 1, puzzle_recent = v_recent,
+    puzzle_day = v.puzzle_day, puzzle_day_count = v.puzzle_day_count + (case when v_rated then 1 else 0 end)
     where id = me;
-  return json_build_object('rating', v_rating, 'solved', v_solved, 'clean', v_clean, 'counted', true, 'k', k);
+  return json_build_object('rating', v_rating, 'solved', v_solved, 'clean', v_clean, 'counted', true, 'k', k,
+    'rated', v_rated, 'day_start', v.puzzle_day, 'day_count', v.puzzle_day_count + (case when v_rated then 1 else 0 end));
 end $$;
 
 -- a browser's history reaches the account once; 1640 is the room's top level, so no import lands above it
@@ -132,4 +146,4 @@ select not has_column_privilege('authenticated', 'public.profiles', 'credits', '
 -- all four: true
 ```
 
-Then solve one puzzle signed in, and `puzzle_hour_count` on your row goes up by one.
+Then solve one puzzle signed in, and `puzzle_hour_count` and `puzzle_day_count` on your row each go up by one.

@@ -3,9 +3,10 @@
 The Park Tables (`/games/park-tables/`) is player-vs-player correspondence chess — and
 "Challenge McPuppy" games against you.
 
-**Already set up? Run Step 1 again, all of it** (12-30: the server now referees every move
-and every result). Every block here is safe to run again: what is already there stays as it
-is, and live games are untouched.
+**Already set up? Run Step 1 again, all of it** (12-31: three rated games a day between the
+same two players move ratings; 12-30: the server referees every move and every result).
+Every block here is safe to run again: what is already there stays as it is, and live games
+are untouched.
 
 **The trust model:** the server decides WHO may act (your seat, your turn, one claim per open
 table) and WHAT happened. Every move goes through its own copy of the site's chess engine
@@ -16,9 +17,11 @@ the clock says so. The anon key can't go around any of it.
 players by Elo (K=32, floor 100) — beat someone rated far above you and you take more
 points; the expected result costs almost nothing. The math runs **server-side only**
 (`settle_park_rating`, granted to nobody), triggered once per match by `finish_match` /
-`claim_timeout`; a voided or unrated game never touches ratings. Casual tables are the
-no-rating option. Ratings have no credit value, so there is still no economy to attack —
-the worst a farmer can inflate is a number next to their own codename.
+`claim_timeout`; a voided or unrated game never touches ratings. In any 24 hours, three
+rated games between the same two players move ratings; a fourth is played but rates nothing,
+so two accounts can't trade wins for points. Casual tables are the no-rating option. Ratings
+have no credit value, so there is still no economy to attack — the worst a farmer can
+inflate is a number next to their own codename.
 
 **Time controls (v2):** per-move clocks — none (casual pace), 1 day, or 3 days per
 move. (The SQL allow-list below still accepts **3600** and is unchanged; the 1-hour rung was
@@ -63,6 +66,8 @@ alter table public.matches add column if not exists rating_w     integer;       
 alter table public.matches add column if not exists rating_b     integer;
 alter table public.matches add column if not exists delta_w      integer;         -- set once by the settle
 alter table public.matches add column if not exists delta_b      integer;
+alter table public.matches add column if not exists settled_at   timestamptz;
+alter table public.matches add column if not exists pair_capped  boolean not null default false;   -- played, rated nothing
 
 -- every operative starts at 250
 alter table public.profiles add column if not exists pjcc_rating integer not null default 250;
@@ -82,13 +87,23 @@ create policy "match config readable" on public.match_config for select to authe
 --     may reach it. Runs exactly once per match (delta_w is the latch). ══════
 create or replace function public.settle_park_rating(p_id uuid)
 returns void language plpgsql security definer set search_path = public as $$
-declare m matches%rowtype; ra int; rb int; ea numeric; sa numeric; k int := 32; da int;
+declare m matches%rowtype; ra int; rb int; ea numeric; sa numeric; k int := 32; da int; n int;
 begin
   select * into m from matches where id = p_id for update;
   if m.id is null or m.status <> 'done' or not m.rated or m.black is null
      or m.result not in ('1-0','0-1','1/2-1/2')
      or coalesce(m.win_reason,'') = 'voided'
      or m.delta_w is not null then return; end if;
+  -- ⚠ both players' rows first, in one order: two of a pair's games settling at once would each miss the other
+  perform 1 from profiles where id in (m.white, m.black) order by id for update;
+  -- ⚠ three rated games a day between the same two players move ratings: past that, two accounts trade wins for points
+  select count(*) into n from matches
+   where id <> m.id and settled_at > now() - interval '24 hours' and not pair_capped
+     and ((white = m.white and black = m.black) or (white = m.black and black = m.white));
+  if n >= 3 then
+    update matches set delta_w = 0, delta_b = 0, pair_capped = true, settled_at = now() where id = p_id;
+    return;
+  end if;
   select pjcc_rating into ra from profiles where id = m.white;
   select pjcc_rating into rb from profiles where id = m.black;
   if ra is null or rb is null then return; end if;
@@ -99,7 +114,7 @@ begin
     rated_games = rated_games + 1 where id = m.white;
   update profiles set pjcc_rating = greatest(100, pjcc_rating - da),
     rated_games = rated_games + 1 where id = m.black;
-  update matches set delta_w = da, delta_b = -da where id = p_id;
+  update matches set delta_w = da, delta_b = -da, settled_at = now() where id = p_id;
 end $$;
 revoke all on function public.settle_park_rating(uuid) from public, anon, authenticated;
 

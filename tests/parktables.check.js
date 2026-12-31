@@ -1350,7 +1350,7 @@ const BOT = 'maxwell';
       M.creatorId = () => Promise.resolve('nate');
       M.openTables = () => Promise.resolve({ rows: OPEN.slice() });
       M.myTables = () => Promise.resolve({ rows: [] });
-      M.myFinished = () => Promise.resolve({ rows: [] });
+      M.myFinished = () => Promise.resolve({ rows: JSON.parse(localStorage.getItem('__done') || '[]') });
       M.myRating = () => Promise.resolve(null);
       M.headToHead = (me, ids) => { const set = [me].concat(ids);   // the server's .in() filters
         return Promise.resolve(DONE.filter((g) => set.includes(g.white) && set.includes(g.black))); };
@@ -1400,6 +1400,15 @@ const BOT = 'maxwell';
   const note = await pc.evaluate(() => { const n = document.querySelector('.pt-sheet .pt-adapt-note'); return n ? n.textContent : ''; });
   ok('the challenge sheet says what happens next, and the challenger\'s record against him',
      note === 'He plays back when he can. When he sits down, Play Chess in the menu says it’s your move. You’re 1–2–1 against him.', note);
+  const doneRow = (id, d, capped) => ({ id, white: 'nate', black: 'fan', white_name: 'McPuppy', black_name: 'Fan', status: 'done',
+    result: '1-0', win_reason: 'resignation', moves: 'e2e4 e7e5', rated: true, delta_w: d, delta_b: -d, pair_capped: capped });
+  await pc.evaluate((rows) => localStorage.setItem('__done', JSON.stringify(rows)), [doneRow('f-cap', 0, true), doneRow('f-won', 16, false)]);
+  await lobbyAs('nate');
+  const doneSaid = await pc.evaluate(() => Array.from(document.querySelectorAll('#pt-app .pt-row-done .pt-row-state')).map((e) => e.textContent.trim()));
+  await pc.evaluate(() => localStorage.removeItem('__done'));
+  ok('⛑ a rated game the server rated nothing (a pair\'s fourth in a day) says so, instead of a +0',
+     doneSaid.length === 2 && doneSaid.some((t) => / · not rated \(3 rated games a day per opponent\)$/.test(t))
+       && doneSaid.some((t) => / \+16$/.test(t)) && !doneSaid.some((t) => /\+0\b/.test(t)), doneSaid.join(' | '));
   const tableAs = async (who, id) => {
     await pc.evaluate((w) => localStorage.setItem('__who', w), who);
     await pc.goto(URL + '?table=' + id, { waitUntil: 'networkidle2' });
