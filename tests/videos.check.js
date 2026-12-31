@@ -45,10 +45,13 @@ const wc = vids.filter((v) => v.series === 'wc2026');
    whatever the hourly job has filed: a check on today's titles would stop tomorrow's push. */
 function shownAs(v) {
   if (v.game) return [v.label, v.note || ''];
-  const t = String(v.label || v.title || '').replace(/[\s-]*(#\w+\s*)+$/, '').replace(/\s+-\s+ChessWild\b.*$/i, '').replace(/^ChessWild\b[\s-]*/i, '');
+  const t = String(v.label || v.title || '').replace(/[\s-]*(#\w+\s*)+$/, '').replace(/\s+-\s+ChessWild\b.*$/i, '').replace(/^ChessWild\b[\s:-]*/i, '');
   const i = t.indexOf(' - ');
   return i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, v.note || ''];
 }
+// ⚠ "ChessWild: Puzzles" (12-29) read ": Puzzles" on its card and "New: : Puzzles" on the front door: the trim took the name, not its colon
+const torn = vids.filter((v) => !v.game && /^[\s:;,.–—-]/.test(shownAs(v)[0]));
+ok(!torn.length, '…and no card or door title starts on a separator the channel\'s name left behind', torn.map((v) => v.title).join(' · '));
 // ⚠ a match-wide video (his 12-09 "Every Game So Far") joins the series with no game: it needs only a label
 const recaps = wc.filter((v) => v.game);
 const wrong = recaps.filter((v) => {

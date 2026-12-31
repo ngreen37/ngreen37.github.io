@@ -173,7 +173,7 @@
     // his YouTube title less the channel's name and the hashtags: "ChessWild Find the Move - … #chess" → Find the Move / …
     // (and "… - ChessWild Breakdown" at the end)
     var t = String(v.label || v.title || '').replace(/[\s-]*(#\w+\s*)+$/, '').replace(/\s+-\s+ChessWild\b.*$/i, '')
-      .replace(/^ChessWild\b[\s-]*/i, '');
+      .replace(/^ChessWild\b[\s:-]*/i, '');
     var i = t.indexOf(' - ');
     return i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, ''];
   }
