@@ -405,7 +405,7 @@ sitemap: false
 
   sendBtn.addEventListener('click', function () {
     if (!card.classList.contains('has-img')) { msg('Add a picture first.', true); return; }
-    if (!CFG || !CFG.SUPABASE_URL) { msg('Submissions are offline right now — email it to nathgreen37@gmail.com.', true); return; }
+    if (!CFG || !CFG.SUPABASE_URL) { msg('Submissions are offline right now — email it to McPuppy@chesswild.com.', true); return; }
     sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; msg('');
     var title = (titleEl.value || '').trim().slice(0, 60);
     var by = (byEl.value || '').trim().slice(0, 30);
@@ -422,7 +422,7 @@ sitemap: false
       msg('🎉 Sent to McPuppy for review! If it makes the wall, you\'ll see it here.');
     }).catch(function (err) {
       sendBtn.disabled = false; sendBtn.textContent = 'Submit to McPuppy ▸';
-      msg((err && err.message && err.message !== 'offline') ? ('Could not send — ' + err.message) : 'Could not send — please try again, or email it to nathgreen37@gmail.com.', true);
+      msg((err && err.message && err.message !== 'offline') ? ('Could not send — ' + err.message) : 'Could not send — please try again, or email it to McPuppy@chesswild.com.', true);
     });
   });
 })();

@@ -2717,7 +2717,7 @@ document.getElementById('rep-close').addEventListener('click', ()=>{
 });
 document.getElementById('rep-mail').addEventListener('click', ()=>{
   const p = G && G.p; if (!p) return;
-  const href = 'mailto:nathgreen37@gmail.com?subject=' +
+  const href = 'mailto:McPuppy@chesswild.com?subject=' +
     encodeURIComponent('Puzzle report — P&JCC Puzzles') + '&body=' + encodeURIComponent(reportText(p));
   try { (window.top || window).location.href = href; } catch(e){ window.location.href = href; }
   document.getElementById('rep-done').textContent = 'Opening your mail app…';

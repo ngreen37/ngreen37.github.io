@@ -10,7 +10,7 @@ body_class: theme-bw
      command palette.
 
      ⛑⛑ STRIPPED TO TWO ELEMENTS 2026-09-07, his call: *"make it way more formal… Basically
-     all that's left is the Get in Touch and the brief Zoho line."* Out went the Chesswild840
+     all that's left is the Get in Touch and the brief Zoho line."* Out went the old
      address and both Copy buttons, the "Opening the line…" type-out, the Princess photo and
      caption, "One person behind the curtain", and the chess-lessons line.
      ⚠ THE PRINCESS PHOTO IS COMING BACK SOMEWHERE ELSE — *"That's a PJCC thing; we'll add it
@@ -25,8 +25,8 @@ body_class: theme-bw
   <section class="hello-hero">
     <h1 class="hello-headline" data-jp="お問い合わせ">Get in touch.</h1>
     <div class="hello-rule" aria-hidden="true"></div>
-    <p class="hello-line">Correspondence is by email. The address is a Zoho Mail account — the
-    name is still being decided, and it will be published here as soon as it is settled.</p>
+    <p class="hello-line">Correspondence is by email.</p>
+    <a class="hello-mail" href="mailto:McPuppy@chesswild.com">McPuppy@chesswild.com</a>
   </section>
 
 </div>
@@ -63,6 +63,12 @@ body_class: theme-bw
 
 .hello-line { margin:0 auto; max-width:46ch; font-size:clamp(15px,1.9vw,17px); line-height:1.75;
   color:var(--mut); }
+
+/* ⚠ `.hello-hero` in front: `body.theme-bw a` (0,1,2) paints a link #aaa, 1.9:1 on this paper */
+.hello-hero .hello-mail { display:inline-flex; align-items:center; min-height:44px; margin-top:10px; padding:0 6px;
+  font-family:'Poppins','Poppins Fallback',sans-serif; font-weight:600; font-size:clamp(17px,2.2vw,20px);
+  color:var(--ink); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:5px; }
+.hello-hero .hello-mail:hover, .hello-hero .hello-mail:focus-visible { color:#7a4f24; }
 
 @keyframes hello-rise { from{opacity:0; transform:translateY(26px) scale(.98);} to{opacity:1; transform:none;} }
 
