@@ -112,7 +112,7 @@ brand: mcpuppy
       } },
     { name: "add_credits() function exists", run: function () {
         return sb.rpc('add_credits', { amount: 0 }).then(function (r) {
-          if (r.error && /PGRST202|find the function/i.test(r.error.message + (r.error.code || ''))) return { ok: false, detail: esc(r.error.message), hint: 'Re-run setup SQL (section 5).' };
+          if (r.error && /PGRST202|find the function/i.test(r.error.message + (r.error.code || ''))) return { ok: false, detail: esc(r.error.message), hint: 'Run Step 1 of docs/rating-lock-setup.md.' };
           return { ok: true, detail: 'Function present (no-op with amount 0).' };
         });
       } },

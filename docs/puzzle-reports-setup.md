@@ -4,9 +4,9 @@ Two migrations, one SQL editor visit. Both are **idempotent** — re-running is 
 
 **Nothing on the site is broken until you run these.** The client was written to work
 identically before and after: the ⚑ report panel falls back to Email/Copy if the table
-isn't there, and the puzzle rating lives in `localStorage` and only *mirrors* to the
-account. Running this turns reports into a real inbox and makes the rating follow you
-between devices.
+isn't there, and the puzzle rating stays in the browser until its columns exist. Running
+this turns reports into a real inbox and puts the rating on the account;
+`docs/rating-lock-setup.md` then makes the server the only thing that moves it.
 
 ---
 
@@ -66,11 +66,7 @@ create policy "the creator files reports away" on public.puzzle_reports
   with check (auth.uid() = (select creator_id from public.match_config limit 1));
 
 -- ═══ 2. THE PUZZLE RATING — an Elo for the solver ════════════════════════════
--- Two columns on the profile. Unlike the Park Tables rating, this one settles on the
--- CLIENT: a puzzle is generated in the browser and never touches the server, so there is
--- no server-side fact to check it against and a `security definer` function would only
--- be theater. The honest position, same as every cosmetic here — anybody who wants a
--- number badly enough to forge it could always have edited their own credits.
+-- ⚠ Only settle_puzzle (docs/rating-lock-setup.md) moves these: without the lock, a player types their own.
 alter table public.profiles add column if not exists puzzle_rating integer not null default 700;
 alter table public.profiles add column if not exists puzzle_solved integer not null default 0;
 
@@ -101,8 +97,10 @@ skipped.
 
 ```sql
 select * from public.match_config;          -- must return exactly one row, with YOUR uuid
-select auth.uid();                          -- run while signed in; must match creator_id
+select id, email from auth.users order by created_at limit 5;   -- YOUR uuid is the one beside your email
 ```
+
+(Not `select auth.uid()`: in the SQL Editor nobody is signed in, so it is always NULL.)
 
 If it comes back empty:
 
@@ -141,4 +139,5 @@ the site can produce. See [[puzzle-room-invariants]].
   ⚑ panel still offers Email and Copy underneath as the escape hatch.
 - **No rate limit.** If it ever gets noisy the cheapest fix is a per-IP limit in a Supabase
   Edge Function; there is no point building it before there is noise.
-- **No server referee on the puzzle rating.** See the note in the SQL above.
+- **No proof a solve happened.** The puzzles are made in the browser, so the server counts a
+  solve it never saw. `docs/rating-lock-setup.md` limits how far a false one goes.

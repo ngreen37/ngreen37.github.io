@@ -4,7 +4,11 @@
      ⛑ #32 a player's own companion.look.glyph is never markup: the leaderboards, the player card and the follow rows put
            a STRANGER's avatar in innerHTML, and any account can write its own companion
      ⛑ #37 the Park Tables rating reaches the account on a database without the puzzle columns (the live one)
-     ⛑ #42 a page that loads the file twice (seven do: their own tag, then the layout's) keeps one client, one PJCC */
+     ⛑ #42 a page that loads the file twice (seven do: their own tag, then the layout's) keeps one client, one PJCC
+     ⛑ #1 signed in, a puzzle settles on the SERVER: a request, never a write of the rating; a lost one waits and retries
+           in order under its own id; once none waits, the server's numbers are the page's; before the SQL, the old write
+     ⛑ a browser's history reaches the account once; a lost import waits and loses nothing; a settle made while one is
+           out survives it (12-30: either would have wiped the history, or the settle) */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -24,13 +28,41 @@ const LIVE = ['id', 'codename', 'companion', 'credits', 'rank', 'created_at', 'r
 const MIGRATED = LIVE.concat(['puzzle_rating', 'puzzle_solved', 'puzzle_clean']);
 const HOSTILE = '<img src=x onerror="window.__xss=(window.__xss||0)+1">';
 
-const standIn = (cols, glyph) => `<script>
+// srv: the server's own puzzle numbers and how each function answers ('ok' | 'down' | 'missing' | 'refuse' | 'slow')
+const standIn = (cols, glyph, srv) => `<script>
 (function () {
   var COLS = ${JSON.stringify(cols)};
   var ROW = { id: 'u1', codename: 'Tester', companion: { look: { glyph: ${JSON.stringify(glyph)} } }, credits: 40, rank: 'Recruit',
     created_at: '2026-06-01T00:00:00Z', referred_by: null, pjcc_rating: 1234, rated_games: 7,
     puzzle_rating: 950, puzzle_solved: 12, puzzle_clean: 9 };
-  window.__clients = 0; window.__asked = [];
+  window.__clients = 0; window.__asked = []; window.__rpc = []; window.__updates = [];
+  window.__srv = ${JSON.stringify(srv || null)};
+  var ANSWER = {
+    down: { data: null, error: { code: '', message: 'TypeError: Failed to fetch' } },
+    missing: { data: null, error: { code: 'PGRST202', message: 'Could not find the function in the schema cache' } },
+    refuse: { data: null, error: { code: 'P0001', message: 'refused' } }
+  };
+  function serve(fn, a) {
+    var s = window.__srv, n = { rating: s.rating, solved: s.solved, clean: s.clean };
+    if (fn === 'settle_puzzle') {
+      if (s.seen.indexOf(a.p_id) >= 0) return Object.assign(n, { counted: false });
+      s.seen.push(a.p_id); s.solved++; s.clean += a.p_score >= 1 ? 1 : 0; s.rating = 777 + s.solved;   // not the page's math: adopted, not recomputed
+      return { rating: s.rating, solved: s.solved, clean: s.clean, counted: true };
+    }
+    if (s.imported) return Object.assign(n, { imported: false });
+    s.imported = true;
+    s.rating = Math.max(s.rating, Math.min(1640, a.p_rating)); s.solved = Math.max(s.solved, a.p_solved);
+    s.clean = Math.max(s.clean, Math.min(s.solved, a.p_clean));
+    return { imported: true, rating: s.rating, solved: s.solved, clean: s.clean };
+  }
+  function rpc(fn, a) {
+    window.__rpc.push([fn, JSON.parse(JSON.stringify(a || {}))]);
+    var mode = window.__srv && window.__srv.mode[fn];
+    if (!mode) return Promise.resolve({ data: null, error: null });
+    if (ANSWER[mode]) return Promise.resolve(ANSWER[mode]);
+    var out = { data: serve(fn, a), error: null };
+    return mode === 'slow' ? new Promise(function (r) { setTimeout(function () { r(out); }, 1500); }) : Promise.resolve(out);
+  }
   function answer(q) {
     if (q.table !== 'profiles' || !q.cols) return { data: q.single ? null : [], error: null };
     window.__asked.push(q.cols);
@@ -51,7 +83,11 @@ const standIn = (cols, glyph) => `<script>
     var q = { table: table, cols: null, single: false };
     var b = new Proxy({}, { get: function (t, k) {
       if (k === 'then') return function (res, rej) { return Promise.resolve(answer(q)).then(res, rej); };
-      return function (a) { if (k === 'select') q.cols = a; if (k === 'maybeSingle' || k === 'single') q.single = true; return b; };
+      return function (a) {
+        if (k === 'select') q.cols = a; if (k === 'maybeSingle' || k === 'single') q.single = true;
+        if (k === 'update') window.__updates.push(a);
+        return b;
+      };
     } });
     return b;
   }
@@ -62,7 +98,7 @@ const standIn = (cols, glyph) => `<script>
     window.__clients++;
     return either({
       from: from,
-      rpc: function () { return Promise.resolve({ data: null, error: null }); },
+      rpc: rpc,
       auth: either({
         getSession: function () { return Promise.resolve({ data: { session: session }, error: null }); },
         onAuthStateChange: function () { return { data: { subscription: { unsubscribe: function () {} } } }; }
@@ -82,6 +118,17 @@ const PAGES = {
   '/twice/': page(standIn(LIVE, '🧑🏽') + PAIR
     + '<script>window.__first = window.PJCC; window.__heard = 0; PJCC.onChange(function () { window.__heard++; });<\/script>'
     + PAIR)
+};
+// the server starts where the profile row does: 950 · 12 played · 9 clean
+const SRV = (mode) => ({ rating: 950, solved: 12, clean: 9, imported: false, seen: [], mode: mode });
+PAGES['/queue/'] = page(standIn(MIGRATED, '🧑🏽', SRV({})) + PAIR);
+PAGES['/import/'] = page(standIn(MIGRATED, '🧑🏽', SRV({ import_puzzle_progress: 'ok', settle_puzzle: 'ok' })) + PAIR);
+PAGES['/import-lost/'] = page(standIn(MIGRATED, '🧑🏽', SRV({ import_puzzle_progress: 'down', settle_puzzle: 'ok' })) + PAIR);
+PAGES['/import-race/'] = page(standIn(MIGRATED, '🧑🏽', SRV({ import_puzzle_progress: 'slow', settle_puzzle: 'ok' })) + PAIR);
+// a browser that solved signed out, ahead of the account, with one settle still waiting from before
+const AHEAD = {
+  'pjcc.puzzle.rating.v1': JSON.stringify({ rating: 1300, solved: 40, clean: 30, cleanSeeded: true }),
+  'pjcc.puzzle.pending.v1': JSON.stringify({ uid: 'u1', items: [{ id: 'old1', p: 1200, s: 1 }] })
 };
 
 (async () => {
@@ -111,6 +158,30 @@ const PAGES = {
     await new Promise((r) => setTimeout(r, 150));
     return { pg, ready };
   }
+  // its own browser context, so no page before it leaves anything in localStorage; `store` is there before any script runs
+  async function openFresh(url, store) {
+    const ctx = await browser.createBrowserContext();
+    const pg = await ctx.newPage();
+    pg.on('pageerror', (x) => errs.push(url + ' ' + x.message));
+    await pg.setRequestInterception(true);
+    pg.on('request', (r) => { if (r.url().indexOf(base) === 0) r.continue(); else { away.push(r.url()); r.abort(); } });
+    if (store) await pg.evaluateOnNewDocument((s) => { for (const k of Object.keys(s)) localStorage.setItem(k, s[k]); }, store);
+    await pg.goto(base + url, { waitUntil: 'load' });
+    const ready = await pg.evaluate(() => Promise.race([
+      window.PJCC.ready.then((v) => v), new Promise((r) => setTimeout(() => r('timeout'), 8000))]));
+    await new Promise((r) => setTimeout(r, 150));
+    return { pg, ready, ctx };
+  }
+  const state = (pg) => pg.evaluate(() => {
+    const pz = PJCC.puzzleRating();
+    return { q: ((JSON.parse(localStorage.getItem('pjcc.puzzle.pending.v1')) || {}).items || []).map((x) => x.id),
+      imp: JSON.parse(localStorage.getItem('pjcc.puzzle.import.v1') || 'null'), pz: [pz.rating, pz.solved, pz.clean],
+      rpc: window.__rpc.map((c) => c[0] + (c[0] === 'settle_puzzle' ? ':' + c[1].p_id + '@' + c[1].p_puzzle + '/' + c[1].p_score
+        : ':' + [c[1].p_rating, c[1].p_solved, c[1].p_clean])),
+      wrote: window.__updates.filter((u) => 'puzzle_rating' in u || 'puzzle_solved' in u || 'puzzle_clean' in u),
+      prof: [PJCC.getProfile().puzzle_rating, PJCC.getProfile().puzzle_solved, PJCC.getProfile().puzzle_clean] };
+  });
+  const act = (pg, fn) => pg.evaluate(fn).then(() => new Promise((r) => setTimeout(r, 300)));
   try {
     console.log('\n── THE ACCOUNT MODULE, FOR REAL ──────────────────────────\n');
 
@@ -173,6 +244,56 @@ const PAGES = {
       '⛑ a page that loads the module twice keeps ONE client and the first PJCC  [' + two.clients + ' client(s), first kept: ' + two.same + ']');
     ok(ready === true && two.heard > 0 && two.who === 'Tester',
       '…and a listener the page set on it hears the sign-in  [' + two.heard + ' heard, ' + two.who + ']');
+
+    /* ── #1: the puzzle rating is the server's ── */
+    console.log('\n── THE PUZZLE RATING, SIGNED IN ──────────────────────────\n');
+    let ctx, s;
+    ({ pg, ready, ctx } = await openFresh('/queue/', { 'pjcc.puzzle.import.v1': '{"u1":1}' }));
+    s = await state(pg);
+    ok(ready === true && s.rpc.length === 0, 'a browser with nothing new asks the server nothing  [' + s.rpc.join(' ') + ']');
+    await act(pg, () => { window.__srv.mode.settle_puzzle = 'down'; PJCC.settlePuzzle(1000, 1); });
+    s = await state(pg);
+    const first = s.q[0];
+    ok(s.rpc.length === 1 && s.rpc[0] === 'settle_puzzle:' + first + '@1000/1' && !s.wrote.length,
+      '⛑ a solve is a request to settle_puzzle, never a write of the rating  [' + s.rpc.join(' ') + ']',
+      s.wrote.length ? 'wrote ' + JSON.stringify(s.wrote) : undefined);
+    ok(s.q.length === 1, '…and one the server never answered waits  [' + s.q.length + ' waiting]');
+    await act(pg, () => { window.__srv.mode.settle_puzzle = 'ok'; PJCC.settlePuzzle(1000, 0); });
+    s = await state(pg);
+    ok(s.rpc.length === 3 && s.rpc[1] === 'settle_puzzle:' + first + '@1000/1' && /^settle_puzzle:\w+@1000\/0$/.test(s.rpc[2]) && s.rpc[2] !== s.rpc[1],
+      '⛑ the next solve sends the waiting one first, under the SAME id, then its own  [' + s.rpc.slice(1).join(' ') + ']');
+    ok(!s.q.length && s.pz.join() === '791,14,10' && s.prof.join() === '791,14,10',
+      '…and with none waiting, the server\'s numbers are the page\'s, even lower than its own  [' + s.pz.join(' · ') + ']');
+    await act(pg, () => { window.__srv.mode.settle_puzzle = 'missing'; PJCC.settlePuzzle(1200, 1); });
+    s = await state(pg);
+    ok(s.wrote.length === 2 && s.wrote[0].puzzle_rating === s.pz[0] && s.wrote[0].puzzle_solved === 15 && s.wrote[1].puzzle_clean === s.pz[2] && !s.q.length,
+      'before the SQL runs (no settle_puzzle), the page writes the account as it always did  [' + JSON.stringify(s.wrote) + ']');
+    await ctx.close();
+
+    ({ pg, ready, ctx } = await openFresh('/import/', AHEAD));
+    s = await state(pg);
+    ok(s.rpc.join() === 'import_puzzle_progress:1300,40,30' && !s.q.length && s.imp && s.imp.u1 === 1 && s.pz.join() === '1300,40,30',
+      'a browser ahead of the account sends its history once, and the settle it carried is not sent again  [' + s.rpc.join(' ') + ']');
+    await ctx.close();
+
+    ({ pg, ready, ctx } = await openFresh('/import-lost/', AHEAD));
+    s = await state(pg);
+    ok(s.rpc.join() === 'import_puzzle_progress:1300,40,30' && s.q.join() === 'old1' && !s.imp && s.pz.join() === '1300,40,30',
+      '⛑ an import that never lands loses nothing: the history and the waiting settle stay  [' + s.pz.join(' · ') + ', waiting ' + s.q.join() + ']');
+    await act(pg, () => { window.__srv.mode.import_puzzle_progress = 'ok'; PJCC.settlePuzzle(1000, 1); });
+    s = await state(pg);
+    ok(s.rpc.length === 2 && s.rpc[1] === 'import_puzzle_progress:1304,41,31' && !s.q.length && s.pz.join() === '1304,41,31',
+      '…and the next solve sends it again, carrying itself  [' + s.rpc.join(' ') + ']');
+    await ctx.close();
+
+    ({ pg, ready, ctx } = await openFresh('/import-race/', AHEAD));
+    await pg.evaluate(() => PJCC.settlePuzzle(1000, 1));   // the import is still out: it answers 1.5 s after sign-in
+    const raced = await pg.evaluate(() => JSON.parse(localStorage.getItem('pjcc.puzzle.pending.v1')).items.map((x) => x.id)[1]);
+    await new Promise((r) => setTimeout(r, 2000));
+    s = await state(pg);
+    ok(s.rpc.length === 2 && s.rpc[1] === 'settle_puzzle:' + raced + '@1000/1' && !s.q.length && s.pz.join() === '818,41,31',
+      '⛑ a solve made while the import is out survives it  [' + s.rpc.join(' ') + ']');
+    await ctx.close();
 
     ok(!away.length, 'nothing left the machine', away.slice(0, 3).join(' '));
     ok(!errs.length, 'no page errors', errs.slice(0, 3).join(' | '));

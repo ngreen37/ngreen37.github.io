@@ -26,6 +26,7 @@ Glossary as you go:
 2. Open `docs/supabase-setup.sql` from this repo, copy *all* of it, paste into the editor.
 3. Click **Run**. You should see **Success. No rows returned**.
 4. Sanity check: left sidebar → **Table Editor** → you should now see tables `profiles`, `game_stats`, `scores`.
+5. Run Step 1 of `docs/rating-lock-setup.md` the same way. Games pay credits through its `add_credits`.
 
 ### A2. Configure login (magic links)
 1. Left sidebar → **Authentication** → **Providers** → confirm **Email** is **Enabled**.

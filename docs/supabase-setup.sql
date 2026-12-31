@@ -71,18 +71,9 @@ drop policy if exists "scores insert" on scores;
 create policy "scores read"   on scores for select using (true);
 create policy "scores insert" on scores for insert with check (auth.uid() = user_id);
 
--- 5. CREDIT HELPER (atomic increment) -----------------------------------------
--- Lets the client add credits in one safe call instead of read-modify-write.
-create or replace function add_credits(amount int)
-returns int
-language sql
-security definer
-set search_path = public
-as $$
-  update profiles set credits = credits + amount, updated_at = now()
-  where id = auth.uid()
-  returning credits;
-$$;
+-- 5. CREDITS ------------------------------------------------------------------
+-- ⚠ add_credits(int) lives in docs/rating-lock-setup.md, capped. Its uncapped first version stood here, and
+--   re-running this file put it back over the cap (test:sql runs this file after the lock).
 
 -- 6. MAILING LIST ------------------------------------------------------------
 -- Newsletter signups. Insert-only from the browser; emails are NOT readable via
@@ -126,4 +117,4 @@ end;
 $$;
 
 -- Done. Tables: profiles, game_stats, scores, subscribers.
--- Functions: add_credits(int), redeem_referral(text).
+-- Functions: redeem_referral(text). Then run docs/rating-lock-setup.md: add_credits(int) and the column lock.

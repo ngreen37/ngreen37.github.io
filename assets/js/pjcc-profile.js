@@ -1112,6 +1112,7 @@
           profile.puzzle_clean = y.data.puzzle_clean;
         }
       } catch (e) { /* not migrated — the clean count stays local, and syncs the day it is */ }
+      pzSync();
     }
     return profile;
   }
@@ -2268,6 +2269,89 @@
     return o;
   }
 
+  /* ══ THE SERVER KEEPS THE PUZZLE RATING (his 12-30: "I don't want users to fake their rating") ══════════════
+     Signed in, a settle is a REQUEST to settle_puzzle (docs/rating-lock-setup.md), which does the math below on the
+     account's own numbers. A request that cannot reach it waits in PZ_PENDING_KEY, in order, under its account; once
+     none waits, the server's numbers replace the local copy. A browser's own history reaches the account ONCE, through
+     import_puzzle_progress, which the server caps.
+     ⚠ The math must stay the server's to the digit (K, floor, ceiling, both clamps): test:sql runs the two side by side.
+     ⚠ Each request carries an id: a retry after a lost answer would otherwise count the puzzle twice.
+     ⚠ An import carries the requests waiting when it is sent (they are in the local numbers): it removes them, or they count twice.
+     ⚠ Before the SQL runs, the functions are missing (PGRST202) and the old direct write is the fallback. */
+  var PZ_HARDEST = 2200, PZ_REACH = 400;   // a puzzle counts as at most this hard, and at most this far above you
+  var PZ_PENDING_KEY = 'pjcc.puzzle.pending.v1', PZ_IMPORT_KEY = 'pjcc.puzzle.import.v1';
+  function pzMissing(err) { return !!err && (err.code === 'PGRST202' || /could not find the function/i.test(err.message || '')); }
+  function pzMe(uid) { var u = PJCC.currentUser(); return !!(sb && u && u.id === uid); }
+  function pzQueue(uid) {
+    try { var q = JSON.parse(localStorage.getItem(PZ_PENDING_KEY)) || {}; return q.uid === uid && Array.isArray(q.items) ? q.items : []; }
+    catch (e) { return []; }
+  }
+  function pzSetQueue(uid, items) { try { localStorage.setItem(PZ_PENDING_KEY, JSON.stringify({ uid: uid, items: items.slice(-50) })); } catch (e) {} }
+  function pzAccount() { return { rating: profile.puzzle_rating, solved: profile.puzzle_solved || 0, clean: profile.puzzle_clean || 0 }; }
+  function pzServer(d) {
+    if (!d || typeof d.rating !== 'number' || !profile) return false;
+    profile.puzzle_rating = d.rating; profile.puzzle_solved = d.solved; profile.puzzle_clean = d.clean;
+    return true;
+  }
+  function pzAdopt(d) {
+    if (!pzServer(d)) return;
+    var o = loadPz(); o.rating = d.rating; o.solved = d.solved; o.clean = d.clean; o.peak = Math.max(o.peak, d.rating);
+    savePz(o);
+  }
+  // the SQL is not run yet: the account takes the local numbers, as it always did
+  function pzLegacy(uid) {
+    var o = loadPz();
+    sb.from('profiles').update({ puzzle_rating: o.rating, puzzle_solved: o.solved }).eq('id', uid).then(function (r) {
+      if (!r || r.error || !pzMe(uid)) return;
+      pzSetQueue(uid, []);
+      if (profile) { profile.puzzle_rating = o.rating; profile.puzzle_solved = o.solved; }
+    }, function () {});
+    // ⚠ its own statement: PostgREST fails the WHOLE update when one named column is missing
+    sb.from('profiles').update({ puzzle_clean: o.clean }).eq('id', uid).then(function (r) {
+      if (r && !r.error && profile && pzMe(uid)) profile.puzzle_clean = o.clean;
+    }, function () {});
+  }
+  var pzBusy = false;
+  function pzDrain() {
+    var u = PJCC.currentUser();
+    if (pzBusy || !sb || !u) return;
+    var uid = u.id, it = pzQueue(uid)[0];
+    if (!it) return;
+    pzBusy = true;
+    sb.rpc('settle_puzzle', { p_puzzle: it.p, p_score: it.s, p_id: it.id }).then(function (r) {
+      pzBusy = false;
+      if (!r || !pzMe(uid)) return;
+      if (r.error) { if (pzMissing(r.error)) pzLegacy(uid); return; }
+      var rest = pzQueue(uid).filter(function (x) { return x.id !== it.id; });
+      pzSetQueue(uid, rest);
+      if (rest.length) { pzServer(r.data); pzDrain(); } else pzAdopt(r.data);
+    }, function () { pzBusy = false; });
+  }
+  function pzImported(uid) { try { return (JSON.parse(localStorage.getItem(PZ_IMPORT_KEY)) || {})[uid] === 1; } catch (e) { return false; } }
+  function pzMarkImported(uid) {
+    try { var m = JSON.parse(localStorage.getItem(PZ_IMPORT_KEY)) || {}; m[uid] = 1; localStorage.setItem(PZ_IMPORT_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  // ⚠ every settle passes through here, not straight to pzDrain(): a drain that empties the queue adopts the server's
+  //   numbers, and before this account's import that would wipe the browser's history the import exists to carry
+  function pzSync() {
+    var u = PJCC.currentUser();
+    if (pzBusy || !sb || !u || !profile || typeof profile.puzzle_rating !== 'number') return;
+    var uid = u.id, o = PJCC.puzzleRating(), a = pzAccount();
+    if (pzImported(uid) || !(o.rating > a.rating || o.solved > a.solved || o.clean > a.clean)) return pzQueue(uid).length ? pzDrain() : pzAdopt(a);
+    var sent = pzQueue(uid).map(function (x) { return x.id; });
+    pzBusy = true;
+    sb.rpc('import_puzzle_progress', { p_rating: o.rating, p_solved: o.solved, p_clean: o.clean }).then(function (r) {
+      pzBusy = false;
+      if (!r || !pzMe(uid)) return;
+      // a lost or refused import waits for the next settle or page load, and so do the settles behind it
+      if (r.error) { if (pzMissing(r.error)) pzDrain(); return; }
+      pzMarkImported(uid);
+      // ⚠ only the settles this import carried: one queued while it was out is in none of the numbers it sent
+      if (r.data && r.data.imported) pzSetQueue(uid, pzQueue(uid).filter(function (x) { return sent.indexOf(x.id) < 0; }));
+      if (pzQueue(uid).length) { pzServer(r.data); pzDrain(); } else pzAdopt(r.data);
+    }, function () { pzBusy = false; });
+  }
+
   PJCC.PUZZLE_START = PZ_START;
   PJCC.puzzleRating = function () {
     var o = seedClean(loadPz());
@@ -2295,6 +2379,7 @@
     if (r <= o.rating) return o;
     o.rating = Math.min(PZ_CEIL, r); o.peak = Math.max(o.peak, o.rating);
     savePz(o);
+    pzSync();
     return o;
   };
   /* One puzzle's worth of movement. `score` is 1 aced · 0.6 solved after a wrong try ·
@@ -2306,7 +2391,8 @@
     if (!pr || pr < 100) return { before: o.rating, after: o.rating, delta: 0, rating: o.rating, solved: o.solved };
     var s = Math.max(0, Math.min(1, typeof score === 'number' ? score : 1));
     var k = o.solved < 10 ? 40 : o.solved < 50 ? 24 : 16;
-    var expected = 1 / (1 + Math.pow(10, (pr - o.rating) / 400));
+    var counted = Math.min(pr, PZ_HARDEST, o.rating + PZ_REACH);
+    var expected = 1 / (1 + Math.pow(10, (counted - o.rating) / 400));
     var before = o.rating;
     var after = Math.max(PZ_FLOOR, Math.min(PZ_CEIL, Math.round(before + k * (s - expected))));
     o.rating = after; o.solved += 1; o.peak = Math.max(o.peak, after);
@@ -2325,24 +2411,11 @@
        That is why this tests the score rather than taking a new argument. */
     if (s >= 1) o.clean += 1;
     savePz(o);
-    // mirror to the account when there is one; a failure here is silent and harmless
-    // (the local copy is the source of truth and will re-mirror on the next solve).
-    if (sb && PJCC.currentUser()) {
-      try {
-        sb.from('profiles').update({ puzzle_rating: after, puzzle_solved: o.solved })
-          .eq('id', PJCC.currentUser().id).then(function () {
-            if (profile) { profile.puzzle_rating = after; profile.puzzle_solved = o.solved; }
-          }, function () {});
-        /* ⚠⚠ A SEPARATE STATEMENT, NOT A THIRD KEY IN THE ONE ABOVE. `puzzle_clean` ships
-           ahead of its migration, and Postgrest rejects the WHOLE update if any named column
-           is missing — folding it in would take the rating and the played count down with it
-           on every unmigrated database, silently. Same reason loadProfile() asks for the
-           newest columns in a query of their own. */
-        sb.from('profiles').update({ puzzle_clean: o.clean })
-          .eq('id', PJCC.currentUser().id).then(function () {
-            if (profile) { profile.puzzle_clean = o.clean; }
-          }, function () {});
-      } catch (e) {}
+    var u = sb && PJCC.currentUser();
+    if (u) {
+      var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      pzSetQueue(u.id, pzQueue(u.id).concat([{ id: id, p: pr, s: s }]));
+      pzSync();
     }
     return { before: before, after: after, delta: after - before, rating: after,
              solved: o.solved, clean: o.clean, k: k };
@@ -2980,11 +3053,12 @@
     var u = PJCC.currentUser(); if (!sb || !u) throw new Error('not signed in');
     var paid = PJCC.sellValue(kind, key);
     if (!paid) throw new Error('that one is not for sale');
-    // Burn FIRST. If the credit grant fails we have taken the item and given nothing, which
-    // is recoverable by hand; the other order hands out credits for an item still owned,
-    // which is a duplication bug and a currency faucet.
+    // Burn FIRST: the other order hands out credits for an item still owned, which is a
+    // duplication bug and a currency faucet.
     await PJCC.burnCollectable(kind, key);
-    await PJCC.grantCredits(paid);
+    // ⚠ a refused payout (add_credits' daily limit, docs/rating-lock-setup.md) hands the piece back, or it vanishes unpaid
+    try { await PJCC.grantCredits(paid); }
+    catch (e) { try { await PJCC.grantCollectable(kind, key); } catch (e2) {} throw e; }
     return { paid: paid, credits: profile ? profile.credits : 0 };
   };
 
