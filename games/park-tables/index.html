@@ -15,8 +15,8 @@ body_class: theme-hall
      One system, not two: CORRESPONDENCE over Supabase, polled every ~4s while the tab
      is open. Two people online = feels live; a move a day = works identically. The
      server (SECURITY DEFINER functions, docs/park-tables-setup.md) enforces seat/turn/
-     claim AND the rating math; the perft-verified PJCCChess engine in every client
-     enforces legality by replaying the whole move list on load.
+     claim, every move, every result AND the rating math; its referee (pt_replay) is the
+     PJCCChess engine in SQL. A result it doesn't recognize is refused: see finish_match.
 
      v2 (2026-07-14, the chess.com model): P&JCC Rating (everyone starts 250, Elo K=32,
      server-side), Casual = the no-rating option, per-move clocks (none/1h/1d/3d,

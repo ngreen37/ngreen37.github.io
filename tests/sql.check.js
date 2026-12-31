@@ -6,7 +6,9 @@
        gifts, referrals and the Park Tables settle still work
      ⛑ settle_puzzle is PJCC.settlePuzzle to the digit, over a thousand random solves
      ⛑ a retried settle counts once; an import lands once, capped, and never lowers anything
-     ⛑ re-running any doc after the lock keeps the lock (12-30: supabase-setup.sql would have put the uncapped add_credits back) */
+     ⛑ re-running any doc after the lock keeps the lock (12-30: supabase-setup.sql would have put the uncapped add_credits back)
+     ⛑ #59 the Park Tables referee is PJCCChess move for move (perft, every position of random games, every ending), and the
+           server takes only what happened: its own FEN, a legal move, a result the game shows, a flag by its own turn */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -275,6 +277,179 @@ const U = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
   await val(U(2), "select finish_match($1, '1-0', 'resignation')", [id]);
   const pr2 = (await sys('select pjcc_rating as a, (select pjcc_rating from profiles where id = $2) as b from profiles where id = $1', [U(1), U(2)]))[0];
   ok(pr2.a === 266 && pr2.b === 234, 'a rated game moves both ratings through the server  [266 · 234]', JSON.stringify(pr2));
+
+  console.log('\n── THE PARK TABLES REFEREE IS THE PAGE\'S ENGINE ──────────\n');
+  const C = require(path.join(ROOT, 'assets/js/pjcc-chess.js'));
+  const MW = { PJCCChess: C };
+  new Function('window', read('assets/js/pjcc-match.js'))(MW);
+  const replay = MW.PJCCMatch.replayGame;
+  const uci = (m) => C.nameFromSq(m.from) + C.nameFromSq(m.to) + (m.promo ? m.promo.toLowerCase() : '');
+  // test-only: a FEN as the referee's state, perft, and the state + legal moves at every ply of a game
+  await db.exec(`
+    create function pt_t_state(fen text, out b text[], out t text, out c text, out e int) language sql immutable as $$
+      select pt_board(fen), split_part(fen, ' ', 2),
+        concat(case when strpos(split_part(fen, ' ', 3), 'K') > 0 then 'K' end, case when strpos(split_part(fen, ' ', 3), 'Q') > 0 then 'Q' end,
+               case when strpos(split_part(fen, ' ', 3), 'k') > 0 then 'k' end, case when strpos(split_part(fen, ' ', 3), 'q') > 0 then 'q' end),
+        case when split_part(fen, ' ', 4) in ('', '-') then -1 else pt_sq(split_part(fen, ' ', 4)) end $$;
+    create function pt_t_perft(b text[], t text, c text, e int, d int) returns bigint language plpgsql as $$
+    declare n bigint := 0; m text; x record; ms text[] := pt_legal(b, t, c, e);
+    begin
+      if d <= 1 then return coalesce(array_length(ms, 1), 0); end if;
+      foreach m in array ms loop
+        select * into x from pt_make(b, t, c, e, 0, 1, m);
+        n := n + pt_t_perft(x.nb, x.nturn, x.ncast, x.nep, d - 1);
+      end loop;
+      return n;
+    end $$;
+    create function pt_t_walk(p_moves text[]) returns table (ply int, fen text, legal text) language plpgsql as $$
+    declare b text[] := pt_board('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'); t text := 'w'; c text := 'KQkq'; e int := -1;
+            h int := 0; fu int := 1; i int; x record; n int := coalesce(array_length(p_moves, 1), 0);
+    begin
+      for i in 0..n loop
+        ply := i; fen := pt_fen(b, t, c, e, h, fu);
+        legal := array_to_string(array(select u from unnest(pt_legal(b, t, c, e)) u order by u collate "C"), ' ');
+        return next;
+        exit when i = n;
+        select * into x from pt_make(b, t, c, e, h, fu, p_moves[i + 1]);
+        b := x.nb; t := x.nturn; c := x.ncast; e := x.nep; h := x.nhalf; fu := x.nfull;
+      end loop;
+    end $$;`);
+
+  const PERFT = [
+    ['the start', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 3, 8902],
+    ['Kiwipete', 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1', 2, 2039],
+    ['position 3', '8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1', 3, 2812],
+    ['position 4', 'r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1', 2, 264],
+    ['position 5', 'rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8', 2, 1486]
+  ];
+  for (const [name, fen, d, want] of PERFT) {
+    const sq = Number((await sys('select pt_t_perft(s.b, s.t, s.c, s.e, $2) as n from pt_t_state($1) s', [fen, d]))[0].n);
+    const js = C.perft(C.parseFEN(fen), d);
+    ok(sq === want && js === want, 'perft ' + name + ', depth ' + d + ': the referee and the page both count ' + want, 'referee ' + sq + ' · page ' + js);
+  }
+
+  // random games, played by the page's engine to their end; the referee walks each one
+  const games = [];
+  for (let gi = 0; gi < 12; gi++) {
+    let S = C.parseFEN(C.START_FEN), result = null;
+    const moves = [], fens = [C.toFEN(S)], legal = [], reps = {};
+    reps[C.posKey(S)] = 1;
+    for (let ply = 0; ; ply++) {
+      const L = C.legalMoves(S);
+      legal.push(L.map(uci).sort().join(' '));
+      result = C.gameResult(S, reps[C.posKey(S)]);
+      if (result || ply === 400) break;
+      const m = L[Math.floor(rand() * L.length)];
+      moves.push(uci(m)); S = C.makeMove(S, m); fens.push(C.toFEN(S));
+      const k = C.posKey(S); reps[k] = (reps[k] || 0) + 1;
+    }
+    games.push({ moves, fens, legal, result });
+  }
+  // and the endings a random game seldom reaches, as the page reads them
+  const MADE = [
+    ['checkmate', 'f2f3 e7e5 g2g4 d8h4'],
+    ['stalemate', 'e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6 c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6 c8e6'],
+    ['threefold', 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8'],
+    ['threefold, an en-passant square no pawn can use', 'e2e4 g8f6 g1f3 f6g8 f3g1 g8f6 g1f3 f6g8 f3g1'],
+    ['a bare promotion, read as a queen', 'a2a4 b7b5 a4b5 a7a6 b5a6 c8b7 a6b7 b8c6 b7a8'],
+    ['a promotion to a knight', 'a2a4 b7b5 a4b5 a7a6 b5a6 c8b7 a6b7 b8c6 b7a8n'],
+    ['castling', 'e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 e1g1'],
+    ['invalid: castling through a bishop', 'g1f3 g8f6 e1g1'],
+    ['invalid: castling across an attacked square', 'e2e4 b7b6 g2g3 c8a6 f1g2 e7e6 g1f3 d7d6 e1g1'],
+    ['invalid: a pawn three squares', 'e2e5'],
+    ['invalid: a promotion letter on a pawn push', 'e2e4q'],
+    ['invalid: a king into check', 'e2e4 f7f5 e1e2 f5e4 e2e3 d7d5 e3e4'],
+    ['invalid: not a move', 'e2e4 hello']
+  ];
+  let walked = 0, walkApart = null;
+  for (const [gi, g] of games.entries()) {
+    const rows = (await sys('select ply, fen, legal from pt_t_walk($1)', [g.moves]));
+    for (const r of rows) {
+      walked++;
+      if (r.fen !== g.fens[r.ply] || r.legal !== g.legal[r.ply]) {
+        walkApart = 'game ' + gi + ' ply ' + r.ply + (r.fen !== g.fens[r.ply] ? ': FEN ' + r.fen + ' vs ' + g.fens[r.ply]
+          : ': moves [' + r.legal + '] vs [' + g.legal[r.ply] + ']');
+        break;
+      }
+    }
+    if (walkApart) break;
+  }
+  ok(!walkApart && walked > 1000, 'every position of ' + games.length + ' random games: the same legal moves and the same FEN  [' + walked + ' positions]', walkApart || undefined);
+  let endApart = null;
+  const seen = new Set();
+  for (const [name, moves] of games.map((g, i) => ['random game ' + i, g.moves.join(' ')]).concat(MADE)) {
+    const js = replay(moves), r = (await sys('select * from pt_replay($1)', [moves]))[0];
+    if (js.valid) seen.add(js.result);
+    const same = r.valid === js.valid && (!js.valid || (r.result === (js.result || null) && r.fen === C.toFEN(js.S) && r.turn === js.S.turn));
+    if (!same && !endApart) endApart = name + ': page ' + [js.valid, js.result, js.valid && C.toFEN(js.S)] + ' · referee ' + [r.valid, r.result, r.fen];
+  }
+  ok(!endApart, 'every game ends the same for both: valid or not, the result, the final FEN  [' + (games.length + MADE.length) + ' games]', endApart || undefined);
+  const ENDS = ['checkmate', 'stalemate', 'material', 'fifty', 'threefold'];
+  ok(ENDS.every((x) => seen.has(x)), '…and between them every ending the page knows: ' + ENDS.filter((x) => seen.has(x)).join(', '),
+    'missing ' + ENDS.filter((x) => !seen.has(x)).join(', '));
+  const MATERIAL = ['8/8/8/4k3/8/8/8/4K3 w - - 0 1', '8/8/8/4k3/8/8/8/4KN2 w - - 0 1', '8/8/8/4k3/8/8/8/4KB2 w - - 0 1',
+    '8/8/2b5/4k3/8/8/8/4KB2 w - - 0 1', '8/8/3b4/4k3/8/8/8/4KB2 w - - 0 1', '8/8/8/4k3/8/8/8/3NKN2 w - - 0 1',
+    '8/8/8/4k3/8/8/8/3BKN2 w - - 0 1', '8/8/8/4k3/8/8/4P3/4K3 w - - 0 1', '8/8/8/4k3/8/8/8/2B1KB2 w - - 0 1'];
+  const matApart = [];
+  for (const fen of MATERIAL) {
+    const r = (await sys('select pt_insufficient(pt_board($1)) as x', [fen]))[0].x;
+    if (r !== C.insufficientMaterial(C.parseFEN(fen))) matApart.push(fen.split(' ')[0]);
+  }
+  ok(!matApart.length, 'the referee and the page agree which material cannot mate  [' + MATERIAL.length + ' boards]', matApart.join(' | ') || undefined);
+  ok(String(await val(U(1), "select (pt_replay('e2e4')).valid")).indexOf('ERR 42501') === 0, 'a player cannot call the referee itself');
+
+  console.log('\n── THE PARK TABLES: ONLY WHAT HAPPENED COUNTS ────────────\n');
+  const mv = (uid, id, u, fen) => val(uid, 'select play_move($1, $2, $3)', [id, u, fen || '8/8/8/8/8/8/8/K6k w - - 0 1']);
+  const fin = (uid, id, r, why) => val(uid, 'select finish_match($1, $2, $3)', [id, r, why]);
+  const row = async (id) => (await sys('select * from matches where id = $1', [id]))[0];
+  const isErr = (x, what) => String(x).indexOf('ERR') === 0 && (!what || String(x).indexOf(what) > 0);
+  const t1 = await val(U(1), 'select create_match(false, true, null)');
+  await val(U(2), 'select claim_match($1)', [t1]);
+  // the old play_move took whose turn it was from the page's FEN: this one says white moves again
+  await mv(U(1), t1, 'f2f3', 'rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 1');
+  ok((await row(t1)).fen === 'rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1', '⛑ the board after a move is the referee\'s FEN, never the page\'s');
+  ok(isErr(await mv(U(1), t1, 'g2g4'), 'not your turn'), '⛑ …so a FEN that says "white again" buys no second move');
+  ok(isErr(await mv(U(2), t1, 'e7e4'), 'illegal move') && isErr(await mv(U(2), t1, 'e7e5q'), 'illegal move'), '⛑ an illegal move is refused');
+  const lies = [[U(1), '1-0', 'checkmate'], [U(2), '1/2-1/2', 'stalemate'], [U(1), '1-0', 'resignation'], [U(1), '1/2-1/2', 'withdrawn'],
+    [U(1), '1/2-1/2', 'voided'], [U(2), '0-1', 'time'], [U(2), '0-1', 'threefold'], [U(2), '0-1', '']];
+  const believed = [];
+  for (const [uid, r, why] of lies) if (!isErr(await fin(uid, t1, r, why), 'not how')) believed.push(r + ' ' + (why || '(none)'));
+  ok(!believed.length && (await row(t1)).status === 'active', '⛑ a result the game does not show is refused  [' + lies.length + ' tried]', 'believed: ' + believed.join(', '));
+  await mv(U(2), t1, 'e7e5'); await mv(U(1), t1, 'g2g4'); await mv(U(2), t1, 'd8h4');
+  ok(isErr(await mv(U(1), t1, 'a2a3'), 'over'), 'after mate, no more moves');
+  ok(isErr(await fin(U(1), t1, '1-0', 'checkmate'), 'not how'), '…and the mate is not the mated player\'s win');
+  const before = (await sys('select pjcc_rating as r from profiles where id = $1 or id = $2 order by id', [U(1), U(2)])).map((x) => x.r);
+  ok(!isErr(await fin(U(2), t1, '0-1', 'checkmate')), 'the real result is accepted');
+  const after = (await sys('select pjcc_rating as r from profiles where id = $1 or id = $2 order by id', [U(1), U(2)])).map((x) => x.r);
+  ok(after[0] < before[0] && after[0] + after[1] === before[0] + before[1], '…and settles the ratings  [' + before.join(' · ') + ' → ' + after.join(' · ') + ']');
+
+  const t2 = await val(U(1), 'select create_match(false, true, null)');
+  await val(U(2), 'select claim_match($1)', [t2]);
+  ok(!isErr(await fin(U(2), t2, '1-0', 'resignation')) && (await row(t2)).result === '1-0', 'a player resigns their own game');
+  const t3 = await val(U(1), 'select create_match(false, true, null)');
+  ok(isErr(await fin(U(2), t3, '1/2-1/2', 'withdrawn'), 'not your table') && !isErr(await fin(U(1), t3, '1/2-1/2', 'withdrawn')),
+    'a table nobody claimed is taken down by its own player only');
+  // a record from before the referee, with a move the engine refuses
+  const t4 = (await sys("insert into matches (white, black, white_name, black_name, status, moves) values ($1, $2, 'Alpha', 'Bravo', 'active', 'e2e4 e7e4') returning id",
+    [U(1), U(2)]))[0].id;
+  const r4 = (await sys('select pjcc_rating as r from profiles where id = $1', [U(1)]))[0].r;
+  ok(isErr(await mv(U(2), t4, 'd7d5'), 'damaged') && !isErr(await fin(U(1), t4, '1/2-1/2', 'voided')), 'a damaged record takes no move, and is voided');
+  ok((await sys('select pjcc_rating as r from profiles where id = $1', [U(1)]))[0].r === r4, '…and moves nobody\'s rating');
+  const t5 = await val(U(1), 'select create_match(false, true, 86400)');
+  await val(U(2), 'select claim_match($1)', [t5]);
+  await mv(U(1), t5, 'e2e4');
+  // a row whose FEN says white is to move, from before the referee wrote it: black is
+  await sys("update matches set last_move_at = now() - interval '2 days', fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1' where id = $1", [t5]);
+  ok(isErr(await mv(U(1), t5, 'd2d4'), 'not your turn'), 'whose move it is comes from the moves, not the FEN in the row');
+  ok(isErr(await val(U(2), 'select claim_timeout($1)', [t5]), 'your move') && !isErr(await val(U(1), 'select claim_timeout($1)', [t5]))
+    && (await row(t5)).result === '1-0', 'a flag falls by the referee\'s turn, not the FEN in the row');
+  const t6 = await val(U(1), 'select create_match(false, false, null)');
+  await val(U(2), 'select claim_match($1)', [t6]);
+  const dance = 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8'.split(' ');
+  for (const [i, u] of dance.entries()) await mv(i % 2 ? U(2) : U(1), t6, u);
+  ok((await row(t6)).moves === dance.join(' ') && isErr(await mv(U(1), t6, 'e2e4'), 'over'),
+    'after a threefold, no more moves, though the board still has them');
+  ok(!isErr(await fin(U(1), t6, '1/2-1/2', 'threefold')) && (await row(t6)).result === '1/2-1/2', '…and the draw is taken as a threefold');
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   await db.close();

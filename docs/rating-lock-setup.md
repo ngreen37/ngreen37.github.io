@@ -8,7 +8,7 @@ Each one moves only through a server function:
 | Number | Moves through | Limit |
 |---|---|---|
 | credits | `add_credits` | a day adds at most 2,000 more than it spends; spending stops at 0 |
-| Park Tables rating | `settle_park_rating` | unchanged |
+| Park Tables rating | `settle_park_rating` | only a result the server's referee checks (run Step 1 of `docs/park-tables-setup.md` again) |
 | puzzle rating | `settle_puzzle` (new) | the browser says solved or missed, the server does the math; 300 puzzles an hour |
 | a browser's puzzle history | `import_puzzle_progress` (new) | once per account, up to 1640 |
 

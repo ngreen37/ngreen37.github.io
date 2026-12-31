@@ -5,11 +5,11 @@
  *  a move a day works exactly the same way. No websockets, no new infrastructure —
  *  Realtime channels are the v2 upgrade, parked in FUTURE-IDEAS.
  *
- *  Trust model (also in docs/park-tables-setup.md): the SERVER enforces seat + turn +
- *  claim + the RATING MATH via SECURITY DEFINER functions; chess LEGALITY is enforced
- *  by the perft-verified PJCCChess engine in every client — replayGame() re-validates
- *  the whole move list from the start position on every load, so a hand-crafted illegal
- *  move can't poison an opponent's board; the game just reads as corrupt and freezes.
+ *  Trust model (also in docs/park-tables-setup.md): the SERVER decides seat, turn, claim,
+ *  every move, every result and the RATING MATH; its referee (pt_replay) is PJCCChess in SQL.
+ *  ⚠ a rule changed in pjcc-chess.js fails test:sql until pt_replay plays it the same way.
+ *  replayGame() still checks the record on load: one from before the referee that the
+ *  engine refuses reads as damaged, and the page voids it.
  *
  *  v2 (2026-07-14, the chess.com model): PJCC Rating — everyone starts 250, rated games
  *  move both players by Elo (K=32, server-side only); Casual = the no-rating option.

@@ -3,14 +3,14 @@
 The Park Tables (`/games/park-tables/`) is player-vs-player correspondence chess — and
 "Challenge McPuppy" games against you.
 
-**Already set up? Run only the newest SQL block, v3 at the bottom.** Every block here is safe
-to run again: what is already there stays as it is, and live games are untouched.
+**Already set up? Run Step 1 again, all of it** (12-30: the server now referees every move
+and every result). Every block here is safe to run again: what is already there stays as it
+is, and live games are untouched.
 
-**The trust model, honestly stated:** the server enforces WHO may act (your seat, your turn,
-one claim per open table) via SECURITY DEFINER functions — the anon key can't bypass them.
-Chess LEGALITY is enforced by the perft-verified engine in every client: both players replay
-the full move list on load, so a hand-crafted illegal move doesn't corrupt an opponent's
-board — it shows up as a dead game.
+**The trust model:** the server decides WHO may act (your seat, your turn, one claim per open
+table) and WHAT happened. Every move goes through its own copy of the site's chess engine
+(`pt_replay`), which keeps the board; a result counts only if the position, a resignation or
+the clock says so. The anon key can't go around any of it.
 
 **The PJCC Rating (v2):** every operative starts at **250**. Rated finished games move both
 players by Elo (K=32, floor 100) — beat someone rated far above you and you take more
@@ -18,7 +18,7 @@ points; the expected result costs almost nothing. The math runs **server-side on
 (`settle_park_rating`, granted to nobody), triggered once per match by `finish_match` /
 `claim_timeout`; a voided or unrated game never touches ratings. Casual tables are the
 no-rating option. Ratings have no credit value, so there is still no economy to attack —
-the worst a farmer can inflate is a number next to his own codename.
+the worst a farmer can inflate is a number next to their own codename.
 
 **Time controls (v2):** per-move clocks — none (casual pace), 1 day, or 3 days per
 move. (The SQL allow-list below still accepts **3600** and is unchanged; the 1-hour rung was
@@ -103,6 +103,289 @@ begin
 end $$;
 revoke all on function public.settle_park_rating(uuid) from public, anon, authenticated;
 
+-- ═══ THE REFEREE: assets/js/pjcc-chess.js in SQL, move for move ═══════════════════════
+-- ⚠ test:sql runs it beside the page's engine: perft, every legal move and FEN along random games, every result.
+-- A board is text[64]: square i = rank*8 + file at b[i+1], rank 0 the 8th rank, '.' empty, white UPPERCASE.
+-- Castling rights are a string in the order K Q k q ('' when none); ep is a square or -1.
+create or replace function public.pt_name(i int) returns text language sql immutable as $$
+  select chr(97 + i % 8) || (8 - i / 8)::text $$;
+create or replace function public.pt_sq(n text) returns int language sql immutable as $$
+  select (8 - substr(n, 2, 1)::int) * 8 + ascii(substr(n, 1, 1)) - 97 $$;
+
+create or replace function public.pt_board(p_fen text) returns text[] language plpgsql immutable as $$
+declare b text[] := array_fill('.'::text, array[64]); rws text[] := string_to_array(split_part(btrim(p_fen), ' ', 1), '/');
+        r int; f int; i int; ch text; rw text;
+begin
+  for r in 0..7 loop
+    f := 0; rw := coalesce(rws[r + 1], '');
+    for i in 1..length(rw) loop
+      ch := substr(rw, i, 1);
+      if ch ~ '^[1-8]$' then f := f + ch::int; elsif f < 8 then b[r * 8 + f + 1] := ch; f := f + 1; end if;
+    end loop;
+  end loop;
+  return b;
+end $$;
+
+create or replace function public.pt_attacked(b text[], sq int, by_ text) returns boolean language plpgsql immutable as $$
+declare r int := sq / 8; f int := sq % 8; nr int; nf int; i int; d text; w boolean := by_ = 'w';
+        kn int[] := '{-2,-1,-2,1,-1,-2,-1,2,1,-2,1,2,2,-1,2,1}'; kg int[] := '{-1,-1,-1,0,-1,1,0,-1,0,1,1,-1,1,0,1,1}';
+        dg int[] := '{-1,-1,-1,1,1,-1,1,1}'; og int[] := '{-1,0,1,0,0,-1,0,1}';
+        n_ text := case when w then 'N' else 'n' end; k_ text := case when w then 'K' else 'k' end;
+        p_ text := case when w then 'P' else 'p' end; b_ text := case when w then 'B' else 'b' end;
+        r_ text := case when w then 'R' else 'r' end; q_ text := case when w then 'Q' else 'q' end;
+begin
+  for i in 0..7 loop
+    nr := r + kn[2 * i + 1]; nf := f + kn[2 * i + 2];
+    if nr between 0 and 7 and nf between 0 and 7 and b[nr * 8 + nf + 1] = n_ then return true; end if;
+    nr := r + kg[2 * i + 1]; nf := f + kg[2 * i + 2];
+    if nr between 0 and 7 and nf between 0 and 7 and b[nr * 8 + nf + 1] = k_ then return true; end if;
+  end loop;
+  nr := r + case when w then 1 else -1 end;
+  if nr between 0 and 7 then
+    if f > 0 and b[nr * 8 + f] = p_ then return true; end if;
+    if f < 7 and b[nr * 8 + f + 2] = p_ then return true; end if;
+  end if;
+  for i in 0..3 loop
+    nr := r + dg[2 * i + 1]; nf := f + dg[2 * i + 2];
+    while nr between 0 and 7 and nf between 0 and 7 loop
+      d := b[nr * 8 + nf + 1];
+      if d <> '.' then if d = b_ or d = q_ then return true; end if; exit; end if;
+      nr := nr + dg[2 * i + 1]; nf := nf + dg[2 * i + 2];
+    end loop;
+    nr := r + og[2 * i + 1]; nf := f + og[2 * i + 2];
+    while nr between 0 and 7 and nf between 0 and 7 loop
+      d := b[nr * 8 + nf + 1];
+      if d <> '.' then if d = r_ or d = q_ then return true; end if; exit; end if;
+      nr := nr + og[2 * i + 1]; nf := nf + og[2 * i + 2];
+    end loop;
+  end loop;
+  return false;
+end $$;
+
+create or replace function public.pt_in_check(b text[], color text) returns boolean language plpgsql immutable as $$
+declare ks int := array_position(b, case when color = 'w' then 'K' else 'k' end);
+begin
+  return ks is not null and pt_attacked(b, ks - 1, case when color = 'w' then 'b' else 'w' end);
+end $$;
+
+-- every move the side to move's pieces make, before asking whether it leaves its king in check; only_sq >= 0: that square's
+create or replace function public.pt_pseudo(b text[], turn text, cast_ text, ep int, only_sq int)
+returns text[] language plpgsql immutable as $$
+declare o text[] := '{}'; w boolean := turn = 'w'; lo int := case when only_sq >= 0 then only_sq else 0 end;
+        hi int := case when only_sq >= 0 then only_sq else 63 end;
+        i int; j int; p text; pl text; r int; f int; nr int; nf int; ni int; t text; fr text; dirs int[]; dir int;
+        kn int[] := '{-2,-1,-2,1,-1,-2,-1,2,1,-2,1,2,2,-1,2,1}'; kg int[] := '{-1,-1,-1,0,-1,1,0,-1,0,1,1,-1,1,0,1,1}';
+        en text := case when w then 'b' else 'w' end;
+begin
+  for i in lo..hi loop
+    p := b[i + 1];
+    if p = '.' or (ascii(p) < 97) <> w then continue; end if;
+    pl := lower(p); r := i / 8; f := i % 8; fr := pt_name(i);
+    if pl = 'p' then
+      dir := case when w then -1 else 1 end; nr := r + dir;
+      if nr between 0 and 7 and b[nr * 8 + f + 1] = '.' then
+        if nr = (case when w then 0 else 7 end) then
+          o := o || array[fr || pt_name(nr * 8 + f) || 'q', fr || pt_name(nr * 8 + f) || 'r', fr || pt_name(nr * 8 + f) || 'b', fr || pt_name(nr * 8 + f) || 'n'];
+        else o := o || (fr || pt_name(nr * 8 + f)); end if;
+        if r = (case when w then 6 else 1 end) and b[(r + 2 * dir) * 8 + f + 1] = '.' then o := o || (fr || pt_name((r + 2 * dir) * 8 + f)); end if;
+      end if;
+      for j in -1..1 by 2 loop
+        nf := f + j;
+        if nr < 0 or nr > 7 or nf < 0 or nf > 7 then continue; end if;
+        ni := nr * 8 + nf; t := b[ni + 1];
+        if t <> '.' and (ascii(t) < 97) <> w then
+          if nr = (case when w then 0 else 7 end) then
+            o := o || array[fr || pt_name(ni) || 'q', fr || pt_name(ni) || 'r', fr || pt_name(ni) || 'b', fr || pt_name(ni) || 'n'];
+          else o := o || (fr || pt_name(ni)); end if;
+        elsif ni = ep then o := o || (fr || pt_name(ni));
+        end if;
+      end loop;
+    elsif pl = 'n' or pl = 'k' then
+      dirs := case when pl = 'n' then kn else kg end;
+      for j in 0..7 loop
+        nr := r + dirs[2 * j + 1]; nf := f + dirs[2 * j + 2];
+        if nr < 0 or nr > 7 or nf < 0 or nf > 7 then continue; end if;
+        t := b[nr * 8 + nf + 1];
+        if t = '.' or (ascii(t) < 97) <> w then o := o || (fr || pt_name(nr * 8 + nf)); end if;
+      end loop;
+      if pl = 'k' and w and i = 60 then
+        if position('K' in cast_) > 0 and b[62] = '.' and b[63] = '.' and not pt_attacked(b, 60, en) and not pt_attacked(b, 61, en)
+           and not pt_attacked(b, 62, en) then o := o || 'e1g1'::text; end if;
+        if position('Q' in cast_) > 0 and b[60] = '.' and b[59] = '.' and b[58] = '.' and not pt_attacked(b, 60, en)
+           and not pt_attacked(b, 59, en) and not pt_attacked(b, 58, en) then o := o || 'e1c1'::text; end if;
+      elsif pl = 'k' and not w and i = 4 then
+        if position('k' in cast_) > 0 and b[6] = '.' and b[7] = '.' and not pt_attacked(b, 4, en) and not pt_attacked(b, 5, en)
+           and not pt_attacked(b, 6, en) then o := o || 'e8g8'::text; end if;
+        if position('q' in cast_) > 0 and b[4] = '.' and b[3] = '.' and b[2] = '.' and not pt_attacked(b, 4, en)
+           and not pt_attacked(b, 3, en) and not pt_attacked(b, 2, en) then o := o || 'e8c8'::text; end if;
+      end if;
+    else
+      dirs := case pl when 'b' then '{-1,-1,-1,1,1,-1,1,1}'::int[] when 'r' then '{-1,0,1,0,0,-1,0,1}'::int[]
+              else '{-1,-1,-1,1,1,-1,1,1,-1,0,1,0,0,-1,0,1}'::int[] end;
+      for j in 0..(array_length(dirs, 1) / 2 - 1) loop
+        nr := r + dirs[2 * j + 1]; nf := f + dirs[2 * j + 2];
+        while nr between 0 and 7 and nf between 0 and 7 loop
+          t := b[nr * 8 + nf + 1];
+          if t = '.' then o := o || (fr || pt_name(nr * 8 + nf));
+          else
+            if (ascii(t) < 97) <> w then o := o || (fr || pt_name(nr * 8 + nf)); end if;
+            exit;
+          end if;
+          nr := nr + dirs[2 * j + 1]; nf := nf + dirs[2 * j + 2];
+        end loop;
+      end loop;
+    end if;
+  end loop;
+  return o;
+end $$;
+
+-- the board after a move (no rights, no clocks): what the check test needs
+create or replace function public.pt_board_after(b text[], turn text, m text) returns text[] language plpgsql immutable as $$
+declare fr int := pt_sq(substr(m, 1, 2)); t int := pt_sq(substr(m, 3, 2)); pr text := substr(m, 5, 1);
+        piece text := b[fr + 1]; pl text := lower(piece); dir int := case when turn = 'w' then -1 else 1 end; nb text[] := b;
+begin
+  nb[fr + 1] := '.';
+  if pl = 'p' and fr % 8 <> t % 8 and b[t + 1] = '.' then nb[(t / 8 - dir) * 8 + t % 8 + 1] := '.'; end if;
+  nb[t + 1] := case when pr <> '' then (case when turn = 'w' then upper(pr) else pr end) else piece end;
+  if pl = 'k' and abs(t % 8 - fr % 8) = 2 then
+    if t = 62 then nb[62] := nb[64]; nb[64] := '.';
+    elsif t = 58 then nb[60] := nb[57]; nb[57] := '.';
+    elsif t = 6 then nb[6] := nb[8]; nb[8] := '.';
+    elsif t = 2 then nb[4] := nb[1]; nb[1] := '.';
+    end if;
+  end if;
+  return nb;
+end $$;
+
+create or replace function public.pt_make(b text[], turn text, cast_ text, ep int, half int, full_ int, m text,
+  out nb text[], out nturn text, out ncast text, out nep int, out nhalf int, out nfull int)
+language plpgsql immutable as $$
+declare fr int := pt_sq(substr(m, 1, 2)); t int := pt_sq(substr(m, 3, 2)); pl text := lower(b[fr + 1]);
+        w boolean := turn = 'w'; dir int := case when w then -1 else 1 end;
+        cap boolean := b[t + 1] <> '.' or (pl = 'p' and fr % 8 <> t % 8);
+        ck boolean := position('K' in cast_) > 0; cq boolean := position('Q' in cast_) > 0;
+        bk boolean := position('k' in cast_) > 0; bq boolean := position('q' in cast_) > 0;
+begin
+  nb := pt_board_after(b, turn, m);
+  if pl = 'k' then if w then ck := false; cq := false; else bk := false; bq := false; end if; end if;
+  if fr = 56 or t = 56 then cq := false; end if;
+  if fr = 63 or t = 63 then ck := false; end if;
+  if fr = 0 or t = 0 then bq := false; end if;
+  if fr = 7 or t = 7 then bk := false; end if;
+  ncast := case when ck then 'K' else '' end || case when cq then 'Q' else '' end || case when bk then 'k' else '' end || case when bq then 'q' else '' end;
+  nep := case when pl = 'p' and abs(t / 8 - fr / 8) = 2 then (fr / 8 + dir) * 8 + fr % 8 else -1 end;
+  nhalf := case when pl = 'p' or cap then 0 else half + 1 end;
+  nfull := full_ + case when w then 0 else 1 end;
+  nturn := case when w then 'b' else 'w' end;
+end $$;
+
+create or replace function public.pt_fen(b text[], turn text, cast_ text, ep int, half int, full_ int)
+returns text language plpgsql immutable as $$
+declare rws text[] := '{}'; rw text; e int; r int; f int; p text;
+begin
+  for r in 0..7 loop
+    rw := ''; e := 0;
+    for f in 0..7 loop
+      p := b[r * 8 + f + 1];
+      if p = '.' then e := e + 1; else if e > 0 then rw := rw || e; e := 0; end if; rw := rw || p; end if;
+    end loop;
+    if e > 0 then rw := rw || e; end if;
+    rws := rws || rw;
+  end loop;
+  return array_to_string(rws, '/') || ' ' || turn || ' ' || coalesce(nullif(cast_, ''), '-') || ' '
+    || case when ep >= 0 then pt_name(ep) else '-' end || ' ' || half || ' ' || full_;
+end $$;
+
+create or replace function public.pt_legal(b text[], turn text, cast_ text, ep int) returns text[] language plpgsql immutable as $$
+declare o text[] := '{}'; m text;
+begin
+  foreach m in array pt_pseudo(b, turn, cast_, ep, -1) loop
+    if not pt_in_check(pt_board_after(b, turn, m), turn) then o := o || m; end if;
+  end loop;
+  return o;
+end $$;
+
+create or replace function public.pt_has_legal(b text[], turn text, cast_ text, ep int) returns boolean language plpgsql immutable as $$
+declare i int; p text; m text;
+begin
+  for i in 0..63 loop
+    p := b[i + 1];
+    if p = '.' or (ascii(p) < 97) <> (turn = 'w') then continue; end if;
+    foreach m in array pt_pseudo(b, turn, cast_, ep, i) loop
+      if not pt_in_check(pt_board_after(b, turn, m), turn) then return true; end if;
+    end loop;
+  end loop;
+  return false;
+end $$;
+
+-- the repetition key: board, turn, rights, and the ep square only while a pawn can legally take there
+create or replace function public.pt_key(b text[], turn text, cast_ text, ep int) returns text language plpgsql immutable as $$
+declare v_ep int := -1; fr_r int; ff int; fs int; df int; m text;
+begin
+  if ep >= 0 and b[ep + 1] = '.' then
+    fr_r := ep / 8 + case when turn = 'w' then 1 else -1 end;
+    foreach df in array array[-1, 1] loop
+      ff := ep % 8 + df;
+      if fr_r between 0 and 7 and ff between 0 and 7 and b[fr_r * 8 + ff + 1] = (case when turn = 'w' then 'P' else 'p' end) then
+        fs := fr_r * 8 + ff; m := pt_name(fs) || pt_name(ep);
+        if m = any(pt_pseudo(b, turn, cast_, ep, fs)) and not pt_in_check(pt_board_after(b, turn, m), turn) then v_ep := ep; exit; end if;
+      end if;
+    end loop;
+  end if;
+  return array_to_string(b, '') || '|' || turn || '|' || cast_ || '|' || v_ep;
+end $$;
+
+create or replace function public.pt_insufficient(b text[]) returns boolean language plpgsql immutable as $$
+declare i int; p text; n int := 0; p1 text; p2 text; c1 int; c2 int;
+begin
+  for i in 0..63 loop
+    p := lower(b[i + 1]);
+    if p in ('p', 'r', 'q') then return false; end if;
+    if p in ('b', 'n') then
+      n := n + 1;
+      if n = 1 then p1 := p; c1 := (i / 8 + i % 8) % 2; elsif n = 2 then p2 := p; c2 := (i / 8 + i % 8) % 2; end if;
+    end if;
+  end loop;
+  return n <= 1 or (n = 2 and p1 = 'b' and p2 = 'b' and c1 = c2);
+end $$;
+
+-- one move as the page reads it (PJCCChess.findMove): the legal move it names, a bare promotion as a queen; null if none
+create or replace function public.pt_resolve(b text[], turn text, cast_ text, ep int, u text) returns text language plpgsql immutable as $$
+declare ps text[] := pt_pseudo(b, turn, cast_, ep, pt_sq(substr(u, 1, 2))); m text;
+begin
+  if u = any(ps) then m := u; elsif length(u) = 4 and (u || 'q') = any(ps) then m := u || 'q'; else return null; end if;
+  if pt_in_check(pt_board_after(b, turn, m), turn) then return null; end if;
+  return m;
+end $$;
+
+-- a game from the start, as PJCCMatch.replayGame reads it: valid, the FEN, whose turn, and the result if it is over
+create or replace function public.pt_replay(p_moves text, out fen text, out turn text, out valid boolean, out result text, out plies int)
+language plpgsql immutable as $$
+declare b text[] := pt_board('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'); t text := 'w'; c text := 'KQkq'; e int := -1;
+        h int := 0; fu int := 1; u text; m text; keys text[]; k text; reps int;
+begin
+  keys := array[pt_key(b, t, c, e)]; valid := true; plies := 0;
+  if btrim(coalesce(p_moves, '')) <> '' then
+    foreach u in array regexp_split_to_array(btrim(p_moves), '\s+') loop
+      if u !~ '^[a-h][1-8][a-h][1-8][qrbn]?$' then valid := false; exit; end if;
+      m := pt_resolve(b, t, c, e, u);
+      if m is null then valid := false; exit; end if;
+      select x.nb, x.nturn, x.ncast, x.nep, x.nhalf, x.nfull into b, t, c, e, h, fu from pt_make(b, t, c, e, h, fu, m) x;
+      plies := plies + 1;
+      keys := keys || pt_key(b, t, c, e);
+    end loop;
+  end if;
+  fen := pt_fen(b, t, c, e, h, fu); turn := t;
+  if not valid then return; end if;
+  k := keys[array_length(keys, 1)];
+  select count(*) into reps from unnest(keys) x where x = k;
+  if not pt_has_legal(b, t, c, e) then result := case when pt_in_check(b, t) then 'checkmate' else 'stalemate' end;
+  elsif pt_insufficient(b) then result := 'material';
+  elsif h >= 100 then result := 'fifty';
+  elsif reps >= 3 then result := 'threefold';
+  end if;
+end $$;
+
 -- ═══ the moves of the game ══════════════════════════════════════════════════
 -- (drop the v1 one-arg version so the new defaulted signature is unambiguous;
 --  old cached clients calling with just p_vs_creator still work via defaults)
@@ -147,31 +430,48 @@ end $$;
 
 create or replace function public.play_move(p_id uuid, p_uci text, p_fen text)
 returns void language plpgsql security definer set search_path = public as $$
-declare m matches%rowtype; v_turn text; v_mine boolean;
+declare m matches%rowtype; g record; nx record;
 begin
   select * into m from matches where id = p_id for update;
   if m.id is null or m.status <> 'active' then raise exception 'no live game here'; end if;
-  v_turn := split_part(m.fen, ' ', 2);                 -- 'w' | 'b', from the CURRENT position
-  v_mine := (v_turn = 'w' and m.white = auth.uid()) or (v_turn = 'b' and m.black = auth.uid());
-  if not v_mine then raise exception 'not your turn'; end if;
-  if p_uci !~ '^[a-h][1-8][a-h][1-8][qrbn]?$' then raise exception 'bad move'; end if;
-  if split_part(p_fen, ' ', 2) not in ('w','b') then raise exception 'bad fen'; end if;
-  update matches set moves = trim(moves || ' ' || p_uci), fen = p_fen,
+  select * into g from pt_replay(m.moves);
+  if not g.valid then raise exception 'this game record is damaged'; end if;
+  if g.result is not null then raise exception 'this game is over'; end if;
+  if not ((g.turn = 'w' and m.white = auth.uid()) or (g.turn = 'b' and m.black = auth.uid())) then raise exception 'not your turn'; end if;
+  if p_uci is null or p_uci !~ '^[a-h][1-8][a-h][1-8][qrbn]?$' then raise exception 'bad move'; end if;
+  select * into nx from pt_replay(trim(m.moves || ' ' || p_uci));
+  if not nx.valid then raise exception 'illegal move'; end if;
+  -- ⚠ the FEN is the server's, never p_fen: the page's FEN once decided whose turn it was
+  update matches set moves = trim(moves || ' ' || p_uci), fen = nx.fen,
     last_move_at = now(), updated_at = now() where id = p_id;
 end $$;
 
+-- ⚠ a result is accepted only as the page makes it: your own resignation, an empty table taken down, a record the
+--   referee cannot replay voided, or the position's own result. 'time' is claim_timeout's alone.
 create or replace function public.finish_match(p_id uuid, p_result text, p_reason text)
 returns void language plpgsql security definer set search_path = public as $$
-declare m matches%rowtype;
+declare m matches%rowtype; g record; v_me uuid := auth.uid(); v_ok boolean;
 begin
   select * into m from matches where id = p_id for update;
   if m.id is null or m.status = 'done' then raise exception 'already closed'; end if;
   -- NOT `auth.uid() not in (m.white, m.black)`: with an unclaimed seat m.black is NULL,
   -- and `x NOT IN (a, NULL)` evaluates to NULL — the guard would silently pass and any
   -- stranger could close open tables. Spell it out.
-  if auth.uid() <> m.white and (m.black is null or auth.uid() <> m.black)
+  if v_me <> m.white and (m.black is null or v_me <> m.black)
     then raise exception 'not your table'; end if;
   if p_result not in ('1-0','0-1','1/2-1/2') then raise exception 'bad result'; end if;
+  if p_reason = 'resignation' then
+    v_ok := p_result = case when v_me = m.white then '0-1' else '1-0' end;
+  elsif p_reason = 'withdrawn' then
+    v_ok := p_result = '1/2-1/2' and (m.black is null or m.black = m.white);
+  else
+    select * into g from pt_replay(m.moves);
+    if p_reason = 'voided' then v_ok := p_result = '1/2-1/2' and not g.valid;
+    else v_ok := g.valid and g.result = p_reason and p_result = case when g.result <> 'checkmate' then '1/2-1/2'
+                 when g.turn = 'w' then '0-1' else '1-0' end;
+    end if;
+  end if;
+  if not coalesce(v_ok, false) then raise exception 'that is not how this game ended'; end if;
   update matches set status = 'done', result = p_result,
     win_reason = left(coalesce(p_reason,''), 24), updated_at = now() where id = p_id;
   perform settle_park_rating(p_id);
@@ -181,15 +481,16 @@ end $$;
 -- it, only on a clocked table, and only after the full per-move allowance passed.
 create or replace function public.claim_timeout(p_id uuid)
 returns void language plpgsql security definer set search_path = public as $$
-declare m matches%rowtype; v_turn text; v_theirs boolean; v_since timestamptz;
+declare m matches%rowtype; g record; v_theirs boolean; v_since timestamptz;
 begin
   select * into m from matches where id = p_id for update;
   if m.id is null or m.status <> 'active' then raise exception 'no live game here'; end if;
   if auth.uid() <> m.white and (m.black is null or auth.uid() <> m.black)
     then raise exception 'not your table'; end if;
   if m.control_secs is null then raise exception 'this table has no clock'; end if;
-  v_turn := split_part(m.fen, ' ', 2);
-  v_theirs := (v_turn = 'w' and m.black = auth.uid()) or (v_turn = 'b' and m.white = auth.uid());
+  select * into g from pt_replay(m.moves);
+  if not g.valid or g.result is not null then raise exception 'this game is over'; end if;
+  v_theirs := (g.turn = 'w' and m.black = auth.uid()) or (g.turn = 'b' and m.white = auth.uid());
   if not v_theirs then raise exception 'it is your move'; end if;
   v_since := coalesce(m.last_move_at, m.updated_at);
   if now() < v_since + make_interval(secs => m.control_secs)
@@ -226,6 +527,22 @@ grant execute on function public.play_move(uuid, text, text)    to authenticated
 grant execute on function public.finish_match(uuid, text, text) to authenticated;
 grant execute on function public.claim_timeout(uuid)            to authenticated;
 grant execute on function public.send_emote(uuid, smallint)     to authenticated;
+-- the referee answers only the functions above, never a browser: a replay costs the server real work
+revoke all on function public.pt_name(int) from public, anon, authenticated;
+revoke all on function public.pt_sq(text) from public, anon, authenticated;
+revoke all on function public.pt_board(text) from public, anon, authenticated;
+revoke all on function public.pt_attacked(text[], int, text) from public, anon, authenticated;
+revoke all on function public.pt_in_check(text[], text) from public, anon, authenticated;
+revoke all on function public.pt_pseudo(text[], text, text, int, int) from public, anon, authenticated;
+revoke all on function public.pt_board_after(text[], text, text) from public, anon, authenticated;
+revoke all on function public.pt_make(text[], text, text, int, int, int, text) from public, anon, authenticated;
+revoke all on function public.pt_fen(text[], text, text, int, int, int) from public, anon, authenticated;
+revoke all on function public.pt_legal(text[], text, text, int) from public, anon, authenticated;
+revoke all on function public.pt_has_legal(text[], text, text, int) from public, anon, authenticated;
+revoke all on function public.pt_key(text[], text, text, int) from public, anon, authenticated;
+revoke all on function public.pt_insufficient(text[]) from public, anon, authenticated;
+revoke all on function public.pt_resolve(text[], text, text, int, text) from public, anon, authenticated;
+revoke all on function public.pt_replay(text) from public, anon, authenticated;
 ```
 
 ## Step 2 — tell it who you are
