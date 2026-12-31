@@ -8,7 +8,9 @@
      ⛑ #1 signed in, a puzzle settles on the SERVER: a request, never a write of the rating; a lost one waits and retries
            in order under its own id; once none waits, the server's numbers are the page's; before the SQL, the old write
      ⛑ a browser's history reaches the account once; a lost import waits and loses nothing; a settle made while one is
-           out survives it (12-30: either would have wiped the history, or the settle) */
+           out survives it (12-30: either would have wiped the history, or the settle)
+     ⛑ every shop door asks its server function (docs/shop-lock-setup.md) and takes the account from the answer; a refusal
+           stands, and the old way runs only while the function is missing (12-31) */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -28,14 +30,15 @@ const LIVE = ['id', 'codename', 'companion', 'credits', 'rank', 'created_at', 'r
 const MIGRATED = LIVE.concat(['puzzle_rating', 'puzzle_solved', 'puzzle_clean']);
 const HOSTILE = '<img src=x onerror="window.__xss=(window.__xss||0)+1">';
 
-// srv: the server's own puzzle numbers and how each function answers ('ok' | 'down' | 'missing' | 'refuse' | 'slow')
-const standIn = (cols, glyph, srv) => `<script>
+// srv: the server's own puzzle numbers and how each function answers ('ok' | 'down' | 'missing' | 'refuse' | 'slow'); row: the profile's own
+const standIn = (cols, glyph, srv, row) => `<script>
 (function () {
   var COLS = ${JSON.stringify(cols)};
   var ROW = { id: 'u1', codename: 'Tester', companion: { look: { glyph: ${JSON.stringify(glyph)} } }, credits: 40, rank: 'Recruit',
     created_at: '2026-06-01T00:00:00Z', referred_by: null, pjcc_rating: 1234, rated_games: 7,
     puzzle_rating: 950, puzzle_solved: 12, puzzle_clean: 9,
     puzzle_day: new Date(Date.now() - 3600e3).toISOString(), puzzle_day_count: 50 };   // 50 solved elsewhere, an hour ago
+  Object.assign(ROW, ${JSON.stringify(row || {})});
   window.__clients = 0; window.__asked = []; window.__rpc = []; window.__updates = [];
   window.__srv = ${JSON.stringify(srv || null)};
   var ANSWER = {
@@ -43,7 +46,21 @@ const standIn = (cols, glyph, srv) => `<script>
     missing: { data: null, error: { code: 'PGRST202', message: 'Could not find the function in the schema cache' } },
     refuse: { data: null, error: { code: 'P0001', message: 'refused' } }
   };
+  // the shop as the server answers: what it charged and what you now own, never the page's own sums
+  var SHOP = {
+    buy_item: function (a, c) { c.owned = (c.owned || []).concat([a.p_key]); c.avatar = a.p_key; return { credits: 7, companion: c }; },
+    sell_item: function (a, c) { c.owned = (c.owned || []).filter(function (k) { return k !== a.p_key; }); return { paid: 3, credits: 9, companion: c }; },
+    claim_earned: function (a, c) { c.owned = (c.owned || []).concat([a.p_key]); return { credits: ROW.credits, companion: c }; },
+    town_exchange: function (a) { return 1000 + a.p_dir; },
+    add_credits: function (a) { return 2000 + a.amount; },
+    gambit_state: function () { return { ledger: [], lost: 0, total: 0, karma: 0, left: 3, reopens: null, last: 0, now: Date.now(), can_import: false }; }
+  };
   function serve(fn, a) {
+    if (SHOP[fn]) {
+      var out = SHOP[fn](a, JSON.parse(JSON.stringify(ROW.companion)));
+      if (out && out.companion) { ROW.companion = out.companion; ROW.credits = out.credits; }
+      return out;
+    }
     var s = window.__srv, n = { rating: s.rating, solved: s.solved, clean: s.clean };
     if (fn === 'settle_puzzle') {
       if (s.seen.indexOf(a.p_id) >= 0) return Object.assign(n, { counted: false });
@@ -65,6 +82,7 @@ const standIn = (cols, glyph, srv) => `<script>
     return mode === 'slow' ? new Promise(function (r) { setTimeout(function () { r(out); }, 1500); }) : Promise.resolve(out);
   }
   function answer(q) {
+    if (q.upd && q.upd.companion) { Object.assign(ROW, q.upd); return { data: JSON.parse(JSON.stringify(ROW)), error: null }; }   // the old way's write, read back
     if (q.table !== 'profiles' || !q.cols) return { data: q.single ? null : [], error: null };
     window.__asked.push(q.cols);
     var want = q.cols === '*' ? COLS : q.cols.split(',').map(function (c) { return c.trim(); });
@@ -86,7 +104,7 @@ const standIn = (cols, glyph, srv) => `<script>
       if (k === 'then') return function (res, rej) { return Promise.resolve(answer(q)).then(res, rej); };
       return function (a) {
         if (k === 'select') q.cols = a; if (k === 'maybeSingle' || k === 'single') q.single = true;
-        if (k === 'update') window.__updates.push(a);
+        if (k === 'update') { window.__updates.push(a); q.upd = a; }
         return b;
       };
     } });
@@ -127,6 +145,12 @@ PAGES['/day/'] = page(standIn(MIGRATED.concat(['puzzle_day', 'puzzle_day_count']
 PAGES['/import/'] = page(standIn(MIGRATED, '🧑🏽', SRV({ import_puzzle_progress: 'ok', settle_puzzle: 'ok' })) + PAIR);
 PAGES['/import-lost/'] = page(standIn(MIGRATED, '🧑🏽', SRV({ import_puzzle_progress: 'down', settle_puzzle: 'ok' })) + PAIR);
 PAGES['/import-race/'] = page(standIn(MIGRATED, '🧑🏽', SRV({ import_puzzle_progress: 'slow', settle_puzzle: 'ok' })) + PAIR);
+// docs/shop-lock-setup.md: 500 credits and the Fox, against the shop's functions run, and not yet run
+const SHOPPER = { credits: 500, companion: { look: { glyph: '🧑🏽' }, owned: ['sp-fox'] } };
+const SHOP_FNS = ['buy_item', 'sell_item', 'claim_earned', 'town_exchange', 'gambit_state'];
+const modes = (m, more) => Object.assign(Object.fromEntries(SHOP_FNS.map((f) => [f, m])), more || {});
+PAGES['/shop/'] = page(standIn(MIGRATED, '🧑🏽', SRV(modes('ok')), SHOPPER) + PAIR);
+PAGES['/shop-old/'] = page(standIn(MIGRATED, '🧑🏽', SRV(modes('missing', { add_credits: 'ok' })), SHOPPER) + PAIR);
 // a browser that solved signed out, ahead of the account, with one settle still waiting from before
 const AHEAD = {
   'pjcc.puzzle.rating.v1': JSON.stringify({ rating: 1300, solved: 40, clean: 30, cleanSeeded: true }),
@@ -338,6 +362,69 @@ const AHEAD = {
     const cap = +(/PZ_HARDEST = (\d+)/.exec(fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-profile.js'), 'utf8')) || [])[1];
     ok(made > 0 && made <= cap && made > cap - 60,
       'the hardest puzzle the room makes counts in full, and the cap sits on it  [' + made + ' made · ' + cap + ' counted]');
+
+    console.log('\n── THE SHOP, SIGNED IN ───────────────────────────────────\n');
+    const shop = (p) => p.evaluate(() => ({ rpc: window.__rpc.map((c) => c[0] + ' ' + JSON.stringify(c[1])),
+      writes: window.__updates.filter((u) => 'companion' in u).length,
+      credits: PJCC.getProfile().credits, owned: ((PJCC.getProfile().companion || {}).owned || []).join() }));
+    const wipe = (p) => p.evaluate(() => { window.__rpc.length = 0; window.__updates.length = 0; });
+    // ⚠ caught in the page: a refusal is a plain { code, message }, which puppeteer would hand back as 'Object'
+    const said = (p, fn) => p.evaluate('(' + fn + ')().then(function (v) { return v; }, function (e) { return \'refused: \' + (e && e.message); })');
+    const trade = (p) => p.evaluate(async () => {
+      const st = PJCC.townExchange(1);
+      await new Promise((r) => setTimeout(r, 200));
+      return [st, PJCC.townExchangeResult(), PJCC.getProfile().credits].join();
+    });
+    ({ pg, ready, ctx } = await openFresh('/shop/'));
+    const bought = await said(pg, () => PJCC.buyAvatar('pc-knight').then(() => 'ok'));
+    s = await shop(pg);
+    ok(ready === true && bought === 'ok' && s.rpc.join() === 'buy_item {"p_kind":"avatar","p_key":"pc-knight"}' && !s.writes &&
+      s.credits === 7 && s.owned === 'sp-fox,pc-knight',
+      '⛑ a purchase is a request to buy_item: nothing spent or written here, and the account is its answer  [' + s.rpc.join(' · ') + ']');
+    await wipe(pg);
+    const sold = await said(pg, () => PJCC.sellCollectable('avatar', 'sp-fox').then((r) => r.paid));
+    s = await shop(pg);
+    ok(sold === 3 && s.rpc.join() === 'sell_item {"p_kind":"avatar","p_key":"sp-fox"}' && !s.writes && s.credits === 9 && s.owned === 'pc-knight',
+      '⛑ a sale is the server\'s: what it paid, and the piece gone, nothing burned or paid here  [paid ' + sold + ']');
+    await wipe(pg);
+    const claimed = await said(pg, () => PJCC.claimEarned('avatar', 'ea-laurel', [{ game: 'the-gauntlet', best_score: 10, plays: 3 }]).then((e) => e.key));
+    s = await shop(pg);
+    ok(claimed === 'ea-laurel' && s.rpc.join() === 'claim_earned {"p_kind":"avatar","p_key":"ea-laurel"}' && !s.writes && s.owned === 'pc-knight,ea-laurel',
+      '⛑ a claim is a request to claim_earned, never a write of the list  [' + s.rpc.join(' · ') + ']');
+    await wipe(pg);
+    const town = await trade(pg);
+    s = await shop(pg);
+    ok(town === 'started,ok,1001' && s.rpc.join() === 'town_exchange {"p_dir":1}',
+      'a town trade is town_exchange\'s, and the credits are its answer  [' + town + ']');
+    const left = await said(pg, () => PJCC.gambitState().then((x) => x && x.left));
+    ok(left === 3, 'the altar\'s state is gambit_state\'s  [' + left + ' left]');
+    await wipe(pg);
+    const no = await said(pg, () => { window.__srv.mode.buy_item = 'refuse'; return PJCC.buyAvatar('pc-bishop').then(() => 'bought'); });
+    s = await shop(pg);
+    ok(no === 'refused: refused' && s.rpc.join() === 'buy_item {"p_kind":"avatar","p_key":"pc-bishop"}' && !s.writes,
+      '⛑ a refusal is the server\'s word: the old way is not tried behind it  [' + no + ']');
+    await ctx.close();
+
+    ({ pg, ready, ctx } = await openFresh('/shop-old/'));
+    const oldBuy = await said(pg, () => PJCC.buyAvatar('pc-knight').then(() => 'ok'));
+    s = await shop(pg);
+    ok(ready === true && oldBuy === 'ok' && s.rpc.join() === 'buy_item {"p_kind":"avatar","p_key":"pc-knight"},add_credits {"amount":-60}' &&
+      s.writes === 1 && s.owned === 'sp-fox,pc-knight',
+      'before the shop\'s SQL runs, a purchase goes the old way: spent, then listed  [' + s.rpc.join(' · ') + ']');
+    await wipe(pg);
+    const oldSold = await said(pg, () => PJCC.sellCollectable('avatar', 'sp-fox').then((r) => r.paid));
+    s = await shop(pg);
+    ok(oldSold === 52 && s.rpc.join() === 'sell_item {"p_kind":"avatar","p_key":"sp-fox"},add_credits {"amount":52}' && s.writes === 1 &&
+      s.owned === 'pc-knight',
+      '…a sale too: burned, then paid  [' + s.rpc.join(' · ') + ']');
+    await wipe(pg);
+    const oldTown = await trade(pg);
+    s = await shop(pg);
+    ok(/^started,ok,/.test(oldTown) && s.rpc.join() === 'town_exchange {"p_dir":1},add_credits {"amount":1}',
+      '…and a town trade  [' + s.rpc.join(' · ') + ']');
+    const oldState = await said(pg, () => PJCC.gambitState());
+    ok(oldState === null, '…and the altar is told to keep its old way  [' + oldState + ']');
+    await ctx.close();
 
     ok(!away.length, 'nothing left the machine', away.slice(0, 3).join(' '));
     ok(!errs.length, 'no page errors', errs.slice(0, 3).join(' | '));

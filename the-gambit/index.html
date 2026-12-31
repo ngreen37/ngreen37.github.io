@@ -376,6 +376,11 @@ permalink: /the-gambit/
   // rested = the altar closes after EVERY sacrifice (Nate 2026-07-14): you leave the
   // screen or refresh to come back. Not persisted — leaving IS the reset.
   var rested = false;
+  /* THE SERVER'S ALTAR (docs/shop-lock-setup.md): undefined until it answers, null while that SQL hasn't run (the old
+     way, all in this browser), else its state. ⚠ never the old way on a guess: with the shop's SQL in, a piece laid here
+     would stay yours while its reward still paid. srvLost: it didn't answer, and the button asks again. */
+  var srv, srvFor = null, srvLost = false;
+  function srvNow() { return Date.now() - (srv ? srv.skew : 0); }
 
   /* ══ KARMA — THE BOARD'S MEMORY, AND IT FADES (2026-07-29) ═══════════════════════
      Nate: "we say 'A sacrifice this bold is never wasted' but I want some past
@@ -436,14 +441,15 @@ permalink: /the-gambit/
      and the decay is written back so a fall-off is permanent rather than re-decided on
      each load. `w` is never stored; it is always recomputed from `at`. */
   function loadKarma() {
-    var o = karmaRaw(), list = Array.isArray(o.ledger) ? o.ledger : [], migrated = false;
+    var o = srv ? { v: 1, ledger: srv.ledger.map(dress), lost: srv.lost, total: srv.total } : karmaRaw();
+    var list = Array.isArray(o.ledger) ? o.ledger : [], migrated = false;
     if (!o.v) {                                   // one-time v1 migration
       var old = 0; try { old = parseInt(localStorage.getItem(OWED), 10) || 0; } catch (e) {}
       if (old > 0) list.push({ at: Date.now(), weight: Math.max(3, Math.min(30, Math.round(old * 0.12))),
                                cred: old, label: 'an older sacrifice', glyph: '♟' });
       o.v = 1; migrated = true;
     }
-    var now = Date.now(), live = [], lost = 0;
+    var now = srvNow(), live = [], lost = 0;
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       e.w = Math.pow(0.5, Math.max(0, (now - (e.at || now)) / 86400000) / HALF_LIFE);
@@ -462,7 +468,7 @@ permalink: /the-gambit/
     });
     if (live.length > LEDGER_MAX) { lost += live.length - LEDGER_MAX; live = live.slice(0, LEDGER_MAX); }
     var k = { v: 1, ledger: live, lost: (o.lost || 0) + lost, total: o.total || live.length };
-    if (lost || migrated) saveKarma(k);
+    if (!srv && (lost || migrated)) saveKarma(k);
     return k;
   }
   function remember(entry) {
@@ -519,8 +525,51 @@ permalink: /the-gambit/
   function today() { return (window.PJCC && PJCC.dayStamp) ? PJCC.dayStamp() : new Date().toISOString().slice(0,10); }
   function loadCap() { var o; try { o = JSON.parse(localStorage.getItem(LK)) || {}; } catch (e) { o = {}; } if (o.day !== today()) o = { day: today(), count: 0, lastTs: 0 }; return o; }
   function saveCap(o) { try { localStorage.setItem(LK, JSON.stringify(o)); } catch (e) {} }
-  function capLeft() { return Math.max(0, CAP - loadCap().count); }
-  function coolLeft() { return Math.max(0, COOL - (Date.now() - (loadCap().lastTs || 0))); }
+  function capLeft() {
+    if (srv) return srv.reopens && srvNow() >= srv.reopens ? CAP : srv.left;
+    return Math.max(0, CAP - loadCap().count);
+  }
+  function coolLeft() {
+    if (srv) return Math.max(0, COOL - (srvNow() - (srv.last || 0)));
+    return Math.max(0, COOL - (Date.now() - (loadCap().lastTs || 0)));
+  }
+
+  // ---- the server's altar ----
+  function catalogPiece(kind, key) {
+    var all = (window.PJCC && PJCC.catalogue) ? PJCC.catalogue() : [];
+    for (var i = 0; i < all.length; i++) if (all[i].kind === kind && all[i].key === key) return all[i];
+    return null;
+  }
+  function dressPiece(b) {
+    var p = catalogPiece(b.kind, b.key);
+    return { kind: b.kind, key: b.key, label: p ? p.label : b.key, glyph: p ? p.glyph : '◈', vault: !!p && p.source === 'vault' };
+  }
+  // a memory the server keeps, worn as this page's own were: what it was comes from the catalogue
+  function dress(e) {
+    var p = e.key ? catalogPiece(e.kind, e.key) : null;
+    return { at: e.at, weight: e.weight, cred: e.cred, kind: p ? e.kind : null, key: p ? e.key : null,
+      label: p ? p.label : (e.cred || 0) + ' credits', glyph: p ? p.glyph : '◈',
+      band: p ? PJCC.rarity(p.value, p.source === 'vault').label : null };
+  }
+  function takeState(st) { srv = st; srv.skew = Date.now() - (st.now || Date.now()); }
+  // once per player: the server's state, and this browser's own memories brought over until the first offering there
+  function syncAltar() {
+    var u = PJCC.currentUser();
+    if (!u || u.id === srvFor) return;
+    srvFor = u.id; srv = undefined; srvLost = false;
+    if (!PJCC.gambitState) { srv = null; return; }   // an older pjcc-profile.js from the cache: the old way, as before
+    PJCC.gambitState().then(function (st) {
+      if (!st) { srv = null; refresh(); return; }
+      var mine = null, had = karmaRaw();
+      if (st.can_import && had.moved !== u.id) mine = loadKarma();
+      if (!mine || !(mine.ledger.length || mine.lost || mine.total)) { takeState(st); refresh(); return; }
+      return PJCC.gambitImport(mine.ledger, mine.lost, mine.total).then(function (r) {
+        // ⚠ cleared only once the server has them: a lost answer tries again next visit
+        saveKarma(r.imported ? { v: 1, ledger: [], lost: 0, total: 0, moved: u.id } : Object.assign(karmaRaw(), { moved: u.id }));
+        takeState(r); refresh();
+      });
+    }).catch(function () { srvFor = null; srv = undefined; srvLost = true; refresh(); });
+  }
   function bumpCap() { var o = loadCap(); o.count += 1; o.lastTs = Date.now(); saveCap(o); }
 
   /* ══ THE MATH ═════════════════════════════════════════════════════════════════════
@@ -842,11 +891,13 @@ permalink: /the-gambit/
 
     // offer button + cooldown
     var cl = coolLeft(), btn = $('gm-offer');
-    if (rested) { btn.disabled = true; btn.textContent = 'The altar rests'; armed = false; }
+    if (srv === undefined) { btn.disabled = !srvLost; btn.textContent = srvLost ? 'The board didn\'t answer · try again' : 'Reaching the board…'; armed = false; }
+    else if (rested) { btn.disabled = true; btn.textContent = 'The altar rests'; armed = false; }
     else if (left <= 0) { btn.disabled = true; btn.textContent = 'Come back tomorrow'; armed = false; }
     else if (cl > 0) { btn.disabled = true; armed = false; }
     else if (ov <= 0) { btn.disabled = true; btn.textContent = 'Bring an offering'; armed = false; }
-    else { btn.disabled = false; btn.textContent = armed ? 'Commit — no takebacks' : 'Offer to the board'; btn.classList.toggle('armed', armed); }
+    else { btn.disabled = false; btn.textContent = armed ? 'Commit — no takebacks' : 'Offer to the board'; }
+    btn.classList.toggle('armed', armed);   // every branch: one that disarms has to put the pink pulse out too
     tickCooldown();
   }
 
@@ -889,12 +940,24 @@ permalink: /the-gambit/
   }
 
   // ---- the offering ----
+  // ⚠ the server rolls: nothing in here is decided on the page, only shown
+  async function offerOnServer(coll, credOffer, coin) {
+    var r = await PJCC.gambitOffer(credOffer, coll);
+    if (!r) throw new Error('no altar');
+    takeState(r);
+    var tier = { key: r.tier, mult: r.mult, pct: Math.round(r.mult * 100) };
+    var boon = r.boon ? dressPiece(r.boon) : null;
+    var homed = r.homed ? Object.assign(dress(r.homed), r.homed.back ? {} : { credits: true }) : null;
+    altarFx(tier.mult > 1 ? 'gain' : tier.mult >= 1 ? 'even' : 'loss');
+    setTimeout(function () { coin.classList.remove('spin'); reveal(tier, r.staked, r.reward, boon, coll, r.repay, r.courage, homed); rested = true; altarFx('rest'); refresh(); busy = false; }, 900);
+  }
   async function commit() {
-    if (busy) return; busy = true;
+    if (busy || srv === undefined) return; busy = true;
     var btn = $('gm-offer'); btn.disabled = true;
     var ov = offerValue(), c = courage(), coll = selColl, credOffer = offerCredits;
     var coin = $('gm-coin'); coin.classList.add('spin'); altarFx('offer');
     try {
+      if (srv) { await offerOnServer(coll, credOffer, coin); return; }
       if (credOffer > 0) await PJCC.spendCredits(credOffer);
       if (coll) await PJCC.burnCollectable(coll.kind, coll.key);
       // karma bends the wheel: remembered sacrifices shift weight off "gone"
@@ -1019,9 +1082,17 @@ permalink: /the-gambit/
       setTimeout(function () { coin.classList.remove('spin'); reveal(tier, ov, reward, boon, coll, repay, c, homed); rested = true; altarFx('rest'); refresh(); busy = false; }, 900);
     } catch (e) {
       coin.classList.remove('spin'); busy = false;
-      $('gm-result').hidden = false;
-      $('gm-result').className = 'gm-result loss';
-      $('gm-result').innerHTML = '<div class="gm-res-title">The channel wavered</div><p>Something went wrong reaching the board — your offering was not taken. Try again in a moment.</p>';
+      var res = $('gm-result');
+      res.hidden = false;
+      res.className = 'gm-result loss';
+      if (srv && e && e.code === 'P0001' && e.message) {
+        res.innerHTML = '<div class="gm-res-title"></div>';
+        res.firstChild.textContent = e.message;   // the server's own refusal: nothing was taken
+      } else {
+        res.innerHTML = '<div class="gm-res-title">The channel wavered</div><p>Something went wrong reaching the board'
+          + (srv ? '.' : ' — your offering was not taken.') + ' Try again in a moment.</p>';
+      }
+      if (srv) { srvFor = null; syncAltar(); }
       refresh();
     }
   }
@@ -1178,6 +1249,7 @@ permalink: /the-gambit/
       b.addEventListener('click', function () { var f = parseFloat(b.getAttribute('data-frac')); offerCredits = Math.round(credits * f); armed = false; render(); });
     });
     $('gm-offer').addEventListener('click', function () {
+      if (srv === undefined) { if (srvLost) { syncAltar(); render(); } return; }
       if (coolLeft() > 0 || capLeft() <= 0 || offerValue() <= 0) return;
       if (!armed) { armed = true; render(); return; }   // two-tap commit — a real sacrifice shouldn't be a misclick
       commit();
@@ -1199,8 +1271,10 @@ permalink: /the-gambit/
     if (PJCC.currentUser() && PJCC.getProfile()) {
       gate.hidden = true; main.hidden = false;
       if (!wired) { wire(); wired = true; }
+      syncAltar();
       refresh();
     } else {
+      srvFor = null; srv = undefined;
       showGate();
     }
   }

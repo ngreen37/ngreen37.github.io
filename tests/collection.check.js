@@ -105,6 +105,14 @@ check('Legendary is the top band', P.BANDS[P.BANDS.length - 1].key === 'legendar
   // real app does — through the same public surface the altar uses.
   const owned = P.ownedCollectables();
   check('ownedCollectables is empty with no profile', owned.length === 0);
+  // ⚠ the server counts the same way (docs/shop-lock-setup.md pjcc_owned): a made-up key in a list sold for 5 credits
+  const mixed = { companion: { owned: ['sp-fox', 'sp-fox', 'made-up', 'human-1', 'ea-laurel'],
+    owned_titles: ['finder', 'legend', 'made-up'], owned_themes: ['default', 'jade', 'ember', 'made-up'] } };
+  const mine = P.ownedCollectables(mixed).map(c => c.kind + ':' + c.key).sort().join(' ');
+  check('what you own is the catalog\'s shop and vault pieces, once each: no made-up, retired, free or earned key',
+    mine === 'avatar:sp-fox theme:ember theme:jade title:legend', mine);
+  check('  (and a list that is not a list owns nothing)',
+    P.ownedCollectables({ companion: { owned: { 'sp-fox': true }, owned_titles: 'legend' } }).length === 0);
   // the structural claim, checked against the source: earned keys are in NO shop list
   const shopKeys = new Set([].concat(
     P.AVATAR_SHOP.map(a => 'avatar:' + a.key),
@@ -122,30 +130,17 @@ check('Legendary is the top band', P.BANDS[P.BANDS.length - 1].key === 'legendar
     && P.isEarned(shopAvatar ? 'avatar' : 'x', shopAvatar.key) === false);
 }
 
-/* ── 6. the `found:` rules read a real localStorage flag ──────────────────────────── */
+/* ── 6. every deed is one the server's scores show (claim_earned reads game_stats) ──────── */
 {
-  const flagged = P.EARNED.filter(e => (e.rule || '').indexOf('found:') === 0);
-  /* ⛑ WAS THREE, IS ONE — 2026-08-25. The two hidden-board pieces went with the boards
-     themselves; Chess City is the only `found:` rule left. The NUMBER is asserted rather than
-     the check being loosened to "at least one", because a `found:` rule silently appearing or
-     vanishing is exactly the kind of drift this file exists to catch. */
-  check('Chess City is the one remaining `found:` rule', flagged.length === 1,
-    flagged.map(e => e.rule.slice(6)).join(' · '));
-  flagged.forEach(e => {
-    const key = e.rule.slice(6);
-    const cold = boot();
-    check('  locked with no flag: ' + e.label, cold.earnedMet(e, null, []) === false);
-    const warm = boot({ [key]: '1' });
-    check('  unlocked once ' + key + ' is set', warm.earnedMet(e, null, []) === true);
-  });
-  // '0' must not count — a flag written false is not a discovery
-  /* ⚠ STILL PROVES "a flag written false is not a discovery" — the flag name just had to
-     stop being one that no longer exists anywhere. Any unset key does the job. */
-  const zero = boot({ 'pjcc.fork.chesscity.v1': '0' });
-  /* ⛑ was the park board's piece until 2026-08-25; it is Chess City's now. The RULE under
-     test is unchanged — a flag written "0" is not a discovery — only the piece carrying it. */
-  const flagEgg = flagged[0];
-  check('a flag of "0" does NOT unlock it', zero.earnedMet(flagEgg, null, []) === false);
+  const odd = P.EARNED.filter(e => !/^(ach:[\w-]+|plays:\d+|best:[\w-]+:\d+)$/.test(e.rule || ''));
+  check('every earned piece\'s deed is an achievement, a play count or a best score', odd.length === 0,
+    odd.map(e => e.key + ' ' + e.rule).join(' · ') || undefined);
+  const city = P.EARNED.filter(e => e.key === 'citizen')[0];
+  const fork = (n) => [{ game: 'fork-in-the-road', best_score: n, plays: 1 }];
+  check('Chess City is the road\'s 1,000th puzzle: not at 999, earned at 1000',
+    P.earnedMet(city, null, fork(999)) === false && P.earnedMet(city, null, fork(1000)) === true);
+  check('  and the arrival stamp alone earns nothing: the server cannot read a browser',
+    boot({ 'pjcc.fork.chesscity.v1': JSON.stringify({ at: '2026-07-28T00:00:00Z', laps: 1 }) }).earnedMet(city, null, []) === false);
 }
 
 /* ── 6b. ⭐ THE CAMPAIGN'S KEEPSAKES (his 11-16, #9): a won war banks an honor, and three pieces read it ── */

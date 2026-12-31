@@ -195,18 +195,13 @@
      remember: ownedCollectables() is the list the altar and sellValue() both read, and
      nothing here is in it. Two doors, one lock.
 
-     `rule` vocabulary — deliberately the same three shapes the TITLES map already uses,
-     plus one new one:
-       ach:<key>    an achievement from ACHIEVEMENTS below
-       plays:<n>    total rounds played
-       found:<lsk>  a localStorage flag — the hidden-board eggs and the Chess City stamp.
-                    Local by design: they are found in a BROWSER, and gating a discovery
-                    behind an account would mean a stranger who found one gets nothing.
-                    They find it signed out, and claim it whenever they sign in.
-
-     ⚠ NO SERVER REFEREE, same as every other cosmetic here. Someone who wants a face badly
-     enough to edit their own localStorage was always going to be able to edit their own
-     credits; the honest position is that this is a display case, not a ranking. */
+     `rule` vocabulary:
+       ach:<key>         an achievement from ACHIEVEMENTS below
+       plays:<n>         total rounds played
+       best:<game>:<n>   a best score (the road's 1,000th puzzle saves Fork's best as 1000)
+     ⚠ only deeds the server's scores can show: claim_earned checks each against game_stats
+       (docs/shop-lock-setup.md, held to this list by test:sql), so a browser flag would read
+       "earned" here and be refused there. */
   /* ⚑ VALUES RE-TIERED 2026-08-04 with the shop (x2.9), same reasoning as the Vault above.
      These can be neither bought nor sold nor staked, so the number does exactly one job:
      it puts the piece in a band on the collection page. Left behind, "Citizen of Chess
@@ -234,7 +229,7 @@
        ⚠ THE COUNT MOVED: 62 → 60 collectables. Anything that states the total in prose needs to
        move with it — [[collection-and-hidden-boards]]. */
     { kind: 'title',  key: 'citizen',    value: 1050, label: 'Citizen of Chess City',
-      rule: 'found:pjcc.fork.chesscity.v1', how: 'Walk all 1,000 puzzles to Chess City' },
+      rule: 'best:fork-in-the-road:1000', how: 'Walk all 1,000 puzzles to Chess City' },
     /* ⭐ THE CAMPAIGN'S KEEPSAKES (his 11-16, #9): one per honor a won war banks (WAR_SLUG below). Names are mine, veto open. */
     { kind: 'avatar', key: 'ea-banner',  value: 460, label: 'The Banner',
       rule: 'ach:campaigner',    how: 'Win a Campaign, or a war of three or four players' },
@@ -1404,7 +1399,9 @@
     if (credits < 0 && profile.credits < 1) return 'poor';
     townX.busy = true;
     townX.last = '';
-    sb.rpc('add_credits', { amount: credits }).then(function (r) {
+    sb.rpc('town_exchange', { p_dir: credits }).then(function (r) {
+      return (r && r.error && pzMissing(r.error)) ? sb.rpc('add_credits', { amount: credits }) : r;   // before the shop's SQL
+    }).then(function (r) {
       if (r && !r.error && typeof r.data === 'number') { profile.credits = r.data; townX.last = 'ok'; emit(); }
       else townX.last = 'error';
       townX.busy = false;
@@ -1912,10 +1909,29 @@
     return profile.credits;
   };
 
+  /* ⚠ ONCE docs/shop-lock-setup.md RUNS, ONLY THE SERVER CHANGES WHAT YOU OWN: its trigger puts the lists back on any write
+     from here. So each door asks its server function first, and goes the old way only while that function is missing. */
+  async function shopCall(fn, args) {
+    var r = await sb.rpc(fn, args || {});
+    if (r.error && pzMissing(r.error)) return null;
+    if (r.error) throw r.error;
+    var d = r.data || {};
+    if (profile && typeof d.credits === 'number') profile.credits = d.credits;
+    if (profile && d.companion && typeof d.companion === 'object') profile.companion = d.companion;
+    emit();
+    return d;
+  }
+  async function shopBuy(kind, key, price) {
+    if (!sb || !PJCC.currentUser()) throw new Error('not signed in');
+    if (!profile || profile.credits < price) throw new Error('not enough credits');
+    return (await shopCall('buy_item', { p_kind: kind, p_key: key })) ? profile : null;
+  }
   PJCC.buyAvatar = async function (key) {
     var item = AVATAR_SHOP.filter(function (s) { return s.key === key; })[0];
     if (!item) throw new Error('not for sale');
     if (PJCC.ownedAvatars().indexOf(key) !== -1) throw new Error('already owned');
+    var bought = await shopBuy('avatar', key, item.price);
+    if (bought) return bought;
     await PJCC.spendCredits(item.price);
     var owned = ((profile.companion && profile.companion.owned) || []).slice();
     owned.push(key);
@@ -2149,6 +2165,8 @@
     if (!item) throw new Error('not for sale');
     var ownedTitles = (profile.companion && profile.companion.owned_titles) || [];
     if (ownedTitles.indexOf(key) !== -1) throw new Error('already owned');
+    var bought = await shopBuy('title', key, item.price);
+    if (bought) return bought;
     await PJCC.spendCredits(item.price);
     return updateCompanion({ owned_titles: ownedTitles.concat([key]), title: key });
   };
@@ -2853,6 +2871,8 @@
     if (!t || !t.price) throw new Error('not for sale');
     var owned = (profile.companion && profile.companion.owned_themes) || [];
     if (owned.indexOf(key) !== -1) throw new Error('already owned');
+    var bought = await shopBuy('theme', key, t.price);
+    if (bought) return bought;
     await PJCC.spendCredits(t.price);
     return updateCompanion({ owned_themes: owned.concat([key]), theme: key });
   };
@@ -2870,25 +2890,30 @@
      that isn't here can be neither burned nor sold — which it must not be, because its
      requirement stays true forever and burn → re-claim → burn would print credits. See the
      EARNED block up top. `earnedOwned()` below is what surfaces them for wearing. */
-  PJCC.ownedCollectables = function () {
-    var comp = (profile && profile.companion) || {}, out = [];
-    (comp.owned || []).forEach(function (k) {
+  // ⚠ the catalog's pieces only, as the server counts them (pjcc_owned): a made-up key would sell, and stake, as a real one
+  PJCC.ownedCollectables = function (prof) {
+    prof = prof || profile;
+    var comp = (prof && prof.companion) || {}, out = [], seen = {};
+    var list = function (x, kind) {
+      return (Array.isArray(x) ? x : []).filter(function (k) { var id = kind + ':' + k; if (seen[id]) return false; seen[id] = 1; return true; });
+    };
+    list(comp.owned, 'avatar').forEach(function (k) {
       if (earnedEntry('avatar', k)) return;
       var a = AVATAR_SHOP.filter(function (s) { return s.key === k; })[0];
       var v = vaultEntry('avatar', k);
       if (a) out.push({ kind: 'avatar', key: k, value: a.price, glyph: AVATARS[k] || '★', label: prettyAvatar(k) });
       else if (v) out.push({ kind: 'avatar', key: k, value: v.value, glyph: AVATARS[k] || '★', label: v.label, vault: true });
     });
-    (comp.owned_titles || []).forEach(function (k) {
+    list(comp.owned_titles, 'title').forEach(function (k) {
       if (earnedEntry('title', k)) return;
       var t = PJCC.TITLE_SHOP.filter(function (s) { return s.key === k; })[0];
       var v = vaultEntry('title', k);
-      out.push({ kind: 'title', key: k, value: t ? t.price : (v ? v.value : 20), glyph: '🏷', label: (TITLES[k] && TITLES[k].label) || k, vault: !!v });
+      if (t || v) out.push({ kind: 'title', key: k, value: t ? t.price : v.value, glyph: '🏷', label: (TITLES[k] && TITLES[k].label) || k, vault: !!v });
     });
-    (comp.owned_themes || []).forEach(function (k) {
+    list(comp.owned_themes, 'theme').forEach(function (k) {
       if (earnedEntry('theme', k)) return;
-      var v = vaultEntry('theme', k);
-      out.push({ kind: 'theme', key: k, value: (THEMES[k] && THEMES[k].price) || (v ? v.value : 15), glyph: '🎨', label: (THEMES[k] && THEMES[k].label) || k, vault: !!v });
+      var v = vaultEntry('theme', k), p = PJCC.THEME_SHOP.indexOf(k) !== -1 ? THEMES[k].price : 0;
+      if (p || v) out.push({ kind: 'theme', key: k, value: p || v.value, glyph: '🎨', label: (THEMES[k] && THEMES[k].label) || k, vault: !!v });
     });
     return out.map(withBand);
   };
@@ -2922,14 +2947,11 @@
      claim and any future surface can never disagree about whether you've done the thing. */
   PJCC.EARNED = EARNED;
   PJCC.isEarned = function (kind, key) { return !!earnedEntry(kind, key); };
-  function lsFlag(k) {
-    try { var v = localStorage.getItem(k); return !!v && v !== '0' && v !== 'false'; } catch (e) { return false; }
-  }
   PJCC.earnedMet = function (e, prof, stats) {
     var rule = e.rule || '';
-    if (rule.indexOf('found:') === 0) return lsFlag(rule.slice(6));
     var c = statsCtx(prof || profile, stats);
     if (rule.indexOf('plays:') === 0) return c.totalPlays >= parseInt(rule.slice(6), 10);
+    if (rule.indexOf('best:') === 0) { var b = rule.split(':'); return c.best(b[1]) >= parseInt(b[2], 10); }
     if (rule.indexOf('ach:') === 0) {
       var want = rule.slice(4), got = false;
       PJCC.earnedAchievements(prof || profile, stats).forEach(function (a) { if (a.key === want && a.earned) got = true; });
@@ -2959,7 +2981,7 @@
     var e = earnedEntry(kind, key); if (!e) throw new Error('not an earned collectable');
     if (PJCC.holdsEarned(e)) throw new Error('already claimed');
     if (!PJCC.earnedMet(e, profile, stats)) throw new Error('not earned yet');
-    await PJCC.grantCollectable(kind, key);
+    if (!(await shopCall('claim_earned', { p_kind: kind, p_key: key }))) await PJCC.grantCollectable(kind, key);
     return e;
   };
 
@@ -3070,6 +3092,8 @@
     var u = PJCC.currentUser(); if (!sb || !u) throw new Error('not signed in');
     var paid = PJCC.sellValue(kind, key);
     if (!paid) throw new Error('that one is not for sale');
+    var sold = await shopCall('sell_item', { p_kind: kind, p_key: key });
+    if (sold) return { paid: sold.paid, credits: profile ? profile.credits : 0 };
     // Burn FIRST: the other order hands out credits for an item still owned, which is a
     // duplication bug and a currency faucet.
     await PJCC.burnCollectable(kind, key);
@@ -3077,6 +3101,25 @@
     try { await PJCC.grantCredits(paid); }
     catch (e) { try { await PJCC.grantCollectable(kind, key); } catch (e2) {} throw e; }
     return { paid: paid, credits: profile ? profile.credits : 0 };
+  };
+
+  /* THE ALTAR ON THE SERVER (docs/shop-lock-setup.md): its state, a browser's memories brought over, an offering.
+     gambitState() is null while the SQL hasn't run, and the altar keeps its old way. */
+  PJCC.gambitState = async function () {
+    if (!sb || !PJCC.currentUser()) return null;
+    var r = await sb.rpc('gambit_state');
+    if (r.error && pzMissing(r.error)) return null;
+    if (r.error) throw r.error;
+    return r.data;
+  };
+  PJCC.gambitImport = async function (ledger, lost, total) {
+    var r = await sb.rpc('gambit_import', { p_ledger: ledger || [], p_lost: lost || 0, p_total: total || 0 });
+    if (r.error) throw r.error;
+    return r.data;
+  };
+  PJCC.gambitOffer = function (credits, coll) {
+    if (!sb || !PJCC.currentUser()) return Promise.reject(new Error('not signed in'));
+    return shopCall('gambit_offer', { p_credits: credits || 0, p_kind: coll ? coll.kind : null, p_key: coll ? coll.key : null });
   };
 
   // Grant an owned collectable (a rare boon the board hands back).
