@@ -31,6 +31,7 @@
  *   table in its middlegame, McPuppy, the set grows back on the knocks → Drafts/Sand Mine Depths … (npm run voice -- talk "Sand Mine Depths")
  * ⭐ --blog (his 12-26: "make a short similar to the last one, but featuring the blog"): THE|BLOG over his set, the index down all its
  *   posts, the newest post read top to bottom, then the front door, Garrett's middlegame and McPuppy → Drafts/The Blog …
+ *   text only since his 12-30 ("I also need a video for today - maybe we could do the blog one")
  * ⭐ --games (his 12-26: "Then make one featuring tower defense along with tabiya and Princess Dungeon"): SIEGE ON|CHESS CITY over his
  *   set, a siege defended and its next wave called, Kedar's Pirc played to its book, Princess down a floor and a relic taken
  *   → Drafts/Siege on Chess City …
@@ -77,7 +78,7 @@ const XMAS = [['home', 6, 44], ['snow-arcade', 6, 66], ['snow-mcpuppy', 6, 66], 
 // half a second of the title screen before DESCEND, to the third drop landed (the tap on the exit + her hop, 0.2 s, + the drop, 0.65 s).
 // McPuppy holds 2.1 s: his voice ran to 21.1 s and the knocks duck under him for 300 ms after (voice.js mix), knock 2 13 dB down
 const SANDMINE = [['sandmine', ['descend', -15], ['exit3', 36]], ['home', 6, 45], ['tables-mid', ['midtake', -45], 105], ['mcpuppy', 6, 63]];
-const BLOG = [['blog', 6, 180], ['blog-post', 6, 150], ['home', 6, 45], ['tables-mid', ['midtake', -45], 105], ['mcpuppy', 6, 63]];
+const BLOG = [['blog', 6, 180], ['blog-post', 6, 150], ['home', 6, 45], ['tables-mid', ['midtake', -45], 90], ['mcpuppy', 6, 45]];
 // the siege's title card, then its road from the frame it shows (the map screen between them is cut) to the second wave's banner;
 // Tabiya's library 0.4 s before its board paints; the dungeon to Princess on floor 2's stairs, the frame before its relic screen
 // ⚠ held there for his voice (12-27, talk-1: his last word ends at 23.15 s): cut shorter and the first knock ducks under it
@@ -110,9 +111,10 @@ const SHORTS = {
     pace: { open: 1.8, drops: [2.6], end: 5.6 }, cut: (p) => [p.open, p.end + 0.25],
     title: 'Sand Mine Depths: move like a knight, dig deep #shorts', lines: () => ['Princess is a knight: she only moves in L-shapes, and the sand caves in behind every hop.',
       'Play Sand Mine Depths: https://chesswild.com/games/sand-mine-depths/', 'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett'])] },
+  // text only (his 12-30), timed as Challenge Me
   blog: { name: 'The Blog', list: BLOG, board: 'blog-board', saves: ['King7'],
     args: ['--name', 'board', '--hook', 'THE|BLOG', '--sub', 'Free chess for everyone'],
-    pace: { open: 1.8, drops: [2.6], end: 5.6 }, cut: (p) => [p.open, p.end + 0.25],
+    pace: { open: 2.4, drops: [3.2], end: 6.2 }, cut: (p) => [p.open, p.end + 0.25],
     title: 'The Blog: thirty posts on building a free chess site #shorts', lines: () => ["Thirty posts so far: what I worked on, what's next, and what I was listening to.",
       'Read the blog: https://chesswild.com/blog/', 'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett'])] },
   games: { name: 'Siege on Chess City', list: GAMES, board: 'games-board', saves: ['King7'],
