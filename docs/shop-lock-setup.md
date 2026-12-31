@@ -2,6 +2,9 @@
 
 Run Step 1 once in Supabase → SQL Editor, after `docs/rating-lock-setup.md`. Safe to run again. Then Step 2's check.
 
+**"The server" means your Supabase project**, the database every account lives in. Its functions run
+on Supabase's computers, not in a player's browser: a player can call one, but can't change what it does.
+
 **What it changes:** what you own, and the credits it turns into, move only through server functions:
 
 | | function | what the server checks |

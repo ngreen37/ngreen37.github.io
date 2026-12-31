@@ -6,7 +6,7 @@ Two migrations, one SQL editor visit. Both are **idempotent** — re-running is 
 identically before and after: the ⚑ report panel falls back to Email/Copy if the table
 isn't there, and the puzzle rating stays in the browser until its columns exist. Running
 this turns reports into a real inbox and puts the rating on the account;
-`docs/rating-lock-setup.md` then makes the server the only thing that moves it.
+`docs/rating-lock-setup.md` then makes Supabase the only thing that moves it.
 
 ---
 
@@ -139,5 +139,5 @@ the site can produce. See [[puzzle-room-invariants]].
   ⚑ panel still offers Email and Copy underneath as the escape hatch.
 - **No rate limit.** If it ever gets noisy the cheapest fix is a per-IP limit in a Supabase
   Edge Function; there is no point building it before there is noise.
-- **No proof a solve happened.** The puzzles are made in the browser, so the server counts a
+- **No proof a solve happened.** The puzzles are made in the browser, so Supabase counts a
   solve it never saw. `docs/rating-lock-setup.md` limits how far a false one goes.

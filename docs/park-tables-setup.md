@@ -3,6 +3,9 @@
 The Park Tables (`/games/park-tables/`) is player-vs-player correspondence chess — and
 "Challenge McPuppy" games against you.
 
+**"The server" means your Supabase project**, the database every account lives in. Its functions run
+on Supabase's computers, not in a player's browser: a player can call one, but can't change what it does.
+
 **Already set up? Run Step 1 again, all of it** (12-31: three rated games a day between the
 same two players move ratings; 12-30: the server referees every move and every result).
 Every block here is safe to run again: what is already there stays as it is, and live games

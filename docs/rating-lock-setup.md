@@ -2,6 +2,9 @@
 
 Run Step 1 once in Supabase → SQL Editor. Safe to run again.
 
+**"The server" means your Supabase project**, the database every account lives in. Its functions run
+on Supabase's computers, not in a player's browser: a player can call one, but can't change what it does.
+
 **Already ran it? Run Step 1 again, all of it** (12-31: 50 puzzles a day move the puzzle rating, and none counts
 above 1700, the room's hardest).
 

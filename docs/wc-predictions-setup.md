@@ -9,12 +9,12 @@ draws the three buttons and the leaderboard if it answers. Same posture as `foll
 
 ## What a prediction is here — read this before changing it
 
-- **A pick is one of the two players, or a draw.** Not free text: the server refuses any other
+- **A pick is one of the two players, or a draw.** Not free text: Supabase refuses any other
   value, so nothing anybody types can reach another person's screen.
 - **Your picks are visible to you and to nobody else.** Other people see two things only: how many
   picked each result (a count, per game), and the leaderboard of right calls by codename — the same
   codenames the site's other leaderboards already show.
-- **A pick locks when the game starts.** The server compares its own clock with the game's start
+- **A pick locks when the game starts.** Supabase compares its own clock with the game's start
   time; a page that is wrong about the time cannot sneak a pick in after the first move.
 - **Results come from the clip machine, not from a browser.** `npm run wc` (the game-day video run)
   sends each finished game's result with a key that only lives in

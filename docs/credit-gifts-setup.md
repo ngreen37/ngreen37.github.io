@@ -219,5 +219,5 @@ actually enforces; the client copy exists only to draw the buttons. `npm run tes
 asserts the two lists match, so they cannot drift silently.
 
 The two caps live in the SQL **only** — `75` and `50`, one line each. The client never knows
-them; it reads back whatever the server did. So changing either is an edit here plus a re-run
+them; it reads back whatever Supabase did. So changing either is an edit here plus a re-run
 of this block, and nothing needs redeploying.
