@@ -98,13 +98,13 @@ sitemap: false
   z-index: 2; pointer-events: none; }
 .bc-sq.cap:hover::after, .bc-sq.cap:focus::after { background: rgba(224,138,60,0.85); }
 .bc-sq:focus { outline: 2px solid #e08a3c; outline-offset: -2px; }
-.bc-rank, .bc-file { position: absolute; font-size: 9px; font-style: normal; font-family: 'Share Tech Mono', monospace; color: rgba(40,20,10,0.5); }
+.bc-rank, .bc-file { position: absolute; font-size: 9px; font-style: normal; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; color: rgba(40,20,10,0.5); }
 .bc-sq.dk .bc-rank, .bc-sq.dk .bc-file { color: rgba(255,255,255,0.5); }
 .bc-rank { top: 2px; left: 3px; }
 .bc-file { bottom: 1px; right: 3px; }
 
 .bc-under { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; gap: 10px; }
-.bc-moves { font-size: 0.8rem; color: #8fae94; font-family: 'Share Tech Mono', monospace; }
+.bc-moves { font-size: 0.8rem; color: #8fae94; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; }
 .bc-reset { background: transparent; border: 1px solid #3b5a45; color: #b9d0bd; border-radius: 999px;
   padding: 6px 12px; font-size: 0.78rem; cursor: pointer; font-family: inherit; }
 .bc-reset:hover { border-color: #e08a3c; color: #ffb347; }
@@ -114,7 +114,7 @@ sitemap: false
 .bc-pip { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
   background: rgba(10,20,14,0.65); border: 1px solid #2c4636; color: #5d7a63; font-size: 14px; }
 .bc-pip.got { background: #8fe3a2; border-color: #8fe3a2; color: #0a2a1c; }
-.bc-pip-label { margin-left: 6px; font-size: 0.78rem; color: #b9d0bd; font-family: 'Share Tech Mono', monospace; font-weight: 700; }
+.bc-pip-label { margin-left: 6px; font-size: 0.78rem; color: #b9d0bd; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-weight: 700; }
 
 /* graduation — the ember lit at the end of the drill */
 .bc-grad { margin: 22px auto 0; max-width: 520px; text-align: center;

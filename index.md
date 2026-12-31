@@ -42,7 +42,7 @@ body.title-screen main.page-content > .wrapper::after { background: radial-gradi
   rgba(16, 18, 22, 0.25) 0%, rgba(16, 18, 22, 0.84) 64%, #101216 100%); }
 
 body.title-screen .page-head-out { display: flex; justify-content: center; margin: 0; }
-body.title-screen .page-title-out { margin: 0; font-family: 'Poppins', sans-serif; font-weight: 800; line-height: 1;
+body.title-screen .page-title-out { margin: 0; font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 800; line-height: 1;
   font-size: clamp(52px, 6.2vw, 118px); color: #ffffff; text-shadow: 0 6px 30px rgba(0, 0, 0, 0.6); }
 body.title-screen .page-card { width: min(470px, 100%); margin: 0; padding: 0; background: none; border: 0;
   border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }

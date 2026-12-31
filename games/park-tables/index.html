@@ -169,7 +169,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
 .pt-again { margin-top: 10px; font-size: 0.8rem; }
 
 .pt-me { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px; color: #dfe4ea; font-size: 1rem; }
-.pt-rating-chip { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.08em;
+.pt-rating-chip { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.72rem; letter-spacing: 0.08em;
   color: #F5C518; border: 1px solid rgba(245,197,24,0.45); border-radius: 999px; padding: 3px 10px; }
 
 .pt-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 4px; }
@@ -225,7 +225,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
    not in a rule. */
 .pt-bots .pt-stars { display: flex; width: fit-content; margin: 1px auto 0; }
 /* the game that is waiting for you — the same green the live tables use for YOUR MOVE */
-.pt-bot-go { display: block; margin-top: 3px; font-family: 'Share Tech Mono', monospace;
+.pt-bot-go { display: block; margin-top: 3px; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase;
   font-weight: 400; color: #6bffb8; }
 .pt-bots .pt-card.pt-bot--locked .pt-bot-go { color: #79818e; }
@@ -439,7 +439,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
   border-top: 1px solid var(--edge-soft); }
 
 .pt-sheet { max-width: 460px; padding: 16px 0; }
-.pt-sheet-l { font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; letter-spacing: 0.14em;
+.pt-sheet-l { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.7rem; letter-spacing: 0.14em;
   text-transform: uppercase; color: #8b93a1; margin: 14px 0 6px; }
 .pt-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pt-pill { background: rgba(255,255,255,0.05); border: 1px solid var(--edge-soft); color: #cfd5dd;
@@ -458,7 +458,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
 .pt-seat-ico { font-size: 25px; line-height: 1; color: var(--seat, #F5C518); flex: none; }
 .pt-seat-t { display: flex; flex-direction: column; gap: 3px; }
 .pt-seat-t b { color: #f2f5f8; font-size: 1rem; }
-.pt-seat-t em { font-style: normal; font-family: 'Share Tech Mono', monospace;
+.pt-seat-t em { font-style: normal; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 0.68rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--seat, #8b93a1); }
 .pt-seat-t small { color: #b9c0cb; font-size: 0.82rem; line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) { .pt-seat { transition: none; } .pt-seat:hover { transform: none; } }
@@ -495,7 +495,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
 .pt-league { width: 100%; max-width: 30em; border-collapse: collapse; font-size: 0.88rem; color: #dfe4ea;
   font-variant-numeric: tabular-nums; }
 .pt-league th, .pt-league td { padding: 6px 8px; text-align: center; border-bottom: 1px solid var(--edge-soft); }
-.pt-league thead th { color: #8b93a1; font-family: 'Share Tech Mono', monospace; font-size: 0.68rem; font-weight: 400;
+.pt-league thead th { color: #8b93a1; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.68rem; font-weight: 400;
   letter-spacing: 0.1em; }
 .pt-league abbr { text-decoration: none; }
 .pt-league tbody th { text-align: left; font-weight: 600; white-space: nowrap; }
@@ -520,7 +520,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
           padding: 11px 14px; border-radius: var(--r-sm);
           background: rgba(107,255,184,0.07); border: 1px solid rgba(107,255,184,0.28); }
 .pt-est-lab  { color: #b9c0cb; font-size: 0.85rem; }
-.pt-est-n    { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.5rem;
+.pt-est-n    { font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 800; font-size: 1.5rem;
                color: #6bffb8; line-height: 1; font-variant-numeric: tabular-nums; }
 .pt-est-band { color: #b9c0cb; font-size: 0.85rem; }
 /* ⚠ THE CAVEAT IS NOT FINE PRINT. It takes the whole width so it reads as a sentence rather
@@ -535,9 +535,9 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
 .pt-row:hover { border-color: #F5C518; }
 .pt-row-done { cursor: default; opacity: 0.75; }
 .pt-row-done:hover { border-color: var(--edge-soft); }
-.pt-row-chips { display: block; font-style: normal; font-family: 'Share Tech Mono', monospace;
+.pt-row-chips { display: block; font-style: normal; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 0.68rem; letter-spacing: 0.08em; color: #79818e; margin-top: 3px; }
-.pt-row-state { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.1em;
+.pt-row-state { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.72rem; letter-spacing: 0.1em;
   color: #8b93a1; white-space: nowrap; }
 .pt-row-state.go { color: #6bffb8; font-weight: 700; }
 /* a queued (open) table shows its board, set and waiting — no sides chosen yet */
@@ -565,7 +565,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
 .pt-plate { max-width: 420px; margin: 6px 0; color: #dfe4ea; }
 .pt-plate b { color: #fff; }
 .pt-plate--me { margin-bottom: 10px; }
-.pt-plate-rate { font-style: normal; font-family: 'Share Tech Mono', monospace;
+.pt-plate-rate { font-style: normal; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 0.72rem; letter-spacing: 0.06em; color: #8b93a1; }
 .pt-state { color: #8b93a1; font-size: 0.9rem; margin: 4px 0 10px; }
 .pt-state.go { color: #6bffb8; }
@@ -724,7 +724,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
    face the rest of the room uses for live status and given the room's amber. ⚠ No
    transition and no flash: this number changes every single move, and a nameplate that
    pulsed 40 times a game would pull the eye off the board it is attached to. */
-.pt-plate-rate--live { color: #ffb43a; font-family: 'Share Tech Mono', monospace; }
+.pt-plate-rate--live { color: #ffb43a; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; }
 /* promotion picker — pawn reaches the last rank, you choose the piece (canon colors) */
 .pt-promo-ov { position: fixed; inset: 0; z-index: 9998; background: rgba(8,5,22,0.72);
   -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
@@ -773,7 +773,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
 .pt-sq.sel { box-shadow: inset 0 0 0 3px #6bffb8; }
 /* coordinates — the quiet mark of a real board (files on the bottom rank, ranks on the
    left file; the JS adds them per-orientation). Painted in the opposite wood tone. */
-.pt-co { position: absolute; font: 700 clamp(7px, 1.7vw, 10px)/1 'Share Tech Mono', monospace;
+.pt-co { position: absolute; font: 700 clamp(7px, 1.7vw, 10px)/1 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   opacity: 0.66; pointer-events: none; user-select: none; }
 .pt-co-f { right: 3px; bottom: 2px; }
 .pt-co-r { left: 3px; top: 2px; }
@@ -836,7 +836,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
    because this is small numeric text that changes mid-game and must never be squinted at.
 
    A soft outer glow ties it to the gold last-move marks without adding a fourth color. */
-.pt-mat { font-style: normal; font-family: 'Share Tech Mono', monospace; font-size: 0.86rem;
+.pt-mat { font-style: normal; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.86rem;
   font-weight: 800; letter-spacing: 0.02em;
   color: #1c1206; background: linear-gradient(180deg, #ffc457, #f5a623);
   border: 1px solid #ffd98a;
@@ -949,7 +949,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
    390px, and it is a caption, not a control. */
 .pt-bench-set { margin: 16px auto 2px; text-align: left; }
 .pt-ctrl { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
-.pt-ctrl-l { font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; letter-spacing: 0.14em;
+.pt-ctrl-l { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.7rem; letter-spacing: 0.14em;
   text-transform: uppercase; color: #8b93a1; font-style: normal; }
 /* ⛑ WRAPS SINCE 2026-09-02, when the clock row went from four rows to six. `1 1 0` with
    nowrap divided a 360px phone into six 52px buttons and "Bullet 2+1" became two letters. */
@@ -965,7 +965,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
 /* the numbers under a control's name — "Blitz" is a word people read differently, "5+0"
    is not. Stacked rather than inline so four buttons still fit a 292px phone bench. */
 .pt-ctrl-b { flex-direction: column; gap: 1px; }
-.pt-ctrl-sub { font-family: 'Share Tech Mono', monospace; font-size: 0.66rem;
+.pt-ctrl-sub { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.66rem;
   letter-spacing: 0.06em; color: #8b93a1; }
 .pt-ctrl-b.on .pt-ctrl-sub { color: #d8b53f; }
 @media (max-width: 400px) { .pt-ctrl-b { font-size: 0.8rem; } .pt-ctrl-ico { display: none; } }
@@ -977,7 +977,7 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
    It sits after the chip and is legible where it is.
    ⭐ TABULAR FIGURES so the digits do not shuffle sideways every tenth of a second — a
    clock that jitters is a clock you cannot read at the moment you most need to. */
-.pt-clock { font-style: normal; font-family: 'Share Tech Mono', monospace; font-size: 0.82rem;
+.pt-clock { font-style: normal; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.82rem;
   font-variant-numeric: tabular-nums; letter-spacing: 0.04em; margin-left: 8px;
   padding: 2px 8px; border-radius: 999px; color: #b9c0cb;
   background: rgba(255,255,255,0.05); border: 1px solid var(--edge-soft); }

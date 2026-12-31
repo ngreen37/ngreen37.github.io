@@ -110,7 +110,7 @@ html.sky-night .studio-light.on .sl-head { box-shadow: inset 0 -4px 6px rgba(255
 /* the status tooltip — the lamp says whether the Creator has been at the desk */
 .sl-tip { position: absolute; right: 0; bottom: calc(100% + 8px); width: 224px; padding: 9px 12px;
   background: rgba(14,9,30,0.96); border: 1px solid #4a3a86; border-radius: 9px; color: #e9e2ff;
-  font-family: 'Poppins', sans-serif; font-size: 11px; line-height: 1.5; text-align: left;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-size: 11px; line-height: 1.5; text-align: left;
   opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity .18s, transform .18s;
   box-shadow: 0 12px 30px -10px rgba(0,0,0,0.7); z-index: 3; }
 .sl-tip b { color: #F5C518; }

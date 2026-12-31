@@ -168,7 +168,7 @@ body_class: theme-hall
 /* the master reset — one quiet switch at the foot of the hall */
 .ghub-reset-row { text-align:center; margin-top:14px; }  
 .ghub-reset { background:none; border:1px solid rgba(255,255,255,0.18); border-radius:999px;
-  color:#8b93a1; font-family:'Share Tech Mono', monospace; font-size:10px;
+  color:#8b93a1; font-family:'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size:10px;
   letter-spacing:0.12em; padding:6px 14px; cursor:pointer;
   transition:color .2s, border-color .2s; }
 .ghub-reset:hover { color:#ff8a8a; border-color:#ff8a8a; }
@@ -228,7 +228,7 @@ body_class: theme-hall
 .hall-workbench { margin: 2.2rem auto 0; max-width: 980px; padding: 1.1rem 1.2rem 1.3rem;
   border: 1px dashed rgba(120,196,255,0.30); border-radius: 14px;
   background: rgba(12,34,50,0.60); }
-.hall-workbench .wb-h { margin: 0 0 0.3rem; font-family:'Poppins',sans-serif; font-weight: 800;
+.hall-workbench .wb-h { margin: 0 0 0.3rem; font-family:'Poppins','Poppins Fallback',sans-serif; font-weight: 800;
   font-size: 0.92rem; letter-spacing: 0.12em; text-transform: uppercase; color: #ffb020;
   border-bottom: none; padding-bottom: 0; }
 .hall-workbench .wb-glyph { font-size: 1rem; }
@@ -265,7 +265,7 @@ a.wb-chip:hover, a.wb-chip:focus-visible { background: #1d4462; border-color: va
 .ghub-all .gcard[data-slug="sky-run"]        .gcard-body h3::before,
 .ghub-all .gcard[data-slug="sand-mine-depths"] .gcard-body h3::before,
 .ghub-all .gcard[data-slug="tower-defense"]  .gcard-body h3::before {
-  display:block; margin:0 0 3px; font:800 0.5rem/1 'Share Tech Mono',monospace;
+  display:block; margin:0 0 3px; font:800 0.5rem/1 'Share Tech Mono','Share Tech Mono Fallback',monospace;
   letter-spacing:0.18em; text-transform:uppercase; opacity:0.72; color:var(--accent); }
 
 /* ── 1 · NOTATION BLITZ — a metronome over sheet-music staff lines ── */

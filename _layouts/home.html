@@ -164,7 +164,7 @@ html.js-reveal .ticker-track:not(.is-set) { visibility: hidden; }
 /* top-CENTER and quiet — the top row reads park table (left) · plate (center) ·
    Gauntlet door (right) */
 .hero-eyebrow { position:absolute; top:14px; left:50%; transform:translateX(-50%); margin:0;
-  font-family:'Share Tech Mono',monospace;
+  font-family:'Share Tech Mono','Share Tech Mono Fallback',monospace;
   font-size:9px; letter-spacing:2px; color:#8a72c0; border:1px solid rgba(138,114,192,0.4);
   border-radius:3px; padding:5px 9px; text-decoration:none; opacity:0.85; white-space:nowrap;
   transition:color .15s, border-color .15s, opacity .15s; }
@@ -238,7 +238,7 @@ html.reduce-flourish .hero-lede .tg-x-glyph { animation:none; opacity:1; }
   border-color:#F5C518; box-shadow:0 12px 30px -12px rgba(245,197,24,.3); }
 .hpb-ico { font-size:1.5rem; line-height:1; color:#F5C518; filter:drop-shadow(0 0 8px rgba(245,197,24,.45)); }
 .hpb-txt { display:flex; flex-direction:column; text-align:left; line-height:1.25; }
-.hpb-txt b { font-family:'Poppins',sans-serif; font-weight:700; font-size:1rem; color:#fff; }
+.hpb-txt b { font-family:'Poppins','Poppins Fallback',sans-serif; font-weight:700; font-size:1rem; color:#fff; }
 .hpb-txt small { font-size:0.72rem; color:#c6b8ec; }
 .hpb-arrow { color:#F5C518; font-size:1.1rem; }
 @media (prefers-reduced-motion: reduce){ .home-play-btn { transition:none; } }
@@ -655,7 +655,7 @@ html.reduce-flourish .ht-spark { animation:none; opacity:.9; }
     border-color:#F5C518; box-shadow:0 16px 40px -14px rgba(245,197,24,.35); }
   .hw-ico { font-size:2.2rem; line-height:1; color:#F5C518;
     filter:drop-shadow(0 0 10px rgba(245,197,24,.5)); }
-  .hw-name { font-family:'Poppins',sans-serif; font-weight:800; font-size:var(--step-0); color:#fff; letter-spacing:.01em; }
+  .hw-name { font-family:'Poppins','Poppins Fallback',sans-serif; font-weight:800; font-size:var(--step-0); color:#fff; letter-spacing:.01em; }
   .hw-sub { font-size:var(--step--1); color:#c6b8ec; }
   @media (max-width:560px){ .home-world-grid { grid-template-columns:1fr; } }
   @media (prefers-reduced-motion: reduce){ .hw-door { transition:none; } }

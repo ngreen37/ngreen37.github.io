@@ -202,10 +202,10 @@ the accuracy gate</b>, and everything else can wait.</p>
 .pr-empty b { color: #f0e6ff; }
 .pr-empty code { color: #cdbcf2; font-size: 0.9em; }
 /* the diagnosis, when it is empty for a reason worth fixing */
-.pr-detail { font-family: 'Share Tech Mono', monospace; font-size: 0.76rem; color: #ff9ec8;
+.pr-detail { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.76rem; color: #ff9ec8;
   display: inline-block; margin-top: 6px; word-break: break-all; }
 .pr-sql { display: block; margin: 8px 0; padding: 9px 11px; background: rgba(0,0,0,0.4);
-  border-radius: 6px; font-family: 'Share Tech Mono', monospace; font-size: 0.76rem;
+  border-radius: 6px; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.76rem;
   color: #6bffb8; word-break: break-all; line-height: 1.5; }
 .pr-count { color: #a896d4; font-size: 0.86rem; margin: 0 0 14px; }
 .pr-count b { color: #F5C518; font-size: 1.1rem; }
@@ -222,12 +222,12 @@ the accuracy gate</b>, and everything else can wait.</p>
 .pr-verdict { font-size: 0.68rem; letter-spacing: 0.14em; color: #cdbcf2; }
 .pr-mates .pr-verdict  { color: #ff6e6e; }
 .pr-agrees .pr-verdict { color: #ffe08a; }
-.pr-claim { font-family: 'Share Tech Mono', monospace; font-size: 0.9rem; color: #6bffb8; }
+.pr-claim { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.9rem; color: #6bffb8; }
 .pr-when { margin-left: auto; color: #6b5fa0; font-size: 0.72rem; }
 .pr-why { color: #a896d4; font-size: 0.8rem; line-height: 1.5; }
 .pr-cp { color: #6b5fa0; }
 .pr-note { color: #f0e6ff; font-size: 0.88rem; line-height: 1.55; margin: 8px 0 0; font-style: italic; }
-.pr-fen { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; color: #56d0ff;
+.pr-fen { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.72rem; color: #56d0ff;
   background: rgba(0,0,0,0.35); border-radius: 6px; padding: 6px 8px; margin: 8px 0 6px;
   word-break: break-all; line-height: 1.5; }
 .pr-meta { color: #6b5fa0; font-size: 0.72rem; line-height: 1.6; }

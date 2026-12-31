@@ -322,13 +322,13 @@
   &:hover { color: #fff; }
 }
 .gift-h   { font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; color: #8b93a1; margin: 0; }
-.gift-who { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.35rem;
+.gift-who { font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 800; font-size: 1.35rem;
             color: #F5C518; margin: 4px 0 18px; word-break: break-word; }
 .gift-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
 /* the five amounts. Mint = the go color, and this is the one action in the sheet. */
 .gift-amt {
   min-width: 56px; min-height: 44px; padding: 0 12px;
-  font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1rem;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 800; font-size: 1rem;
   color: #06120c; background: #6bffb8; border: 0; border-radius: 999px; cursor: pointer;
   transition: transform .12s ease, filter .12s ease;
   &:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
@@ -382,7 +382,7 @@
 .op-fig {
   flex: 1 1 0; min-width: 0; text-align: center; padding: 9px 4px;
   background: #16181d; border: 1px solid #2f333a; border-radius: var(--r-sm);
-  b { display: block; font-family: 'Poppins', sans-serif; font-weight: 800;
+  b { display: block; font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 800;
       font-size: 1.05rem; color: #eef1f5; }
   small { display: block; margin-top: 1px; font-size: 0.66rem; letter-spacing: 1.2px;
           text-transform: uppercase; color: #8b93a1; }
@@ -392,7 +392,7 @@
 
 .op-sec { margin-top: 18px; padding-top: 15px; border-top: 1px solid #2f333a; }
 .op-h {
-  margin: 0 0 10px; font-family: 'Inter', sans-serif; font-size: 0.7rem; font-weight: 700;
+  margin: 0 0 10px; font-family: 'Inter', 'Inter Fallback', sans-serif; font-size: 0.7rem; font-weight: 700;
   letter-spacing: 2px; text-transform: uppercase; color: #8b93a1;
   i { font-style: normal; letter-spacing: 0; text-transform: none; color: #b9c0cb; }
 }
@@ -402,7 +402,7 @@
 .op-pet { display: flex; align-items: center; gap: 12px; }
 .op-pet-art { flex: 0 0 auto; width: 54px; height: 54px; }
 .op-pet-txt {
-  b { display: block; font-family: 'Poppins', sans-serif; font-weight: 700;
+  b { display: block; font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 700;
       font-size: 0.98rem; color: #eef1f5; }
   small { display: block; font-size: 0.76rem; color: #8b93a1; }
 }
@@ -435,7 +435,7 @@
 .op-fol {
   display: inline-flex; align-items: center; gap: 8px;
   min-height: 44px; padding: 0 18px;              /* 44 = the standing tap floor */
-  font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 0.92rem;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 700; font-size: 0.92rem;
   color: #b9c0cb; background: none;
   border: 1px solid #3a3f47; border-radius: 999px; cursor: pointer;
   transition: border-color .14s ease, color .14s ease, background .14s ease;
@@ -490,7 +490,7 @@
   font-size: 19px; line-height: 1; background: #16181d;
   .fa-svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
 }
-.dsr-fol-nm { font-family: 'Poppins', sans-serif; font-weight: 700; }
+.dsr-fol-nm { font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 700; }
 
 /* ══ THE FRAGMENT SHELF ═════════════════════════════════════════════
    2026-08-25 — Nate: *"The Fragment collection — I don't see it anywhere."* Six sockets,

@@ -55,7 +55,7 @@
     color: #7a4f24;
     text-decoration: none;
     font-size: 0.9rem;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Inter', 'Inter Fallback', sans-serif;
     font-weight: 500;
 
     &:hover { color: #1e232c; }
@@ -88,7 +88,7 @@
 .tag-count {
   color: #565d69;
   font-size: 0.9rem;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', 'Inter Fallback', sans-serif;
 }
 
 .tag-post-list {
@@ -121,7 +121,7 @@
 .tag-post-date {
   font-size: 0.8rem;
   color: #565d69;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', 'Inter Fallback', sans-serif;
   white-space: nowrap;
 }
 
@@ -186,7 +186,7 @@
 .evo-link-btn {
   display: inline-block;
   padding: 6px 16px;
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 13px;
   font-weight: 600;
   color: #F5C518;
@@ -255,7 +255,7 @@
 }
 
 .evo-title {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 44px;
   font-weight: 800;
   color: #F5C518;
@@ -314,7 +314,7 @@
 }
 
 .evo-item-label {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 13px;
   font-weight: 600;
   color: #c4b5fd;
@@ -419,7 +419,7 @@
 }
 
 .evo-lightbox-label {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 20px;
   font-weight: 700;
   color: #F5C518;

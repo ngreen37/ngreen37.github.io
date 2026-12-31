@@ -42,7 +42,7 @@ permalink: /locations/
 /* Locations theme = blue "atlas" (the Locations pillar blue). */
 .loc-atlas { max-width: 900px; margin: 0 auto; }
 .loc-intro { color: #bcd6f5; line-height: 1.6; font-size: 1rem; margin-bottom: 1.4rem; }
-.loc-group { font-family: 'Share Tech Mono', ui-monospace, monospace; font-size: 12px; letter-spacing: 3px;
+.loc-group { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', ui-monospace, monospace; font-size: 12px; letter-spacing: 3px;
   text-transform: uppercase; color: #6bbfff; border-bottom: 1px solid rgba(107,191,255,0.28);
   padding-bottom: 6px; margin: 26px 0 14px; }
 .loc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
@@ -56,9 +56,9 @@ permalink: /locations/
 .loc-card:hover, .loc-card:focus-visible { transform: translateY(-3px); border-color: #6bbfff;
   box-shadow: 0 0 34px -10px #6bbfff, 0 12px 30px -14px #6bbfff; text-decoration: none; }
 .loc-glyph { font-size: 2rem; line-height: 1; color: #6bbfff; filter: drop-shadow(0 0 10px rgba(107,191,255,0.4)); }
-.loc-name { font-family: 'Poppins', sans-serif; font-weight: 800; font-size: 1.06rem; color: #eaf3ff; margin-top: 8px; }
+.loc-name { font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 800; font-size: 1.06rem; color: #eaf3ff; margin-top: 8px; }
 .loc-desc { color: #9fb8d8; font-size: 0.82rem; line-height: 1.5; margin-top: 6px; }
-.loc-go { margin-top: 11px; font-family: 'Share Tech Mono', ui-monospace, monospace; font-size: 0.68rem;
+.loc-go { margin-top: 11px; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', ui-monospace, monospace; font-size: 0.68rem;
   letter-spacing: 1.5px; text-transform: uppercase; color: #6bbfff; opacity: 0.85; }
 @media (max-width: 560px){ .loc-grid { grid-template-columns: 1fr; } }
 </style>

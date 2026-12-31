@@ -257,7 +257,7 @@ body.theme-bw .reading-progress-bar {
 
 /* Blog-post flair: meta monospace + post left-rule */
 body.theme-bw .post-meta {
-  font-family: 'Share Tech Mono', 'Courier New', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', 'Courier New', monospace;
   letter-spacing: 1.5px;
 }
 

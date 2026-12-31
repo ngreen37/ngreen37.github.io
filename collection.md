@@ -58,7 +58,7 @@ body_class: theme-hall
 
 .col-shelf { margin: 0 0 34px; }
 .col-h2 { font-size: 0.92rem; letter-spacing: 0.14em; text-transform: uppercase;
-  font-family: 'Share Tech Mono', monospace; font-weight: 400; color: #d8b98a;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-weight: 400; color: #d8b98a;
   margin: 0 0 4px; padding-bottom: 8px; border-bottom: 1px solid #2f333a; }
 .col-h2-n { float: right; color: #8b93a1; letter-spacing: 0.06em; }
 .col-sub { color: #8b93a1; font-size: 0.8rem; line-height: 1.5; margin: 8px 0 14px; }

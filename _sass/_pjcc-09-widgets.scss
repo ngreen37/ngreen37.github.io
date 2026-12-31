@@ -218,7 +218,7 @@
   overflow: hidden;
   pointer-events: none;
   z-index: 2;
-  font-family: 'Share Tech Mono', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 7px;
   color: #00ff41;
   line-height: 1.3;
@@ -241,7 +241,7 @@
   border: 1px solid rgba(245, 197, 24, 0.5);
   border-left: 3px solid #F5C518;
   padding: 12px 18px;
-  font-family: 'Share Tech Mono', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   color: #F5C518;
   letter-spacing: 0.08em;
   max-width: 300px;
@@ -281,7 +281,7 @@
   background: rgba(18, 9, 58, 0.65);
   border: 1px solid rgba(245, 197, 24, 0.18);
   border-radius: 6px; padding: 12px 18px; margin-bottom: 20px;
-  font-family: 'Share Tech Mono', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
 }
 .loc-weather-icon { font-size: 22px; flex-shrink: 0; }
 .loc-weather-data { display: flex; flex-direction: column; gap: 2px; }
@@ -319,18 +319,18 @@
 /* 16 — Dead Drop page */
 .dead-drop-wrap {
   max-width: 680px; margin: 0 auto; padding: 2rem 1rem 3rem;
-  font-family: 'Share Tech Mono', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
 }
 .dead-drop-eyebrow { font-size: 9px; letter-spacing: 0.22em; color: rgba(245, 197, 24, 0.4); text-transform: uppercase; margin-bottom: 8px; }
-.dead-drop-title { font-size: clamp(22px, 4vw, 34px); color: #F5C518; font-weight: 800; font-family: 'Poppins', sans-serif; margin-bottom: 4px; }
+.dead-drop-title { font-size: clamp(22px, 4vw, 34px); color: #F5C518; font-weight: 800; font-family: 'Poppins', 'Poppins Fallback', sans-serif; margin-bottom: 4px; }
 .dead-drop-date { font-size: 10px; color: #4a3870; letter-spacing: 0.14em; margin-bottom: 28px; }
 .dead-drop-body { border-left: 2px solid rgba(245, 197, 24, 0.25); padding-left: 20px; color: #ddd6f3; font-size: 13px; line-height: 2; margin-bottom: 28px; }
 .dead-drop-footer { font-size: 9px; color: rgba(107, 90, 142, 0.55); letter-spacing: 0.14em; border-top: 1px solid rgba(245, 197, 24, 0.1); padding-top: 16px; }
 
 /* 18 — Fragment Recovery */
-.recovery-wrap { max-width: 820px; margin: 0 auto; padding: 2rem 1rem 3rem; font-family: 'Share Tech Mono', monospace; }
+.recovery-wrap { max-width: 820px; margin: 0 auto; padding: 2rem 1rem 3rem; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; }
 .recovery-header { text-align: center; margin-bottom: 32px; }
-.recovery-title { font-size: clamp(20px, 3.5vw, 30px); color: #F5C518; font-weight: 800; font-family: 'Poppins', sans-serif; margin-bottom: 6px; }
+.recovery-title { font-size: clamp(20px, 3.5vw, 30px); color: #F5C518; font-weight: 800; font-family: 'Poppins', 'Poppins Fallback', sans-serif; margin-bottom: 6px; }
 .recovery-sub { font-size: 11px; color: rgba(155, 135, 192, 0.65); letter-spacing: 0.12em; }
 .recovery-doc { background: rgba(10, 7, 20, 0.88); border: 1px solid rgba(245, 197, 24, 0.2); border-radius: 6px; padding: 28px 32px; line-height: 2.4; font-size: 14px; color: #ddd6f3; }
 .rw { display: inline-block; cursor: default; margin: 0 2px; user-select: none; position: relative; }
@@ -358,7 +358,7 @@
 .share-tx-btn {
   display: inline-flex; align-items: center; gap: 6px;
   background: transparent; border: 1px solid rgba(245, 197, 24, 0.28);
-  color: rgba(245, 197, 24, 0.6); font-family: 'Share Tech Mono', monospace;
+  color: rgba(245, 197, 24, 0.6); font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 9px; letter-spacing: 0.14em; padding: 5px 14px;
   cursor: pointer; border-radius: 3px;
   transition: border-color 0.2s, color 0.2s; text-transform: uppercase;
@@ -375,7 +375,7 @@
 .flourish-toggle {
   display: inline-flex; align-items: center; gap: 6px;
   background: transparent; border: 1px solid rgba(245, 197, 24, 0.28);
-  color: rgba(245, 197, 24, 0.6); font-family: 'Share Tech Mono', monospace;
+  color: rgba(245, 197, 24, 0.6); font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 9px; letter-spacing: 0.14em; padding: 5px 14px;
   cursor: pointer; border-radius: 3px;
   transition: border-color 0.2s, color 0.2s; text-transform: uppercase;
@@ -617,7 +617,7 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
   transform: translateX(-50%) translateY(10px);
   z-index: 9998; background: #12093a;
   border: 1px solid rgba(245, 197, 24, 0.45);
-  padding: 10px 24px; font-family: 'Share Tech Mono', monospace;
+  padding: 10px 24px; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 10px; color: #FFE566; letter-spacing: 0.14em;
   opacity: 0; pointer-events: none;
   transition: opacity 0.25s, transform 0.25s;
@@ -629,10 +629,10 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
    with it — see the note in _pjcc-06-world.scss. Restore from git. */
 
 /* 26 — 500 Incident Report */
-.incident-wrap { max-width: 680px; margin: 4rem auto; padding: 0 1.5rem; font-family: 'Share Tech Mono', monospace; }
+.incident-wrap { max-width: 680px; margin: 4rem auto; padding: 0 1.5rem; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; }
 .incident-stamp { font-size: 9px; letter-spacing: 0.22em; color: rgba(245, 197, 24, 0.4); text-transform: uppercase; margin-bottom: 10px; }
-.incident-code { font-size: clamp(60px, 14vw, 110px); color: rgba(245, 197, 24, 0.1); font-weight: 900; font-family: 'Poppins', sans-serif; line-height: 1; margin-bottom: -14px; }
-.incident-title { font-size: clamp(20px, 4vw, 32px); color: #F5C518; font-weight: 800; font-family: 'Poppins', sans-serif; margin-bottom: 8px; }
+.incident-code { font-size: clamp(60px, 14vw, 110px); color: rgba(245, 197, 24, 0.1); font-weight: 900; font-family: 'Poppins', 'Poppins Fallback', sans-serif; line-height: 1; margin-bottom: -14px; }
+.incident-title { font-size: clamp(20px, 4vw, 32px); color: #F5C518; font-weight: 800; font-family: 'Poppins', 'Poppins Fallback', sans-serif; margin-bottom: 8px; }
 .incident-body { color: #9b87c0; font-size: 12px; line-height: 1.9; border-left: 2px solid rgba(245, 197, 24, 0.18); padding-left: 16px; margin: 20px 0; }
 .incident-home-link { display: inline-block; color: #F5C518; text-decoration: none; font-size: 11px; letter-spacing: 0.1em; border: 1px solid rgba(245, 197, 24, 0.3); padding: 8px 18px; border-radius: 3px; transition: border-color 0.2s, background 0.2s; }
 .incident-home-link:hover { border-color: #F5C518; background: rgba(245, 197, 24, 0.05); text-decoration: none; }
@@ -643,7 +643,7 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
   background: rgba(18, 9, 58, 0.95);
   border: 1px solid rgba(245, 197, 24, 0.42);
   padding: 3px 10px; border-radius: 3px;
-  font-family: 'Share Tech Mono', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 9px; color: #F5C518; letter-spacing: 0.1em; vertical-align: middle;
 }
 
@@ -652,15 +652,15 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
    Restore from git if a world-state line ever wants a new home. */
 
 /* 33 — Chess Lessons: Opening of Week */
-.cl-opening { margin: 28px 0; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: 6px; padding: 18px 22px; font-family: 'Share Tech Mono', monospace; }
+.cl-opening { margin: 28px 0; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: 6px; padding: 18px 22px; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; }
 .cl-opening-label { font-size: 9px; letter-spacing: 0.22em; color: #7a4f24; text-transform: uppercase; margin-bottom: 10px; }
 .cl-opening-eco { font-size: 10px; color: #17492a; letter-spacing: 0.1em; margin-bottom: 4px; }
-.cl-opening-name { font-size: 16px; color: #1e232c; font-weight: 700; font-family: 'Poppins', sans-serif; margin-bottom: 8px; }
+.cl-opening-name { font-size: 16px; color: #1e232c; font-weight: 700; font-family: 'Poppins', 'Poppins Fallback', sans-serif; margin-bottom: 8px; }
 .cl-opening-moves { font-size: 12px; color: #333944; padding: 6px 10px; background: rgba(30, 35, 44, 0.06); border-radius: 3px; letter-spacing: 0.06em; margin-bottom: 8px; }
 .cl-opening-note { font-size: 11px; color: #565d69; line-height: 1.7; font-style: italic; }
 
 /* 34 — Piece hierarchy */
-.cl-piece-chart { margin: 28px 0; font-family: 'Share Tech Mono', monospace; }
+.cl-piece-chart { margin: 28px 0; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; }
 .cl-piece-chart-label { font-size: 9px; letter-spacing: 0.22em; color: #7a4f24; text-transform: uppercase; margin-bottom: 14px; }
 .cl-piece-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .cl-piece-sym { font-size: 20px; width: 28px; text-align: center; color: #1e232c; flex-shrink: 0; }
@@ -670,19 +670,19 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
 .cl-piece-val { font-size: 12px; color: #1e232c; width: 22px; text-align: right; flex-shrink: 0; }
 
 /* 35 — Endgame position of week */
-.cl-endgame { margin: 28px 0; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: 6px; padding: 18px 22px; font-family: 'Share Tech Mono', monospace; }
+.cl-endgame { margin: 28px 0; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: 6px; padding: 18px 22px; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; }
 .cl-endgame-label { font-size: 9px; letter-spacing: 0.22em; color: #7a4f24; text-transform: uppercase; margin-bottom: 10px; }
 .cl-endgame-week { font-size: 10px; color: #565d69; margin-bottom: 6px; letter-spacing: 0.08em; }
-.cl-endgame-name { font-size: 15px; color: #1e232c; font-weight: 700; font-family: 'Poppins', sans-serif; margin-bottom: 6px; }
+.cl-endgame-name { font-size: 15px; color: #1e232c; font-weight: 700; font-family: 'Poppins', 'Poppins Fallback', sans-serif; margin-bottom: 6px; }
 .cl-endgame-desc { font-size: 11px; color: #333944; line-height: 1.7; margin-bottom: 12px; }
 /* ⚠ `.cl-endgame` in front: `body.theme-bw a` (0,1,2) outranks a lone class on a link */
 .cl-endgame .cl-endgame-link { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: #7a4f24; text-decoration: none; border: 1px solid rgba(122, 79, 36, 0.35); padding: 5px 12px; border-radius: 3px; transition: color 0.2s, border-color 0.2s; }
 .cl-endgame .cl-endgame-link:hover { color: #1e232c; border-color: #7a4f24; text-decoration: none; }
 
-.game-feed-label { margin-bottom: 12px; font-family: 'Share Tech Mono', monospace; font-size: 10px; color: #7a4f24; letter-spacing: 0.12em; }
+.game-feed-label { margin-bottom: 12px; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 10px; color: #7a4f24; letter-spacing: 0.12em; }
 
 /* 39 — Chess resources briefing */
-.cl-resources { margin: 28px 0; font-family: 'Share Tech Mono', monospace; }
+.cl-resources { margin: 28px 0; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; }
 .cl-resources-label { font-size: 9px; letter-spacing: 0.22em; color: #7a4f24; text-transform: uppercase; margin-bottom: 14px; }
 .cl-resource-card { display: flex; align-items: flex-start; gap: 14px; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.12); border-left: 2px solid #7a4f24; border-radius: 4px; padding: 12px 16px; margin-bottom: 10px; text-decoration: none; transition: border-color 0.2s, background 0.2s; }
 .cl-resource-card:hover { border-left-color: #d9a91a; border-color: rgba(122, 79, 36, 0.35); background: #e6dcc4; text-decoration: none; }
@@ -693,7 +693,7 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
 .cl-resource-tag { display: inline-block; font-size: 9px; color: #565d69; border: 1px solid rgba(30, 35, 44, 0.18); padding: 1px 6px; border-radius: 2px; }
 
 /* 40 — Tactics streak */
-.cl-streak { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: 6px; margin: 16px 0; font-family: 'Share Tech Mono', monospace; }
+.cl-streak { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: 6px; margin: 16px 0; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; }
 .cl-streak-fire { font-size: 22px; }
 .cl-streak-info { display: flex; flex-direction: column; gap: 2px; }
 .cl-streak-label { font-size: 10px; letter-spacing: 0.2em; color: #7a4f24; text-transform: uppercase; }
@@ -701,10 +701,10 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
 .cl-streak-sub { font-size: 10px; color: #565d69; letter-spacing: 0.08em; }
 
 /* 22/38 — Daily scenario */
-.cl-scenario { margin: 28px 0; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: 6px; padding: 18px 22px; font-family: 'Share Tech Mono', monospace; }
+.cl-scenario { margin: 28px 0; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: 6px; padding: 18px 22px; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; }
 .cl-scenario-label { font-size: 9px; letter-spacing: 0.22em; color: #7a4f24; text-transform: uppercase; margin-bottom: 10px; }
 .cl-scenario-day { font-size: 10px; color: #565d69; margin-bottom: 6px; letter-spacing: 0.08em; }
-.cl-scenario-title { font-size: 15px; color: #1e232c; font-weight: 700; font-family: 'Poppins', sans-serif; margin-bottom: 8px; }
+.cl-scenario-title { font-size: 15px; color: #1e232c; font-weight: 700; font-family: 'Poppins', 'Poppins Fallback', sans-serif; margin-bottom: 8px; }
 .cl-scenario-body { font-size: 12px; color: #333944; line-height: 1.8; }
 .cl-scenario-tag { display: inline-block; font-size: 9px; letter-spacing: 0.1em; color: #17492a; border: 1px solid rgba(23, 73, 42, 0.35); padding: 2px 8px; border-radius: 2px; margin-top: 10px; }
 

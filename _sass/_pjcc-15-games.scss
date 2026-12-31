@@ -32,9 +32,9 @@
 .ghub-trophy:hover { transform:translateY(-2px); border-color:#ffcf6b; box-shadow:0 0 26px rgba(255,200,90,0.7); }
 
 .ghub-head { text-align:center; position:relative; z-index:2; margin:6px 0 22px; }
-.ghub-eyebrow { font-family:'Poppins',sans-serif; font-size:11px; font-weight:700; letter-spacing:5px;
+.ghub-eyebrow { font-family:'Poppins','Poppins Fallback',sans-serif; font-size:11px; font-weight:700; letter-spacing:5px;
   text-transform:uppercase; color:#d8b98a; margin:0 0 8px; }
-.ghub-sub { font-family:'Poppins',sans-serif; font-size:12.5px; color:#b9c0cb; margin:10px 0 0; letter-spacing:1px; }
+.ghub-sub { font-family:'Poppins','Poppins Fallback',sans-serif; font-size:12.5px; color:#b9c0cb; margin:10px 0 0; letter-spacing:1px; }
 
 /* (The category-PORTAL system — .ghub-grid / .ghub-portal / .ghp-* / .ghub-divider /
    .ghub-grid--sub — was removed 2026-07-18 when the Games Hall collapsed to one combined
@@ -44,7 +44,7 @@
 
 /* ---------------- HALL PAGES (shared) ---------------- */
 .hall-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 1.1rem; flex-wrap:wrap; }
-.hall-back { text-decoration:none; font-family:'Poppins',sans-serif; font-weight:700; font-size:0.82rem;
+.hall-back { text-decoration:none; font-family:'Poppins','Poppins Fallback',sans-serif; font-weight:700; font-size:0.82rem;
   color:#b9c0cb; border:1px solid #3a3f47; border-radius:999px; padding:6px 14px; }
 .hall-back:hover { border-color:#F5C518; color:#F5C518; }
 .hall-trophy { text-decoration:none; font-size:20px; }
@@ -80,7 +80,7 @@
 .hall--default .gcard.dead h3 { color:#9a8fc0; }
 .hall--default .gcard.dead p { color:#6f6592; }
 .hall--default .gcard.dead { cursor:default; }
-.hall-title { font-family:'Poppins',sans-serif; font-weight:800; color:#F5C518; letter-spacing:1px; margin:0; }
+.hall-title { font-family:'Poppins','Poppins Fallback',sans-serif; font-weight:800; color:#F5C518; letter-spacing:1px; margin:0; }
 
 /* ---------------- ARCADE HALL = MEGA MAN 2 ---------------- */
 .hall--mm2 { position:relative; background:#000; border:4px solid #3cbcfc; border-radius:6px; padding:18px 16px 24px;
@@ -88,25 +88,25 @@
 .hall--mm2::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:4; opacity:.5;
   background:repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 2px, rgba(0,0,0,0.28) 2px 4px); }
 .hall--mm2 .hall-bar { position:relative; z-index:5; }
-.hall--mm2 .hall-back { font-family:'Press Start 2P',monospace; font-size:0.5rem; color:#fff; border:3px solid #3cbcfc;
+.hall--mm2 .hall-back { font-family:'Press Start 2P','Press Start 2P Fallback',monospace; font-size:0.5rem; color:#fff; border:3px solid #3cbcfc;
   border-radius:0; padding:7px 10px; background:#000; }
 .hall--mm2 .hall-back:hover { color:#f8d800; border-color:#f8d800; }
 .hall--mm2 .mm-titlebar { position:relative; z-index:5; text-align:center; margin:4px 0 18px; }
-.hall--mm2 .mm-press { font-family:'Press Start 2P',monospace; font-size:9px; color:#fff; animation:mm-blink 1s step-end infinite; }
-.hall--mm2 .mm-title { font-family:'Press Start 2P',monospace; font-size:clamp(16px,4.5vw,30px); margin:10px 0 6px;
+.hall--mm2 .mm-press { font-family:'Press Start 2P','Press Start 2P Fallback',monospace; font-size:9px; color:#fff; animation:mm-blink 1s step-end infinite; }
+.hall--mm2 .mm-title { font-family:'Press Start 2P','Press Start 2P Fallback',monospace; font-size:clamp(16px,4.5vw,30px); margin:10px 0 6px;
   color:#3cbcfc; text-shadow:3px 3px 0 #0a1aa0, 6px 6px 0 #000; letter-spacing:1px; }
-.hall--mm2 .mm-sub { font-family:'Press Start 2P',monospace; font-size:8px; letter-spacing:2px; color:#f8d800; }
+.hall--mm2 .mm-sub { font-family:'Press Start 2P','Press Start 2P Fallback',monospace; font-size:8px; letter-spacing:2px; color:#f8d800; }
 @keyframes mm-blink { 50% { opacity:0; } }
 .hall--mm2 .cat-games { position:relative; z-index:2; }
 .hall--mm2 .gcard { background:#0a1340; border:3px solid var(--accent,#3cbcfc); border-radius:0; box-shadow:inset 0 0 0 2px #000; }
 .hall--mm2 .gcard:hover { transform:translateY(-2px); background:#13205e; }
 .hall--mm2 .gcard-icon { color:var(--accent,#3cbcfc); filter:drop-shadow(1px 1px 0 #000); }
-.hall--mm2 .gcard-body h3 { color:#fff; font-family:'Press Start 2P',monospace; font-size:0.58rem; line-height:1.5; }
+.hall--mm2 .gcard-body h3 { color:#fff; font-family:'Press Start 2P','Press Start 2P Fallback',monospace; font-size:0.58rem; line-height:1.5; }
 .hall--mm2 .gcard-body p { color:#bcd4ff; }
-.hall--mm2 .gcard-best { color:#000; background:#00e436; font-family:'Press Start 2P',monospace; font-size:0.42rem; }
-.hall--mm2 .gcard-new { background:#f8d800; color:#000; font-family:'Press Start 2P',monospace; font-size:0.42rem; border-radius:0; }
-.hall--mm2 .gcard-soon { background:#fc9838; color:#000; font-family:'Press Start 2P',monospace; font-size:0.42rem; border-radius:0; }
-.hall--mm2 .gcard-dead { background:#7c7c7c; color:#000; font-family:'Press Start 2P',monospace; font-size:0.42rem; border-radius:0; }
+.hall--mm2 .gcard-best { color:#000; background:#00e436; font-family:'Press Start 2P','Press Start 2P Fallback',monospace; font-size:0.42rem; }
+.hall--mm2 .gcard-new { background:#f8d800; color:#000; font-family:'Press Start 2P','Press Start 2P Fallback',monospace; font-size:0.42rem; border-radius:0; }
+.hall--mm2 .gcard-soon { background:#fc9838; color:#000; font-family:'Press Start 2P','Press Start 2P Fallback',monospace; font-size:0.42rem; border-radius:0; }
+.hall--mm2 .gcard-dead { background:#7c7c7c; color:#000; font-family:'Press Start 2P','Press Start 2P Fallback',monospace; font-size:0.42rem; border-radius:0; }
 .hall--mm2 .gcard.dead { cursor:default; border-style:dashed; border-color:#7c7c7c; background:#1a1a2e; }
 .hall--mm2 .gcard.dead h3 { color:#9a9ab0; } .hall--mm2 .gcard.dead p { color:#6f6f8c; }
 
@@ -194,15 +194,15 @@
 .hall--dev::after { content:""; position:absolute; top:0; left:0; right:0; height:6px; pointer-events:none; z-index:3;
   background:repeating-linear-gradient(45deg, #ffb020 0 10px, #12100b 10px 20px); opacity:.85; }
 .hall--dev .hall-bar { position:relative; z-index:2; margin-top:6px; }
-.hall--dev .hall-back { font-family:ui-monospace,'Share Tech Mono',monospace; font-size:0.7rem; color:#ffd48a;
+.hall--dev .hall-back { font-family:ui-monospace,'Share Tech Mono','Share Tech Mono Fallback',monospace; font-size:0.7rem; color:#ffd48a;
   border:1px solid #ffb020; border-radius:0; background:rgba(255,176,32,0.06); letter-spacing:1px; }
 .hall--dev .hall-back:hover { color:#0c0b07; background:#ffb020; }
 .hall--dev .dev-titlebar { position:relative; z-index:2; text-align:center; margin:2px 0 20px; }
-.hall--dev .dev-eyebrow { font-family:ui-monospace,'Share Tech Mono',monospace; font-size:11px; letter-spacing:3px;
+.hall--dev .dev-eyebrow { font-family:ui-monospace,'Share Tech Mono','Share Tech Mono Fallback',monospace; font-size:11px; letter-spacing:3px;
   text-transform:uppercase; color:#ffcf7a; }
-.hall--dev .dev-title { font-family:ui-monospace,'Share Tech Mono',monospace; font-weight:800; font-size:clamp(22px,5.5vw,38px);
+.hall--dev .dev-title { font-family:ui-monospace,'Share Tech Mono','Share Tech Mono Fallback',monospace; font-weight:800; font-size:clamp(22px,5.5vw,38px);
   margin:8px 0 6px; color:#ffb020; letter-spacing:2px; text-shadow:0 0 16px rgba(255,176,32,0.45), 2px 2px 0 #4a3410; }
-.hall--dev .dev-sub { font-family:ui-monospace,'Share Tech Mono',monospace; font-size:10px; letter-spacing:4px;
+.hall--dev .dev-sub { font-family:ui-monospace,'Share Tech Mono','Share Tech Mono Fallback',monospace; font-size:10px; letter-spacing:4px;
   text-transform:uppercase; color:#ffd48a; animation:dev-blink 1.4s step-end infinite; }
 @keyframes dev-blink { 50% { opacity:.25; } }
 .hall--dev .cat-games { position:relative; z-index:2; }
@@ -211,7 +211,7 @@
 .hall--dev .gcard:hover { transform:translateY(-2px); background:rgba(255,176,32,0.1); border-color:var(--accent,#ffb020);
   box-shadow:0 0 20px -6px var(--accent,#ffb020); }
 .hall--dev .gcard-icon { color:var(--accent,#ffb020); filter:drop-shadow(0 0 6px rgba(255,176,32,0.3)); }
-.hall--dev .gcard-body h3 { color:#ffe0a8; font-family:ui-monospace,'Share Tech Mono',monospace; letter-spacing:.5px; }
+.hall--dev .gcard-body h3 { color:#ffe0a8; font-family:ui-monospace,'Share Tech Mono','Share Tech Mono Fallback',monospace; letter-spacing:.5px; }
 .hall--dev .gcard-body p { color:#cbb892; }
 .hall--dev .gcard-best { color:#12100b; background:#ffcf7a; border-radius:2px; }
 .hall--dev .gcard-new { background:#ffb020; color:#12100b; border-radius:2px; }
@@ -224,5 +224,5 @@
    identical key gate and print an identical line when it is shut. It lived four times as
    four page-local classes; it lives once here now, so the four doors cannot drift into
    looking like four different kinds of closed. See tests/proto-gate.check.js. */
-.proto-shut { text-align:center; color:var(--ink-3, #8479a3); font-family:'Share Tech Mono', ui-monospace, monospace;
+.proto-shut { text-align:center; color:var(--ink-3, #8479a3); font-family:'Share Tech Mono', 'Share Tech Mono Fallback', ui-monospace, monospace;
   letter-spacing:.12em; text-transform:uppercase; font-size:13px; padding:64px 16px; }

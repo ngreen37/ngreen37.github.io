@@ -21,8 +21,8 @@
 
 .constellation-page { padding: 32px 16px 60px; max-width: 860px; margin: 0 auto; }
 .constellation-header { text-align: center; margin-bottom: 28px; }
-.constellation-eyebrow { font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: rgba(245,197,24,0.38); margin-bottom: 8px; }
-.constellation-title { font-family: 'Poppins', sans-serif; font-size: clamp(20px,3.5vw,34px); font-weight: 800; color: #ffffff; margin-bottom: 6px; }
+.constellation-eyebrow { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: rgba(245,197,24,0.38); margin-bottom: 8px; }
+.constellation-title { font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-size: clamp(20px,3.5vw,34px); font-weight: 800; color: #ffffff; margin-bottom: 6px; }
 .constellation-sub { font-size: 13px; color: rgba(196,181,253,0.48); font-style: italic; }
 
 .constellation-wrap {
@@ -63,12 +63,12 @@
   &.is-visible { opacity: 1; }
 }
 
-.tooltip-name { font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 700; color: #F5C518; margin-bottom: 3px; }
+.tooltip-name { font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-size: 14px; font-weight: 700; color: #F5C518; margin-bottom: 3px; }
 .tooltip-role { font-size: 11px; color: rgba(196,181,253,0.55); letter-spacing: 1px; font-style: italic; }
-.tooltip-link { display: inline-block; margin-top: 7px; font-size: 10px; color: rgba(245,197,24,0.55); text-decoration: none; letter-spacing: 1.5px; text-transform: uppercase; font-family: 'Share Tech Mono', monospace; &:hover { color: #F5C518; } }
+.tooltip-link { display: inline-block; margin-top: 7px; font-size: 10px; color: rgba(245,197,24,0.55); text-decoration: none; letter-spacing: 1.5px; text-transform: uppercase; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; &:hover { color: #F5C518; } }
 
 .constellation-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; margin-top: 18px; }
-.constellation-legend-item { display: flex; align-items: center; gap: 7px; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.3); font-family: 'Share Tech Mono', monospace; }
+.constellation-legend-item { display: flex; align-items: center; gap: 7px; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.3); font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; }
 .legend-line { width: 22px; height: 2px; border-radius: 1px; }
 
 /* =============================================================
@@ -104,7 +104,7 @@
 }
 
 .ep-index-eyebrow {
-  font-family: 'Share Tech Mono', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 10px;
   letter-spacing: 3px;
   text-transform: uppercase;
@@ -177,7 +177,7 @@
 }
 
 .ep-title {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 14px;
   font-weight: 600;
   color: #1e232c;
@@ -206,7 +206,7 @@
 }
 
 .ep-date {
-  font-family: 'Share Tech Mono', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 10px;
   color: #565d69;
   white-space: nowrap;

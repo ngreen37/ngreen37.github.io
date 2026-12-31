@@ -157,7 +157,7 @@
     s.textContent =
       '.pab-ov{position:fixed;inset:0;z-index:10000;background:rgba(8,5,22,.88);' +
         'display:flex;align-items:center;justify-content:center;padding:14px;' +
-        'font-family:Poppins,system-ui,sans-serif;overflow-y:auto}' +
+        'font-family:Poppins,Poppins Fallback,system-ui,sans-serif;overflow-y:auto}' +
       '.pab-card{background:#160c33;border:1px solid #3a2a6a;border-radius:16px;max-width:760px;width:100%;' +
         'max-height:94vh;overflow:auto;box-shadow:0 30px 80px -20px rgba(0,0,0,.7);color:#e9e2ff}' +
       '.pab-hd{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid #2a1f52;' +
@@ -178,7 +178,7 @@
       '.pab-bar--flip i{top:0;bottom:auto}' +
       '.pab-bar u{position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(245,197,24,.5);text-decoration:none}' +
       '.pab-evalrow{display:flex;align-items:baseline;gap:8px;justify-content:center}' +
-      '.pab-eval{font-family:"Share Tech Mono",monospace;font-size:1.15rem;color:#fff;font-weight:700;min-width:66px;text-align:center}' +
+      '.pab-eval{font-family:"Share Tech Mono","Share Tech Mono Fallback",monospace;font-size:1.15rem;color:#fff;font-weight:700;min-width:66px;text-align:center}' +
       '.pab-depth{font-size:.68rem;color:#8f82c8;letter-spacing:.06em}' +
       '.pab-board{position:relative;line-height:0;border-radius:6px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.45);' +
         'touch-action:manipulation;cursor:pointer}' +
@@ -194,7 +194,7 @@
         'display:block;text-transform:uppercase;margin-bottom:3px}' +
       '.pab-moves{margin-top:10px;max-height:210px;overflow:auto;font-size:.84rem;' +
         'display:grid;grid-template-columns:30px 1fr 1fr;gap:2px 6px;align-content:start}' +
-      '.pab-moves i{color:#7d6bb0;font-family:"Share Tech Mono",monospace;font-style:normal;padding:3px 0}' +
+      '.pab-moves i{color:#7d6bb0;font-family:"Share Tech Mono","Share Tech Mono Fallback",monospace;font-style:normal;padding:3px 0}' +
       '.pab-moves span{padding:3px 6px;border-radius:6px;cursor:pointer}' +
       '.pab-moves span:hover{background:#20153f}' +
       '.pab-moves span.sel{background:#2a1a5e;outline:1px solid #F5C518}' +

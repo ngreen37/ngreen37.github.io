@@ -173,11 +173,11 @@
         '-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}' +
       '.pjfx-card{position:relative;max-width:392px;width:100%;box-sizing:border-box;' +
         'background:#12111a;border:1px solid #3a3550;border-radius:14px;padding:26px 24px 20px;' +
-        'text-align:center;color:#e8e4f2;font-family:Poppins,system-ui,sans-serif;' +
+        'text-align:center;color:#e8e4f2;font-family:Poppins,Poppins Fallback,system-ui,sans-serif;' +
         'box-shadow:0 24px 70px rgba(0,0,0,.6);}' +
       '.pjfx-glyph{font-size:38px;line-height:1;color:#F5C518;' +
         'text-shadow:0 0 22px rgba(245,197,24,.55);}' +
-      '.pjfx-kicker{margin:12px 0 0;font-family:"Share Tech Mono",ui-monospace,monospace;' +
+      '.pjfx-kicker{margin:12px 0 0;font-family:"Share Tech Mono","Share Tech Mono Fallback",ui-monospace,monospace;' +
         'font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#F5C518;}' +
       /* ⛑ THE HEADING HAD TO BE DISARMED — 2026-08-26, caught on the live Alpine File.
          `_pjcc-01-core.scss` gives every `h2` on the site `border-bottom: 2px solid #3d2b8a`
@@ -189,7 +189,7 @@
       '.pjfx-name{margin:6px 0 0;font-size:1.32rem;font-weight:800;line-height:1.2;color:#fff;' +
         'border:0;padding:0;text-align:center;font-family:inherit;letter-spacing:normal;}' +
       '.pjfx-line{margin:10px 0 0;font-size:.92rem;line-height:1.55;color:#b8b2cc;}' +
-      '.pjfx-count{margin:16px 0 0;font-family:"Share Tech Mono",ui-monospace,monospace;' +
+      '.pjfx-count{margin:16px 0 0;font-family:"Share Tech Mono","Share Tech Mono Fallback",ui-monospace,monospace;' +
         'font-size:11px;letter-spacing:.14em;color:#8a8598;}' +
       '.pjfx-pips{margin:8px 0 0;display:flex;gap:6px;justify-content:center;}' +
       '.pjfx-pip{width:9px;height:9px;border-radius:50%;background:#2c2840;}' +

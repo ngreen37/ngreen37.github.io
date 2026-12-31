@@ -505,7 +505,7 @@ body.theme-bw .about-contact-btn {
 }
 
 .project-title {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 20px;
   font-weight: 800;
   color: #1e232c;
@@ -516,7 +516,7 @@ body.theme-bw .about-contact-btn {
 }
 
 .project-status {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -618,7 +618,7 @@ body.theme-bw .about-contact-btn {
 
 .project-link {
   display: inline-block;
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 12px;
   font-weight: 600;
   color: #888;

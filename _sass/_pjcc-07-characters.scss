@@ -79,7 +79,7 @@
 }
 
 .char-flip-name {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 14px;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.88);
@@ -87,7 +87,7 @@
 }
 
 .char-flip-role {
-  font-family: 'Share Tech Mono', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 9px;
   letter-spacing: 2px;
   text-transform: uppercase;
@@ -95,7 +95,7 @@
 }
 
 .char-flip-back-label {
-  font-family: 'Share Tech Mono', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 9px;
   letter-spacing: 2px;
   color: rgba(190, 150, 255, 0.5);
@@ -104,7 +104,7 @@
 }
 
 .char-flip-clearance {
-  font-family: 'Share Tech Mono', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 9px;
   letter-spacing: 1.5px;
   color: rgba(255, 255, 255, 0.3);
@@ -116,7 +116,7 @@
 
 
 .char-flip-link {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 10px;
   font-weight: 600;
   color: rgba(190, 150, 255, 0.85);
@@ -224,7 +224,7 @@
 
 
 .piece-name {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -302,7 +302,7 @@
 }
 
 .ticker-badge-name {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -314,7 +314,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-family: 'Share Tech Mono', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -342,7 +342,7 @@
 .world-ticker-wrap.is-paused::after {
   content: '⏸ PAUSED — TAP TO RESUME';
   position: absolute; top: 50%; right: 28px; transform: translateY(-50%); z-index: 3;
-  font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: 0.14em;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 9px; letter-spacing: 0.14em;
   color: #ff8fd0;
   background: rgba(5, 3, 13, 0.92);
   padding: 3px 8px;
@@ -383,7 +383,7 @@
 
 .ticker-item {
   display: inline-block;
-  font-family: 'Share Tech Mono', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 13px;
   color: #F5C518;
   letter-spacing: 0.07em;
@@ -637,7 +637,7 @@
 }
 
 .cls-stamp {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-weight: 800;
   font-size: 12px;
   letter-spacing: 5px;
@@ -649,7 +649,7 @@
 }
 
 .cls-need {
-  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', ui-monospace, monospace;
   font-size: 11px;
   letter-spacing: 2px;
   text-transform: uppercase;
@@ -660,7 +660,7 @@
    gets in still leaves knowing who this is — a locked door with no plate on it is just a
    wall. */
 .cls-brief {
-  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', ui-monospace, monospace;
   font-size: 15px;
   line-height: 1.9;
   color: #ffe9bf;
@@ -693,7 +693,7 @@
 }
 
 .cls-lock-head {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-weight: 800;
   font-size: 13px;
   letter-spacing: 5px;
@@ -702,7 +702,7 @@
 }
 
 .cls-lock-line {
-  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', ui-monospace, monospace;
   font-size: 14px;
   line-height: 1.9;
   color: #ffe9bf;
@@ -730,7 +730,7 @@
 
 /* ── the file, once it opens ── */
 .cls-file-open {
-  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', ui-monospace, monospace;
   font-size: 12px;
   letter-spacing: 2px;
   text-transform: uppercase;

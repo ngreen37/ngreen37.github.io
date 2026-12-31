@@ -30,22 +30,22 @@ description: The colors, type, and motifs that make P&JCC and McPuppy Studios lo
 <p class="vl-sub">Six faces, and each one speaks for something. This is the part that drifts if nobody writes it down, so: who talks in what, and where each one is never used.</p>
 <div class="vl-type">
   <div class="vl-type-row">
-    <div class="vl-type-sample" style="font-family:'Poppins',system-ui,sans-serif;font-weight:800;font-size:2rem;color:#F5C518">Princess and the Journey</div>
+    <div class="vl-type-sample" style="font-family:'Poppins','Poppins Fallback',system-ui,sans-serif;font-weight:800;font-size:2rem;color:#F5C518">Princess and the Journey</div>
     <div class="vl-type-meta"><b>Poppins</b> <span class="vl-brand vl-brand--both">Both brands</span> · display &amp; headings · 400/600/700/800<br>
       <span class="vl-not">Never body copy — it loses legibility below about 15px.</span></div>
   </div>
   <div class="vl-type-row">
-    <div class="vl-type-sample" style="font-family:'Inter',system-ui,sans-serif;font-size:1rem;color:#f0e6ff">A dog who can learn anything sets out for Chess City, one square at a time.</div>
+    <div class="vl-type-sample" style="font-family:'Inter','Inter Fallback',system-ui,sans-serif;font-size:1rem;color:#f0e6ff">A dog who can learn anything sets out for Chess City, one square at a time.</div>
     <div class="vl-type-meta"><b>Inter</b> <span class="vl-brand vl-brand--both">Both brands</span> · body copy, and the default for every page · 400/500/600<br>
       <span class="vl-not">The one face that never needs a reason. If a block of text has no argument for being anything else, it is Inter.</span></div>
   </div>
   <div class="vl-type-row">
-    <div class="vl-type-sample" style="font-family:'Share Tech Mono',monospace;letter-spacing:0.14em;color:#6bffb8;text-transform:uppercase">◈ Operative Uplink · Clearance Delta</div>
+    <div class="vl-type-sample" style="font-family:'Share Tech Mono','Share Tech Mono Fallback',monospace;letter-spacing:0.14em;color:#6bffb8;text-transform:uppercase">◈ Operative Uplink · Clearance Delta</div>
     <div class="vl-type-meta"><b>Share Tech Mono</b> <span class="vl-brand vl-brand--pjcc">P&JCC</span> · the operative voice — clearances, codenames, clocks, kickers, the news wire · uppercase, wide-tracked<br>
       <span class="vl-not">Never a paragraph, and never on a McPuppy Studios page — the studio is not an operative.</span></div>
   </div>
   <div class="vl-type-row">
-    <div class="vl-type-sample" style="font-family:'Press Start 2P',monospace;font-size:0.72rem;line-height:1.9;color:#3cbcfc">PRESS START<br>HIGH SCORE 0064</div>
+    <div class="vl-type-sample" style="font-family:'Press Start 2P','Press Start 2P Fallback',monospace;font-size:0.72rem;line-height:1.9;color:#3cbcfc">PRESS START<br>HIGH SCORE 0064</div>
     <div class="vl-type-meta"><b>Press Start 2P</b> <span class="vl-brand vl-brand--arcade">The arcade</span> · cabinet type — Murphy's Law and the card that opens it<br>
       <span class="vl-not">One game and its door, on purpose. It is a costume, and a costume worn everywhere is a uniform.</span></div>
   </div>
@@ -84,7 +84,7 @@ description: The colors, type, and motifs that make P&JCC and McPuppy Studios lo
 .vl-sw { background: var(--c); color: var(--t, #1a0f3d); border: 1px solid rgba(255,255,255,0.14);
   border-radius: var(--r-sm); padding: 22px 12px 10px; display: flex; flex-direction: column; gap: 4px; }
 .vl-sw span { font-weight: 800; font-size: 0.86rem; }
-.vl-sw code { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; opacity: 0.85; }
+.vl-sw code { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.72rem; opacity: 0.85; }
 .vl-type { display: flex; flex-direction: column; gap: 14px; margin: 1rem 0; max-width: 780px; }
 .vl-type-row { background: #160c33; border: 1px solid #3a2a6a; border-radius: var(--r-md); padding: 16px 18px; }
 .vl-type-sample { margin-bottom: 8px; line-height: 1.2; }
@@ -93,7 +93,7 @@ description: The colors, type, and motifs that make P&JCC and McPuppy Studios lo
 /* the brand chip — which of the two brands owns this face. Bordered rather than filled:
    a solid chip beside a type SAMPLE competes with the sample, which is the thing to look at. */
 .vl-brand {
-  display: inline-block; font-family: 'Share Tech Mono', monospace; font-size: 0.7rem;
+  display: inline-block; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.7rem;
   letter-spacing: 0.1em; text-transform: uppercase; padding: 1px 7px; border-radius: 3px;
   border: 1px solid currentColor; vertical-align: 1px; margin-left: 4px;
 }
@@ -106,5 +106,5 @@ description: The colors, type, and motifs that make P&JCC and McPuppy Studios lo
 .vl-not em { color: #c9b6ef; font-style: italic; }
 .vl-motifs { max-width: 780px; color: #c9b6ef; line-height: 1.7; padding-left: 18px; }
 .vl-motifs b { color: #f0e6ff; }
-.vl-motifs code, .vl-note code { font-family: 'Share Tech Mono', monospace; color: #F5C518; font-size: 0.85em; }
+.vl-motifs code, .vl-note code { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; color: #F5C518; font-size: 0.85em; }
 </style>

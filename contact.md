@@ -54,7 +54,7 @@ body_class: theme-bw
   background:linear-gradient(90deg, rgba(122,79,36,0), #7a4f24 50%, rgba(122,79,36,0)); }
 
 /* ⚠ `.hello-hero` in front: `body.theme-bw h1` (0,1,2) outranks a lone class; the color is the fallback where text can't take the gradient */
-.hello-hero .hello-headline { color:#1e232c; font-family:'Poppins',sans-serif; font-weight:700; letter-spacing:-0.5px;
+.hello-hero .hello-headline { color:#1e232c; font-family:'Poppins','Poppins Fallback',sans-serif; font-weight:700; letter-spacing:-0.5px;
   line-height:1.08; font-size:clamp(34px,4.6vw,52px); margin:0;
   background:linear-gradient(100deg, #1e232c 0%, #333944 60%, #565d69 100%);
   -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }

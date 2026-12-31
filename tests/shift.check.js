@@ -6,6 +6,7 @@
  *      /collection/'s count, a game page's account bar.
  *   4. /pjcc/'s ticker: the reel's box stretches, and the reel waits for its setup (with a failsafe).
  *   5. Every Evolution Log render carries its real width and height.
+ *   6. Each web face has a fallback face sized to it, and every stack names the fallback right after the web font (12-30).
  * The pill is held in mobile.check.js, by rendering it. Run: npm run test:shift */
 'use strict';
 const fs = require('fs');
@@ -135,6 +136,67 @@ const keep = (m) => m.replace(/[^\n]/g, ' ');
   check('every Evolution Log render has its real width and height, and the layout prints them', !bad.length && n > 0 &&
     /<img src="\{\{ v\.image \| relative_url \}\}"[^>]*width="\{\{ v\.width \}\}" height="\{\{ v\.height \}\}"/.test(layout),
     bad.length ? bad.join('\n      ') : n + ' renders read');
+}
+
+/* ── 6 ── */
+{
+  const faces = [...read('_sass/_pjcc-00-fonts.scss').matchAll(/@font-face\s*\{([^}]*)\}/g)].map((x) => x[1]);
+  const fam = (f) => (f.match(/font-family:\s*['"]([^'"]+)['"]/) || [])[1];
+  const wt = (f) => (f.match(/font-weight:\s*(\d+)/) || [])[1];
+  const web = {}, fb = {};
+  for (const f of faces) {
+    const name = fam(f);
+    if (/ Fallback$/.test(name)) {
+      const ok = /src:\s*local\(/.test(f) && !/url\(/.test(f) && ['size-adjust', 'ascent-override', 'descent-override', 'line-gap-override'].every((p) => new RegExp(p + ':\\s*[\\d.]+%').test(f));
+      (fb[name] = fb[name] || []).push(wt(f) + (ok ? '' : ' (no local source, or a metric missing)'));
+    } else (web[name] = web[name] || []).push(wt(f));
+  }
+  const want = Object.keys(web).map((w) => w + ' Fallback ' + [...new Set(web[w])].sort().join('/')).join(' · ');
+  const have = Object.keys(fb).map((w) => w + ' ' + [...new Set(fb[w])].sort().join('/')).join(' · ');
+  check('every web face has a fallback face at its weight, drawn from a local font and sized to it', Object.keys(web).length > 0 && want === have,
+    'the web faces want: ' + want + '\n      the partial has:    ' + (have || '(no fallback faces)'));
+
+  // ⚠ left out: they load none of the site's fonts (the stream overlay, the iframe games), or nothing in them can move (Murphy's Law)
+  const OUT = /^(node_modules|tests|docs|private|supabase|tools|assets\/vendor|assets\/overlay)\//;
+  const LEAVE = ['pjcc_chess_city', 'pjcc_murphys_law', 'pjcc_clearance', 'pjcc_duel', 'pjcc_fork', 'pjcc_marchland'].map((g) => 'assets/games/' + g + '.html');
+  const WEB = Object.keys(web);
+  const SHORT = new RegExp('(^|[\\s,/])([\'"]?)(' + WEB.join('|') + ')\\2(?=\\s*(?:,|;|\\}|!|\'|"|$))', 'm');
+  const files = execSync('git ls-files "*.scss" "*.css" "*.md" "*.html" "*.js"', { cwd: ROOT, encoding: 'utf8' }).split('\n')
+    .filter((f) => f && !OUT.test(f) && !LEAVE.includes(f));
+  const miss = [];
+  let stacks = 0;
+  for (const f of files) {
+    const s = read(f), re = /(?<![\w-])font(-family)?\s*:\s*/g;
+    let m;
+    while ((m = re.exec(s))) {
+      const open = s.lastIndexOf('{', m.index), close = s.lastIndexOf('}', m.index), ff = s.lastIndexOf('@font-face', m.index);
+      if (ff > close && open > close && ff < open + 1) continue;
+      let p = re.lastIndex;
+      if (!m[1]) {
+        const end = s.slice(p).search(/[;}\n]/), x = SHORT.exec(s.slice(p, end < 0 ? undefined : p + end));
+        if (!x) continue;
+        p += x.index + x[1].length;
+      }
+      const names = [];
+      for (;;) {
+        const q = s[p] === "'" || s[p] === '"' ? s[p] : '';
+        const e = q ? s.indexOf(q, p + 1) : p + ((/^[A-Za-z_-][\w-]*(?: +[A-Za-z_-][\w-]*)*/.exec(s.slice(p)) || [''])[0].length);
+        if (e < 0 || e === p) break;
+        names.push(q ? s.slice(p + 1, e) : s.slice(p, e));
+        p = q ? e + 1 : e;
+        const sep = /^\s*,\s*/.exec(s.slice(p));
+        if (!sep) break;
+        p += sep[0].length;
+      }
+      names.forEach((n, i) => {
+        if (!WEB.includes(n)) return;
+        stacks++;
+        if (names[i + 1] !== n + ' Fallback') miss.push(f + ':' + s.slice(0, m.index).split('\n').length + ' names ' + n + ' without \'' + n + ' Fallback\' right after it');
+      });
+    }
+  }
+  check('every stack names each web font\'s fallback right after it, so the first paint is drawn at the web font\'s size', stacks > 0 && !miss.length,
+    miss.length ? miss.join('\n      ') : stacks + ' stacks in ' + files.length + ' files read');
 }
 console.log('\n  ' + pass + ' passed, ' + fail + ' failed\n');
 process.exitCode = fail ? 1 : 0;

@@ -718,7 +718,7 @@ body.theme-hall {
 /* ⚠ an anchor card sets color for its whole subtree, or the global link purple leaks into it ([[front-door-palette]]) */
 .ts-go { display: flex; align-items: center; gap: 16px; min-height: 66px; padding: 10px 22px; box-sizing: border-box;
   border-radius: 14px; background: rgba(22, 24, 29, 0.78); border: 1px solid rgba(255, 255, 255, 0.24);
-  font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 23px; color: #ffffff; text-decoration: none;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 700; font-size: 23px; color: #ffffff; text-decoration: none;
   text-align: left; transition: background-color 0.15s, border-color 0.15s; }
 .ts-go:hover, .ts-go:focus-visible { background: rgba(38, 42, 49, 0.9); border-color: rgba(255, 255, 255, 0.5); color: #ffffff; }
 .ts-go:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
@@ -727,7 +727,7 @@ body.theme-hall {
 .ts-go--play:hover, .ts-go--play:focus-visible { background: #24663a; border-color: #3f9a5c; }
 .ts-go .cm { width: 42px; height: 42px; flex: none; display: inline-block; }
 .ts-go b { font-weight: 700; }
-.ts-k { margin-left: auto; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; color: #ffffff; }
+.ts-k { margin-left: auto; font-family: 'Inter', 'Inter Fallback', sans-serif; font-size: 14px; font-weight: 600; color: #ffffff; }
 @media (max-width: 700px) {
   .ts-go { font-size: 20px; min-height: 60px; padding: 10px 16px; gap: 12px; }
   .ts-k { font-size: 12px; }

@@ -34,7 +34,7 @@ no_sky: true
 .secret-dots { letter-spacing:2px; animation: secret-blink 1.4s step-end infinite; }
 @keyframes secret-blink { 50% { opacity:.25; } }
 .secret-stamp-wrap { position:relative; display:inline-block; margin:6px 0 18px; }
-.secret-stamp { display:inline-block; font-family:'Poppins',sans-serif; font-weight:800; letter-spacing:6px;
+.secret-stamp { display:inline-block; font-family:'Poppins','Poppins Fallback',sans-serif; font-weight:800; letter-spacing:6px;
   font-size:13px; color:rgba(255,140,0,0.5); border:2px solid rgba(255,140,0,0.4); padding:7px 18px; border-radius:4px; }
 .secret-stamp--over { position:absolute; left:50%; top:52%; transform:translate(-50%,-50%) rotate(-11deg);
   color:#0a0500; background:var(--gold); border-color:var(--gold); box-shadow:0 0 26px rgba(255,210,74,0.55);
@@ -51,7 +51,7 @@ no_sky: true
   .secret-stamp { font-size:11px; letter-spacing:3px; padding:6px 12px; }
   @keyframes secret-slam { 0%{ opacity:0; transform:translate(-50%,-50%) rotate(-11deg) scale(1.35);} 100%{ opacity:1; transform:translate(-50%,-50%) rotate(-11deg) scale(1);} }
 }
-.secret-title { font-family:'Poppins',sans-serif; font-weight:800; font-size:clamp(34px,7.6vw,64px); letter-spacing:7px;
+.secret-title { font-family:'Poppins','Poppins Fallback',sans-serif; font-weight:800; font-size:clamp(34px,7.6vw,64px); letter-spacing:7px;
   color:var(--gold); margin:14px 0 8px; text-shadow:0 0 30px rgba(255,210,74,0.45); }
 /* a11y 2026-07-22: 66% -> 76% amber (4.21:1 -> 4.6:1). A near-miss, but this line names
    the file you are reading, so it is content. The ██ .rx bars and the CLASSIFIED stamp on
@@ -77,7 +77,7 @@ no_sky: true
 .secret-file-tab { position:absolute; top:-9px; left:16px; font-size:9px; letter-spacing:3px;
   color:rgba(255,140,0,0.85); background:#160d02; border:1px solid rgba(255,140,0,0.35);
   border-radius:3px; padding:2px 9px; }
-.secret-letter p { font-family:'Share Tech Mono', ui-monospace, monospace; font-size:14.5px; line-height:1.85;
+.secret-letter p { font-family:'Share Tech Mono', 'Share Tech Mono Fallback', ui-monospace, monospace; font-size:14.5px; line-height:1.85;
   color:rgba(255,233,191,0.9); margin:0 0 10px; }
 .secret-letter p:last-of-type { margin-bottom:0; }
 .secret-letter footer { margin-top:14px; font-size:10px; letter-spacing:2px; text-transform:uppercase;
@@ -94,9 +94,9 @@ no_sky: true
 .secret-memo { max-width:600px; margin:0 auto;
   filter:blur(6px); opacity:0.25; transition:filter 3.2s ease, opacity 3.2s ease; }
 .secret-memo.is-set { filter:blur(0); opacity:1; }
-.secret-memo-date { font-family:'Share Tech Mono',ui-monospace,monospace; font-size:12px; letter-spacing:2px;
+.secret-memo-date { font-family:'Share Tech Mono','Share Tech Mono Fallback',ui-monospace,monospace; font-size:12px; letter-spacing:2px;
   color:var(--gold); margin-bottom:14px; }
-.secret-memo p { font-family:'Share Tech Mono', ui-monospace, monospace; font-size:14.5px; line-height:2.0;
+.secret-memo p { font-family:'Share Tech Mono', 'Share Tech Mono Fallback', ui-monospace, monospace; font-size:14.5px; line-height:2.0;
   color:rgba(255,233,191,0.92); margin:0 0 14px; }
 .secret-memo strong { color:var(--gold); }
 .secret-memo-cite { margin-top:18px; font-size:10.5px; letter-spacing:1.5px; line-height:1.9;
@@ -107,7 +107,7 @@ no_sky: true
 .secret-destruct-label { font-size:11px; letter-spacing:3px; color:var(--amber); margin-bottom:16px;
   animation: secret-glow 4.5s ease-in-out infinite; }
 @keyframes secret-glow { 0%,100%{ text-shadow:0 0 14px rgba(255,140,0,0.18);} 50%{ text-shadow:0 0 30px rgba(255,140,0,0.5);} }
-.secret-burn-btn { font-family:'Share Tech Mono','Courier New',monospace; font-size:13px; letter-spacing:3px;
+.secret-burn-btn { font-family:'Share Tech Mono','Share Tech Mono Fallback','Courier New',monospace; font-size:13px; letter-spacing:3px;
   text-transform:uppercase; color:#ff5b3a; background:rgba(60,10,0,0.35); border:1px solid rgba(255,91,58,0.5);
   border-radius:2px; padding:13px 34px; cursor:pointer; transition:background .2s, box-shadow .2s, color .2s; }
 .secret-burn-btn:hover { background:rgba(255,91,58,0.14); color:#ff8a66;
@@ -118,7 +118,7 @@ no_sky: true
 .burn-count { position:fixed; inset:0; z-index:11000; display:none; align-items:center; justify-content:center;
   pointer-events:none; }
 .burn-count.on { display:flex; }
-.burn-count span { font-family:'Poppins',sans-serif; font-weight:800; font-size:clamp(90px,24vw,220px);
+.burn-count span { font-family:'Poppins','Poppins Fallback',sans-serif; font-weight:800; font-size:clamp(90px,24vw,220px);
   color:#ff5b3a; text-shadow:0 0 60px rgba(255,91,58,0.7); animation:burn-tick 0.7s ease both; }
 @keyframes burn-tick { 0%{ transform:scale(1.6); opacity:0; } 30%{ opacity:1; } 100%{ transform:scale(0.92); opacity:.9; } }
 
@@ -148,15 +148,15 @@ no_sky: true
 
 /* footer */
 .secret-footer { text-align:center; margin-top:40px; }
-.secret-return { display:inline-block; font-family:'Poppins',sans-serif; font-weight:800; letter-spacing:2px; font-size:13px;
+.secret-return { display:inline-block; font-family:'Poppins','Poppins Fallback',sans-serif; font-weight:800; letter-spacing:2px; font-size:13px;
   color:var(--gold); text-decoration:none; border:2px solid rgba(255,210,74,0.6); border-radius:999px; padding:11px 28px;
   transition:transform .2s, background .2s, color .2s; }
 .secret-return:hover { transform:translateY(-3px); background:var(--gold); color:#0a0500; }
-.secret-memo-sign { margin-top:14px; font-family:'Share Tech Mono',ui-monospace,monospace;
+.secret-memo-sign { margin-top:14px; font-family:'Share Tech Mono','Share Tech Mono Fallback',ui-monospace,monospace;
   font-size:12px; letter-spacing:1px; color:var(--gold); }
 /* the burner's reward line — rides the flame wall up */
 .burn-word { position:absolute; left:0; right:0; top:38%; text-align:center; opacity:0;
-  font-family:'Poppins',sans-serif; font-weight:800; font-size:clamp(13px,3vw,19px); letter-spacing:2px;
+  font-family:'Poppins','Poppins Fallback',sans-serif; font-weight:800; font-size:clamp(13px,3vw,19px); letter-spacing:2px;
   color:#ffe9bf; text-shadow:0 0 22px rgba(255,140,0,0.8); }
 .burn-overlay.is-burning .burn-word { animation:burn-word-in 1.4s ease .5s both; }
 @keyframes burn-word-in { 0%{ opacity:0; transform:translateY(14px); } 100%{ opacity:1; transform:translateY(0); } }

@@ -143,7 +143,7 @@ sitemap: false
 .fa-cray-tools { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
 
 /* ---- the curator's stamp: "SCREENED" is a faint diagonal watermark behind the line ---- */
-.fa-stamp { position:relative; display:block; margin-top:8px; padding:8px 0; font-family:'Share Tech Mono',monospace;
+.fa-stamp { position:relative; display:block; margin-top:8px; padding:8px 0; font-family:'Share Tech Mono','Share Tech Mono Fallback',monospace;
   font-size:0.58rem; letter-spacing:0.08em; color:#6bffb8; opacity:0.85; }
 .fa-stamp-mark { position:absolute; inset:0; margin:0 14%; display:flex; align-items:center; justify-content:center;
   transform:rotate(-11deg); font-size:0.95rem; font-weight:900; font-style:normal; letter-spacing:0.32em;

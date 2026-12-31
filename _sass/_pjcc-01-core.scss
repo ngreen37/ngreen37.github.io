@@ -138,7 +138,7 @@ html {
 }
 
 body {
-  font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Inter', 'Inter Fallback', 'Helvetica Neue', Arial, sans-serif;
   font-weight: 400;
   background-color: #0f0c1a;
   color: #ddd6f3;
@@ -173,7 +173,7 @@ svg {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-weight: 800;
   line-height: 1.2;
   color: #F5C518;
@@ -331,7 +331,7 @@ ul, ol {
 /* "Hello" pill — matches the PJCC gold/purple header by default (was DOS-green,
    which clashed on every non-contact page). McPuppy pages flip it monochrome below. */
 .about-contact-btn {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 12px;
   font-weight: 700;
   color: #F5C518;
@@ -390,7 +390,7 @@ ul, ol {
 /* the two typographic marks. Poppins 800 is the display voice — a wordmark is made
    distinctive by TREATMENT, not by a fifth font (see _includes/wordmark.html). */
 .site-mark--word {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-weight: 800;
   font-size: 17px;
   letter-spacing: -0.01em;
@@ -527,7 +527,7 @@ h1 .mk-amp, h2 .mk-amp, h3 .mk-amp,
 }
 
 .site-nav .page-link {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 13px;
   font-weight: 600;
   display: inline-block;
@@ -619,7 +619,7 @@ body.theme-bw .nav-toggle-bar     { background: #cccccc; }
 }
 
 .page-title {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 40px;
   font-weight: 800;
   color: #F5C518;
@@ -731,7 +731,7 @@ h3 {
 
 .post-header h1,
 .post-title {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 38px;
   font-weight: 800;
   letter-spacing: -0.5px;
@@ -881,7 +881,7 @@ pre code {
 
 .stat-number {
   display: block;
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 80px;
   font-weight: 800;
   color: #F5C518;
@@ -915,7 +915,7 @@ pre code {
   display: inline-block;
   margin-bottom: 20px;
   padding: 6px 16px;
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 13px;
   font-weight: 600;
   color: #9b87c0;
@@ -953,7 +953,7 @@ pre code {
 }
 
 .character-name {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 44px;
   font-weight: 800;
   color: #F5C518;
@@ -1084,7 +1084,7 @@ pre code {
 }
 
 .location-name {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 44px;
   font-weight: 800;
   color: #F5C518;
@@ -1205,7 +1205,7 @@ pre code {
 }
 
 .hero-title {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: clamp(30px, 5vw, 54px);
   font-weight: 800;
   color: #F5C518;
@@ -1305,7 +1305,7 @@ pre code {
 }
 
 .char-chip-name {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 12px;
   font-weight: 700;
   color: #F5C518;

@@ -88,7 +88,7 @@
    doors (splash · home hero · games hall) in sync. */
 .gdoor-whisper { position:absolute; top:calc(100% + 5px); left:50%;
   transform:translate(-50%, -2px); white-space:nowrap;
-  font-family:'Share Tech Mono', ui-monospace, monospace; font-size:9px; letter-spacing:0.14em;
+  font-family:'Share Tech Mono', 'Share Tech Mono Fallback', ui-monospace, monospace; font-size:9px; letter-spacing:0.14em;
   color:rgba(233,226,255,0.62); text-shadow:0 0 8px rgba(0,0,0,0.6);
   opacity:0; transition:opacity .3s ease, transform .3s ease; pointer-events:none; }
 .gdoor:hover .gdoor-whisper,
@@ -621,7 +621,7 @@ html.sky-night .gdoor-arch { box-shadow:0 0 32px -6px var(--acc); }
 /* the brass nameplate riveted across the door */
 .gdoor[data-floor="6"] .gdoor-door::after {
   content:'AUDIT'; position:absolute; left:50%; top:60%; transform:translateX(-50%);
-  font-family:'Share Tech Mono', ui-monospace, monospace; font-size:6px; letter-spacing:0.16em;
+  font-family:'Share Tech Mono', 'Share Tech Mono Fallback', ui-monospace, monospace; font-size:6px; letter-spacing:0.16em;
   color:#3a2a12; background:linear-gradient(180deg,#dcb65e,#a97f2e);
   border:1px solid #7c5a1e; border-radius:1px; padding:1px 4px;
   box-shadow:0 1px 2px rgba(0,0,0,0.5); }
@@ -709,7 +709,7 @@ html.sky-night .gdoor-arch { box-shadow:0 0 32px -6px var(--acc); }
 }
 .gdoor[data-floor="8"] .gdoor-door::after {
   content:'V.P.'; position:absolute; left:50%; top:60%; transform:translateX(-50%);
-  font-family:'Share Tech Mono', ui-monospace, monospace; font-size:6px; letter-spacing:0.18em;
+  font-family:'Share Tech Mono', 'Share Tech Mono Fallback', ui-monospace, monospace; font-size:6px; letter-spacing:0.18em;
   color:#3a2a12; background:linear-gradient(180deg,#f0d089,#b8862e);
   border:1px solid #7c5a1e; border-radius:1px; padding:1px 5px;
   box-shadow:0 1px 2px rgba(0,0,0,0.5); }

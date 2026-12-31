@@ -165,11 +165,11 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
 .pj-clock-dot { grid-row: 1; width: 6px; height: 6px; border-radius: 50%; background: #caa24a;
   align-self: center; animation: pjPulse 2.4s ease-in-out infinite; }
 @keyframes pjPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-.pj-clock-k { grid-row: 1; font-family: 'Share Tech Mono', monospace; font-size: 10px;
+.pj-clock-k { grid-row: 1; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 10px;
   letter-spacing: 0.18em; text-transform: uppercase; color: #565d69; white-space: nowrap; }
-.pj-clock-n { grid-row: 2; grid-column: 1 / 3; font-family: 'Poppins', sans-serif;
+.pj-clock-n { grid-row: 2; grid-column: 1 / 3; font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 1.7rem; font-weight: 800; line-height: 1.15; color: #1e232c; }
-.pj-clock-c { grid-row: 2; font-family: 'Share Tech Mono', monospace; font-size: 11px;
+.pj-clock-c { grid-row: 2; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 11px;
   color: #565d69; }
 /* .pj-clock-tag (the gold ★ milestone tag) went with the milestones, 2026-07-13. */
 @media (max-width: 560px){
@@ -229,12 +229,12 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
    Every pair here is one the page already ships and has already been measured: #8a8592 on
    #131218 is 5.2:1, the gold is 7.8:1, the link gray is 10.9:1 — all clear of AA at these
    sizes, which 10px type is not automatically. */
-.awake-label { font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 0.18em;
+.awake-label { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 10px; letter-spacing: 0.18em;
   text-transform: uppercase; color: #8a8592; }
-.awake-post { font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 15px;
+.awake-post { font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 700; font-size: 15px;
   color: #caa24a; text-decoration: none; line-height: 1.3; }
 .awake-post:hover, .awake-post:focus-visible { text-decoration: underline; }
-.awake-date { font-family: 'Share Tech Mono', monospace; font-size: 10.5px; color: #8a8592; }
+.awake-date { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 10.5px; color: #8a8592; }
 .awake-more { margin-top: 5px; font-size: 11.5px; color: #c9c4d0; text-decoration: none;
   border-bottom: 1px solid #2a2830; padding-bottom: 1px; }
 .awake-more:hover, .awake-more:focus-visible { color: #caa24a; border-color: #caa24a;
@@ -250,7 +250,7 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
 
 /* ── "Also on the board" — the four not-started things, at the weight they deserve ── */
 .pj-also { margin: var(--space-5) 0 var(--space-4); }
-.pj-also-h { font-family: 'Share Tech Mono', monospace; font-size: 10px;
+.pj-also-h { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 10px;
   letter-spacing: 0.18em; text-transform: uppercase; color: #565d69;
   margin: 0 0 var(--space-3); font-weight: 600; }
 .pj-also-list { list-style: none; margin: 0; padding: 0; display: grid;
@@ -269,7 +269,7 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
    ribbon at the top uses — so this row reads as belonging to the page rather than as a
    fourth surface treatment on it. */
 .pj-next { margin: var(--space-4) 0 var(--space-5); }
-.pj-next-h { font-family: 'Share Tech Mono', monospace; font-size: 10px;
+.pj-next-h { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 10px;
   letter-spacing: 0.18em; text-transform: uppercase; color: #565d69;
   margin: 0 0 var(--space-3); font-weight: 600; }
 .pj-next-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
@@ -277,9 +277,9 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
   border-radius: var(--r-sm); padding: var(--space-4); }
 .pj-next-box b { display: block; color: #a3998a; font-size: 0.95rem; line-height: 1;
   margin-bottom: var(--space-2); }
-.pj-next-box strong { display: block; font-family: 'Poppins', sans-serif; font-weight: 800;
+.pj-next-box strong { display: block; font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 800;
   font-size: 0.95rem; color: #333944; letter-spacing: -0.01em; }
-.pj-next-box span { display: block; margin-top: 5px; font-family: 'Share Tech Mono', monospace;
+.pj-next-box span { display: block; margin-top: 5px; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace;
   font-size: 11px; color: #565d69; line-height: 1.5; }
 /* One column below 620, matching .pj-also-list — three boxes at a third of a phone width
    would set two of the three names on two lines each. */
@@ -290,7 +290,7 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
 
 /* ── receipts — numbers that only go up ───────────────────────────────────────── */
 .pj-receipts { margin: 0 0 var(--space-5); }
-.pj-receipts-h { font-family: 'Share Tech Mono', monospace; font-size: 10px;
+.pj-receipts-h { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 10px;
   letter-spacing: 0.18em; text-transform: uppercase; color: #565d69;
   margin: 0 0 var(--space-3); font-weight: 600; }
 .pj-receipts-list { list-style: none; margin: 0; padding: 0; display: flex;
@@ -298,10 +298,10 @@ description: McPuppy Studios — the independent studio behind ChessWild. The Ac
 .pj-receipts-list li { flex: 1 1 128px; padding: 0 var(--space-4);
   border-left: 1px solid rgba(30, 35, 44, 0.14); }
 .pj-receipts-list li:first-child { border-left: none; padding-left: 0; }
-.pj-receipts-list b { display: block; font-family: 'Poppins', sans-serif;
+.pj-receipts-list b { display: block; font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 1.45rem; font-weight: 800; line-height: 1.1; color: #735a1c; }
 .pj-receipts-list span { display: block; margin-top: 3px;
-  font-family: 'Share Tech Mono', monospace; font-size: 10.5px; color: #565d69;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 10.5px; color: #565d69;
   line-height: 1.45; }
 @media (max-width: 620px) {
   .pj-receipts-list li { flex: 1 1 40%; border-left: none; padding: 0 var(--space-2); }

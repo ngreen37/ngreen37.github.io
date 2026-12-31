@@ -28,7 +28,7 @@ brand: mcpuppy
 
 <style>
   .hc-head { max-width: 720px; }
-  .hc-eyebrow { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: #9a8fc0; }
+  .hc-eyebrow { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: #9a8fc0; }
   .hc-head h1 { color: #fff; font-size: 2rem; margin: 0.2rem 0 0.5rem; }
   .hc-sub { color: #cdbcf2; line-height: 1.6; }
   .hc-run { background: #F5C518; color: #1a0f3d; font-weight: 800; font-size: 1rem; border: none;

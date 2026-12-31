@@ -6,7 +6,7 @@
 body.theme-classified {
   background-color: #020100;
   color: #ff8c00;
-  font-family: 'Share Tech Mono', 'Courier New', Courier, monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', 'Courier New', Courier, monospace;
   overflow-x: hidden;
   min-height: 100vh;
   animation: crt-flicker 10s linear infinite;
@@ -145,7 +145,7 @@ body.theme-classified {
 
 .classified-stamp {
   display: inline-block;
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: clamp(11px, 2vw, 15px);
   font-weight: 800;
   letter-spacing: 8px;
@@ -163,7 +163,7 @@ body.theme-classified {
 }
 
 .classified-title {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: clamp(28px, 5vw, 52px);
   font-weight: 800;
   color: #ff8c00;
@@ -373,7 +373,7 @@ body.theme-classified {
 }
 
 .classified-file-title {
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 22px;
   font-weight: 800;
   color: #ffb347;
@@ -434,7 +434,7 @@ body.theme-classified {
 
 .classified-return-btn {
   display: inline-block;
-  font-family: 'Share Tech Mono', 'Courier New', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', 'Courier New', monospace;
   font-size: 13px;
   letter-spacing: 3px;
   text-transform: uppercase;
@@ -518,7 +518,7 @@ body.theme-classified {
   border: 1px solid rgba(245, 197, 24, 0.45);
   padding: 14px 28px;
   border-radius: 4px;
-  font-family: 'Share Tech Mono', 'Courier New', monospace;
+  font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', 'Courier New', monospace;
   font-size: 12px;
   letter-spacing: 2px;
   color: #F5C518;

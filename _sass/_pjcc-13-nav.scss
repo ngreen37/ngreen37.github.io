@@ -28,7 +28,7 @@
   border-radius: 999px;
   padding: 5px 10px 5px 11px;
   margin-right: 8px;
-  font-family: 'Poppins', sans-serif;
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
@@ -106,7 +106,7 @@
   border: none;
   outline: none;
   color: #f3edff;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', 'Inter Fallback', sans-serif;
   font-size: 1rem;
 }
 .cmdk-input::placeholder { color: #7d6db0; }
@@ -320,7 +320,7 @@
    sense in which this now "fully uses the space" vertically as well as across.
    ⚠ THE CLIFF IS STILL A CLIFF, one rung further out. Any change to `--rail-w`, to this size,
    or to the queen's pin moves it — re-sweep, do not reason about it. */
-.drawer-brand { display: block; font-family: 'Poppins', sans-serif; font-weight: 800; color: #f2f4f7; font-size: 1.55rem; }
+.drawer-brand { display: block; font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 800; color: #f2f4f7; font-size: 1.55rem; }
 a.drawer-brand { text-decoration: none; transition: opacity .2s; }
 a.drawer-brand:hover, a.drawer-brand:focus-visible { text-decoration: none; opacity: 0.82; }
 /* the queen stays WHITE (his call) — it is the drawer's ornament, not a letter of the name.
@@ -419,7 +419,7 @@ a.drawer-brand:hover, a.drawer-brand:focus-visible { text-decoration: none; opac
 .dl-ico--arcade   { filter: brightness(1.45) saturate(1.15); }        /* 🎮 takes no ink */
 .dl-ico--studio   { filter: brightness(0) invert(1) sepia(1) saturate(0.55) hue-rotate(-8deg) brightness(1.06); }  /* 🐾 → bone */
 .dl-txt { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; text-align: left; }
-.dl-txt b { font-family: 'Poppins', sans-serif; font-weight: 700; font-size: 1.2rem; }   /* his 12-09: no row has a subtitle */
+.dl-txt b { font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-weight: 700; font-size: 1.2rem; }   /* his 12-09: no row has a subtitle */
 .dl-txt small { font-size: 0.72rem; color: #98a0ad; }   /* only "It's your move", which pjcc-mymove.js adds */
 
 /* ⚠⚠ THE CURRENT PAGE IS MARKED BY BRIGHTNESS, NOT BY HUE. A gold-and-purple gradient

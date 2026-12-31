@@ -122,9 +122,9 @@ body_class: theme-studio
 .goods-cards:hover .gc-c { transform:rotate(18deg) translateY(0) translateX(0.625em); }
 .gc-corner { position:absolute; top:0.5625em; left:0.75em; font-size:0.85em; color:rgba(80,52,4,0.7); }
 .gc-char { font-size:2.6em; line-height:1; margin-top:0.875em; filter:drop-shadow(0 2px 3px rgba(120,80,5,0.4)); }
-.gc-goal { font-family:'Poppins',sans-serif; font-weight:900; font-size:0.82em; letter-spacing:0.04em;
+.gc-goal { font-family:'Poppins','Poppins Fallback',sans-serif; font-weight:900; font-size:0.82em; letter-spacing:0.04em;
   text-transform:uppercase; text-align:center; color:#3a2604; line-height:1.35; }
-.gc-creed { font-family:'Poppins',sans-serif; font-style:italic; font-weight:700; font-size:0.74em; color:#5a3c05;
+.gc-creed { font-family:'Poppins','Poppins Fallback',sans-serif; font-style:italic; font-weight:700; font-size:0.74em; color:#5a3c05;
   border-top:1px solid rgba(90,60,5,0.4); padding-top:0.5em; width:100%; text-align:center; }
 
 /* ---- Stationery set (letterhead + sticky notecard) ---- */
@@ -139,12 +139,12 @@ body_class: theme-studio
 .stat-piece { position:absolute; right:-8px; bottom:-18px; font-size:6.2rem; line-height:1; color:rgba(40,30,80,0.06); z-index:0; }
 .stat-note { position:absolute; right:64px; top:20px; width:120px; min-height:118px; background:#fff3b0; border-radius:4px;
   padding:12px 13px; box-shadow:0 12px 26px rgba(0,0,0,0.42); transform:rotate(7deg); transition:transform 0.3s ease; z-index:1;
-  font-family:'Poppins',sans-serif; font-style:italic; font-weight:800; font-size:0.8rem; color:#5a3c05; }
+  font-family:'Poppins','Poppins Fallback',sans-serif; font-style:italic; font-weight:800; font-size:0.8rem; color:#5a3c05; }
 .stat-note-line { display:block; height:6px; margin-top:9px; border-radius:2px; background:rgba(90,60,5,0.2); }
 .stat-note-line.short { width:60%; }
 .goods-stationery:hover .stat-sheet { transform:rotate(0deg) translateX(-10px); }
 .goods-stationery:hover .stat-note { transform:rotate(12deg) translate(12px,-8px); }
-.stat-creed { position:relative; z-index:1; font-family:'Poppins',sans-serif; font-style:italic; font-weight:800; font-size:1.05rem;
+.stat-creed { position:relative; z-index:1; font-family:'Poppins','Poppins Fallback',sans-serif; font-style:italic; font-weight:800; font-size:1.05rem;
   color:#b8860b; text-align:center; letter-spacing:0.01em; border-bottom:2px solid #F5C518; padding-bottom:12px;
   text-shadow:0 1px 0 rgba(255,255,255,0.6); }
 .stat-line { position:relative; z-index:1; height:9px; border-radius:3px; background:linear-gradient(90deg, rgba(40,30,80,0.14), rgba(40,30,80,0.05)); }

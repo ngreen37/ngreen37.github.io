@@ -5,7 +5,7 @@
  * ⚠ Phones: every row wraps, and nothing is wider than its card (test:mobile at 320 and 390).
  * ========================================================================== */
 .wc { max-width: 760px; margin: 0 auto; color: var(--hall-ink-2, #b9c0cb); }
-.wc-match { font: 800 clamp(26px, 6vw, 40px)/1.15 'Poppins', sans-serif; color: var(--hall-ink, #eef1f5); text-align: center;
+.wc-match { font: 800 clamp(26px, 6vw, 40px)/1.15 'Poppins', 'Poppins Fallback', sans-serif; color: var(--hall-ink, #eef1f5); text-align: center;
   margin: 6px 0 2px; overflow-wrap: anywhere; }
 .wc-vs { color: var(--hall-ink-3, #8b93a1); font-weight: 600; font-size: 0.6em; }
 .wc-score { text-align: center; color: var(--hall-wood, #d8b98a); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
@@ -29,7 +29,7 @@
 .wc-when { margin: 0 0 12px; font-size: 15px; }
 .wc-picks { display: flex; flex-wrap: wrap; gap: 10px; }
 .wc-pick { flex: 1 1 140px; min-height: 48px; padding: 10px 14px; border-radius: 10px; cursor: pointer;
-  font: 700 16px/1.2 'Inter', sans-serif; color: var(--hall-ink, #eef1f5); background: #20242b;
+  font: 700 16px/1.2 'Inter', 'Inter Fallback', sans-serif; color: var(--hall-ink, #eef1f5); background: #20242b;
   border: 2px solid var(--edge, #2f333a); }
 .wc-pick:hover, .wc-pick:focus-visible { border-color: var(--hall-go, #6bffb8); }
 .wc-pick[aria-pressed="true"] { background: var(--hall-go, #6bffb8); border-color: var(--hall-go, #6bffb8); color: #10231a; }

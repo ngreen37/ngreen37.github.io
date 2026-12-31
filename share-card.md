@@ -24,7 +24,7 @@ brand: mcpuppy
 
 <style>
   .sc-head { max-width: 760px; }
-  .sc-eyebrow { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: #9a8fc0; }
+  .sc-eyebrow { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: #9a8fc0; }
   .sc-head h1 { color: #fff; font-size: 2rem; margin: 0.2rem 0 0.5rem; }
   .sc-sub { color: #cdbcf2; line-height: 1.6; }
   .sc-sub code, .sc-note code { background: rgba(0,0,0,0.3); padding: 1px 6px; border-radius: 4px; color: #9fe8ff; }
@@ -35,7 +35,7 @@ brand: mcpuppy
   .sc-btn { background: #F5C518; color: #1a0f3d; font-weight: 800; font-size: 1rem; border: none;
     border-radius: 999px; padding: 11px 24px; cursor: pointer; font-family: inherit; }
   .sc-btn:hover { background: #ffd740; }
-  .sc-dim { color: #9a8fc0; font-family: 'Share Tech Mono', monospace; font-size: 0.82rem; }
+  .sc-dim { color: #9a8fc0; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.82rem; }
 </style>
 
 <script src="{{ '/assets/js/pjcc-pieces.js' | relative_url }}"></script>

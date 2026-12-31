@@ -1581,7 +1581,7 @@ html.milestone-day.ms-fly .ts-banner {
    at the trailing edge is the swallowtail every towed banner has; it is a clip-path on a
    box that is already being composited, so it costs nothing extra. */
 .ts-banner-flag {
-  font-family: 'Poppins', sans-serif;   /* the display voice — a milestone is a wordmark
+  font-family: 'Poppins', 'Poppins Fallback', sans-serif;   /* the display voice — a milestone is a wordmark
                                            moment, not body copy [[site-type-system]] */
   font-weight: 800;
   /* ⚠ BIGGER BY HIS EYE, NOT BY A RULE (2026-08-28, "the six month banner a bit bigger").

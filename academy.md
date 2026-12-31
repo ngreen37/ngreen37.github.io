@@ -227,7 +227,7 @@ sitemap: false
    The pair is written together so a future tidy sees both halves at once.
    [[silent-css-deletions]] [[read-before-you-delete]] */
 .ac-lesson--soon { border-left-color: rgba(143,174,148,0.45); background: rgba(23,42,30,0.35); }
-.ac-lesson-n { font-family: 'Share Tech Mono', monospace; font-size: 1.05rem; font-weight: 700; color: #5d7a63; flex: 0 0 auto; }
+.ac-lesson-n { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 1.05rem; font-weight: 700; color: #5d7a63; flex: 0 0 auto; }
 .ac-lesson-ico { font-size: 26px; flex: 0 0 auto; }
 .ac-lesson--soon .ac-lesson-ico { opacity: 0.55; }
 .ac-lesson-main { flex: 1; min-width: 0; }
@@ -235,14 +235,14 @@ sitemap: false
 .ac-lesson--soon .ac-lesson-main b { color: #b7c6b3; }
 .ac-lesson-main small { display: block; color: #8fae94; font-size: 0.82rem; margin-top: 2px; }
 .ac-lesson-state { flex: 0 0 auto; font-weight: 800; color: #ffb347; font-size: 0.9rem; white-space: nowrap; }
-.ac-soon { flex: 0 0 auto; font-family: 'Share Tech Mono', monospace; font-size: 0.6rem; letter-spacing: 0.12em;
+.ac-soon { flex: 0 0 auto; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.6rem; letter-spacing: 0.12em;
   text-transform: uppercase; color: #93b39a; background: rgba(10,20,14,0.65); border: 1px solid #2c4636;
   border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
 /* The IN DEV tag. Same pill geometry as .ac-soon so the two read as one family, but in
    the ember copper rather than the muted sage — because they mean OPPOSITE things: sage
    "Building" is a door that does not open yet, copper "In Dev" is a door that does, on a
    room still being furnished. A student has to be able to tell those apart at a glance. */
-.ac-lesson-dev { flex: 0 0 auto; font-family: 'Share Tech Mono', monospace; font-size: 0.6rem;
+.ac-lesson-dev { flex: 0 0 auto; font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.6rem;
   letter-spacing: 0.12em; text-transform: uppercase; color: #140e06; background: #e08a3c;
   border: 1px solid #e08a3c; font-weight: 700;
   border-radius: 999px; padding: 3px 9px; white-space: nowrap; }

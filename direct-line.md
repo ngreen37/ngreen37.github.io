@@ -37,7 +37,7 @@ body_class: theme-studio
    live teal SIGNAL accent + an on-air pulse (Nate 2026-07-15: "modify the accents… be
    creative"). Reads as a private hotline that's LIVE, not the arcade gold. */
 .dl-head { max-width:680px; margin:0 auto 1.8rem; text-align:center; }
-.dl-eyebrow { font-family:'Share Tech Mono',monospace; font-size:0.72rem; letter-spacing:0.16em; text-transform:uppercase; color: #565d69; }
+.dl-eyebrow { font-family:'Share Tech Mono','Share Tech Mono Fallback',monospace; font-size:0.72rem; letter-spacing:0.16em; text-transform:uppercase; color: #565d69; }
 .dl-soon { color:#08110f; background:#4fd1c5; border-radius:999px; padding:1px 10px 1px 8px; font-weight:800;
   display:inline-flex; align-items:center; gap:5px; }
 .dl-soon::before { content:''; width:6px; height:6px; border-radius:50%; background:#08110f;
