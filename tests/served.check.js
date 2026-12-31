@@ -1,5 +1,6 @@
 /* served.check.js — what the site serves that it must not, and what it must serve itself.
  *   1. No Blender source publishes: every tracked .blend / .blend1 matches a _config.yml exclude.
+ *      No video or sound publishes that no page names (12-30: a Blender render test was served).
  *   2. supabase-js is our pinned copy: no page loads it from a CDN, every loader names the one
  *      vendored file, and that file is the npm build it claims to be.
  * Run: npm run test:served */
@@ -62,9 +63,18 @@ if (!blends.length) fails.push('no tracked .blend file found: the check cannot h
 for (const f of shipping) fails.push('publishes a Blender source: /' + f);
 console.log('  ' + (shipping.length ? '✗' : '✓') + ' Blender sources kept off the site: ' + (blends.length - shipping.length) + ' of ' + blends.length);
 
-/* ── 2. supabase-js ── */
-const textOf = (f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch (e) { return null; } };
+const texts = new Map();
+const textOf = (f) => { if (!texts.has(f)) { try { texts.set(f, fs.readFileSync(path.join(ROOT, f), 'utf8')); } catch (e) { texts.set(f, null); } } return texts.get(f); };
 const published = tracked.filter((f) => /\.(html?|md|js|json|ya?ml|xml|txt|scss|css)$/i.test(f) && f !== VENDORED && !/^(tests|node_modules|docs|supabase|tools|private)\//.test(f) && !excluded(f));
+const MEDIA = /\.(mkv|mp4|m4v|mov|webm|avi|wav|mp3|m4a|ogg|flac)$/i;
+const media = tracked.filter((f) => MEDIA.test(f));
+const served = media.filter((f) => !excluded(f));
+const unnamed = served.filter((f) => !published.some((p) => (textOf(p) || '').includes(path.basename(f))));
+if (!media.length) fails.push('no tracked video or sound found: the check cannot have run');
+for (const f of unnamed) fails.push('serves a video or sound no page names: /' + f + ' (exclude it in _config.yml)');
+console.log('  ' + (unnamed.length ? '✗' : '✓') + ' every video and sound served is named by a page: ' + served.length + ' served, ' + (media.length - served.length) + ' kept off');
+
+/* ── 2. supabase-js ── */
 let cdn = 0;
 for (const f of published) {
   const s = textOf(f);

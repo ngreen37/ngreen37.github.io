@@ -184,6 +184,8 @@ exclude:
   # from Blender_Laptop, not from here. Without FNM_PATHNAME a * crosses folders.
   - "*.blend"
   - "*.blend1"
+  # ⚠ 12-30: a 229 KB Blender render test no page names. test:served fails on any video or sound no page names.
+  - "assets/scenes/apartment_test0001-0100.mkv"
   # ⚠ THE PRIVATE HALF (2026-08-12). Its own git repo with its own private remote; the
   # canon, the roadmaps and the backlog live there. It is gitignored, so it can never
   # reach a GitHub Pages build — but a Jekyll run on Nate's own machine builds the WORKING
