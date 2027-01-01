@@ -2,7 +2,7 @@
 
 The site's 日本語 toggle runs on your own Cloudflare Worker: **DeepL first, Workers AI
 (`m2m100`) if DeepL hiccups.** Under that the site still has gtx → MyMemory → English, so a
-visitor never sees a failure. Live at `pjcc-translate.nathgreen37.workers.dev`, wired into
+visitor never sees a failure. Live at `pjcc-translate.chesswild.workers.dev`, wired into
 `assets/js/pjcc-lang.js` as `WORKER_URL`.
 
 **There is exactly one Worker in this file.** Whatever you are here to do, the code block below
@@ -17,7 +17,7 @@ move.
 
 1. **Cloudflare → Workers & Pages → `pjcc-translate` → Edit code.**
 2. Select all, paste [the code](#the-code), click **Deploy**. *Editing is not deploying.*
-3. Check it: open `https://pjcc-translate.nathgreen37.workers.dev/?q=Hello%20world`
+3. Check it: open `https://pjcc-translate.chesswild.workers.dev/?q=Hello%20world`
    → `{"translation":"ハロー・ワールド","engine":"deepl"}`
 
 **`"engine":"deepl"` is the part that matters.** `"m2m100"` means DeepL didn't answer — see
