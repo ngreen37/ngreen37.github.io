@@ -12,7 +12,8 @@
  *   campaign though).  Open it with an intro and close it with an outro - it's okay if it doesn't hit thirty seconds"): his board
  *   opens it (its board's hook over his set) and closes it (the set grows back on his four knocks, the outro), tests/history.js's render
  *   → Drafts/ChessWild Trailer.mp4 + .png + .txt, Episode Files/ChessWild Trailer/picture.mp4 (npm run voice -- talk "ChessWild Trailer")
- *       npm run trailer:site -- --full             every take and his board again   (--keep: cut again · --take tables: one again)
+ *       npm run trailer:site -- --full             every take and his board again   (--keep: cut again, his board too if its row's
+ *         saves, args or pace changed · --take tables: one again)
  * ⭐ --checker (his 12-24: "Let's use the checker pieces to make another video - it can be short: less than 30 seconds.  Try to include
  *   edit mode of blender if possible (I re-saved the final version in edit mode as 1.5 - let's ignore today's date on that one, though),
  *   and we'll point out where the checker landed (the town-view of checker town. Then give me the home page preview and a couple other
@@ -45,8 +46,9 @@
  *   → Drafts/Puzzles …
  * ⭐ --thanks (his 12-31: "let's make a thank you video - year in review - keep it extremely humble and grateful for minimal online
  *   support, of course, as we just started posting a month ago.  But the idea began 3/1/2026 and today is 12/31/2026.  Keep it under
- *   30 seconds for a short"): 2026|THANK YOU over his set, the set gone under MARCH 1, 2026, his first post ringed under its own
- *   Day 14 line, a second of each room, Watch, McPuppy under THANK YOU, the set back on the knocks over "See you in 2027"
+ *   30 seconds for a short"; then "make it less begging, or groveling.  Keep it more subtle"): 2026|IN REVIEW over his set, the set
+ *   gone under MARCH 1, 2026 · AN IDEA, his first post ringed under its own Day 14 line, a second of each room, Watch, McPuppy under
+ *   THANKS FOR WATCHING, the set back on the knocks over "See you in 2027"
  *   → Drafts/Thank You for 2026 … text only: S.words, laid over the cut by short(), never the page
  * ⚠ --force-device-scale-factor: without it the screencast sends CSS pixels (432x768), whatever ratio the page emulates.
  * ⛑ No sound of its own: his pen click is 0 (wc-sound.js, his 12-02). */
@@ -151,18 +153,19 @@ const SHORTS = {
   // text only. Past its hook the board runs on to its empty e1, cut before King7 falls. words: on = [first, last] of the list
   // (-1: the board before the site), lead = frames into the first, top = the plate's CSS px
   thanks: { name: 'Thank You for 2026', list: THANKS, board: 'thanks-board', saves: ['King7'],
-    args: ['--name', 'board', '--hook', '2026|THANK YOU', '--sub', 'A year in review', '--line', 'See you in 2027'],
+    args: ['--name', 'board', '--hook', '2026|IN REVIEW', '--sub', 'Free chess for everyone', '--line', 'See you in 2027'],
     pace: { open: 2.4, drops: [5.6], end: 8.6 }, cut: (p) => [p.drops[0] - 0.1, p.end + 0.25],
-    // big: a | breaks its line
+    // big: a | breaks its line. ⚠ his 12-31 "less begging, or groveling": the first cut's JUST AN IDEA, IF YOU WATCHED EVEN ONE and a
+    // THANK YOU at each end. The thanks once, casual
     words: [
-      { on: [-1, -1], lead: 99, top: 120, small: 'MARCH 1, 2026', big: 'JUST AN IDEA' },
+      { on: [-1, -1], lead: 99, top: 120, small: 'MARCH 1, 2026', big: 'AN IDEA' },
       { on: [0, 0], top: 92, small: 'MARCH 14: MY FIRST BLOG POST', big: '“Will this ever see|the light of day?|Who knows!”', size: 30 },
       { on: [1, 6], top: 92, big: '10 MONTHS|OF BUILDING' },
       { on: [7, 7], top: 92, big: '1 MONTH|OF VIDEOS' },
       // ⚠ below McPuppy's dark Building in the Open card all through its glide: a dark plate half over it read as a box on a box
-      { on: [8, 8], top: 468, small: 'IF YOU WATCHED EVEN ONE:', big: 'THANK YOU', size: 52 }],
-    title: 'Thank you for 2026: from one idea to a free chess site #shorts', lines: () => [
-      'March 1, 2026: an idea. Ten months of building, one month of videos. If you watched even one: thank you. See you in 2027.',
+      { on: [8, 8], top: 468, big: 'THANKS FOR|WATCHING' }],
+    title: '2026 in review: from one idea to a free chess site #shorts', lines: () => [
+      'March 1, 2026: an idea. Ten months of building, one month of videos. Thanks for watching. See you in 2027.',
       'Play chess free: https://chesswild.com', ...require('./wc-site').playLines(['Garrett'])] },
 };
 const GAME = process.env.CHECKERTOWN_PROJECT || path.join(os.homedir(), 'Documents', 'checker-town');
@@ -972,8 +975,13 @@ function houseIn(png) {
   return { x: (x0 + x1) / 2, top };
 }
 
-/** a Short's board, its .mp4 + .png (history.js names them) alone in WORK/<S.board>: none before it renders */
-const boardOf = (S) => { const dir = path.join(WORK, S.board), f = fs.existsSync(dir) && fs.readdirSync(dir).find((x) => x.endsWith('.mp4')); return f ? path.join(dir, f) : null; };
+/** a Short's board, its .mp4 + .png (history.js names them) alone in WORK/<S.board>: none before it renders, nor once its row's saves,
+ *  args or pace changed (⚠ else --keep cuts a re-worded hook over the old board's words: made.json holds what it was rendered from) */
+const made = (S) => JSON.stringify([S.saves, S.args, S.pace]);
+const boardOf = (S) => {
+  const dir = path.join(WORK, S.board), f = fs.existsSync(dir) && fs.readdirSync(dir).find((x) => x.endsWith('.mp4')), stamp = path.join(dir, 'made.json');
+  return f && fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === made(S) ? path.join(dir, f) : null;
+};
 /** his board under the hook and behind the outro: tests/history.js, its clock pinned by S.pace */
 function boardRender(S) {
   const dir = path.join(WORK, S.board), pace = path.join(dir, 'pace.json');
@@ -982,6 +990,7 @@ function boardRender(S) {
   fs.writeFileSync(pace, JSON.stringify(S.pace));
   execFileSync(process.execPath, [path.join(__dirname, 'history.js'), ...S.saves, ...S.args, '--pace', pace],
     { stdio: 'inherit', env: Object.assign({}, process.env, { HISTORY_OUT: dir }) });
+  fs.writeFileSync(path.join(dir, 'made.json'), made(S));
 }
 
 /** S.words as 1080x1920 PNGs: the hook's two lines (Poppins 600 white over Poppins 800 gold) on a solid plate, laid over the cut by
