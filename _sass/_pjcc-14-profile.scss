@@ -40,6 +40,10 @@
   padding: 6px 18px;
   border-radius: 999px;
   border-color: #3a3f47;
+  /* ⚠ its own fill, not the sky's: on a game page the pill sits on the live sky, and bare it read 3:1 by day
+     and 2.4:1 where a cloud crossed it at dusk. The signed-in bar's charcoal at 88% measured 5.2:1 or better
+     in all four phases (12-31). */
+  background: rgba(29, 32, 38, 0.88);
   font-size: 0.84rem;
 }
 .pjcc-bar-quiet .pjcc-btn-ghost:hover { border-color: #d8b98a; color: #eef1f5; }

@@ -84,6 +84,10 @@
 
   &:hover { color: #1e232c; }
 }
+/* a phone: each tag its own 44px row; bare links 27px apart were 20px targets (12-31) */
+@media (pointer: coarse) {
+  .tag-page .tag-index a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 
 .tag-count {
   color: #565d69;

@@ -128,6 +128,8 @@ body_class: theme-studio
 .page-body .ed-btn:hover { border-color: #7a4f24; color: #1e232c; }
 .page-body .ed-btn-gold { background: #F5C518; color: #16181d; border-color: #F5C518; }
 .page-body .ed-btn-gold:hover { background: #ffd740; color: #16181d; }
+/* ⚠ here, not in the stylesheet: this <style> sits in the body and wins the tie */
+@media (pointer: coarse) { .page-body .ed-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; } }
 
 .ed-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: stretch; }
 .ed-tier { position: relative; display: flex; flex-direction: column; background: #ebe2cc; border: 1px solid rgba(30, 35, 44, 0.14); border-radius: var(--r-md); padding: 16px; }

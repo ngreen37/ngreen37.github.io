@@ -16,8 +16,20 @@ Storage → **New bucket**:
 
 - **Name:** `fan-submissions`  (must match exactly)
 - **Public bucket:** **OFF** ← important; keeps everything private until you hang it
-- (optional) Additional config → **File size limit:** `5 MB`;
-  **Allowed MIME types:** `image/png, image/jpeg`
+- Additional config → **File size limit:** `5 MB`; **Allowed MIME types:** `image/png`
+  ← **required.** Supabase enforces these itself. The page's own 5 MB check runs in the visitor's
+  browser, and anyone with the public key can skip the page. (The page always sends a PNG.)
+
+**Made the bucket before 12-31?** It has no limits. Storage → `fan-submissions` → Edit bucket, or run:
+
+```sql
+update storage.buckets
+   set file_size_limit = 5242880, allowed_mime_types = array['image/png']
+ where id = 'fan-submissions';
+
+-- check: 5242880 and {image/png}
+select file_size_limit, allowed_mime_types from storage.buckets where id = 'fan-submissions';
+```
 
 ## Step 2 — run this SQL (dashboard → SQL Editor → New query → Run)
 

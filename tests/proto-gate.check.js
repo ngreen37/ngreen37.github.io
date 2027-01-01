@@ -352,6 +352,7 @@ ok(!!evt && HALLSRC.includes("addEventListener('" + evt + "'"),
   const NAMES = ['Duel Mode', 'ChessWild: Campaign', 'Checker Town', 'Shogi Island', 'The Reading Room'];
   const runHall = (hall, earned, won) => {
     const el = () => ({ innerHTML: '', className: '', kids: [], appendChild(k) { this.kids.push(k); }, remove() {},
+      insertAdjacentHTML(at, h) { this.kids.push({ innerHTML: h }); },
       querySelectorAll() { return []; }, querySelector() { return null; } });
     const grid = el(), host = el();
     host.getAttribute = (k) => (k === 'data-hall' ? hall : '/games/');

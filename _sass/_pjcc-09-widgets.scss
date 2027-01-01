@@ -424,7 +424,7 @@
 .footer-social a:hover, .footer-social a:focus-visible { color: #ffa07a; }
 /* the row is a control strip on a phone, so it obeys the same 44px floor as its neighbors */
 @media (pointer: coarse) {
-  .footer-social a { padding: 11px 4px; }
+  .footer-social a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 4px; }
 }
 /* ⚑ THREE ACROSS ON A PHONE (2026-08-19) — AND THIS RULE HAD NEVER RENDERED BEFORE TODAY.
    Every account was `live: false` until the handles were confirmed reserved, so the include
@@ -712,7 +712,7 @@ textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
    floor on a phone (profile link 186x13, Lichess link 126x30). */
 @media (pointer: coarse) {
   .game-feed-profile-link { display: inline-block; padding: 12px 4px; }
-  .cl-endgame-link { display: inline-block; padding: 11px 10px; }
+  .cl-endgame .cl-endgame-link { min-height: 44px; }   /* ⚠ min-height, not padding: the (0,2,0) rule above sets padding and outranked the old one (12-31) */
 }
 
 

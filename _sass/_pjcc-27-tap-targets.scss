@@ -222,3 +222,36 @@
     transform: translate(-50%, -50%); pointer-events: auto;
   }
 }
+
+/* ⚑ ROUND FIVE (12-31, a 172-page phone crawl). The same split: chrome and chips get the invisible box here;
+   buttons you aim at grow, beside their own rules (07, 09, 29, 03's /tags/ list, educators.md).
+   ⚠ One ghost may not reach into another: where chip rows sat 10px apart, the row gap grows so their 44px
+   boxes tile. tests/mobile.check.js taps a 44px fingertip on each of these and fails on a miss or a neighbor. */
+@media (hover: none) {
+  /* cW.com has stood alone since P&JCC came out (08-25); the calc() above is sized for a neighbor it lost */
+  .site-marks > .site-mark:only-child::after { min-width: 44px; }
+
+  .tag-page .tag-back a,
+  .tag-page .tag-post-title a { display: inline-block; }
+  a.tag,
+  .tag-page .tag-back a,
+  .tag-page .tag-post-title a,
+  .back-btn,
+  .evo-link-btn,
+  .hall-back,
+  .hall-trophy { position: relative; }
+  a.tag::after,
+  .tag-page .tag-back a::after,
+  .tag-page .tag-post-title a::after,
+  .back-btn::after,
+  .evo-link-btn::after,
+  .hall-back::after,
+  .hall-trophy::after {
+    content: ''; position: absolute; top: 50%; left: 50%;
+    width: 100%; height: 100%; min-width: 44px; min-height: 44px;
+    transform: translate(-50%, -50%); pointer-events: auto;
+  }
+  /* a chip is 32px tall: 12px between rows, its own 4px margin included */
+  .tag-post-tags { row-gap: 8px; }
+  .blog-tags .tag { margin-bottom: 12px; }
+}

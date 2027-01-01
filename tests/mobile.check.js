@@ -21,6 +21,9 @@
  *   3. (12-12) A TAP THAT LANDS ON SOMETHING ELSE: the back-to-top pawn sat on the
  *      first-1,000 bar's ✕, so the bar could not be closed. Part 3 taps it.
  *
+ *   4. (12-31) A TAP THAT MISSES: every control a phone crawl found under 44px. Part 5 taps
+ *      a 44px fingertip on each, and a neighbor reaching into it fails as a miss does.
+ *
  * ⚠⚠ BOTH HALVES MEASURE, NEITHER PATTERN-MATCHES. The first draft of part 2 read the
  * stylesheet with a regex and reported five false positives on its first run: it could not
  * see that `.cmdk-input` is already 1rem in a different partial, it counted a comment as
@@ -1393,6 +1396,154 @@ const WIDTHS = [320, 360, 390, 430];
       rest.color + ' on ' + rest.bg + ' = ' + rest.ratio.toFixed(2) + ':1');
     check('…and under the mouse', over.ratio >= 4.5, over.color + ' on ' + over.bg + ' = ' + over.ratio.toFixed(2) + ':1');
   }
+  /* ══ PART 5 — a finger lands on what it aimed at (12-31) ═════════════════════════
+     A 172-page phone crawl found these under 44px. Each is drawn from its real template under the real
+     stylesheet, touch emulated, at three phone widths and on its side, and a fingertip, a 44px disc on each
+     one's center, is tapped at 77 points: every point must land on that control. A box too small misses; a
+     neighbor's box reaching in lands on the neighbor. ⚠ A HIT TEST, not a size read: the fixes are invisible
+     ::after boxes. ⚠ Radius 21, not 22: Chrome answers a hit up to a pixel early (a box at 100–144 answered
+     from 99.05), so at 22 two boxes that tile exactly would fail. */
+  console.log('\n── A FINGER LANDS ON WHAT IT AIMED AT ─────────────────\n');
+  {
+    const FILE = 'file:///' + ROOT.replace(/\\/g, '/');
+    const first = (src, re) => (re.exec(src) || [''])[0];
+    const titleOf = (s) => (/^title:\s*"?(.*?)"?\s*$/m.exec(s) || [, ''])[1];
+    /* the real post with the most tags, plus the two shortest tags anywhere: a chip under 44px wide is what the
+       ghost's min-width is for */
+    const posts = fs.readdirSync(path.join(ROOT, '_posts')).filter((n) => n.endsWith('.md')).map((n) => {
+      const s = read('_posts/' + n), t = /^tags:\s*\[([^\]]*)\]/m.exec(s);
+      return { title: titleOf(s), tags: t ? t[1].split(',').map((x) => x.trim()).filter(Boolean) : [] };
+    }).sort((a, b) => b.tags.length - a.tags.length);
+    const tagPages = fs.readdirSync(path.join(ROOT, '_tag_pages')).filter((n) => n.endsWith('.md')).map((n) => read('_tag_pages/' + n));
+    const shortest = tagPages.map((s) => (/^tag:\s*"?(.*?)"?\s*$/m.exec(s) || [, ''])[1]).filter(Boolean).sort((a, b) => a.length - b.length);
+    const names = [...new Set([...posts[0].tags, ...shortest.slice(0, 2)])];
+    const chips = (active) => names.map((t, i) => '<a href="#" class="tag' + (active && !i ? ' tag-active' : '') + '">' + t + '</a>').join('\n');
+
+    const tagSrc = read('_layouts/tag.html');
+    const tagPage = '<div class="tag-page">' + liquid(first(tagSrc, /<header class="tag-header">[\s\S]*?<\/header>/)) +
+      '<div class="tag-post-list">' + liquid(first(tagSrc, /<article class="tag-post-card">[\s\S]*?<\/article>/)
+        .replace(/\{\{ post\.date[^}]*\}\}/, 'March 18, 2026').replace(/\{\{ post\.title \}\}/, posts[0].title)
+        .replace(/\{% for t in post\.tags %\}[\s\S]*?\{% endfor %\}/, chips(true))) + '</div></div>';
+    const postTags = '<article class="post"><header class="post-header">' + liquid(first(read('_layouts/post.html'),
+      /<div class="blog-tags">[\s\S]*?\{% endfor %\}\s*<\/div>/).replace(/\{% for tag in page\.tags %\}[\s\S]*?\{% endfor %\}/, chips(false))) +
+      '</header></article>';
+    const tagIndex = '<div class="tag-page">' + liquid(first(read('tags.html'), /<ul class="tag-index">[\s\S]*?<\/ul>/)
+      .replace(/\{% for tag_page[\s\S]*?\{% endfor %\}/, tagPages.map(titleOf).sort().slice(0, 8)
+        .map((t) => '<li><a href="#">' + t + ' (1)</a></li>').join('\n'))) + '</div>';
+    const navs = ['_layouts/character.html', '_layouts/location.html']
+      .map((f) => liquid(first(read(f), /<div class="character-top-nav">[\s\S]*?<\/div>/))).join('') +
+      liquid(first(read('_layouts/evolution.html'), /<div class="character-top-nav">[\s\S]*?<\/div>\s*<\/div>/)
+        .replace(/\{% if page\.category == 'location' %\}[\s\S]*?\{% else %\}/, '').replace(/\{\{ page\.category[^}]*\}\}/, 'Character'));
+    const halls = fs.readdirSync(path.join(ROOT, 'games')).filter((n) => n.endsWith('.md')).map((n) => read('games/' + n))
+      .filter((s) => /class="hall-bar"/.test(s))
+      .map((s) => liquid(first(s, /<div id="games-hall"[^>]*>/) + first(s, /<div class="hall-bar">[\s\S]*?<\/div>/)) + '</div>').join('');
+    const card = first(liquid(read('characters.md')), /<div class="char-flip-card">[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/)
+      .replace('class="char-flip-card"', 'class="char-flip-card is-focused"');
+    const edu = read('educators.md');
+    const header = liquid(read('_includes/site-header.html')
+      .replace(/\{\{\s*'(\/assets\/[^']+)'\s*\|\s*relative_url\s*\}\}/g, FILE + '$1'));
+    const live = (read('_config.yml').match(/^socials:\r?\n((?:[ \t]+.*\r?\n)+)/m) || [, ''])[1].split(/^\s*-\s+name:\s*/m).slice(1)
+      .filter((e) => /^\s+live:\s*true\b/m.test(e)).map((e) => e.split(/\r?\n/)[0].trim().replace(/^"|"$/g, ''));
+    const footer = liquid(first(read('_layouts/default.html'), /<footer class="site-footer">[\s\S]*?<\/footer>/)
+      .replace(/\{%-?\s*include socials\.html\s*-?%\}/, '<nav class="footer-social">' + live.map((n) => '<a href="#">' + n + '</a>').join('') + '</nav>'));
+
+    const tapPage = path.join(os.tmpdir(), 'pjcc_taps_' + Date.now() + '.html');
+    fs.writeFileSync(tapPage, '<!doctype html><html><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+      '<style>' + siteCss.replace(/\/assets\/fonts\//g, FILE + '/assets/fonts/') + '</style>' +
+      '<style>*,*::before,*::after{transition:none!important}</style></head><body class="theme-hall">' + header +
+      '<main class="page-content"><div class="wrapper">' +
+      [tagPage, postTags, tagIndex, navs, halls,
+        '<div class="char-flip-page"><div class="char-flip-grid char-rail">' + card + card + '</div></div>',
+        first(read('chess-lessons.md'), /<div class="cl-endgame" id="cl-endgame">[\s\S]*?<\/a>\s*<\/div>/),
+        '<div class="page-body"><div class="ed-free">' + (edu.match(/<div class="ed-free-cta">[\s\S]*?<\/div>/g) || []).join('') + '</div></div>']
+        .map((h) => '<section style="margin:0 0 64px">' + h + '</section>').join('') +
+      '</div></main>' + footer + '<style>' + styleBlocks(edu) + '</style></body></html>');
+
+    const SELS = ['.site-marks > .site-mark', '.footer-social a', '.tag-back a', '.tag-post-tags a.tag', '.tag-post-title a',
+      '.blog-tags a.tag', '.tag-index a', '.character-top-nav a', '.hall-back', '.hall-trophy', '.char-flip-card.is-focused .char-flip-link',
+      '#eg-link', '#ek-print'];
+    const tap = (sels) => page.evaluate((sels) => {
+      const nm = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : '');
+      const out = { n: 0, taps: 0, miss: [], count: {}, thin: 0, rows: 0 };
+      for (const sel of sels) for (const el of document.querySelectorAll(sel)) {
+        out.n++; out.count[sel] = (out.count[sel] || 0) + 1;
+        el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+        const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        if (r.width < 44 && r.height < 44) out.thin++;
+        const pts = [];
+        for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (i * i + j * j <= 16) pts.push([i * 21 / 4, j * 21 / 4]);
+        for (let k = 0; k < 16; k++) pts.push([21 * Math.cos(k * Math.PI / 8), 21 * Math.sin(k * Math.PI / 8)]);
+        let bad = null;
+        for (const [dx, dy] of pts) {
+          const x = cx + dx, y = cy + dy;
+          if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;      // off the glass: no finger lands there
+          out.taps++;
+          const hit = document.elementFromPoint(x, y);
+          if (!hit || (hit !== el && !el.contains(hit))) {
+            const o = hit && hit.closest('a[href], button'), q = o && o.getBoundingClientRect();
+            bad = { at: Math.round(dx) + ',' + Math.round(dy), hit: hit ? nm(o || hit) : 'nothing',
+              apart: q ? Math.hypot(q.left + q.width / 2 - cx, q.top + q.height / 2 - cy) : Infinity };
+            break;
+          }
+        }
+        if (bad) out.miss.push(Object.assign(bad, { sel, text: (el.textContent || '').trim().slice(0, 14) }));
+      }
+      out.rows = new Set([...document.querySelectorAll('.tag-post-tags a.tag')].map((c) => Math.round(c.getBoundingClientRect().top))).size;
+      return out;
+    }, sels);
+    const TOUCH = [{ name: 'pointer', value: 'coarse' }, { name: 'any-pointer', value: 'coarse' },
+      { name: 'hover', value: 'none' }, { name: 'any-hover', value: 'none' }];
+    for (const [w, h] of [[320, 844], [390, 844], [430, 932], [844, 390]]) {
+      await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen', features: TOUCH });
+      await page.goto('file:///' + tapPage.split(path.sep).join('/'), { waitUntil: 'load' });
+      await page.evaluate(() => document.fonts.ready);
+      const touch = await page.evaluate(() => matchMedia('(hover: none)').matches && matchMedia('(pointer: coarse)').matches);
+      const m = await tap(SELS);
+      if (w === 320) check('the tap fixtures hold every control, touch emulated, the chips wrapping and some under 44px',
+        touch && SELS.every((s) => m.count[s]) && m.rows >= 2 && m.thin >= 5,
+        'touch ' + touch + ' · ' + SELS.filter((s) => !m.count[s]).map((s) => 'no ' + s).concat(m.n + ' controls', m.rows + ' chip rows', m.thin + ' drawn under 44').join(' · '));
+      await page.goto('file:///' + barPage.split(path.sep).join('/'), { waitUntil: 'load' });
+      const up = await page.waitForSelector('.f100k.is-in', { timeout: 8000 }).then(() => true, () => false);
+      await new Promise((r) => setTimeout(r, 500));               // its .34s slide
+      const b = up ? await tap(['.f100k-go', '.f100k-x']) : { n: 0, taps: 0, miss: ['the bar never came up'] };
+      /* ⚑ ONE NEAR-MISS, BOUNDED: at 320 the header is at its floor (_pjcc-01-core.scss: "not a tuning knob") and
+         cW.com's center sits 43.9px from ⌕'s, so their boxes meet within 0.1px and the early pixel goes to ⌕.
+         Passed while they stay 43.5px apart; any closer is a miss. */
+      const floor = m.miss.filter((x) => x.sel === '.site-marks > .site-mark' && /cmdk-trigger/.test(x.hit) && x.apart >= 43.5);
+      const miss = m.miss.filter((x) => floor.indexOf(x) < 0).concat(b.miss)
+        .map((x) => (typeof x === 'string' ? x : '"' + x.text + '" at ' + x.at + ' → ' + x.hit));
+      check(w + 'x' + h + ': a finger lands on every control it aims at, anywhere in a 44px disc', miss.length === 0 && b.n === 2,
+        miss.length ? miss.length + ' miss: ' + miss.slice(0, 5).join(' · ') : (m.n + b.n) + ' controls, ' + (m.taps + b.taps) + ' taps' +
+        floor.map((x) => ' · cW.com and ⌕ ' + x.apart.toFixed(1) + 'px apart, at the header floor').join(''));
+    }
+    fs.unlinkSync(tapPage);
+  }
+
+  /* ══ PART 6 — a post's sections are h2s, drawn as the h3s were (12-31) ═══════════
+     _layouts/post.html promotes a post's ### a level (h1 → h3 skipped one). The promoted heading has its own rule;
+     this holds it to the h3's look under the real stylesheet, on the cream sheet a post is read on. */
+  console.log('\n── A POST\'S SECTIONS: h2s DRAWN AS THE h3s WERE ──────────\n');
+  {
+    check('post.html promotes a post\'s ### to h2.post-h, and leaves a post with a real ## alone',
+      /contains '<h2' -%\}\s*\{\{ content \}\}\s*\{%- else -%\}\s*\{\{ content \| replace: '<h3 ', '<h2 class="post-h" ' \| replace: '<h3>', '<h2 class="post-h">' \| replace: '<\/h3>', '<\/h2>' \}\}/
+        .test(read('_layouts/post.html')));
+    const P = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textTransform', 'color', 'marginTop',
+      'marginBottom', 'paddingTop', 'paddingBottom', 'borderBottomWidth', 'borderBottomStyle', 'textAlign'];
+    const hp = path.join(os.tmpdir(), 'pjcc_posth_' + Date.now() + '.html');
+    fs.writeFileSync(hp, '<!doctype html><html><head><meta charset="utf-8"><style>' + siteCss + '</style></head>' +
+      '<body class="theme-bw"><article class="post"><div class="post-content"><p>x</p><h3 id="a">What I worked on:</h3>' +
+      '<p>x</p><h2 class="post-h" id="b">What I worked on:</h2><p>x</p></div></article></body></html>');
+    await page.goto('file:///' + hp.split(path.sep).join('/'), { waitUntil: 'load' });
+    const d = await page.evaluate((P) => {
+      const a = getComputedStyle(document.getElementById('a')), b = getComputedStyle(document.getElementById('b'));
+      return P.filter((p) => a[p] !== b[p]).map((p) => p + ' ' + a[p] + ' → ' + b[p]);
+    }, P);
+    check('…and an h2.post-h computes exactly as the h3 did', d.length === 0, d.length ? d.join(' · ') : P.length + ' properties equal');
+    fs.unlinkSync(hp);
+  }
+
   fs.unlinkSync(barPage);
 
   await browser.close();

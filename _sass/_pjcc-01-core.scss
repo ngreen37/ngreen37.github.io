@@ -764,6 +764,14 @@ h3 {
   margin-top: 2em;
   margin-bottom: 0.5em;
 }
+/* a markdown ### that _layouts/post.html promoted a level: it keeps the h3 look */
+.post-content h2.post-h {
+  font-size: 20px;
+  font-weight: 700;
+  border-bottom: 0;
+  padding-bottom: 0;
+  color: #c4b5fd;
+}
 
 .post-content p {
   margin-bottom: 1.25em;

@@ -5,7 +5,7 @@
  *      and /wc/'s shelves, /wc/'s best predictors (test:wc gives their place back), /dossier/'s Forge card and greeting,
  *      /collection/'s count, a game page's account bar.
  *   4. /pjcc/'s ticker: the reel's box stretches, and the reel waits for its setup (with a failsafe).
- *   5. Every Evolution Log render carries its real width and height.
+ *   5. Every Evolution Log render carries its real width and height, and one wider than 420px its 420w copy (12-31).
  *   6. Each web face has a fallback face sized to it, and every stack names the fallback right after the web font (12-30).
  * The pill is held in mobile.check.js, by rendering it. Run: npm run test:shift */
 'use strict';
@@ -120,7 +120,7 @@ const keep = (m) => m.replace(/[^\n]/g, ' ');
     return null;
   };
   const bad = [];
-  let n = 0;
+  let n = 0, thumbs = 0;
   for (const f of fs.readdirSync(path.join(ROOT, '_evolutions')).filter((x) => x.endsWith('.md'))) {
     const fm = (read('_evolutions/' + f).match(/^---\n([\s\S]*?)\n---/) || [])[1] || '';
     for (const v of fm.split(/\n\s*- image:/).slice(1)) {
@@ -130,12 +130,21 @@ const keep = (m) => m.replace(/[^\n]/g, ' ');
       let real = null;
       try { real = dims(img.replace(/^\//, '')); } catch (e) { real = null; }
       if (!real || real[0] !== w || real[1] !== h) bad.push(f + ' ' + img + ' says ' + (w || '?') + 'x' + (h || '?') + ', the file is ' + (real ? real.join('x') : 'missing'));
+      /* ⛑ a render wider than its 420w copy ships the copy too: a phone draws it 83–281px wide (12-31) */
+      const th = ((v.match(/\n\s+thumb:\s*(\S+)/) || [])[1] || '').replace(/^["']|["']$/g, '');
+      let tr = null;
+      try { tr = th ? dims(th.replace(/^\//, '')) : null; } catch (e) { tr = null; }
+      if (w > 420 && (!tr || tr[0] !== 420 || Math.abs(tr[1] - Math.round(h * 420 / w)) > 1 ||
+          fs.statSync(path.join(ROOT, th.replace(/^\//, ''))).size >= fs.statSync(path.join(ROOT, img.replace(/^\//, ''))).size))
+        bad.push(f + ' ' + img + ' (' + w + ' wide) has ' + (th ? th + ' at ' + (tr ? tr.join('x') : 'missing') + ', not a smaller 420w copy of it' : 'no 420w thumb'));
+      if (tr) thumbs++;
     }
   }
   const layout = read('_layouts/evolution.html');
-  check('every Evolution Log render has its real width and height, and the layout prints them', !bad.length && n > 0 &&
-    /<img src="\{\{ v\.image \| relative_url \}\}"[^>]*width="\{\{ v\.width \}\}" height="\{\{ v\.height \}\}"/.test(layout),
-    bad.length ? bad.join('\n      ') : n + ' renders read');
+  check('every Evolution Log render has its real width and height and a 420w copy when wider, and the layout prints them',
+    !bad.length && n > 0 && thumbs > 0 &&
+    /<img src="\{\{ v\.thumb \| default: v\.image \| relative_url \}\}"\{% if v\.thumb %\} srcset="\{\{ v\.thumb \| relative_url \}\} 420w, \{\{ v\.image \| relative_url \}\} \{\{ v\.width \}\}w"[^>]*width="\{\{ v\.width \}\}" height="\{\{ v\.height \}\}"/.test(layout),
+    bad.length ? bad.join('\n      ') : n + ' renders read, ' + thumbs + ' with a 420w copy');
 }
 
 /* ── 6 ── */

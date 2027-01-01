@@ -43,7 +43,8 @@ layout: default
                 data-label="{{ v.label }}"
                 data-notes="{{ v.notes | default: '' }}">
           <div class="evo-chess-border">
-            <img src="{{ v.image | relative_url }}" alt="{{ v.label }}" loading="lazy" width="{{ v.width }}" height="{{ v.height }}">
+            {%- comment -%} ⛑ drawn 83–281px wide: the 420w copy, and the full render only for a screen that needs it (12-31) {%- endcomment -%}
+            <img src="{{ v.thumb | default: v.image | relative_url }}"{% if v.thumb %} srcset="{{ v.thumb | relative_url }} 420w, {{ v.image | relative_url }} {{ v.width }}w" sizes="(max-width: 700px) calc(50vw - 77px), 282px"{% endif %} alt="{{ v.label }}" loading="lazy" width="{{ v.width }}" height="{{ v.height }}">
           </div>
           <p class="evo-item-label">{{ v.label }}</p>
         </button>

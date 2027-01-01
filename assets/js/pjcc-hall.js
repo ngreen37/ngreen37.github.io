@@ -63,6 +63,9 @@
       bench = list.filter(function (g) { return g.cat === 'dev'; });
       list  = list.filter(function (g) { return g.cat !== 'dev'; });
     }
+    /* ⛑ the cards are h3s right under the page's h1: an h2 names the grid, or a screen reader's outline skips a
+       level (12-31). Made once: render() runs again when the bests arrive. */
+    if (grid !== host && !host.querySelector('.hall-grid-h')) grid.insertAdjacentHTML('beforebegin', '<h2 class="sr-only hall-grid-h">Games</h2>');
     grid.innerHTML = list.map(function (g) {
       var dead = g.playable === false;
       var b = best(g);

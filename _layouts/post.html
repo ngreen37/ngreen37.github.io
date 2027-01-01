@@ -42,7 +42,13 @@ layout: default
 
   <!-- Post content -->
   <div class="post-content">
+    {%- comment -%} ⛑ a post writes its sections as ###, which skips a level under the h1: they go out as h2.post-h,
+         drawn as the h3s were (12-31). A post with a real ## keeps its own levels. {%- endcomment -%}
+    {%- if content contains '<h2' -%}
     {{ content }}
+    {%- else -%}
+    {{ content | replace: '<h3 ', '<h2 class="post-h" ' | replace: '<h3>', '<h2 class="post-h">' | replace: '</h3>', '</h2>' }}
+    {%- endif -%}
   </div>
 <hr>
 
