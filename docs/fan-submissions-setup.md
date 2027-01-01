@@ -16,11 +16,12 @@ Storage → **New bucket**:
 
 - **Name:** `fan-submissions`  (must match exactly)
 - **Public bucket:** **OFF** ← important; keeps everything private until you hang it
-- Additional config → **File size limit:** `5 MB`; **Allowed MIME types:** `image/png`
+- **Restrict file size:** ON, `5` MB; **Restrict MIME types:** ON, then type `image/png` in the box it opens
   ← **required.** Supabase enforces these itself. The page's own 5 MB check runs in the visitor's
   browser, and anyone with the public key can skip the page. (The page always sends a PNG.)
 
-**Made the bucket before 12-31?** It has no limits. Storage → `fan-submissions` → Edit bucket, or run:
+**Made the bucket before 12-31?** Its limits can be looser (10 MB, any file type). Storage → `fan-submissions` →
+Edit bucket and set the two above, or run:
 
 ```sql
 update storage.buckets

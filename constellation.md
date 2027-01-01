@@ -7,7 +7,7 @@ permalink: /constellation/
 <div class="constellation-page">
   <div class="constellation-header">
     <div class="constellation-eyebrow">P&JCC — Cast Map</div>
-    <p class="constellation-sub">Hover any character to see their connections. Click to visit their page.</p>
+    <p class="constellation-sub">Tap or click any character to visit their page.</p>
   </div>
 
   <div class="constellation-wrap">
@@ -69,7 +69,7 @@ permalink: /constellation/
         <circle cx="400" cy="100" r="28" fill="rgba(196,181,253,0.07)" stroke="rgba(196,181,253,0.12)" stroke-width="1" class="const-node-ring"/>
         <circle cx="400" cy="100" r="19" fill="rgba(196,181,253,0.16)" stroke="rgba(196,181,253,0.65)" stroke-width="2" filter="url(#node-glow)"/>
         <text x="400" y="105" text-anchor="middle" font-size="14" fill="rgba(196,181,253,0.85)" pointer-events="none">♟</text>
-        <text class="const-label" x="400" y="132" text-anchor="middle" font-family="'Poppins',sans-serif" font-size="10" font-weight="700" fill="rgba(196,181,253,0.65)" pointer-events="none">Narrator</text>
+        <text class="const-label" x="400" y="132" text-anchor="middle" font-family="'Poppins',sans-serif" font-size="10" font-weight="700" fill="rgba(196,181,253,0.65)" pointer-events="none">Player X</text>
       </g>
 
       <!-- Kedar, Player X's father (upper left) -->
