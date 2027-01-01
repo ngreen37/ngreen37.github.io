@@ -8,7 +8,6 @@ body_class: theme-studio
 
 <div class="dl-head">
   <div class="dl-eyebrow">McPuppy Studios · Patreon Perk · <span class="dl-soon">Open now</span></div>
-  <h1 class="dl-title">The Direct Line</h1>
   <p class="dl-sub">Write <strong>to me</strong>. I write back.</p>
 </div>
 
@@ -43,8 +42,7 @@ body_class: theme-studio
 .dl-soon::before { content:''; width:6px; height:6px; border-radius:50%; background:#08110f;
   box-shadow:0 0 0 0 rgba(8,17,15,0.6); animation:dl-onair 1.6s ease-in-out infinite; }
 @keyframes dl-onair { 0%,100%{ opacity:1; } 50%{ opacity:0.35; } }
-.page-body .dl-title { font-size:2.4rem; font-weight:900; color: #1e232c; margin:0.4rem 0 0.5rem; }
-.dl-sub { color: #333944; font-size:1.02rem; line-height:1.6; }
+.dl-sub { color: #333944; font-size:1.02rem; line-height:1.6; margin-top:0.7rem; }
 .dl-sub strong { color: #1e232c; }
 
 .dl-steps { max-width:680px; margin:0 auto 1.6rem; display:flex; flex-direction:column; gap:10px; }

@@ -23,6 +23,8 @@
  *
  *   4. (12-31) A TAP THAT MISSES: every control a phone crawl found under 44px. Part 5 taps
  *      a 44px fingertip on each, and a neighbor reaching into it fails as a miss does.
+ *      Part 7 taps the six characters on /constellation/, drawn 8–15px across on a phone until
+ *      its map was redrawn tall. Part 8 holds the guest pill's → to its word.
  *
  * ⚠⚠ BOTH HALVES MEASURE, NEITHER PATTERN-MATCHES. The first draft of part 2 read the
  * stylesheet with a regex and reported five false positives on its first run: it could not
@@ -1396,10 +1398,44 @@ const WIDTHS = [320, 360, 390, 430];
       rest.color + ' on ' + rest.bg + ' = ' + rest.ratio.toFixed(2) + ':1');
     check('…and under the mouse', over.ratio >= 4.5, over.color + ' on ' + over.bg + ' = ' + over.ratio.toFixed(2) + ':1');
   }
+  /* a fingertip: a 44px disc on each control's center (or on its `aim` inside it), tapped at 65 points. Parts 5 and 7. */
+  const tap = (sels, aim) => page.evaluate((sels, aim) => {
+    const nm = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : '');
+    const out = { n: 0, taps: 0, miss: [], count: {}, thin: 0, rows: 0 };
+    for (const sel of sels) for (const el of document.querySelectorAll(sel)) {
+      out.n++; out.count[sel] = (out.count[sel] || 0) + 1;
+      el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      const r = el.getBoundingClientRect(), a = aim ? el.querySelector(aim).getBoundingClientRect() : r;
+      const cx = a.left + a.width / 2, cy = a.top + a.height / 2;
+      if (r.width < 44 && r.height < 44) out.thin++;
+      const pts = [];
+      for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (i * i + j * j <= 16) pts.push([i * 21 / 4, j * 21 / 4]);
+      for (let k = 0; k < 16; k++) pts.push([21 * Math.cos(k * Math.PI / 8), 21 * Math.sin(k * Math.PI / 8)]);
+      let bad = null;
+      for (const [dx, dy] of pts) {
+        const x = cx + dx, y = cy + dy;
+        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;      // off the glass: no finger lands there
+        out.taps++;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || (hit !== el && !el.contains(hit))) {
+          const o = hit && hit.closest('a[href], button'), q = o && o.getBoundingClientRect();
+          bad = { at: Math.round(dx) + ',' + Math.round(dy), hit: hit ? nm(o || hit) : 'nothing',
+            apart: q ? Math.hypot(q.left + q.width / 2 - cx, q.top + q.height / 2 - cy) : Infinity };
+          break;
+        }
+      }
+      if (bad) out.miss.push(Object.assign(bad, { sel, text: (el.textContent || '').trim().slice(0, 14) }));
+    }
+    out.rows = new Set([...document.querySelectorAll('.tag-post-tags a.tag')].map((c) => Math.round(c.getBoundingClientRect().top))).size;
+    return out;
+  }, sels, aim || '');
+  const TOUCH = [{ name: 'pointer', value: 'coarse' }, { name: 'any-pointer', value: 'coarse' },
+    { name: 'hover', value: 'none' }, { name: 'any-hover', value: 'none' }];
+
   /* ══ PART 5 — a finger lands on what it aimed at (12-31) ═════════════════════════
      A 172-page phone crawl found these under 44px. Each is drawn from its real template under the real
      stylesheet, touch emulated, at three phone widths and on its side, and a fingertip, a 44px disc on each
-     one's center, is tapped at 77 points: every point must land on that control. A box too small misses; a
+     one's center, is tapped at 65 points: every point must land on that control. A box too small misses; a
      neighbor's box reaching in lands on the neighbor. ⚠ A HIT TEST, not a size read: the fixes are invisible
      ::after boxes. ⚠ Radius 21, not 22: Chrome answers a hit up to a pixel early (a box at 100–144 answered
      from 99.05), so at 22 two boxes that tile exactly would fail. */
@@ -1463,37 +1499,6 @@ const WIDTHS = [320, 360, 390, 430];
     const SELS = ['.site-marks > .site-mark', '.footer-social a', '.tag-back a', '.tag-post-tags a.tag', '.tag-post-title a',
       '.blog-tags a.tag', '.tag-index a', '.character-top-nav a', '.hall-back', '.hall-trophy', '.char-flip-card.is-focused .char-flip-link',
       '#eg-link', '#ek-print'];
-    const tap = (sels) => page.evaluate((sels) => {
-      const nm = (e) => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : '');
-      const out = { n: 0, taps: 0, miss: [], count: {}, thin: 0, rows: 0 };
-      for (const sel of sels) for (const el of document.querySelectorAll(sel)) {
-        out.n++; out.count[sel] = (out.count[sel] || 0) + 1;
-        el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
-        const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        if (r.width < 44 && r.height < 44) out.thin++;
-        const pts = [];
-        for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (i * i + j * j <= 16) pts.push([i * 21 / 4, j * 21 / 4]);
-        for (let k = 0; k < 16; k++) pts.push([21 * Math.cos(k * Math.PI / 8), 21 * Math.sin(k * Math.PI / 8)]);
-        let bad = null;
-        for (const [dx, dy] of pts) {
-          const x = cx + dx, y = cy + dy;
-          if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;      // off the glass: no finger lands there
-          out.taps++;
-          const hit = document.elementFromPoint(x, y);
-          if (!hit || (hit !== el && !el.contains(hit))) {
-            const o = hit && hit.closest('a[href], button'), q = o && o.getBoundingClientRect();
-            bad = { at: Math.round(dx) + ',' + Math.round(dy), hit: hit ? nm(o || hit) : 'nothing',
-              apart: q ? Math.hypot(q.left + q.width / 2 - cx, q.top + q.height / 2 - cy) : Infinity };
-            break;
-          }
-        }
-        if (bad) out.miss.push(Object.assign(bad, { sel, text: (el.textContent || '').trim().slice(0, 14) }));
-      }
-      out.rows = new Set([...document.querySelectorAll('.tag-post-tags a.tag')].map((c) => Math.round(c.getBoundingClientRect().top))).size;
-      return out;
-    }, sels);
-    const TOUCH = [{ name: 'pointer', value: 'coarse' }, { name: 'any-pointer', value: 'coarse' },
-      { name: 'hover', value: 'none' }, { name: 'any-hover', value: 'none' }];
     for (const [w, h] of [[320, 844], [390, 844], [430, 932], [844, 390]]) {
       await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
       await cdp.send('Emulation.setEmulatedMedia', { media: 'screen', features: TOUCH });
@@ -1542,6 +1547,93 @@ const WIDTHS = [320, 360, 390, 430];
     }, P);
     check('…and an h2.post-h computes exactly as the h3 did', d.length === 0, d.length ? d.join(' · ') : P.length + ' properties equal');
     fs.unlinkSync(hp);
+  }
+
+  /* ══ PART 7 — the cast map takes a finger (12-31, #60) ══════════════════════════════
+     /constellation/ drew its 800×480 map 188px wide at 320: circles 8–15px, names 3px, Maxwell and Argus 10px apart.
+     Drawn from constellation.md under the real stylesheet and its own script, in the page layout's frame: up to 760px
+     the map is TALL, a fingertip on each circle lands on that character and on no other, and the box has the
+     drawing's shape BEFORE the script runs, so nothing under the map moves when it lands. 761 is the wide map at
+     its smallest; 760 and 761 hold the stylesheet's switch and the script's to the same pixel. */
+  console.log('\n── THE CAST MAP TAKES A FINGER ─────────────────────────\n');
+  {
+    const FILE = 'file:///' + ROOT.replace(/\\/g, '/');
+    const body = liquid(read('constellation.md').replace(/\{\{\s*'(\/assets\/[^']+)'\s*\|\s*relative_url\s*\}\}/g, FILE + '$1'));
+    const shell = (b) => '<!doctype html><html><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+      '<style>' + siteCss.replace(/\/assets\/fonts\//g, FILE + '/assets/fonts/') + '</style>' +
+      '<style>*,*::before,*::after{transition:none!important}</style></head><body><main class="page-content"><div class="wrapper">' +
+      '<div class="page-card"><h1 class="page-title">Character Constellation</h1><div class="page-body">' + b +
+      '</div></div></div></main></body></html>';
+    const mapPage = path.join(os.tmpdir(), 'pjcc_const_' + Date.now() + '.html'), barePage = mapPage.replace('.html', '_bare.html');
+    fs.writeFileSync(mapPage, shell(body));
+    fs.writeFileSync(barePage, shell(body.replace(/<script src="[^"]*pjcc-constellation\.js"[^>]*><\/script>/, '')));
+    const shape = () => page.evaluate(() => {
+      const svg = document.querySelector('.constellation-svg'), r = svg.getBoundingClientRect(), vb = svg.getAttribute('viewBox').split(' ').map(Number);
+      return { vb: vb.join(' '), ratio: r.height / r.width, name: Math.min(...[...document.querySelectorAll('.const-label')].map((t) => t.getBoundingClientRect().height)) };
+    });
+    check('the cast map\'s script is on the page, and it holds six characters', /pjcc-constellation\.js/.test(body) && (body.match(/class="const-node-group"/g) || []).length === 6);
+    for (const [w, h] of [[320, 700], [390, 844], [430, 932], [760, 900], [761, 900], [844, 390]]) {
+      await page.setViewport({ width: w, height: h, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen', features: TOUCH });
+      await page.goto('file:///' + barePage.split(path.sep).join('/'), { waitUntil: 'load' });
+      const before = await shape();
+      await page.goto('file:///' + mapPage.split(path.sep).join('/'), { waitUntil: 'load' });
+      await page.evaluate(() => document.fonts.ready);
+      const g = await shape(), t = await tap(['.const-node-group'], 'circle');
+      const tall = w <= 760, want = tall ? [240, 340] : [800, 480], ratio = want[1] / want[0];
+      const off = (x) => Math.abs(x / ratio - 1), miss = t.miss.map((x) => '"' + x.text + '" at ' + x.at + ' → ' + x.hit);
+      check(w + 'x' + h + ': the map is ' + (tall ? 'tall' : 'wide') + ', its box that shape before the script runs, and a finger lands on all six' + (tall ? ', their names readable' : ''),
+        g.vb === '0 0 ' + want.join(' ') && off(g.ratio) < 0.005 && off(before.ratio) < 0.005 && t.n === 6 && !miss.length && (!tall || g.name >= 12),
+        'viewBox ' + g.vb + ' · box off its shape by ' + (off(before.ratio) * 100).toFixed(1) + '% before the script, ' + (off(g.ratio) * 100).toFixed(1) + '% after · ' +
+        t.n + ' characters, ' + t.taps + ' taps' + (miss.length ? ' · ' + miss.length + ' miss: ' + miss.slice(0, 4).join(' · ') : '') + ' · names ' + g.name.toFixed(1) + 'px');
+    }
+    fs.unlinkSync(mapPage); fs.unlinkSync(barePage);
+  }
+
+  /* ══ PART 8 — the guest pill's → keeps its word (12-31, #61) ══════════════════════════
+     On a 390 phone "Save your profile across every game & device →" broke with the → alone on line two. Drawn as
+     pjcc-profile-bar.js writes it, under the real stylesheet, in a bar every 2px from 250 to 420 wide (a 320 phone's
+     bar to a 460's): the → shares its line with "device", no line ends on the "&", and the pill stays 44px tall,
+     the box the guest bar holds from first paint (_pjcc-14-profile.scss). Swept twice: as shipped, and without
+     text-wrap: balance (Safari before 17.5), where the &nbsp; alone must hold "device" to the →. */
+  console.log('\n── THE GUEST PILL\'S → KEEPS ITS WORD ──────────────────\n');
+  {
+    const pill = (/'(<button id="pjcc-offer"[^']*<\/button>)'/.exec(read('assets/js/pjcc-profile-bar.js')) || [, ''])[1];
+    const pp = path.join(os.tmpdir(), 'pjcc_pill_' + Date.now() + '.html');
+    fs.writeFileSync(pp, '<!doctype html><html><head><meta charset="utf-8">' +
+      '<style>' + siteCss.replace(/\/assets\/fonts\//g, 'file:///' + ROOT.replace(/\\/g, '/') + '/assets/fonts/') + '</style></head>' +
+      '<body><div id="pjcc-profile-bar" class="pjcc-bar pjcc-bar-quiet">' + pill + '</div></body></html>');
+    await page.setViewport({ width: 500, height: 400, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await page.goto('file:///' + pp.split(path.sep).join('/'), { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    const sweep = (older) => page.evaluate((older) => {
+      const bar = document.getElementById('pjcc-profile-bar'), b = document.getElementById('pjcc-offer'), bad = [];
+      b.style.setProperty('text-wrap', older ? 'wrap' : '');
+      let n = 0, two = 0;
+      for (let w = 250; w <= 420; w += 2, n++) {
+        bar.style.width = w + 'px';
+        const tn = b.firstChild, lines = [];
+        let top = null;
+        for (let i = 0; i < tn.length; i++) {
+          const rg = document.createRange(); rg.setStart(tn, i); rg.setEnd(tn, i + 1);
+          const q = rg.getClientRects()[0]; if (!q) continue;
+          if (top === null || Math.abs(q.top - top) > 4) { lines.push(''); top = q.top; }
+          lines[lines.length - 1] += tn.data[i];
+        }
+        const L = lines.map((l) => l.trim()), hgt = b.getBoundingClientRect().height;
+        if (L.length > 1) two++;
+        if (L.length > 2 || !/device\s→$/.test(L[L.length - 1]) || (!older && L.some((l) => /&$/.test(l))) || hgt > 44.5) bad.push(w + 'px: ' + L.join(' / ') + ' (' + Math.round(hgt) + 'px)');
+      }
+      return { n, two, bad };
+    }, older);
+    const shipped = await sweep(false), older = await sweep(true);
+    check('the guest pill\'s → keeps "device" on its line, no line ends on the "&", and it stays 44px, in a bar 250–420px wide',
+      pill && shipped.two > 10 && !shipped.bad.length,
+      shipped.bad.length ? shipped.bad.length + ' widths: ' + shipped.bad.slice(0, 3).join(' · ') : shipped.n + ' widths, ' + shipped.two + ' of them on two lines');
+    check('…and without text-wrap: balance, the &nbsp; still holds "device" to the →', older.two > 10 && !older.bad.length,
+      older.bad.length ? older.bad.length + ' widths: ' + older.bad.slice(0, 3).join(' · ') : older.n + ' widths, ' + older.two + ' of them on two lines');
+    fs.unlinkSync(pp);
   }
 
   fs.unlinkSync(barPage);

@@ -45,6 +45,7 @@
      in all four phases (12-31). */
   background: rgba(29, 32, 38, 0.88);
   font-size: 0.84rem;
+  text-wrap: balance;   /* with the &nbsp; before its → (pjcc-profile-bar.js): two even lines on a phone, never a lone → (12-31) */
 }
 .pjcc-bar-quiet .pjcc-btn-ghost:hover { border-color: #d8b98a; color: #eef1f5; }
 /* a guest's bar on a game page, from the first paint until it is drawn: the quiet bar is 44px at every width (12-29) */

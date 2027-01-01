@@ -7,7 +7,6 @@ body_class: theme-studio
 ---
 
 <div class="goods-head">
-  <h1 class="goods-title">Merch</h1>
   <p class="goods-sub"><span class="goods-soon">Next up</span> — the designs come first.</p>
 </div>
 
@@ -60,8 +59,6 @@ body_class: theme-studio
 
 <style>
 .goods-head { text-align:center; max-width:720px; margin:0 auto 2rem; }
-/* ⚠ `.page-body` in front: `body.theme-studio h1` and `a` (0,1,2) outrank a lone class */
-.page-body .goods-title { font-size:2.4rem; font-weight:900; color: #1e232c; margin:0.3rem 0 0.5rem; }
 .goods-sub { color: #333944; font-size:1rem; line-height:1.6; }
 .goods-soon { display:inline-block; font-weight:800; color: #16181d; background:#F5C518; border-radius:999px; padding:1px 12px; letter-spacing:0.02em; }
 
@@ -153,6 +150,7 @@ body_class: theme-studio
 
 /* ---- CTA ---- */
 .goods-cta { text-align:center; margin:0 0 1rem; }
+/* ⚠ `.page-body` in front: `body.theme-studio a` (0,1,2) outranks a lone class */
 .page-body .goods-btn { display:inline-block; text-decoration:none; font-weight:800; font-size:0.92rem; border-radius:999px;
   padding:11px 22px; background:#F5C518; color: #16181d; border:2px solid #F5C518; transition:transform .12s, filter .12s; }
 .goods-btn:hover { transform:translateY(-2px); filter:brightness(1.07); }

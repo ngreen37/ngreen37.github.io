@@ -9,7 +9,6 @@ brand: mcpuppy
 
 <div class="sc-head">
   <p class="sc-eyebrow">◈ Utility — social preview image</p>
-  <h1>Share Card Maker</h1>
   <p class="sc-sub">Draws the 1200×630 image that shows when someone shares a link to the site (the Open-Graph card). Click <b>Download</b> for an exact-size JPG, drop it in <code>/assets/images/</code>, and point <code>_config.yml</code> <code>image:</code> at it.</p>
   <p class="sc-note">Open this <b>on the live site</b> (chesswild.com) so the board and pieces load and the export isn't blocked.</p>
 </div>
@@ -25,7 +24,6 @@ brand: mcpuppy
 <style>
   .sc-head { max-width: 760px; }
   .sc-eyebrow { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: #9a8fc0; }
-  .sc-head h1 { color: #fff; font-size: 2rem; margin: 0.2rem 0 0.5rem; }
   .sc-sub { color: #cdbcf2; line-height: 1.6; }
   .sc-sub code, .sc-note code { background: rgba(0,0,0,0.3); padding: 1px 6px; border-radius: 4px; color: #9fe8ff; }
   .sc-note { color: #ffc9a0; font-size: 0.88rem; }

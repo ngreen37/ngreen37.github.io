@@ -3,6 +3,8 @@
  * result can't tell them apart, and a screen reader announces the same name for each. This lists every page Jekyll
  * publishes from the source and names each by the rule _includes/head.html uses, with the layout suffixes READ OUT OF
  * head.html, so deleting one there turns this red.
+ * And one h1 a page: `layout: page` prints the title as the h1 unless a page says own_title, so a page under it that
+ * wrote its own showed its name twice (Merch, The Direct Line, the Constellation and two tool pages, 12-31).
  * Run: npm run test:titles */
 'use strict';
 const fs = require('fs');
@@ -69,5 +71,16 @@ const dup = Object.entries(by).filter(([, v]) => v.length > 1);
 check('no two published pages share a tab title', dup.length === 0,
   dup.length ? dup.map(([t, v]) => '"' + t + '" × ' + v.length + ' (' + v.join(', ') + ')').join(' · ') : Object.keys(by).length + ' titles, all different');
 
+const pageLayout = read('_layouts/page.html');
+const h1s = (p) => {
+  const b = p.body.replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '').replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '').replace(/^```[\s\S]*?^```/gm, '');
+  return (b.match(/<h1[\s>]/g) || []).length + (p.rel.endsWith('.md') ? (b.match(/^# /gm) || []).length : 0);
+};
+const asPage = pages.filter((p) => field(p.f, 'layout') === 'page');
+const twice = asPage.map((p) => [p.rel, h1s(p) + (field(p.f, 'title_outside') === 'true' || field(p.f, 'own_title') !== 'true' ? 1 : 0)]).filter(([, n]) => n !== 1);
+check('every `layout: page` page has one h1: the layout\'s, or its own under own_title',
+  /\{%- unless page\.own_title or page\.title_outside -%\}<h1 class="page-title">/.test(pageLayout) && asPage.length >= 20 && !twice.length,
+  twice.length ? twice.map(([r, n]) => r + ' × ' + n).join(' · ') : asPage.length + ' pages');
 console.log('\n  ' + pass + ' passed, ' + fail + ' failed\n');
 process.exit(fail ? 1 : 0);

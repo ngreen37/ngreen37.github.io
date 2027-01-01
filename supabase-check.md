@@ -9,7 +9,6 @@ brand: mcpuppy
 
 <div class="hc-head">
   <p class="hc-eyebrow">◈ Operative systems — diagnostic</p>
-  <h1>Supabase Healthcheck</h1>
   <p class="hc-sub">Tests the live database the way the games do — schema, foreign keys, and the credit/referral functions. Read-only, uses the public key, never writes. If everything's green, accounts &amp; leaderboards will work.</p>
   <button class="hc-run" id="hc-run" type="button">Run the checks ▸</button>
 </div>
@@ -29,7 +28,6 @@ brand: mcpuppy
 <style>
   .hc-head { max-width: 720px; }
   .hc-eyebrow { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: #9a8fc0; }
-  .hc-head h1 { color: #fff; font-size: 2rem; margin: 0.2rem 0 0.5rem; }
   .hc-sub { color: #cdbcf2; line-height: 1.6; }
   .hc-run { background: #F5C518; color: #1a0f3d; font-weight: 800; font-size: 1rem; border: none;
     border-radius: 999px; padding: 11px 26px; cursor: pointer; font-family: inherit; margin-top: 6px; }

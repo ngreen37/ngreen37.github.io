@@ -108,7 +108,7 @@
       if (!offerOpen) {
         bar.className = 'pjcc-bar pjcc-bar-quiet';
         bar.innerHTML =
-          '<button id="pjcc-offer" class="pjcc-btn-ghost">Save your profile across every game &amp; device &rarr;</button>';
+          '<button id="pjcc-offer" class="pjcc-btn-ghost">Save your profile across every game &amp; device&nbsp;&rarr;</button>';
         bind('pjcc-offer', function () { offerOpen = true; render(); });
         return;
       }

@@ -22,7 +22,6 @@
 .constellation-page { padding: 32px 16px 60px; max-width: 860px; margin: 0 auto; }
 .constellation-header { text-align: center; margin-bottom: 28px; }
 .constellation-eyebrow { font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: rgba(245,197,24,0.38); margin-bottom: 8px; }
-.constellation-title { font-family: 'Poppins', 'Poppins Fallback', sans-serif; font-size: clamp(20px,3.5vw,34px); font-weight: 800; color: #ffffff; margin-bottom: 6px; }
 .constellation-sub { font-size: 13px; color: rgba(196,181,253,0.48); font-style: italic; }
 
 .constellation-wrap {
@@ -70,6 +69,15 @@
 .constellation-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; margin-top: 18px; }
 .constellation-legend-item { display: flex; align-items: center; gap: 7px; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.3); font-family: 'Share Tech Mono', 'Share Tech Mono Fallback', monospace; }
 .legend-line { width: 22px; height: 2px; border-radius: 1px; }
+
+/* ⚑ A PHONE GETS THE TALL MAP (12-31, #60). The box takes the tall frame's shape here, at first paint, and
+   pjcc-constellation.js redraws the map into it, so nothing under the map moves when the script lands.
+   ⚠ 240 / 340 and 760px are the script's TALL frame and its matchMedia: change all three together (test:mobile). */
+@media (max-width: 760px) {
+  .constellation-page { padding-left: 0; padding-right: 0; }
+  .constellation-wrap { max-width: 300px; margin: 0 auto; }
+  .constellation-svg { aspect-ratio: 240 / 340; }
+}
 
 /* =============================================================
    Map Coming Soon placeholder
