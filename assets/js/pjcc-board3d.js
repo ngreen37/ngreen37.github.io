@@ -41,10 +41,12 @@
   var SLIDE = 0.16;                // seconds a move takes to cross the board
   var CARD_AFTER = 0.5;            // a mate's cut holds the game's card this long, and no longer
   // zoom: the flat board's; push: the 3D camera's; reach: the share of the whole move it makes, its turn onto the square
-  // included. ⚠ CUT FIVE TIMES, HIS EACH TIME: how far each comes in on 11-11, 11-20, 11-23 and 11-24; then a capture's
-  // on 12-17 ("cut it down by 50% at least"): its turn onto the square, never cut, slid the board up to 256 px.
+  // included. ⚠ CUT SIX TIMES, HIS EACH TIME: how far each comes in on 11-11, 11-20, 11-23 and 11-24; then a capture's
+  // whole move on 12-17 ("cut it down by 50% at least") and 01-01 ("The captures on Park tables and related games still
+  // cause way too much of a shake of the camera. Cut it down by 90 % please"). ⚠ The motion is its turn onto the square,
+  // not its zoom.
   var CUTS = {
-    capture: { secs: 0.40, zoom: 1.025125, push: 1.05234375, turn: 0.0, circle: 0.0, reach: 0.3 },
+    capture: { secs: 0.40, zoom: 1.025125, push: 1.05234375, turn: 0.0, circle: 0.0, reach: 0.03 },
     check: { secs: 0.45, zoom: 1.03685, push: 1.0879375, turn: 0.0, circle: 0.0, reach: 1.0 },
     mate: { secs: 1.60, zoom: 1.067, push: 1.125625, turn: 0.06, circle: 0.35, reach: 1.0 },
   };
