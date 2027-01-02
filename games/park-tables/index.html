@@ -1185,6 +1185,8 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
     },
     // ⚠ A CUT STOPS THE BOT TABLE'S CLOCK (clockSync asks), as the game's table's does: a cut costs nobody time
     onCut: function () { if (botCur) clockSync(); },
+    // the flat board's pieces, left unpainted under the 3D one (paintPieces), are painted when it shows
+    onFlat: function (isFlat) { if (isFlat) paintPieces(app); },
   }) : null;
   var b3btn = b3 ? b3.button('pjcc-btn-ghost pt-view') : null;
 
@@ -1262,11 +1264,17 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
      fallback glyph 0.75 with its baseline at 0.547), so the next resize is one number. */
   var PC_PX = 160;
   function pcNode(p){ return '<canvas class="pt-pc" width="' + PC_PX + '" height="' + PC_PX + '" data-p="' + p + '"></canvas>'; }
+  /* ⚠ UNDER THE 3D BOARD THE FLAT ONE'S PIECES ARE LEFT UNPAINTED (his 01-01, "look at the lag. it should be a perfectly
+     smooth experience"): 32 canvases on every press, 6 ms of it, that nobody can see. The lens's onFlat paints them the
+     moment the flat board shows. */
   function paintPieces(root){
-    var cs = (root || document).querySelectorAll('canvas.pt-pc[data-p]'), PAL = ptPAL();
+    var hid = b3 && b3.on() ? app.querySelector('.pt-board') : null;
+    var cs = (root || document).querySelectorAll('canvas.pt-pc[data-p]'), PAL = null;
     var mid = PC_PX * 0.5;
     for (var i = 0; i < cs.length; i++){
       var cv = cs[i], p = cv.getAttribute('data-p'); if (!p) continue;
+      if (hid && hid.contains(cv)) continue;
+      PAL = PAL || ptPAL();
       var ctx = cv.getContext('2d'); ctx.clearRect(0, 0, PC_PX, PC_PX);
       var white = p === p.toUpperCase();
       if (window.PJCCPieces){ PJCCPieces.draw(ctx, mid, mid, PC_PX * 0.8125, p.toUpperCase(), white ? 'w' : 'b', PAL); }
@@ -2421,10 +2429,15 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
      a call site still asking M.replayGame() directly would rebuild the wrong board and draw
      it as though it were right — no error, no throw, just the wrong pieces. There are
      exactly TWO bare M.replayGame() calls left in this file and both are correspondence
-     tables, which always start from the start; test:parktables counts them. */
+     tables, which always start from the start; test:town counts them.
+     ⚠ EACH MOVE IS WALKED ONCE (his 01-01, "look at the lag. it should be a perfectly smooth experience"): a move asked
+     for the game six times, each walked from the first move, 26 ms of it at move 50. The last replay is kept (read,
+     never written) and the next walks only the moves after it. */
+  var botG = null;
   function botGame(st, moves){
-    return M.replayGame(moves === undefined ? ((st && st.moves) || '') : moves,
-                        st && st.fen0);
+    var mv = moves === undefined ? ((st && st.moves) || '') : moves, f0 = (st && st.fen0) || '';
+    if (!botG || botG.mv !== mv || botG.f0 !== f0) botG = { mv: mv, f0: f0, g: M.replayGame(mv, st && st.fen0, botG && botG.g) };
+    return botG.g;
   }
   function isStudy(st){ return !!(st && st.fen0); }
   /* ⚠⚠ A DRAW CAN BE THE WIN. Philidor's whole lesson is that you are a pawn down and still

@@ -65,23 +65,34 @@
      Tables set you an endgame study once you have played somebody enough times, and a
      study is an ordinary game in every respect except where the pieces start.
      ⚠ OMITTED MEANS THE STANDARD START, so every caller written before studies existed is
-     unchanged and none of them had to be revisited. */
-  function replayGame(movesStr, startFen) {
-    var S = C.parseFEN(startFen || C.START_FEN), sans = [], reps = {};
-    reps[C.posKey(S)] = 1;
+     unchanged and none of them had to be revisited.
+
+     ⚠ `prev`, AN EARLIER REPLAY OF THE SAME GAME (his 01-01, "look at the lag. it should be a perfectly smooth
+     experience"): the moves it walked are not walked again, 4 ms of them at move 50. One from another start, or whose
+     line the new one left, is ignored. */
+  function replayGame(movesStr, startFen, prev) {
     var list = (movesStr || '').trim() ? movesStr.trim().split(/\s+/) : [];
-    for (var i = 0; i < list.length; i++) {
+    var S, sans, reps = {}, i = 0, k;
+    if (prev && prev.valid && prev.line && prev.from === (startFen || '') && prev.line.length <= list.length &&
+        prev.line.every(function (u, j) { return u === list[j]; })) {
+      S = prev.S; sans = prev.sans.slice(); i = prev.line.length;
+      for (k in prev.reps) reps[k] = prev.reps[k];
+    } else {
+      S = C.parseFEN(startFen || C.START_FEN); sans = [];
+      reps[C.posKey(S)] = 1;
+    }
+    for (; i < list.length; i++) {
       var u = list[i];
       if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u)) return { S: S, sans: sans, valid: false };
       var m = C.findMove(S, C.sqFromName(u.slice(0, 2)), C.sqFromName(u.slice(2, 4)), u[4] || null);
       if (!m) return { S: S, sans: sans, valid: false };
       sans.push(C.toSAN(S, m));
       S = C.makeMove(S, m);
-      var k = C.posKey(S); reps[k] = (reps[k] || 0) + 1;
+      k = C.posKey(S); reps[k] = (reps[k] || 0) + 1;
     }
     // result: 'checkmate' | 'stalemate' | 'material' | 'fifty' | 'threefold' | null.
     // On checkmate the LOSER is S.turn (the side to move is the side with no moves).
-    return { S: S, sans: sans, valid: true, result: C.gameResult(S, reps[C.posKey(S)]) };
+    return { S: S, sans: sans, valid: true, result: C.gameResult(S, reps[C.posKey(S)]), reps: reps, line: list, from: startFen || '' };
   }
 
   function rpc(name, args) {

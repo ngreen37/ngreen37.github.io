@@ -1448,15 +1448,18 @@ const BOT = 'maxwell';
       const r = localStorage.getItem('__roll');
       (window.__asked = window.__asked || []).push(elo);
       return f.call(this, elo, r === null ? o : Object.assign({}, o, { roll: +r, roll2: +r }));
-    }; });
+    };
     /* ⚠ HIS BLIND SPOT IS PINNED OFF WHERE `__sighted` IS SET: about one think in five it read the dead ending as +54,
        outside the ±40 a draw needs, so the draw check failed at random (12-14). Counted, so a trap that stops reaching
-       the page fails the check instead of quietly bringing the coin back. */
-    trap('PJCCChessAI', (A) => { const f = A.bestMove; A.bestMove = function (S, p) {
-      if (localStorage.getItem('__sighted') === null) return f.call(this, S, p);
+       the page fails the check instead of quietly bringing the coin back. ⚠ ON THE PERSONA THE ENGINE IS HANDED (01-01):
+       the search thinks in a worker, where a trap on the page's PJCCChessAI never reaches */
+    const mv = E.move; E.move = function (S, o) {
+      if (localStorage.getItem('__sighted') === null || !o || !o.persona) return mv.call(this, S, o);
       window.__sighted = (window.__sighted || 0) + 1;
-      return f.call(this, S, Object.assign({}, p, { blind: 0 }));
+      return mv.call(this, S, Object.assign({}, o, { persona: Object.assign({}, o.persona, { blind: 0 }) }));
     }; });
+    const W = window.Worker; window.__workers = [];
+    if (W) { window.Worker = function (u, o) { window.__workers.push(String(u)); return new W(u, o); }; window.Worker.prototype = W.prototype; }
   });
   const LOST = 'e2e4 e7e5 g1f3 d8h4 f3h4';   // the bot is Black, to move, a queen down
   // 61 legal plies into N+2P against B+2P, level: +7 for Black by the engine's own read (12-10)
@@ -1533,6 +1536,19 @@ const BOT = 'maxwell';
   const moved = await board();
   ok('…and a move declines it, as over a real board',
      /^e2e4 e7e5 g1f3/.test(moved.save.moves) && !moved.save.offer && !moved.save.done, JSON.stringify({ moves: moved.save.moves, offer: moved.save.offer }));
+  // ⭐ THE NEGAMAX ANSWERS OFF THE MAIN THREAD (his 01-01, "look at the lag"), ITS SCORE WITH IT: the dial, the clock and
+  //    the verdicts above read `evalCp`, which the referee's move alone had lost
+  const apart = await pv.evaluate(async () => {
+    const E = window.PJCCGauntletEngine, A = window.PJCCChessAI, f = A.bestMove;
+    let here = 0;
+    A.bestMove = function () { here++; return f.apply(this, arguments); };
+    try {
+      const mv = await E.move(PJCCMatch.replayGame('e2e4 e7e5 g1f3').S, { persona: E.personaForElo(800), negamax: true, movetime: 300 });
+      return { evalCp: mv && mv.evalCp, to: mv && mv.to, here: here, workers: window.__workers.filter((u) => /pjcc-chess-ai-worker/.test(u)).length };
+    } finally { A.bestMove = f; }
+  });
+  ok('⭐ the negamax answers off the main thread, one worker for the table, and its score comes with its move',
+     typeof apart.evalCp === 'number' && apart.here === 0 && apart.workers === 1, JSON.stringify(apart));
   /* ── 17. WHAT EACH SIDE TOOK (his 12-17: "it should be noted how much material someone is up, and what pieces are
      captured") ── by each name, smallest first, before the chip. ⚠ READ OFF HIS SPRITE AS PAINTED: a row of letters would
      pass a count. */

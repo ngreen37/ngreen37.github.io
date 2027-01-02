@@ -114,6 +114,19 @@ const ok = (cond, msg) => results.push({ pass: !!cond, msg });
     const c3 = await clk(); await sleep(1300); const c4 = await clk();
     ok(c1 && c1 === c2 && c3 !== c4 && dur < 2600, 'Park Tables: a cut stops the table\'s clock, and it runs again after  [' + c1 + ' ' + c2 +
       ' | ' + c3 + ' ' + c4 + ', the mate\'s cut lasted ' + dur + ' ms]');
+    // ⚠ ITS OWN PIECES ARE LEFT UNPAINTED UNDER THE 3D BOARD (01-01, the lag: 32 canvases a press) and painted as it shows,
+    // here by a flip in another tab, which nothing in this one pressed
+    const inks = () => page.evaluate(() => [...document.querySelectorAll('.pt-board canvas.pt-pc[data-p]')].map((c) =>
+      c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0)));
+    const ink3 = await inks();
+    await page.evaluate(() => localStorage.setItem('pjcc.board.flat', '1'));
+    for (let t = 0; t < 40 && await page.evaluate(() => document.querySelector('.pt-board').classList.contains('pjcc-b3-on')); t++) await sleep(50);
+    const inkF = await inks();
+    await page.evaluate(() => localStorage.removeItem('pjcc.board.flat'));
+    for (let t = 0; t < 40 && !(await page.evaluate(() => document.querySelector('.pt-board').classList.contains('pjcc-b3-on'))); t++) await sleep(50);
+    ok(ink3.length === 32 && !ink3.some(Boolean) && inkF.length === 32 && inkF.every(Boolean),
+      'Park Tables: its own board\'s pieces go unpainted under the 3D one, and are painted as it shows (a flip in another tab)  [' +
+      ink3.filter(Boolean).length + '/' + ink3.length + ' under it, ' + inkF.filter(Boolean).length + '/' + inkF.length + ' shown]');
 
     /* ── MARCHLAND: a battle, reached the way a player reaches one (tests/marchland.check.js's road) ── */
     await page.setViewport({ width: 520, height: 900 });
@@ -142,6 +155,10 @@ const ok = (cond, msg) => results.push({ pass: !!cond, msg });
     await until(() => isOn('screen-roll'), 9000);
     await page.click('#screen-roll');
     await until(() => page.evaluate(() => !document.getElementById('tobattle').disabled), 9000);
+    // ⚠ THE REVEAL WAITS FOR THE TAP: under a full run's load its 1.5 s ran out before the lens was up (01-01), so the
+    // tap meant to skip it selected White's pawn on 28, and the check's own tap on 28 then put it down again
+    await page.evaluate(() => { const st = window.__st = window.setTimeout;
+      window.setTimeout = function (f) { return f && f.name === 'goLive' ? 0 : st.apply(this, arguments); }; });
     await page.click('#tobattle');
     const inBattle = await until(() => isOn('screen-battle'), 9000);
     await sleep(300);
@@ -151,7 +168,11 @@ const ok = (cond, msg) => results.push({ pass: !!cond, msg });
       'MARCHLAND: the 3D board comes up over the battle board, every square pressed where it is drawn  ' +
       JSON.stringify(mc && { opened: opened, over: mc.over, hidden: mc.hidden, bad: mc.bad.join(' ') || 'all 64', under: mc.under }));
     // a tap on it skips the reveal; then White's first legal move, played by two taps where it is drawn
+    const ready = () => page.evaluate(() => document.getElementById('ready').textContent.trim());
+    const held = (await ready()) === 'READY…';
     await click(28); await sleep(250);
+    const skipped = held && (await ready()) === '';
+    await page.evaluate(() => { window.setTimeout = window.__st; });
     await until(() => page.evaluate(() => PJCCBoard3D.handles[0].o.read().turn === 'w'), 9000);
     const mvW = await page.evaluate(() => {
       const st = PJCCBoard3D.handles[0].o.read();
@@ -161,7 +182,8 @@ const ok = (cond, msg) => results.push({ pass: !!cond, msg });
     });
     if (mvW) { await click(mvW[0]); await sleep(150); await click(mvW[1]); await sleep(400); }
     const mcMoved = mvW && await page.evaluate((m) => { const b = PJCCBoard3D.handles[0].o.read().b; return !b[m[0]] && b[m[1]] === m[2]; }, mvW);
-    ok(mcMoved, 'MARCHLAND: a tap on the 3D board skips the reveal, and two more play White\'s move by onSquare  ' + JSON.stringify(mvW));
+    ok(skipped && mcMoved, 'MARCHLAND: a tap on the 3D board skips the reveal, and two more play White\'s move by onSquare  ' +
+      JSON.stringify(mvW) + (skipped ? '' : ', the tap did not end the reveal'));
     // ⚠ READ WHILE NOBODY MOVES: a move in the cut is still played, and its delay credit changes a clock honestly.
     // So Black's answer comes first: under a full run's load it landed inside all three tries' reads (11-11).
     await until(() => page.evaluate(() => PJCCBoard3D.handles[0].o.read().turn === 'w'), 9000);

@@ -2747,15 +2747,15 @@ const server = http.createServer((req, res) => {
         '⚠⚠ a resume must be the SAME errand, or a study quietly becomes a game that can take a square');
       {
         /* ⚠⚠ EVERY BOT-SIDE REBUILD GOES THROUGH botGame(). */
-        const code = PT.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+        const BG = fn(PT, 'botGame');
+        const code = PT.replace(BG, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
         const stray = code.split('\n').filter((ln) =>
-          /M\.replayGame\(/.test(ln) && !/M\.replayGame\(m\.moves/.test(ln)
-          && !/moves === undefined/.test(ln));
-        ok(stray.length === 0,
-          '⭐⭐ every bot-side rebuild goes through botGame(); the only bare calls left are the correspondence tables',
-          stray.length ? stray[0].trim().slice(0, 60) : 'clean');
+          /M\.replayGame\(/.test(ln) && !/M\.replayGame\(m\.moves/.test(ln));
+        ok(/M\.replayGame\([^)]*st && st\.fen0/.test(BG) && stray.length === 0,
+          '⭐⭐ every bot-side rebuild goes through botGame(), from the study\'s start; the only bare calls left are the correspondence tables',
+          stray.length ? stray[0].trim().slice(0, 60) : BG ? 'clean' : 'no botGame()');
         const MATCH = fs.readFileSync(path.join(ROOT, 'assets/js/pjcc-match.js'), 'utf8');
-        ok(/function replayGame\(movesStr, startFen\)/.test(MATCH)
+        ok(/function replayGame\(movesStr, startFen(, prev)?\)/.test(MATCH)
           && /C\.parseFEN\(startFen \|\| C\.START_FEN\)/.test(MATCH),
           '…and the referee will start somewhere else, defaulting to the start');
       }
@@ -8042,11 +8042,11 @@ const server = http.createServer((req, res) => {
                && /not event\.is_pressed\(\):\s*\n\t\treturn\n\t_end_cut\(\)/.test(ctF('_take'))
                && /_clip\.clip_contents = true/.test(ctT) && /_stage\.draw\.connect\(_paint_stage\)/.test(ctT)
                && /tablecut:check:e1;[^"]*tablepress:e1;cutis:none;tableis:sel:60;/.test(bcCase('tablecut'))
-               && /tablemove:a1a8;wait:6;cutis:check;tleft:b:mark;wait:10;tleft:b:same;/.test(bcCase('tablecut'))
+               && /tablemove:a1a8;wait:6;cutis:check;tleft:b:mark;fxpeak:10:0\.6;tleft:b:same;/.test(bcCase('tablecut'))
                && /gs:motion_on=false;[^"]*tablemove:a1a8;wait:6;cutis:none;/.test(bcCase('tablecut'))
                && /cutis:mate;tablenobtn:close;[^"]*wait:30;cutis:mate;tableshows:close;/.test(bcCase('tablefx'))
                && new RegExp('^[^#\\n]*\\btablecut\\b', 'm').test(suiteT),
-              '⭐⭐ TV-STYLE CUTS AT THE CHESS TABLE  (his 11-04: "tv-style camera cuts next"): the board is drawn on a stage the camera moves inside its frame: a capture\'s close-up, a check\'s push in on the king, a mate\'s slow circle round him; a cut pauses the clock, any press ends it and is read through the camera onto the square drawn under it, the game\'s card waits half a second at most, and Motion: Reduced has none (probed: a forced cut pressed through, a check\'s cut with Black\'s clock still, a mate\'s card up while it circles)');
+              '⭐⭐ TV-STYLE CUTS AT THE CHESS TABLE  (his 11-04: "tv-style camera cuts next"): the board is drawn on a stage the camera moves inside its frame: a capture\'s close-up, a check\'s push in on the king, a mate\'s slow circle round him; a cut pauses the clock, any press ends it and is read through the camera onto the square drawn under it, the game\'s card waits half a second at most, and Motion: Reduced has none (probed: a forced cut pressed through, a check\'s cut with Black\'s clock still and its shake a tenth of what it was, a mate\'s card up while it circles)');
             /* ⭐ THE TILTED 3D BOARD (his 11-04: "then tilted 3d chess board") */
             const b3T = rd('board3d.gd');
             const b3F = (n) => fnGd(b3T, n);
@@ -8772,14 +8772,21 @@ const server = http.createServer((req, res) => {
               'the site\'s numbers and words': bookFresh,
               'held to the page, case for case': /campaign_corpus\.js/.test(cgT('tests/campaign.sh')) && /require\(path\.join\(SITE, 'tests\/campaign-vm\.js'\)\)\.load\(\{ random: pageRandom \}\)/.test(cgT('tests/campaign_corpus.js'))
                 && /CA DONE fails=%d of %d/.test(cgT('tests/campaign_rules_test.gd')) && /^[^#\n]*\bcampaign\b/m.test(suiteT) && /"\$S\/campaign\.sh"/.test(suiteT),
+              // ⭐ the web build's search, a slice of each frame (his 01-01, "look at the lag"): the rules test holds it to the
+              // whole search, row for row, and its frames under a slice each
+              'the web build searches a slice of each frame': /static func best_move_sliced\(host: Node, /.test(caiT) && /const SLICE_MS := 6\b/.test(caiT)
+                && /if bool\(run\.timed\) else -1/.test(fnGd(caiT, '_deadline'))
+                && /await _sliced\(rows\)/.test(fnGd(cgT('tests/campaign_rules_test.gd'), '_main'))
+                && /int\(gaps\.most\) < 20000/.test(fnGd(cgT('tests/campaign_rules_test.gd'), '_sliced')),
               /* ⭐ open with no Assembly (his 11-11), and AT THE TABLE EVERYWHERE (his 11-11: "make it so I can play campaign in
                  checker town? website and PC version"): the website's town and the desktop program run the web build,
-                 which has no threads, so its engine thinks on the frame there */
+                 which has no threads, so its engine thinks a slice of each frame there (01-01, "look at the lag") */
               'the ring on his floor sits you at it, on the website and the PC alike': /"marchland": \{ "name": "ChessWild: Campaign", "url": "\/games\/campaign\/", "table": "campaign", "web": true \}/.test(poC)
                 && /return not OS\.has_feature\("web"\) or bool\(GAMES\[game\]\.get\("web", false\)\)/.test(fnGd(poC, '_at_table'))
                 && !/static func desktop\(\)/.test(rd('state_worlds.gd'))
                 && /var on_frame := OS\.has_feature\("web"\)/.test(cbT)
-                && /if on_frame:\s*\n\t\t_answered\(CampaignAI\.best_move\(at, int\(L\.get\("thinkMs", 180\)\)/.test(fnGd(cbT, '_their_turn'))
+                && /if on_frame:\s*\n\t\t_sliced \+= 1\n\t\tCampaignAI\.best_move_sliced\(self, at, int\(L\.get\("thinkMs", 180\)\)[^\n]*\n[^\n]*_answered_sliced\.bind\(_sliced\)\)/.test(fnGd(cbT, '_their_turn'))
+                && /if n == _sliced and thinking and phase == PLAY and result == "":\n\t\t_answered\(found\)/.test(fnGd(cbT, '_answered_sliced'))
                 && /battleset:on_frame:true;tableuntil:moves:1:900/.test(bcCase('campweb')) && /^[^#\n]*\bcampweb\b/m.test(suiteT)
                 && /"campaign":\s*\n\t\t\tCampaignTable\.open\(self, errand\)/.test(znC) && /"campaign": "Maxwell"/.test(chC),
               'the battle is the page\'s': /^class_name BattleTable\nextends ChessTable/m.test(cbT)

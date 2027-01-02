@@ -132,5 +132,56 @@ console.log('\n=== pjcc-chess: attackersOf vs isAttacked ===');
   ok(foundSome > 500, 'and it found real attackers, not just empty answers (' + foundSome + ')');
 })();
 
+/* ⭐ A REPLAY HANDED THE LAST ONE WALKS ONLY THE NEW MOVES, AND ENDS WHERE A WHOLE ONE DOES (his 01-01, "look at the
+   lag. it should be a perfectly smooth experience"): the Park Tables replayed the game six times a move, each from
+   move one. Every ply of long random games, a repetition across the seam, a takeback, a line that parted, another
+   start and a bad move. */
+(() => {
+  console.log('\n-- replayGame(moves, start, prev)');
+  const fs = require('fs'), path = require('path');
+  let sanCalls = 0;
+  const CC = Object.assign({}, C, { toSAN: function () { sanCalls++; return C.toSAN.apply(C, arguments); } });
+  const MW = { PJCCChess: CC };
+  new Function('window', fs.readFileSync(path.join(__dirname, '../assets/js/pjcc-match.js'), 'utf8'))(MW);
+  const R = MW.PJCCMatch.replayGame;
+  const uci = (m) => C.nameFromSq(m.from) + C.nameFromSq(m.to) + (m.promo ? m.promo.toLowerCase() : '');
+  const same = (a, b) => a.valid === b.valid && a.sans.join(' ') === b.sans.join(' ') && C.toFEN(a.S) === C.toFEN(b.S) && (a.result || null) === (b.result || null);
+  let seed = 11, apart = null, plies = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let gi = 0; gi < 30 && !apart; gi++) {
+    let S = C.parseFEN(C.START_FEN), line = [], prev = null;
+    for (let p = 0; p < 140; p++) {
+      const lm = C.legalMoves(S);
+      if (!lm.length) break;
+      line.push(uci(lm[Math.floor(rnd() * lm.length)]));
+      S = C.makeMove(S, C.findMove(S, C.sqFromName(line[p].slice(0, 2)), C.sqFromName(line[p].slice(2, 4)), line[p][4] || null));
+      const mv = line.join(' '), inc = R(mv, undefined, prev), whole = R(mv);
+      plies++;
+      if (!same(inc, whole)) { apart = 'game ' + gi + ' ply ' + (p + 1); break; }
+      prev = inc;
+      if (whole.result) break;
+    }
+  }
+  ok(!apart && plies > 1500, 'every ply of 30 random games comes out the same, walked on from the last or from move one  [' + plies + ' plies]' + (apart ? ' \u2014 apart at ' + apart : ''));
+  const shuffle = 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8'.split(' ');
+  let pr = null, rep = null;
+  shuffle.forEach((u, i) => { pr = R(shuffle.slice(0, i + 1).join(' '), undefined, pr); rep = pr; });
+  ok(rep.result === 'threefold' && R(shuffle.join(' ')).result === 'threefold', '\u2026a repetition counted across the seams is the same threefold');
+  const long = R(shuffle.slice(0, 4).join(' ') + ' e2e4 e7e5 d2d4 e5d4 d1d4 b8c6');
+  const back = R('g1f3 g8f6 f3g1', undefined, long), apartLine = R('d2d4 d7d5 c2c4', undefined, R('e2e4 e7e5'));
+  ok(same(back, R('g1f3 g8f6 f3g1')) && same(apartLine, R('d2d4 d7d5 c2c4')), '\u2026a takeback and a line that parted from the last are walked whole');
+  const STUDY = '8/8/8/4k3/8/8/4P3/4K3 w - - 0 1';
+  ok(same(R('e1d2 e5d5', undefined, R('e1d2', STUDY)), R('e1d2 e5d5')) && !R('e2e4 e7e9', undefined, R('e2e4')).valid, '\u2026one from another start is not used, and a bad move after it is still bad');
+  const hundred = R(line100());
+  sanCalls = 0;
+  const one = R(hundred.line.concat([uci(C.legalMoves(hundred.S)[0])]).join(' '), undefined, hundred);
+  ok(one.valid && sanCalls === 1, '\u2026and a move after a 100-ply game walks that one move, not 101  [' + sanCalls + ' walked]');
+  function line100() {
+    let S = C.parseFEN(C.START_FEN); const out = [];
+    for (let p = 0; p < 100; p++) { const lm = C.legalMoves(S); if (!lm.length) break; const m = lm[(p * 7 + 3) % lm.length]; out.push(uci(m)); S = C.makeMove(S, m); }
+    return out.join(' ');
+  }
+})();
+
 console.log(fails === 0 ? '\nRESULT: PASS (all engine checks)\n' : '\nRESULT: FAIL (' + fails + ' checks)\n');
 process.exit(fails === 0 ? 0 : 1);

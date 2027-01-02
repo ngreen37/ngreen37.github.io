@@ -15,6 +15,7 @@
  *     press: function (i) { ... },        // optional: the default clicks the square [data-sq=i] / [data-i=i]
  *     into:  false,                       // a canvas room: true, and it draws b3.drawInto(ctx, x, y, w, h) itself
  *     onCut: function (kind) { ... },     // a cut began (its kind) or ended (''): a room's own clock stops and starts
+ *     onFlat: function (flat) { ... },    // the room's own board was shown (true) or hidden under the 3D one (false)
  *     inert: false,                       // a board that is watched, not played: every press goes through to the room
  *   });
  * Squares are the referee's: 0 is a8, 63 is h1. Pieces are its letters (P white, p black). */
@@ -41,13 +42,14 @@
   var SLIDE = 0.16;                // seconds a move takes to cross the board
   var CARD_AFTER = 0.5;            // a mate's cut holds the game's card this long, and no longer
   // zoom: the flat board's; push: the 3D camera's; reach: the share of the whole move it makes, its turn onto the square
-  // included. ⚠ CUT SIX TIMES, HIS EACH TIME: how far each comes in on 11-11, 11-20, 11-23 and 11-24; then a capture's
+  // included. ⚠ CUT SEVEN TIMES, HIS EACH TIME: how far each comes in on 11-11, 11-20, 11-23 and 11-24; then a capture's
   // whole move on 12-17 ("cut it down by 50% at least") and 01-01 ("The captures on Park tables and related games still
-  // cause way too much of a shake of the camera. Cut it down by 90 % please"). ⚠ The motion is its turn onto the square,
-  // not its zoom.
+  // cause way too much of a shake of the camera. Cut it down by 90 % please"), and a check's the same day ("yes cut the
+  // check's close-up by 90% too and look at the lag. it should be a perfectly smooth experience"). ⚠ The motion is its
+  // turn onto the square, not its zoom.
   var CUTS = {
     capture: { secs: 0.40, zoom: 1.025125, push: 1.05234375, turn: 0.0, circle: 0.0, reach: 0.03 },
-    check: { secs: 0.45, zoom: 1.03685, push: 1.0879375, turn: 0.0, circle: 0.0, reach: 1.0 },
+    check: { secs: 0.45, zoom: 1.03685, push: 1.0879375, turn: 0.0, circle: 0.0, reach: 0.1 },
     mate: { secs: 1.60, zoom: 1.067, push: 1.125625, turn: 0.06, circle: 0.35, reach: 1.0 },
   };
   var TALL = { K: 1.65, Q: 1.39, B: 1.34, N: 1.278, R: 1.07, P: 0.97 };
@@ -422,6 +424,10 @@
     this.marks = new T.Group(); sc.add(this.marks);
     this.skins = { w: skin('w', T), b: skin('b', T) };
     var self = this;
+    // ⚠ THE MARKS' SHADER IS BUILT WITH THE BOARD'S: built at the first press, it was that press's 15 ms frame
+    [LAST, CHECK, SEL, HINT, CURSOR, DOT, CAP].forEach(function (col) { self.marks.add(new T.Mesh(self.markGeo('sq'), self.markMat(col))); });
+    r.compile(sc, this.cam);
+    while (this.marks.children.length) this.marks.remove(this.marks.children[0]);
     if (!opts.into) {
       cv.style.cssText = 'position:absolute;z-index:2;touch-action:manipulation;cursor:pointer;';
       // a board that is watched, not played (the Duel), lets every press through to the room
@@ -452,9 +458,9 @@
   // ── the board: the woods and the frame in the room's own colors, and the letters for the side you sit on ──
   // ⚠ THE ROOM'S WOODS: the ones it hands over (the Gauntlet's floors each have a set), else its board's canon tokens
   P.build = function (woods) {
-    var T = this.T, el = this.o.into ? null : this.o.board();
-    var lt = (woods && woods.lt) || token(el, '--chess-lt', WOOD), dk = (woods && woods.dk) || token(el, '--chess-dk', '#5c371d');
-    var fr = (woods && woods.frame) || token(el, '--chess-frame', '#5c351c');
+    var T = this.T, el = this.o.into ? null : this.o.board(), w = woods || {};
+    var tk = w.lt && w.dk && w.frame ? null : this.tokens(el);
+    var lt = w.lt || tk.lt, dk = w.dk || tk.dk, fr = w.frame || tk.fr;
     var key = [lt, dk, fr, this.flip].join('|');
     if (key === this.boardKey) return;
     this.boardKey = key;
@@ -467,6 +473,15 @@
     for (var k in this.pieces) this.root.remove(this.pieces[k].node);
     this.pieces = {};
     this.touch();
+  };
+
+  // ⚠ THE ROOM'S WOODS ARE READ OFF A NEW BOARD, AND ONCE A SECOND (his 01-01, "look at the lag"): three getComputedStyle
+  // calls a frame forced a style pass into every frame of every room
+  P.tokens = function (el) {
+    var c = this.tok, now = performance.now();
+    if (c && c.el === el && now - c.at < 1000) return c;
+    return (this.tok = { el: el, at: now, lt: token(el, '--chess-lt', WOOD), dk: token(el, '--chess-dk', '#5c371d'),
+      fr: token(el, '--chess-frame', '#5c351c') });
   };
 
   // the board drawn here, for a page his did not reach
@@ -542,9 +557,12 @@
     var his = !!M[c], src = M[c] || M[c.charAt(1)];
     // ⚠ a rigged piece is cloned with its own skeleton (cloneSkinned), or every copy bends the first one's bones
     var n = src.userData.skinned ? this.T.cloneSkinned(src) : src.clone(true), sk = this.skins[c.charAt(0)];
+    // ⚠ NEVER CULLED (his 01-01, "look at the lag"): a new rigged clone's first frame walked every vertex through its bones
+    // for the culling's bounds, up to 5 ms, and every piece is on the board the camera frames
     n.traverse(function (m) {
       if (!m.isMesh) return;
       m.castShadow = true;
+      m.frustumCulled = false;
       if (!his) m.material = sk;
     });
     var g = new this.T.Group();
@@ -626,14 +644,20 @@
     // the side that lost: the room's word, or the side to move when it is mated (his pawn bows, 11-18)
     var lost = st.lost || (st.mate ? turn : '');
     if (this.bowed && this.bowed !== lost) this.unbow();
-    // the pieces: one node per square, made again only where the piece changed
+    // the pieces: one node per square. ⚠ ONE THAT LEFT ITS SQUARE IS HANDED ON (his 01-01, "look at the lag"), to the
+    // square its piece reached or to the fall of a taken one: every move cloned them again, 1 to 4 ms. A bowed pawn is not.
+    var spare = {};
     for (var k in this.pieces) {
-      if (!b[k] || code(b[k]) !== this.pieces[k].code) { this.root.remove(this.pieces[k].node); delete this.pieces[k]; }
+      var pk = this.pieces[k];
+      if (b[k] && code(b[k]) === pk.code) continue;
+      this.root.remove(pk.node);
+      if (pk.code !== this.bowed + 'P') (spare[pk.code] = spare[pk.code] || []).push(pk.node);
+      delete this.pieces[k];
     }
     for (var i = 0; i < 64; i++) {
       if (!b[i]) continue;
       var c = code(b[i]);
-      if (!this.pieces[i]) { var n = this.make(c); this.root.add(n); this.pieces[i] = { node: n, code: c }; }
+      if (!this.pieces[i]) { var n = (spare[c] && spare[c].pop()) || this.make(c); this.root.add(n); this.pieces[i] = { node: n, code: c }; }
       var p = this.pieces[i].node;
       p.position.copy(this.world(i));
       p.scale.setScalar(SIZE);
@@ -641,7 +665,7 @@
     if (mv && this.pieces[mv.to]) {
       this.flying = { from: mv.from, to: mv.to, t: 0 };
       this.flights = (this.flights || 0) + 1;     // a probe hook: a slow frame can start and land a flight at once
-      if (mv.taken) this.knock(mv.takenAt, code(mv.taken), mv.from, SLIDE * 0.7);
+      if (mv.taken) this.knock(mv.takenAt, code(mv.taken), mv.from, SLIDE * 0.7, spare[code(mv.taken)]);
     }
     if (lost && this.bowed !== lost) this.bow(lost);
     this.setMarks(st);
@@ -700,11 +724,12 @@
 
   // A taken piece knocked over where it stood: it waits (the taker is still on its way), then is knocked away
   // from the taker, falling as it goes, and sinks out of sight.
-  P.knock = function (at, c, from, wait) {
+  P.knock = function (at, c, from, wait, spare) {
     this.knocks = (this.knocks || 0) + 1;         // a probe hook, as `flights`: a slow frame can knock and clear at once
-    var n = this.make(c);
+    var n = (spare && spare.pop()) || this.make(c);
     var w = this.world(at);
     n.position.copy(w);
+    n.scale.setScalar(SIZE);                       // a piece taken as it landed was mid-squash
     this.root.add(n);
     var d = w.clone().sub(this.world(from)); d.y = 0;
     if (d.length() < 0.01) d.set(0, 0, -1);
@@ -716,21 +741,16 @@
   // ── the marks on the squares: last move, check, the piece in hand, where it may go, a hint, the cursor ──
   var LAST = [0xf5c518, 0.42], CHECK = [0xdb2929, 0.5], SEL = [0x6bffb8, 0.42], HINT = [0xff8c3c, 0.5],
     CURSOR = [0xf5c518, 0.45], DOT = [0x6bffb8, 0.62], CAP = [0x6bffb8, 0.38];
+  // ⚠ THE MARKS' SHAPES AND PAINTS ARE KEPT, NEVER DISPOSED (his 01-01, "look at the lag"): disposing the last paint that
+  // used a shader deleted it, and three.js built it again on the next frame, 2 to 16 ms on every press and every move.
   P.setMarks = function (st) {
     var T = this.T, g = this.marks;
-    while (g.children.length) { var x = g.children.pop(); x.geometry.dispose(); x.material.dispose(); }
+    while (g.children.length) g.remove(g.children[g.children.length - 1]);
     var self = this, n = 0;
     function put(i, kind, col) {
       if (i == null || i < 0) return;
-      var m;
-      if (kind === 'dot' || kind === 'cap') {
-        var rr = kind === 'dot' ? 0.17 : 0.42;
-        m = new T.Mesh(new T.CylinderGeometry(rr, rr, 0.02, 28), mat(T, col));
-      } else {
-        var inset = kind === 'sq' ? 0 : 0.06;
-        m = new T.Mesh(new T.PlaneGeometry(SQ - inset * 2, SQ - inset * 2), mat(T, col));
-        m.rotation.x = -Math.PI / 2;
-      }
+      var m = new T.Mesh(self.markGeo(kind), self.markMat(col));
+      if (kind !== 'dot' && kind !== 'cap') m.rotation.x = -Math.PI / 2;
       m.position.copy(self.world(i));
       m.position.y = 0.004 + 0.002 * (n++ % 4);
       g.add(m);
@@ -745,6 +765,18 @@
   function mat(T, col) {
     return new T.MeshBasicMaterial({ color: col[0], transparent: true, opacity: col[1], depthWrite: false });
   }
+  P.markGeo = function (kind) {
+    var c = this.mGeo || (this.mGeo = {}), T = this.T;
+    if (!c[kind]) {
+      if (kind === 'dot' || kind === 'cap') { var rr = kind === 'dot' ? 0.17 : 0.42; c[kind] = new T.CylinderGeometry(rr, rr, 0.02, 28); }
+      else { var inset = kind === 'sq' ? 0 : 0.06; c[kind] = new T.PlaneGeometry(SQ - inset * 2, SQ - inset * 2); }
+    }
+    return c[kind];
+  };
+  P.markMat = function (col) {
+    var c = this.mMat || (this.mMat = {}), k = col[0] + ':' + col[1];
+    return c[k] || (c[k] = mat(this.T, col));
+  };
 
   // ── the camera: at rest on your side, fitted to the frame whatever its shape ──
   P.rect = function () {
@@ -977,7 +1009,7 @@
     var r = this.rect();
     if (!this.T) return;
     // ⚠ A BOARD THE ROOM HAS PUT AWAY (another screen) TAKES THE CANVAS WITH IT, or it stands over the next screen
-    if (!r || r.width < 2) { if (!this.o.into) { this.canvas.style.display = 'none'; this.scv.style.display = 'none'; } return; }
+    if (!r || r.width < 2) { if (!this.o.into) { this.canvas.style.display = 'none'; this.scv.style.display = 'none'; this.placed = ''; } return; }
     var w = Math.round(r.width), h = Math.round(r.height);
     if (w !== this.size[0] || h !== this.size[1]) {
       this.size = [w, h];
@@ -990,21 +1022,27 @@
     }
     if (this.o.into) return;
     var el = this.o.board(), cv = this.canvas, on = !this.isFlat();
-    if (!el) { cv.style.display = 'none'; return; }
-    var host = el.offsetParent || el.parentNode;
+    if (!el) { cv.style.display = 'none'; this.placed = ''; return; }
+    var host = el.offsetParent || el.parentNode, put = false;
     // ⚠ PUT BACK, IT DRAWS AGAIN: a room that rebuilt its board took the canvas with it, picture and all
-    if (cv.parentNode !== host) { host.appendChild(cv); this.touch(); }
-    cv.style.display = on ? 'block' : 'none';
-    cv.style.left = el.offsetLeft + 'px'; cv.style.top = el.offsetTop + 'px';
-    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    if (cv.parentNode !== host) { host.appendChild(cv); this.touch(); put = true; }
     // ⚠ WHOEVER SITS ACROSS IS DRAWN UNDER THE BOARD'S PICTURE, so the board and every piece cover them where they should
     var scv = this.scv;
-    if (scv.parentNode !== host || scv.nextSibling !== cv) { host.insertBefore(scv, cv); this.seatDirty = true; }
-    scv.style.display = cv.style.display;
-    scv.style.left = cv.style.left; scv.style.top = cv.style.top; scv.style.width = cv.style.width; scv.style.height = cv.style.height;
+    if (scv.parentNode !== host || scv.nextSibling !== cv) { host.insertBefore(scv, cv); this.seatDirty = true; put = true; }
+    // ⚠ WRITTEN WHEN IT CHANGED, not ten style writes every frame; anything else that hides the canvas clears `placed`
+    var at = [on ? 'block' : 'none', el.offsetLeft + 'px', el.offsetTop + 'px', w + 'px', h + 'px'];
+    if (put || at.join('|') !== this.placed) {
+      this.placed = at.join('|');
+      [cv, scv].forEach(function (c) { c.style.display = at[0]; c.style.left = at[1]; c.style.top = at[2]; c.style.width = at[3]; c.style.height = at[4]; });
+    }
     // ⚠ HIDDEN BY OPACITY, NOT VISIBILITY: its squares stay focusable, so a keyboard still plays the board. Its own
     // frame goes too, or the 3D board stands in a flat one.
-    if (el.classList.contains('pjcc-b3-on') !== on) el.classList.toggle('pjcc-b3-on', on);
+    if (el.classList.contains('pjcc-b3-on') !== on) {
+      el.classList.toggle('pjcc-b3-on', on);
+      // ⚠ onFlat AS IT SHOWS, whatever showed it (V, the button, a flip in another tab): a room that leaves its own board
+      // unpainted under the 3D one paints it here (Park Tables' pieces)
+      if (this.o.onFlat) try { this.o.onFlat(!on); } catch (e) {}
+    }
   };
 
   // ── whoever sits across ──
@@ -1185,8 +1223,14 @@
     if (!this.o.into) this.sync();
     this.layout();
     this.step(dt);
-    if (this.T && this.live > 0 && !this.isFlat()) { this.r.render(this.scene, this.cam); this.live--; this.seatDirty = true; }
+    if (this.T && this.live > 0 && !this.isFlat()) { this.r.render(this.scene, this.cam); this.live--; if (this.camMoved()) this.seatDirty = true; }
     if (this.T && this.seatDirty && !this.isFlat()) this.drawSeat();
+  };
+  // whoever sits across is placed through the camera: drawn again when it moved, not on every frame a piece does
+  P.camMoved = function () {
+    var e = this.cam.matrixWorld.elements, k = this.camAt || (this.camAt = []), moved = false;
+    for (var i = 0; i < 16; i++) if (k[i] !== e[i]) { k[i] = e[i]; moved = true; }
+    return moved;
   };
 
   // A canvas room draws the board itself: the 3D board's picture into its own canvas, where its flat board would be.
@@ -1194,7 +1238,7 @@
     if (this.isFlat()) return false;
     // ⚠ DRAWN AGAIN ONLY WHEN SOMETHING MOVED: the room paints every frame, and the picture it paints is kept
     this.sync(); this.layout();
-    if (this.live > 0) { this.step(0); this.r.render(this.scene, this.cam); this.live--; this.seatDirty = true; }
+    if (this.live > 0) { this.step(0); this.r.render(this.scene, this.cam); this.live--; if (this.camMoved()) this.seatDirty = true; }
     // ⚠ A CANVAS ROOM GETS THEM TOO, under the board's picture, in its own canvas
     if (this.seatDirty) this.drawSeat();
     ctx.drawImage(this.scv, x, y, w, h);

@@ -3120,7 +3120,7 @@ function paintPreview() {
   if (!PV.b || PV.b.join() !== p.board.join()) pvTo(p.board, true);
   var mw = material(p.board, 'w'), mb = material(p.board, 'b');
   $('coach').hidden = true;
-  /* deferred: the search blocks the page for ~250ms, and rollTimers is cleared if the player moves on */
+  /* deferred: rollTimers is cleared if the player moves on (its search is on the machine's thread, thinkApart) */
   if (G.diff === 'easy' && G.mode !== 'two') rollTimers.push(setTimeout(function () { paintCoach(p); }, 40));
   /* the clocks the armies bought (TIME FOLLOWS THE ARMIES), White's first: the player is always White */
   var cw = p.attWhite ? p.clocks.att : p.clocks.def, cb = p.attWhite ? p.clocks.def : p.clocks.att;
@@ -3138,11 +3138,15 @@ function paintPreview() {
 
 /* ── THE COACH (Easy only) ── ⚠ every clause is something the referee or the search can check:
    material, castling, a forced mate, the best first move. Never a guess about what will happen. */
-function coachLine(p) {
-  var S = { b: p.board.slice(), turn: p.attWhite ? 'w' : 'b', cast: { K:false, Q:false, k:false, q:false }, ep: -1, half: 0, full: 1 };
+function coachPos(p) {
+  return { b: p.board.slice(), turn: p.attWhite ? 'w' : 'b', cast: { K:false, Q:false, k:false, q:false }, ep: -1, half: 0, full: 1 };
+}
+/* best: the search's answer for coachPos(p), 250 ms deep 3 (paintCoach asks it on the thread) */
+function coachLine(p, best) {
+  var S = coachPos(p);
   var up = material(p.board, 'w') - material(p.board, 'b');     // the player is always White
   var theirPieces = p.board.filter(function (c) { return c && c >= 'a' && 'kp'.indexOf(c) < 0; }).length;
-  var best = bestMove(S, 250, 3, 0, 0), san = best && best.mv ? C.toSAN(S, best.mv) : '';
+  var san = best && best.mv ? C.toSAN(S, best.mv) : '';
   if (p.playerAttacks) {
     if (best && best.val >= MATE_SCORE) return 'There is a forced mate here. Start with ' + san + '.';
     var plan = up >= 5 ? 'You are up ' + up + '. ' + (theirPieces ? 'Trade pieces, then corner the king.' : 'They have only pawns — corner the king.')
@@ -3157,10 +3161,13 @@ function coachLine(p) {
 }
 function paintCoach(p) {
   if (PEND !== p || G.diff !== 'easy') return;
-  var el = $('coach');
-  el.innerHTML = '<b>Coach</b>';
-  el.appendChild(document.createTextNode(coachLine(p)));
-  el.hidden = false;
+  thinkApart(coachPos(p), 250, 3, 0, 0, function (best) {
+    if (PEND !== p || G.diff !== 'easy') return;      // the player moved on while it thought
+    var el = $('coach');
+    el.innerHTML = '<b>Coach</b>';
+    el.appendChild(document.createTextNode(coachLine(p, best)));
+    el.hidden = false;
+  });
 }
 
 /* ── BATTLE ────────────────────────────────────────────────────────────────────── */
@@ -3390,6 +3397,7 @@ function goLive() {
   B.turnStart = B.clk[B.S.turn];
   B.timer = setInterval(tickClock, 100);
   updateClock();
+  if (!B.two) thinker();                       // started now, so its first answer is not late by its start
   if (B.S.turn === 'b' && !B.two) scheduleAI();
   if (darkOn() && !B.darkT) darkNext(B, true);
 }
@@ -3689,10 +3697,53 @@ function scheduleAI() {
   /* the search runs inside the pause (up to L.ms), so the move lands when the pause is over */
   setTimeout(function () { if (B === battle) aiMove(); }, Math.max(0, s * 1000 - L.ms));
 }
+/* ⭐ THE MACHINE THINKS ON ITS OWN THREAD (his 01-01, "look at the lag. it should be a perfectly smooth experience"):
+   its search held the page for its whole budget every move, 120 to 300 ms with the board, the clocks and the snow
+   stopped, and the coach's for 250. The thread runs this page's own search, made from these very functions, on the same
+   budget. ⚠ No Worker, one that will not start, or a position that will not copy: it thinks here, as it did. */
+var THINK = { w: null, off: false, id: 0, wait: {} };
+function thinker() {
+  if (THINK.w || THINK.off) return THINK.w;
+  try {
+    var src = 'importScripts(' + JSON.stringify(new URL('/assets/js/pjcc-chess.js', location.href).href) + ');\n' +
+      'var C = self.PJCCChess, EV = ' + JSON.stringify(EV) + ', VAL = ' + JSON.stringify(VAL) + ', DROP_ORDER = ' +
+      JSON.stringify(DROP_ORDER) + ', EG_PUSH = ' + EG_PUSH + ';\n' +
+      [evalPos, handEval, handValue, kdist, dropsOf, queened, bMake, ordered, negamax, bestMove].join('\n') +
+      '\nonmessage = function (e) { var d = e.data, r; try { r = bestMove(d.S, d.ms, d.depth, d.slip, d.slipCp); } ' +
+      'catch (x) { r = undefined; } postMessage({ id: d.id, r: r }); };';
+    THINK.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    THINK.w.onmessage = function (e) { var f = THINK.wait[e.data.id]; if (f) f(e.data.r); };
+    THINK.w.onerror = function () {
+      THINK.off = true; THINK.w = null;
+      var w = THINK.wait; THINK.wait = {};
+      for (var k in w) w[k](undefined);
+    };
+  } catch (e) { THINK.off = true; THINK.w = null; }
+  return THINK.w;
+}
+/* bestMove() on its thread: done(what it gives). ⚠ One that never answers is searched here after its budget and 2 s. */
+function thinkApart(S, ms, depth, slip, slipCp, done) {
+  var w = thinker(), id = ++THINK.id, over = false, t = 0;
+  function fin(r) {
+    if (over) return;
+    over = true; clearTimeout(t); delete THINK.wait[id];
+    done(r === undefined ? bestMove(S, ms, depth, slip, slipCp) : r);
+  }
+  if (!w) { fin(undefined); return; }
+  THINK.wait[id] = fin;
+  t = setTimeout(function () { fin(undefined); }, ms + 2000);
+  try { w.postMessage({ id: id, S: S, ms: ms, depth: depth, slip: slip, slipCp: slipCp }); } catch (e) { fin(undefined); }
+}
 function aiMove() {
   if (!B || B.over || B.two || B.S.turn !== 'b' || !B.running) return;
-  var L = LEVELS[G.diff] || LEVELS.medium;
-  var pick = bestMove(B.S, L.ms, L.depth, L.slip, L.slipCp);
+  var L = LEVELS[G.diff] || LEVELS.medium, battle = B, S = B.S;
+  thinkApart(S, L.ms, L.depth, L.slip, L.slipCp, function (pick) {
+    // ⚠ the battle went on while it thought: it ended, was left, or stopped for another tab (goLive() asks again)
+    if (B !== battle || B.over || B.S !== S || !B.running) return;
+    aiPlay(pick);
+  });
+}
+function aiPlay(pick) {
   if (!pick) { finish('draw'); return; }
   /* THE MERCY PAUSE — say it, then wait, then do it. Three gates, see MERCY_PLY above. */
   if (pick.val >= MATE_SCORE && !B.mercied &&

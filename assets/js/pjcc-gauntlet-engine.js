@@ -232,12 +232,53 @@
        ⚠ AND IT STILL DEGRADES: if pjcc-chess-ai.js did not load, this falls straight
        through to the Stockfish path below rather than failing. [[down-never-stuck]] */
     if (opts.negamax && opts.persona && AI()) {
-      try {
-        var nm = AI().bestMove(S, opts.persona);
-        if (nm) return Promise.resolve(nm);
-      } catch (e) { /* fall through to the engine */ }
+      return apart(S, opts.persona, lm).then(function (nm) { return nm || engineMove(S, opts, lm); });
     }
+    return engineMove(S, opts, lm);
+  }
 
+  /* ⭐ THE NEGAMAX THINKS ON ITS OWN THREAD (his 01-01, "look at the lag. it should be a perfectly smooth experience"):
+     here it ran inside the press that played your move, 30 to 130 ms with nothing drawn and your piece waiting to go.
+     Its move is matched back to the referee's own list, as the engine's is. ⚠ No Worker (Node), one that will not load,
+     or a position or persona that will not copy: it thinks here, as it did. */
+  var AI_URL = '/assets/js/pjcc-chess-ai-worker.js';
+  var aiW = null, aiOff = false, aiSeq = 0, aiWait = {};
+  function here(S, persona) { try { return AI().bestMove(S, persona) || null; } catch (e) { return null; } }
+  function aiWorker() {
+    if (aiW || aiOff) return aiW;
+    if (typeof root.Worker !== 'function') { aiOff = true; return null; }
+    try {
+      aiW = new root.Worker(AI_URL);
+      aiW.onmessage = function (e) { var d = e.data || {}, p = aiWait[d.id]; if (p) p(d.mv || null, true); };
+      aiW.onerror = function (e) {
+        if (e && e.preventDefault) e.preventDefault();
+        aiOff = true; aiW = null;
+        var all = aiWait; aiWait = {};
+        Object.keys(all).forEach(function (k) { all[k](null, false); });
+      };
+    } catch (e) { aiOff = true; aiW = null; }
+    return aiW;
+  }
+  function apart(S, persona, lm) {
+    var w = aiWorker();
+    if (!w) return Promise.resolve(here(S, persona));
+    return new Promise(function (resolve) {
+      var id = ++aiSeq, timer = 0;
+      aiWait[id] = function (mv, answered) {
+        delete aiWait[id]; clearTimeout(timer);
+        var m = answered && mv ? lm.filter(function (x) {
+          return x.from === mv.from && x.to === mv.to && (x.promo || '') === (mv.promo || '');
+        })[0] : null;
+        // ⚠ THE SEARCH'S OWN FIELDS RIDE ON THE REFEREE'S MOVE: `evalCp`, which the dial, the clock and the resign and draw
+        // verdicts read; the referee's move alone lost it, and no bot resigned (01-01)
+        resolve(m ? Object.assign({}, m, mv) : here(S, persona));
+      };
+      timer = setTimeout(function () { if (aiWait[id]) aiWait[id](null, false); }, (+persona.timeMs || 600) + WATCHDOG_EXTRA);
+      try { w.postMessage({ id: id, S: S, persona: persona }); } catch (e) { aiWait[id](null, false); }
+    });
+  }
+
+  function engineMove(S, opts, lm) {
     /* ⛔ A TRADE HALF DONE IS FINISHED (his 12-10: "if they are above like 800, to exchange minor and major
        pieces almost all of the time"). Measured on 270 take-backs Stockfish proves: at 1400 the skill dice skipped
        one in eight while the engine's own top line had 99 in 100; at 800 the roll below is a random move one time in six.

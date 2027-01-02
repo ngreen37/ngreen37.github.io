@@ -238,21 +238,44 @@
     return uci;
   }
 
+  var read = 0;                            // RAW lines resolved so far
+  function readLine(Cc) {
+    var i = read++;
+    var uci = resolveLine(RAW[i][2], Cc);
+    if (!uci || !uci.length) { dropped.push(RAW[i][1] + ' — ' + RAW[i][2]); return; }
+    var key = '';
+    for (var k = 0; k < uci.length; k++) { key = key ? key + ' ' + uci[k] : uci[k]; bookSet[key] = 1; }
+    nameMap[key] = { name: RAW[i][1], eco: RAW[i][0] };
+  }
+  function start() {
+    if (bookSet) return;
+    bookSet = Object.create(null);         // every UCI prefix of every line → 1
+    nameMap = Object.create(null);         // full-line UCI → { name, eco }
+  }
   function build() {
     if (built) return;
     var Cc = root.PJCCChess;
     if (!Cc) return;                       // engine not present — classify() no-ops
+    start(Cc);
+    while (read < RAW.length) readLine(Cc);
     built = true;
-    bookSet = Object.create(null);         // every UCI prefix of every line → 1
-    nameMap = Object.create(null);         // full-line UCI → { name, eco }
-    for (var i = 0; i < RAW.length; i++) {
-      var uci = resolveLine(RAW[i][2], Cc);
-      if (!uci || !uci.length) { dropped.push(RAW[i][1] + ' — ' + RAW[i][2]); continue; }
-      var key = '';
-      for (var k = 0; k < uci.length; k++) { key = key ? key + ' ' + uci[k] : uci[k]; bookSet[key] = 1; }
-      nameMap[key] = { name: RAW[i][1], eco: RAW[i][0] };
-    }
   }
+  /* ⭐ THE BOOK IS READ IN THE PAGE'S IDLE GAPS (his 01-01, "look at the lag. it should be a perfectly smooth experience"):
+     read whole by the first classify(), its 161 lines were a 150 ms freeze on the first move of a game. A classify()
+     before it is done reads the rest then. ⚠ No requestIdleCallback (Node, Safari): it is read on first use, as before. */
+  (function idle() {
+    var ric = root.requestIdleCallback;
+    if (typeof ric !== 'function') return;
+    ric.call(root, function slice(dl) {
+      var Cc = root.PJCCChess;
+      if (built || !Cc) return;
+      start(Cc);
+      // ⚠ ONE LINE AT LEAST: a slice the timeout forced has no time remaining, and would put the book off for ever
+      do { if (read < RAW.length) readLine(Cc); } while (read < RAW.length && dl.timeRemaining() > 3);
+      if (read >= RAW.length) built = true;
+      else ric.call(root, slice, { timeout: 3000 });
+    }, { timeout: 3000 });
+  })();
 
   // Walk the game's UCI moves while they stay on a known line; report how deep it
   // stayed in book and the deepest named line reached.

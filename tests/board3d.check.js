@@ -36,17 +36,18 @@ if (b3gd && ctgd) {
     const b = (new RegExp('"' + k + '": \\{ "secs": ([\\d.]+), "zoom": ([\\d.]+), "push": ([\\d.]+), "turn": ([\\d.]+), "circle": ([\\d.]+), "reach": ([\\d.]+) \\}').exec(ctgd) || []).slice(1).map(Number);
     if (a.length !== 6 || a.join() !== b.join()) off.push('CUTS.' + k);
   }
-  /* ⚠ CUT SIX TIMES, HIS EACH TIME: how far each close-up comes in past 1 on 11-11, 11-20, 11-23 and 11-24, flat and in
+  /* ⚠ CUT SEVEN TIMES, HIS EACH TIME: how far each close-up comes in past 1 on 11-11, 11-20, 11-23 and 11-24, flat and in
      3D; then a capture's whole move on 12-17 ("cut it down by 50% at least") and 01-01 ("The captures on Park tables and
-     related games still cause way too much of a shake of the camera. Cut it down by 90 % please"): `reach` scales its turn
-     onto the square too, in the envelope both views read. Section 3 measures it. */
+     related games still cause way too much of a shake of the camera. Cut it down by 90 % please"), and a check's the same
+     day ("yes cut the check's close-up by 90% too"): `reach` scales its turn onto the square too, in the envelope both
+     views read. Section 3b measures it. */
   {
     const cut = (k) => (new RegExp(k + ': \\{ secs: [\\d.]+, zoom: ([\\d.]+), push: ([\\d.]+), turn: [\\d.]+, circle: [\\d.]+, reach: ([\\d.]+)').exec(SRC) || []).slice(1).map(Number);
     const cap = cut('capture'), chk = cut('check'), mt = cut('mate');
-    ok(cap.join() === '1.025125,1.05234375,0.03' && chk.join() === '1.03685,1.0879375,1' && mt.join() === '1.067,1.125625,1' &&
+    ok(cap.join() === '1.025125,1.05234375,0.03' && chk.join() === '1.03685,1.0879375,0.1' && mt.join() === '1.067,1.125625,1' &&
        /this\.dist \/ \(1 \+ \(push - 1\) \* a\)/.test(SRC) && /en\.c\.push\)/.test(SRC) &&
        /var a = \(f < rise \? smooth\(f \/ rise\) : \(f > 1 - fall \? smooth\(\(1 - f\) \/ fall\) : 1\)\) \* c\.reach;/.test(SRC),
-       '⭐ his 01-01: a capture\'s close-up makes 3% of its move, its turn onto the square too; a check\'s and a mate\'s all of it  [' + [cap, chk, mt].map((c) => c.join(' / ')).join(' · ') + ']');
+       '⭐ his 01-01: a capture\'s close-up makes 3% of its move and a check\'s 10%, the turn onto the square too; a mate\'s all of it  [' + [cap, chk, mt].map((c) => c.join(' / ')).join(' · ') + ']');
   }
   for (const L of ['K', 'Q', 'B', 'N', 'R', 'P']) {
     const a = +((new RegExp('\\b' + L + ': ([\\d.]+)').exec((/var TALL = \{([^}]*)\}/.exec(SRC) || [])[1] || '') || [])[1]);
@@ -258,16 +259,17 @@ ok(used.length >= 10 && missing.length === 0, 'every three.js class it uses is i
     }
     ok(knock > 0 && cap === 'capture', 'a capture knocks the taken piece aside, and the camera cuts to a close-up  [' + knock + ' falling, cut ' + cap + ']');
     await sleep(700);
-    /* ── 3b. his 01-01 (section 1): at a capture's peak the 64 squares' middles stand, on average, at most this share of a
-       square from where they rest, 3D and flat (the game's probe `cutreach`) ── */
-    const REACH_MOST = { h7: [0.11, 0.05], a2: [0.11, 0.05], e5: [0.02, 0.01] };
+    /* ── 3b. his 01-01 (section 1): at a capture's or a check's peak the 64 squares' middles stand, on average, at most this
+       share of a square from where they rest, 3D and flat (the game's probe `cutreach`) ── */
+    const REACH_MOST = { 'capture h7': [0.11, 0.05], 'capture a2': [0.11, 0.05], 'capture e5': [0.02, 0.01], 'check e8': [0.26, 0.14] };
     const reach = await page.evaluate((list) => {
-      const b = T3.b3.b, c = PJCCBoard3D.CUTS.capture, cell = b.rect().width / 8, out = {};
+      const b = T3.b3.b, cell = b.rect().width / 8, out = {};
       const pts = () => { const o = []; for (let i = 0; i < 64; i++) o.push(b.seen(b.world(i))); return o; };
       list.forEach(([name, at]) => {
+        const kind = name.split(' ')[0], c = PJCCBoard3D.CUTS[kind];
         b.cut = null; b.rest();
         const rest = pts();
-        b.cut = { kind: 'capture', at: at, t: c.secs * 0.5 };
+        b.cut = { kind: kind, at: at, t: c.secs * 0.5 };
         b.camCut(at, b.envelope().a, 0, c.push);
         const peak = pts(), m = b.flatMatrix();
         b.cut = null; b.rest(); b.touch();
@@ -280,9 +282,9 @@ ok(used.length >= 10 && missing.length === 0, 'every three.js class it uses is i
         out[name] = [+(s3 / 64 / cell).toFixed(3), +(sf / 64 / cell).toFixed(3), +(s3 / 64).toFixed(1), +(sf / 64).toFixed(1)];
       });
       return out;
-    }, Object.keys(REACH_MOST).map((n) => [n, SQ(n)]));
+    }, Object.keys(REACH_MOST).map((n) => [n, SQ(n.split(' ')[1])]));
     ok(Object.keys(REACH_MOST).every((n) => reach[n] && reach[n][0] <= REACH_MOST[n][0] && reach[n][1] <= REACH_MOST[n][1]),
-      '⭐ a capture\'s close-up barely moves the board, 3D and flat  [' + Object.keys(REACH_MOST).map((n) => n + ' ' +
+      '⭐ a capture\'s close-up and a check\'s barely move the board, 3D and flat  [' + Object.keys(REACH_MOST).map((n) => n + ' ' +
         (reach[n] ? reach[n][0] + ' / ' + reach[n][1] + ' sq (' + reach[n][2] + ' / ' + reach[n][3] + ' px), most ' + REACH_MOST[n].join(' / ') : '?')).join(' · ') + ']');
     /* ── 4. en passant: the pawn taken is knocked where it stood ── */
     await page.evaluate(() => T3.setFen('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1'));
