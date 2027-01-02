@@ -1189,6 +1189,18 @@ body.pt-room .pt-moves { align-self: flex-start; max-height: min(460px, max(280p
     onFlat: function (isFlat) { if (isFlat) paintPieces(app); },
   }) : null;
   var b3btn = b3 ? b3.button('pjcc-btn-ghost pt-view') : null;
+  /* ⚠ THE SYMBOLS A GAME'S END SHOWS FIRST ARE LAID OUT AT LOAD, UNSEEN (his 01-02, "fix the mate's dropped frame too"):
+     a button's font, Arial, has none of them, and the first search of the computer's fonts for them took 18 ms of the
+     mate's frame, as the queen set off. ⚠ Each in a <button> of the class it ends up in: a <span> takes the page's font,
+     a different search. ⚠ visibility:hidden, never display:none, which lays nothing out. parktables.check.js is red
+     when an end row shows one that is not here. */
+  var glyphWarm = document.createElement('div');
+  glyphWarm.className = 'pt-glyph-warm';
+  glyphWarm.setAttribute('aria-hidden', 'true');
+  glyphWarm.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none';
+  glyphWarm.innerHTML = '<button class="pjcc-btn" tabindex="-1">🔍◂🎙</button>' +
+    '<button class="pjcc-btn-ghost" tabindex="-1">⧉⬛⬜🎙</button><i class="pt-row-chips">–</i>';
+  document.body.appendChild(glyphWarm);
 
   /* ══ IF A SCRIPT DIDN'T ARRIVE, SAY SO — don't hang (2026-07-28) ═══════════════
      Caught by blocking one file at a time and watching what a visitor gets. With

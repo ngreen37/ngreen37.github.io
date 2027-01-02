@@ -956,13 +956,14 @@ const BOT = 'maxwell';
      fabricated ending was thrown away on the very next navigation and the board came up mid
      game, at move one, looking perfectly normal. [[measure-the-real-page]] */
   p.on('dialog', (d) => d.accept());
-  const sitAndFinish = async (pref) => {
+  const sitAndFinish = async (pref, atTheBoard) => {
     await p.evaluate((v) => { localStorage.setItem('pjcc.pt.side.v1', v);
                               localStorage.removeItem('pjcc.park.bot.v1'); }, pref);
     await p.goto(URL + '?table=' + BOT, { waitUntil: 'networkidle2' });
     await sleep(1000);
     const dealt = await p.evaluate(() =>
       (JSON.parse(localStorage.getItem('pjcc.park.bot.v1')) || {}).pc);
+    if (atTheBoard) await atTheBoard();
     await p.evaluate(() => document.getElementById('pt-bot-resign').click());
     await sleep(700);
     return dealt;
@@ -1045,6 +1046,38 @@ const BOT = 'maxwell';
      await p.evaluate(() => (JSON.parse(localStorage.getItem('pjcc.park.bot.v1')) || {}).pc) === 'b',
      'the coin says white and it is not being asked');
   await p.evaluate(() => localStorage.removeItem('__coin'));
+
+  /* ⚠ A SYMBOL A FINISHED BOARD SHOWS FIRST WAS LAID OUT AT LOAD (his 01-02, "fix the mate's dropped frame too"): the
+     first search of the computer's fonts for one took 18 ms of the mate's frame. Each (symbol, font) the end adds must
+     be in the page's warm copy, and that copy laid out: display:none keeps its fonts and lays out nothing. */
+  const glyphKeys = () => p.evaluate(() => {
+    const keys = (root) => {
+      const out = [];
+      if (root) root.querySelectorAll('*').forEach((el) => {
+        let own = '';
+        el.childNodes.forEach((n) => { if (n.nodeType === 3) own += n.data; });
+        const s = getComputedStyle(el), f = [s.fontFamily, s.fontSize, s.fontWeight, s.fontStyle].join(' ');
+        for (const c of own) if (c.codePointAt(0) >= 0x2190) out.push(c + ' ' + f);
+      });
+      return out;
+    };
+    const w = document.querySelector('.pt-glyph-warm');
+    return { room: keys(document.getElementById('pt-app')), warm: keys(w),
+             laid: !!w && w.children.length > 0 && [...w.children].every((el) => el.getClientRects().length > 0) };
+  });
+  let atBoard = null;
+  await sitAndFinish('w', async () => {
+    await playOne(150);                                 // a game with a move in it gets Review and Copy PGN
+    await p.waitForFunction(() => document.querySelector('.pt-state.go'), { timeout: 15000 }).catch(() => {});
+    atBoard = await glyphKeys();
+  });
+  const atEnd = await glyphKeys();
+  const endFirst = [...new Set(atEnd.room.filter((k) => !atBoard.room.includes(k)))];
+  const unwarmed = endFirst.filter((k) => !atEnd.warm.includes(k));
+  ok('⭐ every symbol a finished board shows first was laid out at load, unseen, in the font it ends up in',
+     endFirst.length >= 2 && !unwarmed.length && atEnd.laid,
+     'first at the end: ' + endFirst.map((k) => k.split(' ')[0]).join(' ') + (unwarmed.length ? ' · NOT WARMED: ' + unwarmed.join(' | ') : '') +
+     (atEnd.laid ? '' : ' · the warm copy is not laid out'));
 
   /* ── 12. A LINK MAY NAME THE CHAIR — FOR ONE GAME ─────────────────────────────────
      ⛑⛑ THE SEAM BETWEEN TWO ROOMS, AND THE ONLY REASON IT IS CHECKED HERE IS THAT NOTHING
