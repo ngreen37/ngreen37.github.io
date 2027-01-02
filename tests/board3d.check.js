@@ -445,6 +445,29 @@ ok(used.length >= 10 && missing.length === 0, 'every three.js class it uses is i
       });
     }
     ok(sat.drawn === 'person' && sat.opaque > 1500 && sat.under, 'Maxwell sits across the board, dressed as the town dresses him, under the board\'s picture  ' + JSON.stringify(sat));
+    /* ⚠ THE GLOW'S SHADER IS BUILT WITH THE FIRST SEAT (his 01-01, "look at the lag"): its first showing mid-game stalled the
+       GPU 16–34 ms building it. Only the calls can be read here (this Chrome draws on SwiftShader), so the check is the
+       order: a seat whose glow was never drawn draws it, with no whole-canvas clear after it in that frame (that throws
+       the queued draws away, measured on his GPU), and the next seat at an even game does not */
+    const warm = await page.evaluate(async () => {
+      const b = T3.b3.b, g = b.scv.getContext('2d'), G = Object.getPrototypeOf(g), ops = [];
+      const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      let radial = null;
+      g.createRadialGradient = function () { return (radial = G.createRadialGradient.apply(this, arguments)); };
+      g.fillRect = function () { ops.push(this.fillStyle === radial ? 'glow' : 'fill'); return G.fillRect.apply(this, arguments); };
+      g.clearRect = function () { ops.push('clear'); return G.clearRect.apply(this, arguments); };
+      b.drawSeat = function () { ops.push('|'); return Object.getPrototypeOf(b).drawSeat.apply(this, arguments); };
+      b.warmGlow = false; b.seatDirty = true; b.touch();
+      await frames();
+      b.seatDirty = true; b.touch();
+      await frames();
+      ['createRadialGradient', 'fillRect', 'clearRect'].forEach((m) => { delete g[m]; });
+      delete b.drawSeat;
+      return { mood: b.mood, seats: ops.join(' ').split('|').slice(1).map((s) => s.trim()) };
+    });
+    const w0 = warm.seats[0] || '', wRest = warm.seats.slice(1).join(' ');
+    ok(warm.mood === 0 && /glow/.test(w0) && !/glow.*clear/.test(w0) && warm.seats.length >= 2 && !/glow/.test(wRest),
+      '⭐ the glow\'s shader is built before play: the first seat draws it at an even game, nothing clears it in that frame, and only once  ' + JSON.stringify(warm));
     await page.evaluate(() => { window.SEAT = { who: 'Milo', key: 'crockett' }; });
     await sleep(300);
     const dogAt = await page.evaluate(() => { const s = T3.b3.seat(); return { who: s.who, dog: s.dog, drawn: s.drawn }; });

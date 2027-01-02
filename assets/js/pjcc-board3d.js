@@ -374,6 +374,7 @@
     this.seatWho = ''; this.seatKey = ''; this.dog = false; this.seatBuild = [1, 1]; this.look = null; this.dressed = null;
     this.breath = 0; this.lean = 0; this.leanTo = 0; this.act = ''; this.actT = 0; this.face = '';
     this.mood = 0; this.moodTo = 0; this.cell = -1; this.seatDirty = true; this.seatDrawn = '';
+    this.warmGlow = false;         // the glow drawn once yet (drawSeat)
     this.scv = document.createElement('canvas');
     this.scv.className = 'pjcc-board3d-seat';
     this.scv.setAttribute('aria-hidden', 'true');
@@ -1096,8 +1097,13 @@
     var g = cv.getContext('2d');
     g.setTransform(k, 0, 0, k, 0, 0);
     g.clearRect(0, 0, w, h);
-    if (Math.abs(this.mood) >= 0.01) {
-      var gc = hex3(this.mood > 0 ? MOOD_GOLD : MOOD_COLD), ga = Math.abs(this.mood) * MOOD_GLOW;
+    // ⚠ THE FIRST SEAT DRAWN HAS THE GLOW, AT ALPHA 0 (his 01-01, "look at the lag"): the GPU builds a shader the first time
+    // it meets a kind of draw, and the glow's first showing mid-game stalled it 16–34 ms, a dropped frame. ⚠ Drawn INTO a
+    // seat frame, never drawn and cleared: a whole-canvas clear throws away the draws still queued.
+    var glow = Math.abs(this.mood) >= 0.01;
+    if (glow || !this.warmGlow) {
+      this.warmGlow = true;
+      var gc = hex3(this.mood > 0 ? MOOD_GOLD : MOOD_COLD), ga = glow ? Math.abs(this.mood) * MOOD_GLOW : 0;
       var gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.9);
       gr.addColorStop(0, rgbaOf(gc, ga)); gr.addColorStop(1, rgbaOf(gc, 0));
       g.fillStyle = gr; g.fillRect(0, 0, w, h);
